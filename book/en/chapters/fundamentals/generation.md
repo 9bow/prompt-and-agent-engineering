@@ -2,10 +2,7 @@
 
 ## 13. Inference {#13-inference}
 
-**Inference** means using a trained model to produce an answer. During ordinary inference, the weights stay fixed. Training is the process that changes them.
-
-!!! analogy "Everyday analogy"
-    Think of training as the years you spend learning a profession. Inference is applying what you learned to a particular job, using the skills you already acquired.
+**Inference** means using a trained model. In ordinary generation the network runs a forward pass with fixed weights to produce logits for the next token. The decoder selects a token. If generation continues, the system appends that token to the sequence for the next step.
 
 **Two measures of inference performance**
 
@@ -20,15 +17,12 @@
 
 **Prefill.** The server processes the available prompt and, for a model with a KV cache, stores keys and values. With a causal mask, it can compute several positions in parallel. Long inputs can be processed in chunks.
 
-**Decode.** The model generates the answer one token at a time, using the KV cache from preceding steps.
+**Decode.** After the first token is chosen, the model processes it with the saved KV cache and returns scores for the next one. This repeats one token at a time.
 
 !!! analogy "Everyday analogy"
     During an exam, first you read the question and work out what it asks. Then you write the answer. These correspond roughly to prefill and decode.
 
-**How this affects what the user sees**
-
-- **[TTFT](#15-latency-ttft-time-to-first-token)** is time to first token. Prefill can account for a substantial part of it. From the client’s perspective, TTFT also includes queuing, transfer, request preparation, and delivery of the first token.
-- Decode speed determines how quickly the rest of the answer appears.
+The diagram measures [TTFT](#15-latency-ttft-time-to-first-token) from sending a request to receiving the first token. It includes queueing, data transfer and prompt processing.
 
 ```text
 request → queue → prefill → first token → decode → token → … → last token
@@ -43,9 +37,6 @@ request → queue → prefill → first token → decode → token → … → l
 
 - **Latency** here is the elapsed time between the request and the complete response.
 - **TTFT** is the time until the first token arrives.
-
-!!! analogy "Everyday analogy"
-    In a restaurant, dishes arrive as they are ready. Time from ordering to the first plate corresponds to TTFT. The order is complete when the waiter brings the final dish.
 
 **In practice.** Measure TTFT for short and long requests, with warm and cold caches. A growing queue can make even a short prompt feel slow.
 
@@ -64,14 +55,14 @@ Distinguish the rate seen by one client from total server throughput. If each of
 
 ## 17. Batch Size / Continuous Batching {#17-batch-size-continuous-batching}
 
-**Batch size** here means the number of requests processed together.
+**Batch size** here counts requests that the server processes together at a given step.
 
 **Continuous batching** lets the server admit new requests as slots become available while other requests in the batch are still running.
 
 !!! analogy "Everyday analogy"
-    Think of restaurant tables. In fixed batching, the next group waits until the current group has finished. With continuous batching, a new diner can take a table as soon as its previous occupant leaves.
+    Four tables are occupied. With a fixed group, the next guests wait until all four have finished. With continuous batching, a new guest can take a table as soon as it becomes free.
 
-Continuous batching schedules active requests across generation steps. An asynchronous Batch API addresses a different client need: submit 10,000 records for classification and retrieve the answers later. The server chooses its internal scheduling method.
+An **asynchronous Batch API** lets you submit, for example, 10,000 records for classification and retrieve the answers later. The server determines how to schedule the work.
 
 ---
 
@@ -88,22 +79,24 @@ With an exact acceptance and correction algorithm, the target model’s distribu
 
 ## 19. Beam Search {#19-beam-search}
 
-As an alternative to ordinary [sampling](#sampling){.term-link}, beam search keeps **several partial hypotheses** (beams) at each step and selects a complete sequence from the surviving candidates using its scoring rule.
+Greedy decoding keeps one continuation. At each step, beam search keeps **several partial sequences** with the best cumulative scores. These candidates are called beams. It picks the best answer among the survivors. [Other token selection methods](#sampling){.term-link}
 
 !!! analogy "Everyday analogy"
     In chess, playing a single move resembles committing to one continuation. Mentally exploring three to five lines several moves ahead is closer to beam search: you keep a shortlist of promising sequences.
 
-Beam search stores multiple continuations and ranks them using the chosen scoring function. This requires extra memory and computation. Test whether the results suit translation or open-ended conversation on examples of the actual task.
+Keeping and comparing several prefixes takes extra memory and computation. Test whether the results suit translation or open-ended conversation on examples of the actual task.
 
 ---
 
 ## 20. Token Probability / Log-Probability {#20-token-probability-log-probability}
 
-At each generation step, the model’s scores define a probability distribution over possible next tokens.
+At each step the model produces [logits](#logits). Comparing scores suffices to find the highest-scoring allowed token. For random sampling the decoder obtains a distribution over the remaining candidates.
 
-**Token probability** is a number from 0 to 1 assigned to a particular token.
+**Token probability** is the conditional probability of a particular token given the prefix. Check which distribution the number refers to. In the [rule-order experiment](#_13), for example, scores were recorded before filtering.
 
 A **logprob** is the logarithm of a token’s conditional probability given its context. With natural logs, `p = 10⁻⁶` gives `ln(p) ≈ −13.82`, and `10⁻⁷` gives about `−16.12`. Using base 10 would give −6 and −7. Check the base before comparing values. Multiplying probabilities over successive steps corresponds to adding their logarithms.
+
+For a fixed pair of tokens A and B, the probability of starting the response with that pair is `P(A | input) × P(B | input, A)`. To require the model to emit EOS immediately after B, multiply by `P(EOS | input, A, B)` as well. A server stopping at a length limit is a different event.
 
 !!! analogy "Everyday analogy"
     Two maps can give the same distances in miles and kilometers. The numbers differ, but their ordering stays the same. Likewise, within one log scale, the more probable token has the larger logprob.

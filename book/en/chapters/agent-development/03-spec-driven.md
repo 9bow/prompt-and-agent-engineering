@@ -24,7 +24,7 @@ Distinguish the rule from the implementation decision. “The store is part of t
 
 ## From specification to change {#agent-spec-to-change}
 
-1. Start with one end-to-end scenario, then extend it. Follow one request from the operator’s command through to the status. Add the same number at the other store. This second example exposes a defect that the first example misses.
+1. Choose one functional increment, a small result the user can already verify. Follow a request from the operator’s command through to the status. Add the same number at the other store. This second example exposes a defect that the first example misses.
 2. Write down who supplies the store code, which function looks up the order, and how the caller handles a miss. These three questions help you see whether everyone understands the interface.
 3. Tie each rule to something you can observe. Read the status in the response. To check a miss, use a number known to exist only at the neighboring store. Write down expected results before running the checks.
 4. If a test expects an automatic search in the neighboring store, revisit the agreement with support. If the owner changed the rule, update the specification, example, and check together. If the rule still stands, correct whichever test or line of code contradicts it.
@@ -42,8 +42,5 @@ Ask the agent to investigate before editing.
 Suppose the first plan proposes adding a field to the import. When you review the shipping client together, you find an existing call that takes a store and tracking number and returns the order number. You can drop the import change from the plan.
 
 Walk through the revised plan. The form sends the type of number entered. For a tracking number, the service obtains the order number and runs the existing lookup in the same store. Once agreed, save the plan and acceptance criteria for this feature in `md_specs/tracking-lookup.md`. Include checks for both ways of finding an order. Look up a known shipment, then use an order number to find an older order. If it is unclear whether the shipping service scopes its response to the selected store, record that question and verify the contract before implementation. For a local fix whose cause you have already reproduced, the [shorter loop](#agent-first-run) is enough. [An example execution plan in the OpenAI Cookbook](https://developers.openai.com/cookbook/articles/codex_exec_plans)
-
-!!! analogy "Everyday analogy"
-    You want to install a dishwasher. Before quoting for the job, the plumber looks under the sink and finds a spare outlet. There goes the line item for a new pipe. Finding the existing shipping lookup before changing the import simplifies the software plan in the same way.
 
 Next, [prepare the agent’s working environment](#agent-harness).

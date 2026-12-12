@@ -1,5 +1,7 @@
 # Why order can change the answer and how to diagnose an error {#3-llm}
 
+Start with [variants A and D](#2). If you are jumping straight to the numbers, a [logprob](#20-token-probability-log-probability) is the logarithm of the probability of the next token. You can read the table without running a server.
+
 Before generating the first answer token, the model receives the entire prompt that fits in its working context. In a causal transformer, each prompt position can use earlier accessible positions. Reordering words changes both their positions and which words precede them. The next-token scores can therefore change even when the words themselves are identical.
 
 During prompt processing (prefill), a causal mask allows multiple positions to be computed in parallel. During generation, the KV cache reuses keys and values already calculated. A rule late in the prompt is available when the answer is generated. Caching by itself does not predict which label the model will favor.
@@ -48,9 +50,51 @@ Record the exact input and output. If the runtime returns log probabilities, loc
 
 ### Step 2. Rule before the data {#_13}
 
-Swap only the complete blocks. Supply the same response prefix and compare scores for the same continuations. For a multi-token label, add the conditional log probabilities of all its tokens to score that particular string. Different whitespace can produce different strings for the same JSON value.
+Swap only the complete blocks. Supply the same response prefix and compare scores for the same continuations. Adding the conditional log probabilities gives the log probability of one particular token sequence. Several sequences can represent the same JSON value, for example with and without a leading space.
 
-Determine whether the server reports scores before or after masks, penalties, and filters. The frequency of `true` over repeated samples and a single token’s probability at a fixed prefix answer different questions. Our [control run](#2) recorded only final labels. Attributing the difference to specific probabilities requires a separate token-score measurement.
+**Where A and D diverged.** In the [control run](#2), both prompts included the explanation and the field `Famous person: YES`. The rule required `false`. To measure token scores separately, we repeated the requests with [the same Qwen3.5-4B Q6_K model and llama.cpp build `8642541`](#prompt-order-reproduction). The first five tokens in both responses formed `{"can_be_used":`. The sixth token differed.
+
+The table shows two candidates from `completion_probabilities[5].top_logprobs`. The symbol ␠ marks a leading space that belongs to the token. Values are rounded to three decimal places.
+
+| Block order | logprob of `␠true` (ID 804) | logprob of `␠false` (ID 867) | Answer |
+| --- | --- | --- | --- |
+| A. Data → rule | −1.470 | −1.953 | `true`, incorrect |
+| D. Rule → data | −2.246 | −0.421 | `false`, correct |
+
+**Reading the scores.** Here logprob is the natural logarithm of the next token’s probability. The closer the score is to zero, the more likely the token. In A, `␠true` led. After the swap, `␠false` took the lead in D. Its probability rose from `exp(−1.953) ≈ 14.2%` to `exp(−0.421) ≈ 65.6%`.
+
+These scores come **before filtering**. Other tokens, including different whitespace variants, carry some of the probability mass, so the two probabilities need not sum to 100%. With greedy decoding, 65.6% does not mean that 66 out of 100 runs will reject the record. We check the rejection against the rule for that record.
+
+**Repeating the measurement.** Keep the server from the [control run](#prompt-order-reproduction) running. Save this code as `compare_scores.py` alongside the request files and run `python3 compare_scores.py`. Setting `n_probs=10` requests up to ten candidates per step. Setting `post_sampling_probs=False` requests scores before the samplers run. [llama-server response format](https://github.com/ggml-org/llama.cpp/blob/8642541b255bfb5dc39cd351a178be09013a55d6/tools/server/README.md#L618-L676)
+
+```python
+import json
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+def run(name):
+    body = json.loads(Path(name).read_text(encoding="utf-8"))
+    body.update(n_probs=10, post_sampling_probs=False)
+    request = Request("http://127.0.0.1:8080/completion",
+                      data=json.dumps(body).encode(),
+                      headers={"Content-Type": "application/json"})
+    with urlopen(request, timeout=120) as response:
+        return json.load(response)["completion_probabilities"]
+
+a, d = run("A-YES.json"), run("D-YES.json")
+for i, (left, right) in enumerate(zip(a, d)):
+    if left["id"] != right["id"]:
+        print(i, repr("".join(t["token"] for t in a[:i])))
+        for name, step in [("A", left), ("D", right)]:
+            print(name, repr(step["token"]))
+            for t in step["top_logprobs"]:
+                print(t["id"], repr(t["token"]), round(t["logprob"], 3))
+        break
+else:
+    print("No differing token in the positions compared.")
+```
+
+The script finds the first differing token ID and prints the index, shared response prefix, chosen tokens, and candidates for each request. The index was 5 in this run. Different tokenization can change it. If a candidate is missing, increase `n_probs`. A token outside the top ten can still have a nonzero probability.
 
 ### Moving to another model {#12}
 

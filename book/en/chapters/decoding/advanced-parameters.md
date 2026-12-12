@@ -12,9 +12,6 @@ Applied **before [sampling](#sampling){.term-link}**, when logits are modified.
 logit[token_id] += bias_value
 ```
 
-!!! analogy "Everyday analogy"
-    Imagine adjusting a set of scales. A positive bias adds weight on the side of a particular item, making it more likely to be chosen. A bias of +10 is a large added weight. A bias of −∞ is like taking the item off the shelf entirely.
-
 | Bias | Effect | Everyday example |
 | --- | --- | --- |
 | Large positive | Raise the score of an allowed token | Put a product on prominent display |

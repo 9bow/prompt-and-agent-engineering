@@ -1,17 +1,15 @@
-# From model output to generation: logits and softmax {#logits-softmax}
-
-> This chapter connects model architecture to the [choice of the next token](#1).
+# From logits to probabilities {#logits-softmax}
 
 ## Logits {#logits}
 
-After processing the context through its [attention](#8-attention-self-attention){.term-link} layers and transforming the embeddings, the model produces **logits**: one unnormalized score for **every** token in the vocabulary.
+After [attention](#8-attention-self-attention) and the other transformations, the model uses the representation at the last position to compute **logits**, one score per token in the vocabulary.
 
-With a vocabulary of 32,000 tokens, each generation step produces 32,000 numbers. A score can be positive or negative, large or small. A higher logit means the model favors that token more strongly.
+A vocabulary of 32,000 tokens gives 32,000 scores. Negative scores are allowed. For example, with scores of −1 and −4 the model favors the first token.
 
 !!! analogy "Everyday analogy"
-    Imagine judges’ scores penciled in at a competition: 9.5 for one contestant, 3.2 for another, and −1.7 for a third. They are raw scores. To interpret them as chances of winning, you need a further calculation.
+    Judges have penciled in scores of 9.5, 3.2 and −1.7. The leader is clear. To draw a winner at random based on those scores, first convert them to probabilities.
 
-**Where this leads.** Logits feed into [softmax](#softmax){.term-link}, which turns them into probabilities, and into the [sampling](#sampling){.term-link} pipeline in [Part 2](#1). [Temperature](#21-temperature){.term-link}, [logit bias](#71-logit-bias){.term-link}, and [repeat penalty](#51-repeat-penalty){.term-link} can **modify logits directly** before the distribution is used for selection.
+[Softmax](#softmax) turns finite logits into probabilities that sum to 1 and preserves the ranking of candidates. During generation, [temperature](#21-temperature), [logit bias](#71-logit-bias), and [repeat penalty](#51-repeat-penalty) can change the logits themselves. The [order of operations](#12-sampler-chain) depends on the configuration.
 
 ## Softmax {#softmax}
 
@@ -21,10 +19,7 @@ Softmax turns finite [logits](#logits){.term-link} into **probabilities** that a
 P(token_i) = exp(logit_i) / Σ exp(logit_j)
 ```
 
-A token with logit 10 receives a much higher probability than one with logit 2. Exponentiation turns a difference in logits into a **ratio** of probabilities.
-
-!!! analogy "Everyday analogy"
-    Imagine a contest with scores of 10, 5, and 1. Softmax doesn’t split the chances in the ratio 10:5:1. After exponentiation and normalization, the contestants receive roughly 99.3%, 0.7%, and 0.01%. The leader gets nearly all the probability.
+A higher logit gives a higher probability. The difference between logits determines the ratio of probabilities. Adding 7 to every logit multiplies the numerator and every term in the denominator by the same factor, `exp(7)`. It cancels out, leaving the probabilities unchanged.
 
 For T > 0, temperature scaling divides the scores by T. With a fixed set of candidates, T < 1 strengthens the leaders’ advantage and T > 1 flattens the distribution. As T approaches zero, mass concentrates on the maxima. In ordinary llama.cpp decoding, T = 0 switches to greedy selection.
 

@@ -2,6 +2,8 @@
 
 Use this map as a reference. On a first reading, start with the [decoding walkthrough](#llamacpp). Once you know the filters, return here to find a term or check the [execution order in llama.cpp](#12-sampler-chain).
 
+**Parameter groups.** The blocks below group settings by purpose. Their position on the map does not prescribe an execution order. Logit Bias (`logit_bias`) adds an offset to the logit of the specified token ID. The DRY penalty depends on the length of a repeated token sequence. A grammar rules out invalid continuations, so greedy decoding picks the highest-scoring allowed token.
+
 !!! map-legend ""
     - **Logit transformations**{.logit-mod}
     - **Structural constraint**{.struct}
@@ -50,7 +52,7 @@ The grammar checks whether the selected token is allowed and participates in res
 
 ### How the parameters interact {#decoding-interactions}
 
-The table describes the ordinary common sampler and its separate Mirostat branch. Color highlights compatible structural constraints and combinations where order or cumulative filtering deserves attention.
+The table describes the ordinary common sampler and its separate Mirostat branch. Color highlights compatible structural constraints and combinations where order or cumulative filtering deserves attention. In a separate branch, [Mirostat v2](#mirostat-v1-vs-v2) runs after temperature. It filters tokens by a surprisal threshold and updates the threshold after each choice.
 
 |  | [Temp](#21-temperature){.term-link} | [Top-K](#22-top-k){.term-link} | [Top-P](#23-top-p-nucleus-sampling){.term-link} | [Min-P](#24-min-p){.term-link} | [Grammar](#4-grammar-gbnf){.term-link} | [Rep.Pen](#51-repeat-penalty){.term-link} | [Mirostat](#72-mirostat){.term-link} |
 | --- | --- | --- | --- | --- | --- | --- | --- |

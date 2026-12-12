@@ -44,12 +44,179 @@ class KnowledgeChecks(unittest.TestCase):
         self.page = context.new_page()
         self.base = f"http://127.0.0.1:{server.server_port}"
 
-    def test_site_root_opens_russian_edition_and_preserves_bookmark(self):
+    def test_site_root_uses_primary_browser_language_and_preserves_bookmark(self):
         suffix = "?from=bookmark#agent-practice-checklist"
-        self.page.goto(f"{self.base}/{suffix}")
-        self.page.wait_for_url(f"{self.base}/ru/book.html{suffix}")
-        self.assertEqual(self.page.locator("html").get_attribute("lang"), "ru")
-        self.assertTrue(self.page.locator("#agent-practice-checklist").is_visible())
+        browser = self.page.context.browser
+        for locale, edition in (("ru", "ru"), ("ru-RU", "ru"), ("ru-KZ", "ru"),
+                                ("en-US", "en"), ("de-DE", "en"), ("uk-UA", "en")):
+            with self.subTest(locale=locale):
+                page = browser.new_page(locale=locale)
+                try:
+                    page.goto(f"{self.base}/{suffix}")
+                    expect(page).to_have_url(f"{self.base}/{edition}/book.html{suffix}")
+                    expect(page.locator("html")).to_have_attribute("lang", edition)
+                    expect(page.locator("#agent-practice-checklist")).to_be_visible()
+                    other = "en" if edition == "ru" else "ru"
+                    page.goto(f"{self.base}/{other}/book.html{suffix}")
+                    expect(page.locator("html")).to_have_attribute("lang", other)
+                finally:
+                    page.close()
+
+    def test_site_root_does_not_choose_secondary_russian_language(self):
+        self.page.add_init_script("""Object.defineProperties(navigator, {
+            language: {get: () => 'en-US'}, languages: {get: () => ['en-US', 'ru-RU']}
+        })""")
+        self.page.goto(f"{self.base}/")
+        expect(self.page).to_have_url(f"{self.base}/en/book.html")
+
+    def test_site_root_defaults_to_english_without_javascript(self):
+        page = self.page.context.browser.new_page(locale="ru-RU", java_script_enabled=False)
+        try:
+            page.goto(f"{self.base}/")
+            expect(page).to_have_url(f"{self.base}/en/book.html")
+        finally:
+            page.close()
+
+    def test_checklist_keeps_old_ratings_separate_from_increment_readiness(self):
+        page = self.page
+        page.goto(f"{self.base}/en/book.html")
+        page.evaluate("""() => localStorage.setItem(
+            'prompt-and-agent-engineering:practice:agent-entropy-routine', 'regular')""")
+        ids = None
+        for language, value in (("ru", ""), ("en", "next"), ("ru", "next")):
+            page.goto(f"{self.base}/{language}/book.html#agent-practice-checklist")
+            rows = page.locator("article:has(#agent-practice-checklist) tbody tr")
+            keys = rows.evaluate_all("rs => rs.map(r => r.querySelector('[data-practice]').dataset.practice)")
+            self.assertEqual(len(keys), len(set(keys)))
+            if ids is None:
+                ids = keys
+            self.assertEqual(keys, ids)
+            duplicate = rows.filter(has=page.locator('a[href="#agent-entropy-signals"]'))
+            readiness = rows.filter(has=page.locator('a[href="#agent-entropy-routine"]'))
+            expect(duplicate.locator("select")).to_have_value("regular")
+            expect(readiness.locator("select")).to_have_value(value)
+            if not value:
+                readiness.locator("select").select_option("next")
+
+    def test_technical_terms_are_searchable_in_both_editions(self):
+        terms = {
+            "Retrieval-Augmented Generation": "40-rag-retrieval-augmented-generation",
+            "nearest neighbor": "41a-vector-db",
+            "loss": "pretraining-next-token",
+            "log-probability": "20-token-probability-log-probability",
+            "benchmark saturation": "29-benchmark-mmlu-humaneval-gsm8k",
+            "beams": "19-beam-search",
+        }
+        for language in ("ru", "en"):
+            self.page.goto(f"{self.base}/{language}/book.html")
+            for term, section in terms.items():
+                with self.subTest(language=language, term=term):
+                    self.page.locator("#documentationSearch").fill(term)
+                    scope = self.page.locator(f'[id="{section}"]').locator("..")
+                    expect(scope.locator("mark.search-highlight").first).to_be_visible()
+
+    def test_research_link_leaves_book_open_at_the_original_section(self):
+        article = "https://aclanthology.org/2024.tacl-1.9/"
+        self.page.context.route(article, lambda route: route.fulfill(body="Test article"))
+        for language in ("ru", "en"):
+            url = f"{self.base}/{language}/book.html#54-lost-in-middle"
+            self.page.goto(url)
+            with self.page.expect_popup() as popup:
+                self.page.locator(f'#app a[href="{article}"]').first.click()
+            popup.value.wait_for_url(article)
+            self.assertTrue(popup.value.evaluate("window.opener === null"))
+            self.assertEqual(self.page.url, url)
+            popup.value.close()
+
+    def test_adjacent_checks_have_distinct_questions_in_reading_order(self):
+        for language in ("ru", "en"):
+            self.page.goto(f"{self.base}/{language}/book.html")
+            # A parent section's quiz follows its children in the rendered book.
+            checks = self.page.evaluate("""() => {
+                const {sections, questions} = JSON.parse(document.getElementById("knowledgeBank").textContent);
+                return Array.from(document.querySelectorAll("#app .knowledge-panel"), panel => {
+                    const id = panel.parentElement.querySelector("h1,h2,h3,h4,h5,h6").id;
+                    return [id, sections[id].map(ref => questions[ref].prompt),
+                            panel.closest('article').dataset.track];
+                });
+            }""")
+            self.assertGreater(len(checks), 1)
+            for path in ("full", "core"):
+                route = [(id_, prompts) for id_, prompts, track in checks
+                         if path == "full" or track == path]
+                self.assertGreater(len(route), 1)
+                for (left, first), (right, second) in zip(route, route[1:]):
+                    with self.subTest(lang=language, path=path, left=left, right=right):
+                        self.assertFalse(set(first).intersection(second))
+
+    def test_task_routes_match_and_reach_their_sections(self):
+        editions = []
+        for language in ("ru", "en"):
+            self.page.goto(f"{self.base}/{language}/book.html")
+            table = self.page.locator("#app article").first.locator("table").first
+            routes = table.evaluate("""table => [...table.tBodies[0].rows].map(row =>
+                [...row.cells[1].querySelectorAll('a')].map(link => {
+                    const id = decodeURIComponent(link.hash.slice(1));
+                    return document.getElementById(id)?.id;
+                }))""")
+            editions.append(routes)
+            for route in routes:
+                self.assertTrue(route)
+                self.assertNotIn(None, route)
+            self.assertIn(["agent-project-records", "agent-repo-instructions", "agent-session-warmup"], routes)
+            self.assertIn(["agent-harness", "agent-action-permissions", "agent-harness-levels"], routes)
+            growth = ["agent-harness-growth", "agent-harness-interfaces", "agent-harness-cost"]
+            self.assertIn(growth, routes)
+            for section in growth:
+                self.assertEqual(self.page.locator(f'#app .concept-group a[href="#{section}"]').count(), 1)
+            self.assertIn(["agent-feature-milestones", "agent-order-criteria", "agent-entropy-routine"], routes)
+            self.assertIn(["agent-review-input", "agent-review-example", "agent-review-decision"], routes)
+        self.assertEqual(*editions)
+
+    def test_reading_paths_and_chapter_navigation(self):
+        editions = []
+        for language in ("ru", "en"):
+            page = self.page
+            page.goto(f"{self.base}/{language}/book.html")
+            headings = page.locator("#app h1, #app h2, #app h3").evaluate_all(
+                "elements => elements.map(el => el.id)"
+            )
+            contents = page.locator("#navigation a").evaluate_all(
+                "links => links.map(link => decodeURIComponent(link.hash.slice(1)))"
+            )
+            self.assertEqual(contents, headings)
+            chapters = page.evaluate("""() => [...document.querySelectorAll('#app article')].map(a => ({
+                id: a.firstElementChild.id, track: a.dataset.track,
+                footer: a.lastElementChild.matches('nav.chapter-nav'),
+                links: [...a.querySelectorAll('.chapter-nav a')].map(link => link.hash.slice(1)),
+                analogies: [...a.querySelectorAll('.analogy')].map(box =>
+                    box.closest('section, article').firstElementChild.id)
+            }))""")
+            editions.append(chapters)
+            ids = [chapter["id"] for chapter in chapters]
+            for i, chapter in enumerate(chapters):
+                with self.subTest(language=language, chapter=chapter["id"]):
+                    self.assertTrue(chapter["footer"])
+                    expected = [ids[i - 1]] if i else []
+                    expected.append(ids[(i + 1) % len(ids)])
+                    if i + 1 < len(ids) and chapters[i + 1]["track"] != "core":
+                        expected.append(next(c["id"] for c in chapters[i + 2:] if c["track"] == "core"))
+                    self.assertEqual(chapter["links"], expected)
+
+            steps = ["task-acceptance", "eval-paired-holdout", "rag-evidence",
+                     "greedy-sampling", "11-temperature00-top_k1-grammar"]
+            guide = page.locator("#app article").first.locator("ol a")
+            self.assertEqual(guide.evaluate_all("links => links.map(a => a.hash.slice(1))"), steps)
+            guide.first.click()
+            for step, target in zip(steps, steps[1:] + ["i"]):
+                page.wait_for_url(f"**/book.html#{step}")
+                section = page.locator(f'[id="{step}"]').locator("..")
+                section.locator(f':scope > p a[href="#{target}"]').last.click()
+            page.wait_for_url("**/book.html#i")
+            page.locator('#documentationSearch').fill("agent-development/01-agent-loop.md")
+            expect(page.locator("#app article:visible")).to_have_count(1)
+            expect(page.locator("#agent-development")).to_be_visible()
+        self.assertEqual(*editions)
 
     def test_leaderboards_dialog_in_both_editions(self):
         page = self.page

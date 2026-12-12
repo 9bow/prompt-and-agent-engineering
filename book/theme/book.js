@@ -8,12 +8,7 @@
   const themeToggle = document.getElementById('themeToggle');
   for (const trigger of document.querySelectorAll('.resource-trigger')) {
     const dialog = document.getElementById(trigger.getAttribute('aria-controls'));
-    const links = dialog.querySelectorAll('a');
-    if (!links.length) continue;
-    for (const link of links) {
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-    }
+    if (!dialog.querySelector('a')) continue;
     trigger.addEventListener('click', () => dialog.showModal());
     trigger.hidden = false;
   }
@@ -47,7 +42,7 @@
     const path = pathNode?.textContent || '';
     const scope = {
       element, title, parent, link, navTitle, pathNode, children: [], blocks: [],
-      text: fold(title.textContent + ' ' + path)
+      text: fold(title.textContent + ' ' + path + ' ' + (element.dataset.path || ''))
     };
     scopes.push(scope);
     byHeading.set(title, scope);
@@ -71,17 +66,13 @@
 
   for (const article of app.querySelectorAll('article')) {
     const elements = Array.from(article.children);
-    const title = elements[0]?.matches('h1') ? elements.shift() : document.createElement('h2');
-    if (!title.parentNode) {
-      title.textContent = article.dataset.path;
-      article.prepend(title);
-    }
+    const title = elements.shift();
     title.className = 'document-title';
-    const path = document.createElement('p');
-    path.className = 'document-path';
-    path.textContent = article.dataset.path;
-    title.after(path);
+    const path = elements.shift();
+    // Keep the chapter links outside the last subsection and after the chapter quiz.
+    const footer = elements.pop();
     const root = addScope(article, title, null, path);
+    root.footer = footer;
     const stack = [{level: 0, scope: root}];
 
     for (let element of elements) {
@@ -122,9 +113,10 @@
     const table = checklist.querySelector('table');
     const columnLabel = table.tHead.rows[0].cells[2].textContent;
     for (const row of table.tBodies[0].rows) {
+      const practice = row.querySelector('[data-practice]');
       const select = document.createElement('select');
       select.className = 'practice-rating';
-      select.setAttribute('aria-label', columnLabel + ' — ' + row.cells[0].querySelector('strong').textContent);
+      select.setAttribute('aria-label', columnLabel + ' — ' + practice.textContent);
       select.add(new Option('—', ''));
       for (const rating of ratings) {
         const option = document.createElement('option');
@@ -132,7 +124,8 @@
         option.label = rating.textContent;
         select.add(option);
       }
-      const key = 'prompt-and-agent-engineering:practice:' + row.querySelector('a').hash.slice(1);
+      // Existing IDs keep the ratings saved when the first link determined the key.
+      const key = 'prompt-and-agent-engineering:practice:' + practice.dataset.practice;
       try { select.value = localStorage.getItem(key) || ''; } catch {}
       select.addEventListener('change', () => {
         try { localStorage.setItem(key, select.value); } catch {}
@@ -143,6 +136,7 @@
 
   initKnowledgeChecks(scopes);
   const chapters = scopes.filter(scope => !scope.parent);
+  for (const chapter of chapters) chapter.element.append(chapter.footer);
   let currentLink = null;
   let scrollFrame = 0;
   function trackPosition() {

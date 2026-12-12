@@ -1,5 +1,7 @@
 # Checking a change from the user’s point of view {#agent-acceptance}
 
+**Before you start.** Copy `orders.py` and [test_orders.py](#agent-script-parity) into a separate folder. Start with `python3 -m unittest -v test_orders`. All four tests should pass. In the diff, replace the line marked `-` with the one marked `+`. End with the working implementation and keep all five tests.
+
 Your agent reports that four automated tests pass. Support wants to know whether the fix can ship. Go back to the ticket. The customer gave the number A-17 and the operator selected Passage. Which status will the operator see on the version you are about to release?
 
 ## What the operator sees {#agent-order-criteria}
@@ -14,9 +16,6 @@ Use the corrected [order service](#agent-order-example). The operator has select
 | `python3 orders.py --store passage --number B-04` | Order not found | 1 |
 
 Read the last two rows together. The first confirms that B-04 exists at Depot and that spaces in the stored number did not prevent a match. “Order not found” at Passage now tests the boundary between the stores. If B-04 were absent from the data altogether, the same response would tell you very little about that boundary.
-
-!!! analogy "Everyday analogy"
-    A cinema has two auditoriums. Seat 17 in row three is free in the first auditorium, but the corresponding seat in the second is sold for that show. A cashier must choose the correct seating plan before answering. The auditorium corresponds to the store, and the seat within a row corresponds to the order number. Knowing that the seats have different availability makes this a useful check.
 
 ## Evidence for acceptance {#agent-acceptance-evidence}
 
@@ -33,10 +32,15 @@ for store, number, expected in [
     ("passage", "A-17", "Shipped"),
     ("passage", "B-04", None),
 ]:
-    assert find_status(ORDERS, store, number) == expected
-    assert ORDERS == before, "Order records changed during lookup"
+    actual = find_status(ORDERS, store, number)
+    if actual != expected:
+        raise AssertionError((store, number, expected, actual))
+    if ORDERS != before:
+        raise AssertionError("Order records changed during lookup")
 print("Order records were preserved after both a hit and a miss")
 ```
+
+Repeat with `python3 -O check_readonly.py`. Under optimization [Python removes `assert` statements](https://docs.python.org/3/using/cmdline.html#cmdoption-O), including calls inside them. Here the lookup runs on its own line, and the `if` conditions check both the result and the records in either mode.
 
 You have checked four requests through the CLI and verified that two function calls preserve the records. If the release also includes a web form, open it in a test environment using an operator account. Select Passage, enter A-17, inspect the store code that was sent, and read the status **on the screen**. The local prototype covers the lookup and command line. The form and user permissions need their own scenario.
 
@@ -47,7 +51,7 @@ You have checked four requests through the CLI and verified that two function ca
 
 An operator at Passage copies an order number from a receipt. The search field contains `' a-17 '` (the quotes mark the boundaries). The order exists. The [lookup specification](#agent-spec-example) calls for the same comparison rules in both stores. Would our checks catch a bug in this particular combination?
 
-In a separate directory, place the working `orders.py`, `test_orders.py`, and `check_readonly.py`. Find `key = number_key(number)` **inside `find_status`**. For this experiment, replace only that line:
+In a separate directory, place the working [orders.py](#agent-order-example), [test_orders.py with four tests](#agent-script-parity), and [check_readonly.py](#agent-acceptance-evidence). Find `key = number_key(number)` **inside `find_status`**. For this experiment, replace only that line:
 
 ```diff
 -    key = number_key(number)
@@ -77,7 +81,11 @@ Run `python3 -m unittest -v test_orders`. Only the new test fails: the lookup co
 
 ### Who checks the verifier? {#agent-verifier-audit}
 
-Give the implementing agent the specification and the regular tests. For acceptance, choose an extra input in advance and derive the expected answer from the source records. You can ask an agent in a separate session to prepare this case. Check its expectation against the agreement with the operator, then run the check on **the exact version you intend to release** in a clean working copy. In automated acceptance, the verifier supplies the inputs and reads the output and exit code itself. The process under test can write to its own working directory. The verifier retains control of the reference data and final report. If an agent proposes changing an expected result, check with the requirement owner whether the rule has actually changed.
+Give the implementer the specification and regular tests. Before acceptance, select an additional input and work out the expected answer from the source records. You can delegate this to an agent in a separate session. Check the expectation against the operator’s agreement.
+
+Use a clean working copy to test **the version you intend to release**. The verifier supplies inputs and reads the output and exit code. Keep the references and report under its control. The program being tested can write to its own working directory.
+
+If an agent proposes a different expected answer, check with the requirement owner whether the rule has changed.
 
 | How the check can fail | How to catch it before release |
 | --- | --- |

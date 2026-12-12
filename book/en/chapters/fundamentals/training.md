@@ -13,7 +13,9 @@ During autoregressive **pretraining**, a model learns to continue text. The text
 
 Even if the model would have preferred “melts” in the first position, it sees the true prefix “Snow falls” at the second training position. This is *teacher forcing*. A causal mask allows both positions to be computed in one pass without looking ahead at the next token.
 
-For one position with a known target, cross-entropy is the negative log-likelihood (NLL) of the observed token: `−log p`, where `p` is the probability assigned to the correct token. Here the mean loss is `(1 + 3) / 2 = 2` bits, giving a [perplexity](#12-perplexity) of `2² = 4`. If the library uses natural logarithms, the loss in nats is `ln 4` and `exp(loss)` gives the same perplexity. During training, the loss gradient guides the optimizer in updating the model’s weights. [Causal language modeling](https://huggingface.co/docs/transformers/tasks/language_modeling), [calculating perplexity](https://huggingface.co/docs/transformers/perplexity)
+With one known target token, the loss at a position is `−log p`, where `p` is the probability assigned to that token. A lower probability gives a larger loss. This is cross-entropy for a known target, or negative log-likelihood (NLL). During training the optimizer uses the loss gradient to adjust model weights.
+
+**From loss to [perplexity](#12-perplexity).** With base-2 logarithms the mean loss in the table is `(1 + 3) / 2 = 2` bits. Raising 2 to that power gives 4. With natural logarithms the mean loss is `ln 4` nats. The inverse operation gives the same result, `exp(ln 4) = 4`. [Causal language modeling](https://huggingface.co/docs/transformers/tasks/language_modeling), [calculating perplexity](https://huggingface.co/docs/transformers/perplexity)
 
 **What changes in SFT and generation?** Supervised fine-tuning can use instruction–reference answer pairs. After “Name the precipitation in ‘Snow falls tonight,’” the target answer might be “snow.” In completion-only training, the question tokens supply context while the loss is computed on answer tokens. At ordinary inference time, there is no reference target or weight update. The decoder selects a new token, which joins the prefix for the next step. [SFT modes](https://huggingface.co/docs/trl/sft_trainer)
 
@@ -25,8 +27,6 @@ target from corpus   falls              tonight
 loss                 −log₂ P(falls)     −log₂ P(tonight)   (each given its prefix)
 ```
 
-Training targets are shifted by one token and the causal mask hides later positions. Losses for several positions in known text can therefore be computed in parallel. In generation, the next token has yet to be chosen.
-
 !!! analogy "Everyday analogy"
     **A strip of paper covering a dictation exercise.** A student sees “Snow” and bets on possible continuations. The teacher reveals the actual word, “falls.” The smaller the bet on it, the larger the loss. For the next bet, the student sees “Snow falls.” When writing a story independently, the student instead continues from the words they themselves have written.
 
@@ -35,9 +35,6 @@ Training targets are shifted by one token and the causal mask hides later positi
 ## 21. Instruction Tuning / Instruction Following {#21-instruction-tuning-instruction-following}
 
 A base model learns to continue text. A question may elicit an answer, another question in a list, or some other plausible continuation. **Instruction tuning** is additional training that teaches the model to follow instructions.
-
-!!! analogy "Everyday analogy"
-    A well-read person playing a text-completion game might continue “What is the capital of France?” with “What is the capital of Germany? And of Spain?” Instruction tuning is like teaching that person the expected question-and-answer format.
 
 **For prompt engineering.** With a chat-tuned model, use the message format it saw during training. [Applying a chat template](#30-prompt-template-chat-template)
 
@@ -64,9 +61,6 @@ Preference tuning changes typical answers and refusals. An individual request ca
 - **Full fine-tuning** updates all trainable base-model weights. The weights, gradients, optimizer state, and intermediate computations all need memory. A small model may fit on one device. For a large one, device requirements depend on size, precision, sequence lengths, and available memory.
 - **LoRA (low-rank adaptation)** trains low-rank updates for selected layers while freezing the base weights. Adapter size depends on rank, layer count, and matrix dimensions.
 - **QLoRA** trains adapters on top of frozen quantized weights. Its authors demonstrated adapter training for a 65-billion-parameter model on one 48 GB GPU. Requirements also depend on sequence length and batch size. [Dettmers et al., QLoRA](https://arxiv.org/abs/2305.14314)
-
-!!! analogy "Everyday analogy"
-    Full fine-tuning resembles rewriting a reference manual. LoRA resembles adding notes on sticky labels to the original. QLoRA adds the labels to a compact edition.
 
 First define expected answers and checks. Supply a current source if information is missing. If the model misunderstands the format, clarify the instruction and give examples. When the same error persists across representative cases, consider testing fine-tuning. Instructions and in-context examples remain useful after adaptation.
 
@@ -96,9 +90,6 @@ Compare original and quantized versions on identical inputs, especially code and
 
 In distillation, a student learns to reproduce a teacher model’s behavior. Classical distillation uses the teacher’s probability distribution. In sequence-level distillation, the student trains on complete answers generated by the teacher. The latter requires only prompt–answer pairs. [Kim and Rush, Sequence-Level Knowledge Distillation](https://aclanthology.org/D16-1139/)
 
-!!! analogy "Everyday analogy"
-    A student might see how a teacher graded each option, or receive only a finished worked answer. These two forms of feedback allow different kinds of practice.
-
 ---
 
 ## 26. Mixture of Experts (MoE) {#26-mixture-of-experts-moe}
@@ -116,22 +107,21 @@ In Mixtral 8×7B, the router in each MoE layer selects two of eight experts for 
 
 When training on new data degrades capabilities learned earlier, the model exhibits **catastrophic forgetting**. This matters during [fine-tuning](#23-fine-tuning-lora-qlora){.term-link}.
 
-!!! analogy "Everyday analogy"
-    Imagine concentrating on learning Chinese after years of speaking French. When you return to French, expressions you used to recall easily are harder to retrieve. Better performance on the new task can coincide with worse performance on an old one.
+**What [LoRA](#23-fine-tuning-lora-qlora) changes.** The base weights stay fixed during adapter training. An active adapter changes the layer’s output, so earlier skills can deteriorate. If the adapter is separate and the base model is unchanged, disabling it restores the original model. [Experiments on forgetting with LoRA](https://arxiv.org/abs/2405.09673)
 
-**Connection to fine-tuning.** [LoRA](#23-fine-tuning-lora-qlora){.term-link} preserves the original base weights and applies an adapter. Test existing capabilities with the adapter active, since its updates can still change behavior.
+Compare the model with and without the adapter on two held-out sets. For example, measure both a new task, classifying tickets, and an existing skill, extracting order numbers. If extraction gets worse, try mixing examples of earlier tasks into training and repeat the evaluation on the same held-out sets.
 
 ---
 
 ## 28. Overfitting / Underfitting {#28-overfitting-underfitting}
 
-- **Overfitting** means doing well on the training data and poorly on new examples, as if the answers had been memorized.
-- **Underfitting** means the model performs poorly even on the training data.
+- **Overfitting.** The model performs well on training examples but noticeably worse on unseen examples from the same distribution.
+- **Underfitting.** The model has learned too little of the underlying pattern and struggles even on training examples.
 
 !!! analogy "Everyday analogy"
-    An overfitted student recites the practice answers but struggles when a question is reworded. An underfitted student still struggles with the original practice questions.
+    A student recognizes memorized practice questions but struggles when they are rephrased. This gap between familiar and fresh tasks resembles overfitting. If even the familiar questions are hard, check how much of the material the student has learned.
 
-**In practice.** If the model you [fine-tune](#23-fine-tuning-lora-qlora){.term-link} excels on training examples and struggles with real requests, investigate overfitting.
+**Distinguishing overfitting from a change in the data.** Suppose a model [fine-tuned](#23-fine-tuning-lora-qlora) on short tickets in Russian makes mistakes in production. First test it on an independent sample of similar tickets with the same settings. A large gap from training performance suggests overfitting. If it does well on the new sample but fails mostly on long bilingual tickets, check how the mix of requests has changed. Both problems can occur together. [Conditions for comparing datasets](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting)
 
 ---
 
@@ -148,9 +138,6 @@ Standardized tests measure different model capabilities:
 | ARC | Science reasoning |
 | TruthfulQA | Truthfulness on questions that invite common misconceptions |
 
-!!! analogy "Everyday analogy"
-    Think of standardized exams: subjects differ, but everyone taking one exam receives comparable tasks and scores.
-
 **In practice.** A benchmark gives a broad indication of capability. A higher MMLU score does not tell you which model generates valid JSON more reliably on *your* inputs. Test on your own data.
 
 **Further benchmarks used in 2024–2025**
@@ -165,7 +152,7 @@ Standardized tests measure different model capabilities:
 | IFEval | Compliance with checkable instructions |
 | BigCodeBench | Code generation using libraries and APIs |
 
-**Benchmark saturation.** When many models score around 90% or higher on a benchmark, as on MMLU or HellaSwag, it becomes harder to distinguish them. This is one reason to develop more challenging evaluations.
+**Benchmark saturation.** If almost every candidate solves 99 of 100 tasks, total scores offer little help in choosing a model. Inspect which tasks each model misses and add difficult examples from your service. There is no universal 90% threshold. Sample size, variation in scores, and the differences that matter for your task all count.
 
 **Data contamination.** A task seen during training can inflate the apparent ability to solve new tasks. Fresh questions reduce this risk. Arena users may still pose familiar questions. For your own system, keep a separate holdout set and monitor overlap with tuning data. [LiveBench](https://arxiv.org/abs/2406.19314), [Chatbot Arena](https://arxiv.org/abs/2403.04132)
 
@@ -175,14 +162,11 @@ Standardized tests measure different model capabilities:
 
 Training data influences which languages, facts, problem-solving styles, and biases a model reproduces. A specific response also depends on the architecture, training objective, preference tuning, available context, and decoding.
 
-!!! analogy "Everyday analogy"
-    A student with a library of physics books has more preparation for physics than history. If most books are in English, questions in Russian may be harder. If the books contain mistakes, the student may repeat them. Training data is the model’s study library.
-
 **Terms to know**
 
 - A **knowledge cutoff** states a time boundary for training knowledge. It does not imply complete knowledge of earlier events. A current fact can still reach the model in the prompt or from an external source.
 - A **tokenization tax** is the extra context space a particular tokenizer uses for comparable text. Compare token counts for translations of the same messages. Results depend on the language, corpus, and tokenizer. The token count alone does not measure answer quality.
-- **Data contamination** occurs when [benchmark](#29-benchmark-mmlu-humaneval-gsm8k){.term-link} test data enters the training set. A model can reproduce familiar answers, inflating the score as a measure of generalization.
+- **Data contamination** occurs when [benchmark](#29-benchmark-mmlu-humaneval-gsm8k) test examples enter the training set. This overlap can inflate estimates of performance on new tasks. A match alone cannot establish whether the model recalled a stored answer.
 - **Data bias.** If particular political views, cultural contexts, or writing styles dominate training material, a model can reproduce their patterns. Those patterns reflect the data and training process.
 
 **In practice**

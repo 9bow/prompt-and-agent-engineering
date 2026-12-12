@@ -1,6 +1,8 @@
 # 10. Suggested starting configurations {#10}
 
-These llama.cpp settings are starting points. Test quality on your model. Sections 10.3 and 10.4 show complete request bodies for the native `POST /completion` endpoint of a running `llama-server`.
+**To run §10.3 and §10.4**, use two terminals, `curl` and a [local server with a GGUF model](#prompt-order-reproduction). Use the server startup and health check instructions only. Leave it running in the first terminal. In the second, save one complete request as `request.json` in a new folder and run the [command in §10.4](#104-json-gbnf). Replace the file contents for the next run. The other blocks in this chapter are settings to combine with your own `prompt`.
+
+Sections 10.3 and 10.4 use the native `POST /completion` endpoint. Test quality on your own model.
 
 ## 10.1 Chat / General {#101-chat-general}
 
@@ -94,7 +96,7 @@ Save the request body in `request.json` and run `curl -sS -H 'Content-Type: appl
 
 > With `top_k = 0` disabled, [top_p](#23-top-p-nucleus-sampling){.term-link} and [min_p](#24-min-p){.term-link} handle adaptive filtering.
 >
-> This creative-writing setup allows a wider choice of words and uses a mild repetition penalty with a 256-token lookback to discourage repeated passages.
+> This creative-writing setup allows a wide choice of words. A mild repetition penalty looks back over the last 256 tokens. The `repeat_last_n` setting controls the penalty history. The context window stays the same size.
 
 ---
 

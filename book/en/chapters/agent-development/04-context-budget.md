@@ -16,9 +16,6 @@ Instructions, tool descriptions, history, code, and tool results can all take up
 
 A 9,000-token log won’t fit in the remaining space. You can keep the full text output in `md_protocols/artifacts/20261210T101500Z-order-status-claude.log`. Put the command, exit code, lines around the first meaningful error, and a relative link to the `.log` file in the Markdown session log. The agent can open the full output if needed. In practice, the *chat template* adds tokens of its own. Use the formatted input length and the chosen API’s limits. A model may have a separate output limit, and reasoning tokens may use part of the budget. [Context window](#11-context-window) · [Reasoning budget](#51-thinking-budget)
 
-!!! analogy "Everyday analogy"
-    **A workbench with limited space.** To repair a hinge, put the cabinet door, a screwdriver, and the relevant instruction page on the bench. If the door hangs crooked, you may need the drawing of the entire cabinet. Keep the drawer of drawings within reach. A path to the full log serves the same purpose alongside a short excerpt.
-
 ## The budget for the whole task {#agent-context-cost}
 
 The context window limits one call. Total usage grows with every call, including retries and parallel agents. Three attempts that each use 1,900 input and 300 output tokens consume 6,600 tokens. One prepared attempt with 3,600 input and 800 output tokens uses 4,400. These counts describe the work. Calculate monetary cost separately using the input, output, and cached-input rates. A cache hit can speed up processing a repeated prefix, but the prefix still occupies context space. [Token economics](#56-token-economics) · [Prompt caching](#37-prompt-caching)

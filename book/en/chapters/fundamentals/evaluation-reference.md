@@ -4,6 +4,8 @@ Use this reference to quantify uncertainty in a comparison, select a code-genera
 
 **How stable is that estimate?** In a paired bootstrap, draw a sample of the same size as the test set, with replacement. Keep both versions’ outcomes together for each selected record. This preserves which specific mistakes the new version fixed. The code below reproduces an approximate 95% percentile interval for the example table.
 
+**Before you start.** Look at the [100 paired cases](#eval-paired-holdout). The two versions agreed on correctness in 80 cases, so those pairs contribute zero to the difference. Save the code as `bootstrap.py` and run `python3 bootstrap.py`. The data are included. The Python 3.12 standard library is sufficient.
+
 ```python
 from random import Random
 
@@ -18,17 +20,19 @@ gains_pp.sort()
 print(gains_pp[249], gains_pp[9749])  # 2.0 to 19.0 percentage points
 ```
 
-The interval from +2 to +19 percentage points describes uncertainty for similar samples under the assumption that records are independent. If one ticket produced several observations, resample entire tickets. A different audience requires a fresh check. The eight generations in the [block-order experiment](#2) cover only two records. Changing the seed measures variation on an existing input without increasing the number of independent inputs. [Statistical comparison in NLP](https://aclanthology.org/P18-1128/)
+The interval from +2 to +19 percentage points describes uncertainty for similar samples under the assumption that records are independent. If one ticket produced several observations, resample entire tickets. A different audience requires a fresh check. The eight generations in the [block-order experiment](#2) come from one controlled pair of records. Changing the seed measures variation on an existing input without increasing the number of independent inputs. [Statistical comparison in NLP](https://aclanthology.org/P18-1128/)
 
 ## Rubrics for an LLM judge {#53-eval-rubrics data-toc-label="Rubrics for LLM-as-a-judge"}
 
-An operator asks for the status of A-17 at Passage. Give the judge the question, the answer, and the reference record for that store at the time of the request. The engineer defines in advance which errors make the answer unusable.
+An operator asks for the status of A-17 at Passage. Give the judge the question, the reply, and the record for that store and order number at the time of the request. Flag a missing record explicitly. In this example a reply must give a status. It may omit the number and store, but any identifiers it gives must match the request.
 
 ```
-Choose a decision first:
-- reject if the answer omits the status or the reference confirms that the store or status is wrong.
-- human_review if the record is insufficient to verify the store or the status.
-- accept if the answer gives the confirmed status for the order at the selected store.
+Check the conditions in order. Use the first matching decision.
+1. reject if the reply omits the status or explicitly names a different order or store.
+2. human_review if the evidence for the requested store and order number
+   is insufficient to verify the status at the time of the request.
+3. reject if the status conflicts with the confirmed order status.
+4. accept if the status matches the confirmed order status.
 
 Give the reason for the decision. Score the properties you can verify from 1 to 5.
 Use null for accuracy if it cannot be checked.
@@ -51,10 +55,9 @@ Use null for accuracy if it cannot be checked.
 Return one JSON object with the fields decision, reason, accuracy, completeness, and format.
 ```
 
-The Passage record says “Shipped,” while the answer says “Ready for pickup.” Its scores might be 1, 5, and 5, averaging 3.67, yet the decision is `reject`. If the Passage record is missing, the judge returns `human_review` and identifies the missing evidence. Completeness and format scores help you choose between usable answers.
+The Passage record for A-17 says “Shipped,” while the reply says “Ready for pickup.” Even with scores of 1, 5, and 5 averaging 3.67, the decision is `reject`. Completeness and format scores help you choose between usable answers.
 
-!!! analogy "Everyday analogy"
-    A parcel is securely wrapped and clearly labeled, but the label names the house next door. The courier checks the address against the order before handing it over. If the address on the order is illegible, the courier contacts the sender. The judge needs the store record for the same kind of check.
+**If the record is missing**, compare three replies to the same question. “I’ll check later” gets `reject` for omitting the status. “A-71 shipped” gets `reject` for naming another order. “A-17 shipped” gets `human_review` and `accuracy: null` because the status cannot yet be verified.
 
 Check agreement on examples independently scored by two people, especially near the decision threshold.
 
@@ -62,7 +65,7 @@ Check agreement on examples independently scored by two people, especially near 
 
 | Task | Metric | What it measures |
 | --- | --- | --- |
-| Classification | Accuracy, precision, recall, F1 | Fraction of correct labels, fraction of positive predictions that are correct, fraction of actual positives found, and the harmonic mean of precision and recall |
+| Classification | Accuracy, precision, recall, F1 | Fraction of correct labels, fraction of positive predictions that are correct, fraction of actual positives found, and the harmonic mean of precision and recall. [Worked example with 100 reviews](#48-safety-filter-content-moderation) |
 | Extraction | Exact match, token F1 | Exact agreement or token overlap with a reference |
 | Summarization | ROUGE-L, BERTScore | ROUGE-L uses the longest common subsequence. BERTScore compares contextual token representations. |
 | Code generation | pass@k | Estimated probability that at least one of k solutions to a task passes all its tests |
@@ -73,7 +76,7 @@ Suppose five solutions were generated for one task. Two passed all tests and thr
 
 Use human review where an error is costly, the reference answer is disputed, or an automated check covers only part of the task. A validator often suffices for format. For tone or grounding in a source, decide in advance which cases people will review and which rubric they will use.
 
-**Connection to [prompt versioning](#58-prompt-versioning){.term-link}.** Keep the prompt revision with the evaluation results so that you can return to the exact version that worked.
+Keep the [prompt revision](#58-prompt-versioning){.term-link} with the evaluation results so you can return to the exact wording you tested.
 
 ---
 

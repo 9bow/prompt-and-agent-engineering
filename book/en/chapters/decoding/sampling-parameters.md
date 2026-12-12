@@ -14,9 +14,6 @@ logits[i] = logits[i] / temperature
 
 The formula applies to T > 0. As T decreases, probability mass over a fixed set of candidates concentrates near the maximum. At T = 0, llama.cpp uses greedy selection. At T > 1, the distribution is flatter than at T = 1.
 
-!!! analogy "Everyday analogy"
-    A shelf holds several kinds of tea of different popularity. You can always buy the favorite, or draw lots with weights based on popularity. A low positive temperature gives the favorite more weight. At a high temperature the other teas stand a better chance.
-
 ### Behavior {#_3}
 
 | Temperature | Effect with fixed logits and a fixed candidate set |
@@ -36,9 +33,6 @@ Choose settings for classification, translation, or open-ended conversation usin
 
 With positive k, the filter retains at most k available candidates. It cannot restore tokens already excluded.
 
-!!! analogy "Everyday analogy"
-    In a bookstore with thousands of titles, ask for the 40 bestsellers. The sales gaps between the books do not matter: you choose from the top 40. Ask for just one and only the leader remains. The list might contain 39 mysteries and one science-fiction novel, or books from 40 genres. Top-K does not distinguish those cases.
-
 | top_k | Behavior |
 | --- | --- |
 | 1 | Strict [greedy choice](#greedy-sampling){.term-link} (argmax) |
@@ -57,9 +51,6 @@ With positive k, the filter retains at most k available candidates. It cannot re
 | `top_p` | float (0–1) | 0.95 | 1.0 |
 
 Sort tokens by descending probability and keep the **smallest leading set** whose cumulative probability reaches or exceeds `p`. Mask the rest.
-
-!!! analogy "Everyday analogy"
-    Four newspapers account for 50%, 30%, 15%, and 5% of purchases at a kiosk. To cover at least 85% of demand, stock the first three: two cover 80%, three cover 95%. Top-P likewise takes leading candidates until it reaches its threshold.
 
 | top_p | Effect |
 | --- | --- |

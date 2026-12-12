@@ -12,8 +12,8 @@ These values describe common llama.cpp settings at revision `7de1119`. A particu
 | [`top_n_sigma`](#top-n-sigma) | float | −1 | n ≤ 0 disables | Threshold based on the standard deviation of logits |
 | `repeat_penalty` | float | 1.0 | 1 disables, values above 1 discourage repetition | Token repetition penalty |
 | `repeat_last_n` | int | 64 | 0 disables, −1 uses the context size | History window in tokens |
-| `presence_penalty` | float | 0.0 | −2.0 to 2.0 | Presence penalty |
-| `frequency_penalty` | float | 0.0 | −2.0 to 2.0 | Frequency penalty |
+| `presence_penalty` | float | 0.0 | 0 disables | [One adjustment for presence](#53-presence-penalty) |
+| `frequency_penalty` | float | 0.0 | 0 disables | [Adjustment per occurrence](#54-frequency-penalty) |
 | `mirostat` | int | 0 | 0, 1, 2 | [Mirostat](#72-mirostat){.term-link} mode |
 | `mirostat_tau` | float | 5.0 | Bits per token | Target average surprise |
 | `mirostat_eta` | float | 0.1 | 0.0–1.0 | Adaptation rate |
@@ -34,6 +34,15 @@ These values describe common llama.cpp settings at revision `7de1119`. A particu
 
 These parameters are handy when reproducing an existing configuration or running a specific experiment. For a baseline comparison, start with [temperature and candidate cutoffs](#2-sampling).
 
+**How much uncertainty remains at this step?** A token with probability p has a surprisal of `−log₂ p` bits. **Entropy** is the average surprisal over all possible next tokens. Multiply each token’s surprisal by its probability and add the results.
+
+| Probabilities | Surprisal per token | Entropy |
+| --- | --- | --- |
+| P(A) = 1 | −log₂ 1 = 0 bits | 1 × 0 = 0 bits |
+| P(A) = ½, P(B) = ½ | −log₂ ½ = 1 bit | ½ × 1 + ½ × 1 = 1 bit |
+
+In the first case, we already know the next token. In the second, one bit is enough to specify which of two tokens comes next. Even at zero entropy the answer can be wrong. For instance, a grammar may have left only one valid token.
+
 ### Dynamic temperature {#dynamic-temperature}
 
 In `llama.cpp`, dynamic temperature adapts to the entropy of the current distribution.
@@ -43,10 +52,7 @@ In `llama.cpp`, dynamic temperature adapts to the entropy of the current distrib
 | `dynatemp_range` | Range of variation around the base temperature |
 | `dynatemp_exponent` | Exponent of the adaptation curve |
 
-Temperature falls for sharply concentrated distributions and rises for more uncertain ones. The aim is to preserve predictable choices while allowing more variety at ambiguous steps.
-
-!!! analogy "Everyday analogy"
-    A cook follows exact proportions when making cake batter but improvises when decorating the cake. Dynamic temperature similarly tightens selection when one choice stands out and loosens it when several look plausible.
+For two candidates the maximum entropy is 1 bit. For n candidates it is `log₂ n` bits. When there are several candidates, [llama.cpp divides the entropy by this maximum](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L2153-L2171). With the default exponent, the closer that fraction is to 1, the closer the temperature is to the upper end of its range. If only one candidate remains, changing the temperature can no longer affect the choice.
 
 ---
 
@@ -75,10 +81,7 @@ A larger positive n lowers the cutoff. With five equal logits, σ = 0 and `top_n
 | --- | --- | --- | --- |
 | `typical_p` | float (0–1) | 1.0 | 1.0 |
 
-Retain tokens whose **surprisal** (−log P) is near the entropy of the distribution. The aim is to select candidates that carry roughly the expected amount of information rather than defaulting to either extreme.
-
-!!! analogy "Everyday analogy"
-    In a story, “and” may be unsurprisingly ordinary, while “hippocrocodile” could feel wildly out of place. Typical [sampling](#sampling){.term-link} favors a middle degree of surprise, like a mystery that has unexpected turns while remaining easy to follow.
+Compare each candidate’s **surprisal** with the [entropy of the distribution](#additional-samplers). A smaller absolute difference puts the token earlier in the list. The sampler accumulates probability mass in that order, using `typical_p` as the threshold. In the example with two equally likely tokens, each token’s surprisal equals the entropy, so both are equally typical by this measure. [Implementation in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L1917-L1965)
 
 | typical_p | Effect |
 | --- | --- |
@@ -87,7 +90,7 @@ Retain tokens whose **surprisal** (−log P) is near the entropy of the distribu
 | 0.5–0.8 | Noticeable restriction |
 | &lt;0.5 | Aggressive filtering |
 
-> **In practice.** Typical sampling can suit natural prose. It can conflict with tasks such as code or JSON generation where a highly predictable token may be exactly what is needed.
+> When a specific label matters, check whether its first token survives typical sampling. Even the most probable token can fall outside the cutoff.
 
 ---
 
@@ -106,9 +109,6 @@ Tail-free sampling estimates where the descending probability sequence enters it
 
 When XTC triggers and several candidates clear the threshold, it removes the most probable candidates in that group while keeping at least one member. If only one token clears the threshold, there is nothing to exclude under this rule.
 
-!!! analogy "Everyday analogy"
-    In a quiz game the host sometimes asks the team to set aside the most obvious of several popular guesses. A less popular guess stays in play and still needs checking. If just one guess qualifies as popular, the rule leaves it alone. XTC similarly changes the candidates available for the next token.
-
-    **Experimental sampler.** Unsuitable settings can sharply reduce quality. Test the effect on your own task.
+**XTC is experimental.** Test it on your own requests. Unsuitable settings can sharply reduce quality.
 
 ---

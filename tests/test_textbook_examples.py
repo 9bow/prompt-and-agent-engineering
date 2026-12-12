@@ -1,5 +1,7 @@
 """Repeat selected offline examples from both textbook editions."""
 
+import ast
+import itertools
 import json
 import os
 from pathlib import Path
@@ -25,6 +27,7 @@ class RussianTextbookExamples(unittest.TestCase):
     packing = "Собирается"
     order_missing = "Заказ не найден"
     operation_missing = "В журнале нет такой операции"
+    unconfirmed = "Создание пока не подтверждено"
     confirmed = "Сервис подтвердил обращение T17"
 
     def setUp(self):
@@ -46,6 +49,46 @@ class RussianTextbookExamples(unittest.TestCase):
         source, = listings(self.agents / "01-agent-loop.md", "python")
         (self.work / "orders.py").write_text(source, encoding="utf-8")
         return source
+
+    def test_decoding_quizzes_match_the_examples(self):
+        quizzes = json.loads((self.chapters.parent / "quizzes/decoding.json").read_text(encoding="utf-8"))
+        chapter = self.chapters / "decoding"
+        request, = listings(chapter / "grammar.md", "json")
+        schema = json.loads(request)["response_format"]["json_schema"]["schema"]
+        question = quizzes["json-type"]["questions"][1]
+        valid = []
+        for i, raw in enumerate(question["options"]):
+            obj = json.loads(raw)
+            if (set(obj) == set(schema["required"])
+                    and obj["label"] in schema["properties"]["label"]["enum"]
+                    and type(obj["confidence"]) in (int, float)):
+                valid.append(i)
+        self.assertEqual(question["answers"], valid)
+
+        # This exercise has two literal completions. Whitespace is significant.
+        requests = map(json.loads, listings(chapter / "configurations.md", "json"))
+        grammar, = [req["grammar"] for req in requests if "grammar" in req]
+        self.assertEqual(grammar, r'root ::= "{\"code\":\"" ("red" | "blue") "\"}"')
+        group = quizzes["gbnf-enum"]
+        question, = group["questions"]
+        options = question.get("options", group["options"])
+        allowed = {'{"code":"red"}', '{"code":"blue"}'}
+        self.assertEqual(question["answers"], [i for i, text in enumerate(options) if text not in allowed])
+
+    def test_template_and_penalty_snippets(self):
+        template, = listings(self.chapters / "fundamentals" / "prompting.md", "python")
+        rendered = self.run_example(sys.executable, "-", input_text=template + "\nprint(prompt, end='')")
+        text = rendered.stdout
+        self.assertEqual(text.count("<|end_header_id|>\n\n"), 3)
+        self.assertEqual(text.count("<|eot_id|><|start_header_id|>"), 2)
+        self.assertTrue(text.endswith("assistant<|end_header_id|>\n\n"))
+
+        snippet, = listings(self.chapters / "decoding" / "repetition.md", "python")
+        for recent, expected in [([7, 9], -3.6), ([8, 9], -3)]:
+            program = f"token, recent_tokens, logit, penalty = 7, {recent}, -3, 1.2\n"
+            program += snippet + "\nprint(logit)"
+            output = self.run_example(sys.executable, "-", input_text=program)
+            self.assertAlmostEqual(float(output.stdout), expected)
 
     def test_old_scripts_and_combined_suite(self):
         source = self.write_orders()
@@ -69,11 +112,63 @@ class RussianTextbookExamples(unittest.TestCase):
             ["test_same_number_in_passage", "test_missing_in_selected_store"],
         )
 
+    def test_harness_catalog_and_focused_run(self):
+        source = self.write_orders()
+        tests, = listings(self.agents / "07-consolidating-scripts.md", "python")
+        (self.work / "test_orders.py").write_text(tests, encoding="utf-8")
+        commands, = listings(self.agents / "growing-the-harness.md", "sh")
+        catalog, single, suite = commands.splitlines()
+        names = self.run_example("sh", "-c", catalog)
+        self.assertFalse(names.stderr)
+        self.assertCountEqual(ast.literal_eval(names.stdout), [
+            "test_depot", "test_same_number_in_passage", "test_spaces_in_source",
+            "test_missing_in_selected_store",
+        ])
+        self.assertIn("Ran 1 test", self.run_example("sh", "-c", single).stderr)
+        self.assertIn("Ran 4 tests", self.run_example("sh", "-c", suite).stderr)
+
+        broken = source.replace("order_store == store and ", "")
+        (self.work / "orders.py").write_text(broken, encoding="utf-8")
+        result = self.run_example("sh", "-c", single, expected_code=1)
+        self.assertIn("FAIL: test_same_number_in_passage", result.stderr)
+        self.assertIn(self.shipped, result.stderr)
+        self.assertIn("Ran 1 test", result.stderr)
+        report = self.run_example("sh", "-c", suite, expected_code=1).stderr
+        self.assertCountEqual(re.findall(r"^FAIL: (\w+)", report, re.MULTILINE),
+                              ["test_same_number_in_passage", "test_missing_in_selected_store"])
+
+    def test_status_padding_fails_both_checks(self):
+        source = self.write_orders()
+        padded = source.replace("print(status)", 'print("  " + status + "  ")')
+        self.assertNotEqual(padded, source)
+        (self.work / "orders.py").write_text(padded, encoding="utf-8")
+        chapter = self.agents / "07-consolidating-scripts.md"
+        depot, _ = listings(chapter, "sh")
+        self.run_example("sh", "-s", input_text=depot, expected_code=1)
+        tests, = listings(chapter, "python")
+        (self.work / "test_orders.py").write_text(tests, encoding="utf-8")
+        report = self.run_example(sys.executable, "-m", "unittest", "test_orders", expected_code=1)
+        self.assertIn("failures=3", report.stderr)
+
+    def test_readonly_check_with_optimization(self):
+        source = self.write_orders()
+        readonly, _ = listings(self.agents / "09-acceptance.md", "python")
+        command = (sys.executable, "-O", "-")
+        self.run_example(*command, input_text=readonly)
+        signature = "def find_status(orders, store, number):"
+        self.assertIn(signature, source)
+        for change in ('return "wrong status"', "orders.reverse()"):
+            with self.subTest(change=change):
+                broken = source.replace(signature, signature + "\n    " + change)
+                (self.work / "orders.py").write_text(broken, encoding="utf-8")
+                report = self.run_example(*command, input_text=readonly, expected_code=1)
+                self.assertIn("AssertionError", report.stderr)
+
     def test_warehouse_patch_and_printed_number(self):
         self.write_orders()
         chapter = self.agents / "10-code-entropy.md"
         source, = listings(chapter, "python")
-        patch, = listings(chapter, "diff")
+        fix, refactor = listings(chapter, "diff")
         (self.work / "warehouse.py").write_text(source, encoding="utf-8")
 
         def label(store, number):
@@ -85,10 +180,11 @@ class RussianTextbookExamples(unittest.TestCase):
             return self.run_example(sys.executable, "-c", code, store, number).stdout.rstrip("\n")
 
         self.assertEqual(label("passage", " a-17 "), "None")
-        self.run_example("patch", "-p0", input_text=patch)
-        self.assertEqual(label("passage", " a-17 "), repr(f"A-17: {self.shipped}"))
-        self.assertEqual(label("depot", "b-04"), repr(f" B-04 : {self.packing}"))
-        self.assertEqual(label("passage", "b-04"), "None")
+        for patch in (fix, refactor):
+            self.run_example("patch", "-p0", input_text=patch)
+            self.assertEqual(label("passage", " a-17 "), repr(f"A-17: {self.shipped}"))
+            self.assertEqual(label("depot", "b-04"), repr(f" B-04 : {self.packing}"))
+            self.assertEqual(label("passage", "b-04"), "None")
 
     def test_independent_acceptance(self):
         source = self.write_orders()
@@ -113,12 +209,39 @@ class RussianTextbookExamples(unittest.TestCase):
                 self.run_example(sys.executable, "-", input_text=readonly)
                 result = self.run_example(sys.executable, "orders.py", "--store", "passage",
                                           "--number", " a-17 ", expected_code=code)
-                self.assertEqual(result.stdout.strip(), status)
+                self.assertEqual(result.stdout.rstrip("\n"), status)
                 test_file.write_text(tests + "\n" + fifth_test, encoding="utf-8")
                 report = self.run_example(*command, expected_code=code).stderr
                 self.assertIn("Ran 5 tests", report)
                 failures = re.findall(r"^FAIL: (\w+)", report, re.MULTILINE)
                 self.assertEqual(failures, ["test_spaces_in_passage_input"] if code else [])
+
+    def test_review_uncovers_a_masked_store_error(self):
+        source = self.write_orders()
+        tests, = listings(self.agents / "07-consolidating-scripts.md", "python")
+        _, fifth = listings(self.agents / "09-acceptance.md", "python")
+        test_file = self.work / "test_orders.py"
+        suite = (sys.executable, "-m", "unittest", "-v", "test_orders")
+        renamed = fifth.replace("test_spaces_in_passage_input", "example_spaces_in_passage_input")
+        for method, count in [(fifth, 5), (renamed, 4), (fifth, 5)]:
+            test_file.write_text(tests + "\n" + method, encoding="utf-8")
+            self.assertIn(f"Ran {count} tests", self.run_example(*suite).stderr)
+
+        lookup, = listings(self.agents / "11-cross-agent-review.md", "python")
+        broken, count = re.subn(r"(?ms)^def find_status\(.*?^    return None\n", lookup, source)
+        self.assertEqual(count, 1)
+        fixed_number = broken.replace("order_number.casefold()", "number_key(order_number)")
+        for program, depot, passage in [
+            (broken, None, None),
+            (fixed_number, self.packing, self.packing),
+            (source, self.packing, None),
+        ]:
+            (self.work / "orders.py").write_text(program, encoding="utf-8")
+            for store, expected in [("depot", depot), ("passage", passage)]:
+                output = self.run_example(sys.executable, "orders.py", "--store", store,
+                                          "--number", "b-04", expected_code=int(expected is None))
+                self.assertEqual(output.stdout.rstrip("\n"), expected or self.order_missing)
+            self.run_example(*suite, expected_code=int(program != source))
 
     def test_prompt_order_requests(self):
         source, = listings(self.chapters / "prompt-order" / "case-study.md", "python")
@@ -139,6 +262,27 @@ class RussianTextbookExamples(unittest.TestCase):
                                  "C": [data, task], "D": [task, explained]}.items():
                 self.assertEqual(requests[f"{name}-{flag}"], dict(settings, prompt="\n\n".join(blocks)))
 
+    def test_classification_with_missing_fields(self):
+        source, = listings(self.chapters / "prompt-order" / "prompt-template.md", "python")
+        (self.work / "policy.py").write_text(source, encoding="utf-8")
+        fields = ["Famous person", "Real photo", "Violence", "Nudity", "Hate symbols"]
+        allowed = ["NO", "YES", "NO", "NO", "NO"]
+        cases = []
+        expected = []
+        for values in itertools.product(("YES", "NO", "UNKNOWN", None), repeat=len(fields)):
+            cases.append({k: v for k, v in zip(fields, values) if v is not None})
+            if any(v in ("YES", "NO") and v != ok for v, ok in zip(values, allowed)):
+                expected.append(False)
+            else:
+                expected.append(True if list(values) == allowed else None)
+        code = ("import json, sys; from policy import decide; "
+                "print(json.dumps([decide(row) for row in json.load(sys.stdin)]))")
+        result = self.run_example(sys.executable, "-c", code, input_text=json.dumps(cases))
+        actual = json.loads(result.stdout)
+        self.assertEqual(len(actual), len(expected))
+        for case, got, want in zip(cases, actual, expected):
+            self.assertIs(got, want, case)
+
     def test_tool_comparison(self):
         self.write_orders()
         comparison, = listings(self.agents / "external-tools.md", "python")
@@ -148,6 +292,18 @@ class RussianTextbookExamples(unittest.TestCase):
             "passage 'B-04' (None, 1) (None, 1)",
             f"passage ' a-17 ' ({self.shipped!r}, 1) ({self.shipped!r}, 1)",
         ])
+        larger_pages = comparison.replace("page_size=1", "page_size=2")
+        output = self.run_example(sys.executable, "-", input_text=larger_pages)
+        self.assertEqual(output.stdout.splitlines()[0],
+                         f"depot 'b-04' ({self.packing!r}, 1) ({self.packing!r}, 1)")
+        pagination = """
+ORDERS.append(("depot", "C-05", "test"))
+first, offset = list_orders("depot", 0, page_size=2)
+last, end = list_orders("depot", offset, page_size=2)
+print(len(first), offset, len(last), last[0][0], end)
+"""
+        output = self.run_example(sys.executable, "-", input_text=comparison + pagination)
+        self.assertEqual(output.stdout.splitlines()[-1], "2 2 1 C-05 None")
 
     def test_recover_ticket_after_lost_reply(self):
         recovery, = listings(self.agents / "operation-recovery.md", "python")
@@ -167,6 +323,18 @@ class RussianTextbookExamples(unittest.TestCase):
         with sqlite3.connect(self.work / "session.db") as db:
             self.assertEqual(db.execute("SELECT ticket FROM operations").fetchall(), [("T17",)])
 
+    def test_recover_before_service_write(self):
+        recovery, = listings(self.agents / "operation-recovery.md", "python")
+        before_service, marker, _ = recovery.partition('service = sqlite3.connect("service.db")')
+        self.assertTrue(marker)
+        self.run_example(sys.executable, "-", "send", expected_code=75,
+                         input_text=before_service + "raise SystemExit(75)\n")
+        self.assertFalse((self.work / "service.db").exists())
+        result = self.run_example(sys.executable, "-", "resume", input_text=recovery, expected_code=1)
+        self.assertIn(self.unconfirmed, result.stderr)
+        with sqlite3.connect(self.work / "service.db") as db:
+            self.assertEqual(db.execute("SELECT * FROM tickets").fetchall(), [])
+
     def test_paired_bootstrap(self):
         source, = listings(self.chapters / "fundamentals" / "evaluation-reference.md", "python")
         result = self.run_example(sys.executable, "-", input_text=source)
@@ -179,4 +347,5 @@ class EnglishTextbookExamples(RussianTextbookExamples):
     packing = "Being packed"
     order_missing = "Order not found"
     operation_missing = "No such operation in the log"
+    unconfirmed = "Creation has not yet been confirmed"
     confirmed = "Service confirmed ticket T17"

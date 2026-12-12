@@ -18,10 +18,9 @@ One design puts a trusted broker between the working environment and the service
 
 **Acceptance checks using test data.** For an operator with access only to Passage, try three requests. `passage / A-17` should return “Shipped.” `depot / A-17` should be denied before any details of that order are returned. Trying to change the status with read-only access should also be denied, leaving the record intact. These checks cover the account integration. In our local `orders.py`, the operator has access to both stores.
 
-!!! analogy "Everyday analogy"
-    At a parcel counter, an employee can open the lockers assigned to their shift. A visitor gives a parcel number, but the employee still needs permission to open the locker. The number helps locate the parcel. The permission determines whether it can be handed over. An order number and an operator’s authority have similarly different roles in a tool request.
-
 ## Comparing two lookup tools {#agent-tool-evals}
+
+**Before you start.** Use Python 3 and [orders.py](#agent-order-example) with the three original orders. Each pair in the output contains a result and a call count. All pages are built locally.
 
 Having established which rows may be read, consider how easily the agent can use them. The operator needs the status of one number. You could offer `list_orders`, which returns one row at a time from the chosen store and a pointer to the next page. Or offer `find_order`, which also takes an order number. Both are read-only and restricted to a permitted store. Which interface is better for this task?
 
@@ -31,10 +30,13 @@ Save `compare_tools.py` next to the working `orders.py`. It simulates tool respo
 from orders import ORDERS, find_status, number_key
 
 
-def list_orders(store, offset):
+def list_orders(store, offset, page_size=1):
+    if page_size < 1:
+        raise ValueError("page_size must be positive")
     rows = [(number, status) for shop, number, status in ORDERS if shop == store]
-    page = rows[offset:offset + 1]
-    next_page = offset + 1 if offset + 1 < len(rows) else None
+    end = offset + page_size
+    page = rows[offset:end]
+    next_page = end if end < len(rows) else None
     return page, next_page
 
 
@@ -68,9 +70,15 @@ Run `python3 compare_tools.py`. The first tuple shows the list-based answer and 
 | `passage / B-04` | Order absent (`None`) | 1 | 1 |
 | `passage / ' a-17 '` | Shipped | 1 | 1 |
 
-**What did we measure?** Both tools produce three correct answers. In the first scenario, the list shows A-17 even though the task concerns another order. To establish a miss, the list must be read through the last page. Vary the page size and number of records in a copy: call count and irrelevant data volume can change in different directions.
+**What did we measure?** Both tools produce three correct answers. In the first scenario, the list shows A-17 even though the task concerns another order. To establish a miss, the list must be read through the last page. Vary the page size and number of records in a copy: call count and irrelevant data volume can change in different directions. For a second run set `page_size=2` in the definition of `list_orders`. The slice boundary and the next page both use `end`. The lookup for `depot / b-04` now takes one list call instead of two.
 
-**What needs an actual agent?** Fix the model, starting context, permissions, expected results, and budget. Give one set of runs only the list tool and the other only direct lookup. Use the same requests, including a missing order and a request without a store that needs clarification. Save the comparison in the Markdown log `md_protocols/20261211T130000Z-order-tools-eval.md`. For each option, record the fraction of correct outcomes, calls and retries, actual input and output tokens from model usage, and time to an accepted answer. The script measures tool calls alone. Test alternate tool descriptions on fresh requests. Two paths can both be acceptable if they return the right answer within the user’s permissions. [Examples of tool evaluation](https://www.anthropic.com/research/writing-tools-for-agents)
+**What needs an actual agent?** The script counts tool calls. Run a separate experiment to compare agents.
+
+1. Fix the model, starting context, permissions, expected results and budget. Give one group only the list tool and the other only direct lookup.
+2. Use the same requests, including a missing order number and a request without a store that needs clarification.
+3. In `md_protocols/20261211T130000Z-order-tools-eval.md`, record the fraction of correct outcomes, calls and retries, actual input and output tokens from model usage reports, and time to an accepted answer.
+
+Test descriptions on fresh requests. Both paths are acceptable if each gives the correct answer within the permissions granted. [Examples of tool evaluation](https://www.anthropic.com/research/writing-tools-for-agents)
 
 !!! analogy "Everyday analogy"
     In a coatroom, you can read the inventory one page at a time or ask which hook holds the coat for a particular claim ticket. For finding one coat, the ticket is convenient. For a full stock count, you need the inventory. You can compare the methods only after you know why the visitor came.

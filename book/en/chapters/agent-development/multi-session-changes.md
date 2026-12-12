@@ -22,7 +22,4 @@ Suppose you used Claude Code yesterday and open the same working copy in Codex t
 
 If the first check already disagrees with the log, find out which revision and data you are looking at. Once the ordering check passes, update the second row and leave the empty-history case for the next session. Before delivery, run all three scenarios on the same final revision and update the operator’s Markdown guide in `docs/order-history.md`. That will catch a regression such as the order screen failing to open once it tries to sort an empty history. [Working incrementally across agent sessions](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents)
 
-!!! analogy "Everyday analogy"
-    You are building a chest of drawers in the evenings. By the end of the first evening one drawer is on its runners and opens freely. A note that says “all boards cut” tells you little about which drawer you can use. Trying the finished drawer gives you a starting point for tomorrow. When all the drawers are in place, open each one again in case a neighboring drawer front now catches.
-
 So far you have been working on the support screen. Suppose the warehouse now wants its own lookup. [Maintaining one lookup rule across several callers](#agent-code-entropy)

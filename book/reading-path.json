@@ -1,0 +1,11 @@
+{
+  "parts": ["i", "llamacpp", "llm", "agent-development"],
+  "advanced": [
+    "iii", "eval-statistics", "3-llm", "agent-multi-session",
+    "agent-skills", "agent-external-tools", "agent-recovery"
+  ],
+  "reference": [
+    "technology-reference", "vi", "vi-params", "7", "10",
+    "12-summary", "appendix-a", "9_1", "appendix-a_1"
+  ]
+}

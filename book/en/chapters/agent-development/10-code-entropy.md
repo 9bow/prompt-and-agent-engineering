@@ -16,17 +16,29 @@ A month after the fix, the warehouse asks for an order-status screen like the on
 !!! analogy "Everyday analogy"
     A building’s entry code is written at the concierge’s desk, in a message for couriers, and in the guest instructions. When the code changes, someone updates only two copies. A resident gets in, but a guest following the third copy is left outside. Each note is like a separate implementation of the lookup rule. After updating the support screen, check what the warehouse actually uses, just as you would check the instructions a guest receives.
 
-## What to review on every change and what to revisit periodically {#agent-entropy-routine}
+## When to start the next increment and when to pause {#agent-entropy-routine}
 
-**For each change**, trace one operation, from the number entered by the warehouse worker to the status on screen. When the author adds `strip()` and a case comparison, ask where the project already compares numbers. Search for the function name to find direct callers. Search for order fields, the error message, and the sample input to find copies with different names.
+**Move on** when the new [functional increment](#agent-spec-to-change) has passed an end-to-end check, previous scenarios still pass, and the rule remains in the agreed module. For instance, both A-17 cards now show only their own store’s events. You can start [sorting events](#agent-feature-milestones).
 
-**Periodically widen the review.** After three order-related changes, for example, look at which files changed together, where the same bug needed two fixes, and which one-off support script now runs every shift. Compare metrics across equivalent revisions and the same set of modules. Exclude generated and vendor code when counting your implementations. Similar lines identify candidates. Callers and observed behavior tell you whether the fragments serve the same purpose. [Reviewing temporary scripts](#agent-script-workshop) · [Investigating apparently dead code](#agent-dead-code)
+**Pause feature work** if the screen bypasses the service to look up an order, a new module duplicates part of a rule, or a test passes with a known defect. Record the revision and give agents [different questions for independent review](#agent-review-example).
+
+| What to check | How to get evidence |
+| --- | --- |
+| Architecture | Trace the request against the [project rules](#agent-repo-instructions). Identify where the order is selected and who displays the result. |
+| Duplication | Search by order fields and sample input. Compare support and warehouse results for `passage / " a-17 "`. Differently named functions can share only part of their logic. |
+| Tests | [Reintroduce a known defect](#agent-independent-verification) in a copy. If the test gets the expected status from the same lookup function, both sides of the comparison can be wrong in the same way. Use the order record as the reference and verify that the test catches the defect. |
+
+**Resume feature work** once confirmed violations are fixed. On the new revision, repeat the failing scenario, check the other store, and run the shared suite. [Record the review outcome](#agent-review-decision).
+
+**Periodically widen the review.** After three order-related changes, for example, look at which files changed together, where the same bug needed two fixes, and which one-off support script now runs every shift. Compare metrics across equivalent revisions and the same set of modules. Exclude generated and vendor code when counting your implementations. Similar lines identify candidates. Callers and observed behavior tell you whether the fragments serve the same purpose. [Which scripts to include in the harness](#agent-harness-reuse) · [Investigating apparently dead code](#agent-dead-code)
 
 If another agent reviews the change, ask it to save a Markdown report such as `md_reviews/20261211T120000Z-order-lookup-entropy.md`. A finding after the repeat check might read: “Before the fix, support and the warehouse each had a comparison rule. For `passage / " a-17 "`, only support showed the status. After the fix, both screens use one rule and return ‘Shipped.’ The receipt still prints the original number.” A reviewer a month from now has an input and expected results with which to check that conclusion.
 
 ## Simplifying code while preserving behavior {#agent-entropy-refactor}
 
-Ask **which operations are supposed to change together**. Support and the warehouse can use `number_key(text)` to produce the same comparison key. The receipt still needs the original number: printing the key would give `a-17` instead of `A-17`. Keep the test independent too. Write down the expected status literally. If the test computes the expectation using the same function as the implementation, both sides can share the same bug. [Sandi Metz on premature abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)
+**Before you start.** Copy the working [orders.py](#agent-order-example) and [five tests](#agent-regression-suite). You need Python 3 and the `patch` utility. Work in the directory containing the files. Apply `case.patch` first and `warehouse.patch` second so you can compare results after each change.
+
+Which operations should change together? Support and the warehouse can use the same comparison key from `number_key(text)`. The label needs the number stored at the register, including its original spaces and case. A lookup for `b-04` should print `' B-04 '`. Write the expected string literally in the test. Computing it with the same function can put the same error on both sides of the comparison. [Sandi Metz on premature abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)
 
 Save `warehouse.py` next to `orders.py`. The warehouse looks up a record to print a label, so it needs the original number and the status. Support needs only the status.
 
@@ -43,26 +55,41 @@ def warehouse_label(store, number):
 
 Run `python3 -c "from warehouse import warehouse_label; print(repr(warehouse_label('passage', ' a-17 ')))"`. The warehouse returns `None`, while support finds the order under the same conditions. The warehouse introduced a second comparison rule with a subtle difference.
 
-Ask the agent to use the existing `number_key` for comparisons and keep the original spelling for printing. Save the change below as `warehouse.patch` and apply it in the exercise directory with `patch -p0 < warehouse.patch`. You can also make the two replacements and add the key calculation by hand.
+**First fix the behavior.** Save this change as `case.patch` and apply it with `patch -p0 < case.patch`. Both sides of the comparison now handle whitespace and case consistently.
 
 ```diff
 --- warehouse.py
 +++ warehouse.py
-@@ -1,8 +1,9 @@
+@@ -4,5 +4,5 @@
+ def warehouse_label(store, number):
+     for order_store, raw_number, status in ORDERS:
+-        if order_store == store and raw_number.strip() == number.strip():
++        if order_store == store and raw_number.strip().casefold() == number.strip().casefold():
+             return f"{raw_number}: {status}"
+     return None
+```
+
+Repeat the call. Expect `'A-17: Shipped'`. Also run the two `b-04` lookups at the end of this example and record the results.
+
+**Now share the number comparison rule.** Save the second change as `warehouse.patch` and run `patch -p0 < warehouse.patch` on top of the first change. Use the existing `number_key` for comparisons and keep printing the number from the record.
+
+```diff
+--- warehouse.py
++++ warehouse.py
+@@ -1 +1 @@
 -from orders import ORDERS
 +from orders import ORDERS, number_key
- 
- 
+@@ -4,5 +4,6 @@
  def warehouse_label(store, number):
 +    key = number_key(number)
      for order_store, raw_number, status in ORDERS:
--        if order_store == store and raw_number.strip() == number.strip():
+-        if order_store == store and raw_number.strip().casefold() == number.strip().casefold():
 +        if order_store == store and number_key(raw_number) == key:
              return f"{raw_number}: {status}"
      return None
 ```
 
-Repeat the call. It should now return `'A-17: Shipped'`. For `warehouse_label('depot', 'b-04')`, use `repr` to verify the exact value `' B-04 : Being packed'`, including the original spaces. For `warehouse_label('passage', 'b-04')`, expect `None`. Lowercase input, a store boundary, and preservation of the printed number expose three different mistakes.
+Compare the results before and after the second change. Passage and `' a-17 '` should still yield `'A-17: Shipped'`. Use `repr` to verify that `warehouse_label('depot', 'b-04')` gives `' B-04 : Being packed'` with the original spaces and `warehouse_label('passage', 'b-04')` gives `None`. The refactoring should preserve all three results. Only the comparison rule is shared. Both modules still scan the orders. If record selection also belongs in one place, extract a shared record lookup and let each caller format the status or label.
 
 1. In your Markdown session log in `md_protocols/`, record each caller’s original behavior on the same data. Try an ordinary number, one with surrounding spaces, and an order from another store. Record separately what appears on the receipt.
 2. If existing behavior is wrong, capture the defect and fix it. Then move the agreed rule to a shared location in a separate step and rerun the checks. This distinguishes a deliberate behavior change from an accidental consequence of moving code. [Definition of refactoring](https://martinfowler.com/bliki/DefinitionOfRefactoring.html)

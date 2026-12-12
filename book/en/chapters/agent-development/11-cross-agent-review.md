@@ -47,22 +47,7 @@ Group the findings by cause and consequence. If two agents find that the lookup 
 
 After the fix, identify the new revision. The reviewer repeats its example. You run the operator’s end-to-end scenario on the final version and decide whether to accept the change. Support needs a short result: “For A-17, the verified version shows ‘Shipped’ at Passage. Depot’s order still shows ‘Ready for pickup.’” The implementer records the fix in their Markdown log in `md_protocols/`. The reviewer saves the repeat check as a new `.md` file in `md_reviews/`, linking the original finding and the fixed revision.
 
-**What the project contains after acceptance.** These are the files another engineer can use to check one promise to the operator.
-
-```text
-order-lookup/
-├── orders.py
-├── test_orders.py
-├── check_readonly.py
-├── docs/order-status.md
-├── md_specs/order-status.md
-├── md_protocols/20261210T111000Z-order-status-acceptance.md
-└── md_reviews/
-    ├── 20261210T112000Z-order-status-interfaces.md
-    └── 20261210T114500Z-order-status-recheck.md
-```
-
-Start at `md_specs/order-status.md`. Beside the rule “search the selected store,” add relative links to `../orders.py`, `../test_orders.py`, and `../docs/order-status.md`. One example is enough for the operator guide: `python3 orders.py --store passage --number A-17` prints “Shipped” and exits with code 0. Beside that rule in the spec, add a note like this:
+Compare the [project layout](#agent-project-records) with the acceptance evidence. Start at `md_specs/order-status.md`. Beside the rule “search the selected store,” add relative links to `../orders.py`, `../test_orders.py`, and `../docs/order-status.md`. One example is enough for the operator guide: `python3 orders.py --store passage --number A-17` prints “Shipped” and exits with code 0. Beside that rule in the spec, add a note like this:
 
 ```markdown
 Verified through the CLI. See the [acceptance log](../md_protocols/20261210T111000Z-order-status-acceptance.md)
@@ -70,8 +55,6 @@ and [follow-up review](../md_reviews/20261210T114500Z-order-status-recheck.md).
 ```
 
 The first link gives the engineer the command and observed result. The second identifies the verified revision and links back to the original finding.
-
-The main path ends here. [Agentic development checklist](#agent-practice-checklist) · [Book conclusions](#book-conclusion) · [When to use a repeatable skill](#agent-skills)
 
 ## A single implementer, an independent reviewer, or parallel work {#agent-work-patterns}
 
@@ -83,9 +66,6 @@ The main path ends here. [Agentic development checklist](#agent-practice-checkli
 
 If a lookup returns `None` for a miss while its caller expects an exception, their integration might display a literal `None` in place of “Order not found.” Each part could pass isolated tests written around incompatible expectations. Agree on one miss example before splitting the work. Separate Git worktrees let each agent edit files and run checks independently. After merging, repeat the shared scenario. [Agent workflow patterns](https://www.anthropic.com/research/building-effective-agents) · [Git worktrees](https://git-scm.com/docs/git-worktree)
 
-!!! analogy "Everyday analogy"
-    During a move, one person packs dishes and another packs books. Parallel work helps if they label the destination rooms consistently. Otherwise, some of the time saved is lost at unloading. The labeling convention serves the same purpose as the contract between a function and its caller.
-
 ## Delegating one research question to a subagent {#agent-delegate-research}
 
 The warehouse wants the lookup command to return JSON. You are managing the change in your main session. Before changing the output, you need to know who reads its current format. If tracing callers will take time, the main agent can delegate that question to a **subagent**, a separate agent that investigates a limited question and brings its findings back to the main session. If you already know the one script involved, it is quicker to open it yourself.
@@ -94,12 +74,9 @@ The warehouse wants the lookup command to return JSON. You are managing the chan
 
 You can check the answer against the [support scripts](#agent-script-inventory). For example, `check-passage.sh` compares the entire line with “Shipped.” For A-17, `{"status":"Shipped"}` would fail that comparison even if the command exited with code 0. The main agent opens the script and checks the condition. You now have a reason to keep text as the default and propose a separate JSON mode for the warehouse. The subagent reports back in the chat, the main agent records the finding in its Markdown log in `md_protocols/` and updates the plan, and you decide what compatibility to preserve. [Delegating focused investigations](https://www.anthropic.com/research/building-effective-agents)
 
-!!! analogy "Everyday analogy"
-    Before ordering furniture, you ask a friend to measure the doorway and send a photo of the tape measure. They bring back the measurement. You use it to decide whether the wardrobe will fit. A reference to the condition in the script lets you check the finding just as the photo lets you check the measurement.
-
 ## When a change crosses several boundaries {#agent-review-example}
 
-Give several agents the same revision if the change warrants it. Choose viewpoints according to risk. One reviewer can cover several.
+One reviewer can cover several questions for a local change. When a shared service and its callers change together, give agents the same revision and different assignments. Have each investigate their risk independently before you [compare findings](#agent-review-decision).
 
 | Viewpoint | What to ask | Evidence to request |
 | --- | --- | --- |
@@ -138,5 +115,4 @@ First write down your own observation from each viewpoint, then compare it with 
 | Only number comparison fixed | Being packed — correct | Being packed — belongs to the other store |
 | Store comparison restored as well | Being packed — correct | Order not found — correct |
 
-!!! analogy "Everyday analogy"
-    A shopper notices that a loaf of bread appears twice on a receipt. The cashier finds two scans of the same loaf in the transaction log. One saw the consequence, the other found its cause. If the milk price on the receipt is also wrong, voiding the extra loaf won’t fix it. The missing store filter and the incorrect handling of spaces likewise need different checks.
+After the review, restore the working function and run all five tests. Take stock with the [agentic development checklist](#agent-practice-checklist). On a second pass, [turn the check into a skill](#agent-skills).

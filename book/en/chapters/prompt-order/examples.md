@@ -30,9 +30,6 @@ Replace “Damn delicious!” with “Very tasty!” and repeat the request. The
 
 The customer is happy in both cases. To test order, swap RULES and INPUT without editing their text and compare all three fields separately.
 
-!!! analogy "Everyday analogy"
-    A letter thanks an employee but includes a private phone number. The praise counts toward evaluating the work. Before publication, the editor asks for the number to be removed. The writer’s sentiment and the editorial decision answer different questions.
-
 ---
 
 ## Example 2. Product filtering {#2_1}
@@ -57,6 +54,8 @@ Rule: Products without certification must NOT be displayed.
 The expected decision is to hide the product. A high rating does not override the missing certificate.
 
 **Version with an explicit rule list**
+
+The application has already checked that `Certification` and `In stock` contain valid values. It sends records with missing or unknown required fields for manual review before calling the model. Without that check, the `Otherwise` branch could incorrectly allow display.
 
 ```
 ## DISPLAY RULES (apply strictly)

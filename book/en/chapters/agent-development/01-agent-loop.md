@@ -1,12 +1,14 @@
 # Part 4. Agentic software development {#agent-development}
 
+**Workspace for Part 4.** Create an empty directory. You need an editor, a terminal and Python 3 with its standard library. Check `python3 --version`. You should be able to read a Python function and run a command from the directory containing a file. Save [orders.py](#agent-order-example) first, then add [the tests](#agent-script-parity). You can check the lookup manually.
+
 You maintain order lookup for two stores in the same retail chain, Depot and Passage. An operator at Passage files a ticket: “I looked up A-17. The screen says ‘Ready for pickup,’ but the customer has a shipping notification.” Support has checked the records. Passage’s A-17 has shipped. Depot has **a different order with the same number**, and that one is ready for pickup. You have the complaint and two known results. What would you check first?
 
-If you already work with coding agents, start with the [checklist for effective agentic software development](#agent-practice-checklist) to find practices that fit your project.
+For your own project, start with the [agent harness](#agent-harness) and [directory layout](#agent-project-records). After the first change, decide [whether to move on](#agent-entropy-routine). Use the [checklist](#agent-practice-checklist) to assess your current practices.
 
 ## How an agent works in a repository {#agent-loop}
 
-Open an empty project directory in a coding agent you already use, such as Claude Code or OpenCode. One session, Python 3, and the three fictional orders below are enough for the first fix. Let the agent work in this directory and run Python locally. The commands it runs need no network access, store credentials, or production database. The listings were tested with Python 3.12. [Claude Code](https://code.claude.com/docs/en/overview) · [OpenCode](https://opencode.ai/docs/)
+To delegate the fix, open the exercise folder in [Claude Code](https://code.claude.com/docs/en/overview), [OpenCode](https://opencode.ai/docs/) or another agent client. Allow it to work in that folder and run Python locally. The lookup on three fictional orders runs offline and needs no store credentials or production database. The listings were tested with Python 3.12.
 
 You set the goal and decide what result you will accept. The model suggests a step, such as locating the lookup function. The client runs a permitted command and returns the output to the model. The model can then inspect a call site, run an example, or ask you a question. One turn of this loop is “act → observe → choose the next step.” [How a model calls a tool](#43-tool-use-function-calling)
 
@@ -80,9 +82,6 @@ python3 orders.py --store passage --number A-17
 
 Before the fix, the number matches the first row for both queries. Both commands print “Ready for pickup” and exit with code 0. The fix must match the store and number in the same record. Compare the change with the working version above. Depot should still show “Ready for pickup,” and Passage should now show “Shipped.” Repeat both commands and check the agent’s results against the table. In Bash, `echo $?` displays the last command’s exit code.
 
-!!! analogy "Everyday analogy"
-    Imagine the operator keeps two paper order books, one labeled Depot and the other Passage. Both contain A-17. The entry in Depot says “Ready for pickup,” and the one in Passage says “Shipped.” An operator who always opens Depot’s book will answer correctly when asked about Depot. Ask about the same number at Passage and the mistake becomes visible. That is why the second command keeps A-17 and changes only the store.
-
 ## When the agent keeps editing and the bug persists {#agent-debug-hypotheses}
 
 Imagine the service now has a web form. The command line says “Shipped” for A-17 at Passage, but the operator still sees “Ready for pickup” on screen. The agent proposes rewriting `find_status` again. You have two plausible explanations already. The form might send the wrong store code, or it might display a stale result. Another lookup edit won’t tell you which happened.
@@ -90,8 +89,5 @@ Imagine the service now has a web form. The command line says “Shipped” for 
 > Pause the edits. Select Passage in the test form and enter A-17. For that same request, record the store code the form sent, the status the API returned, and the status on screen in your Markdown session log in `md_protocols/`.
 
 Suppose the request contains `passage` and the response says “Shipped.” If the form displays “Ready for pickup,” ask the agent to trace what the form does with that response. If the request already contains `depot`, first check how the selected store gets into the request. If the agent only has terminal access, you can capture the request and response in your test browser. Until then the cause is open. After the fix, repeat the operator’s steps through the form.
-
-!!! analogy "Everyday analogy"
-    You ordered tea and got coffee. Check what the server wrote on the ticket and what the barista put on the counter. If the ticket says tea and the barista made tea, follow the cup from the counter to your table. The form request and server response likewise narrow down where the result changed.
 
 Here, support already knows what the operator should see. Where do you start if an order is missing from the selected store and nobody has decided what the screen should say? [Choosing an approach](#agent-methods)

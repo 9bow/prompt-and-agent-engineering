@@ -4,6 +4,8 @@ Three penalties use token history within a specified window. They can affect eve
 
 ## 5.1 Repeat Penalty {#51-repeat-penalty}
 
+**Before you start.** The snippet below shows part of a calculation. To run it in Python 3, put `token, recent_tokens, logit, penalty = 7, [7, 9], -3, 1.2` before it and `print(logit)` after it. Then replace 7 in the list with 8 and see whether the penalty still applies.
+
 | Parameter | Type | Neutral default |
 | --- | --- | --- |
 | `repeat_penalty` | float | 1.0 |
@@ -24,10 +26,7 @@ For example, with a factor of 1.2, a logit of 3 becomes 2.5 and −3 becomes −
 | 1.1–1.3 | Common tuning range |
 | &gt;1.3 | Aggressive suppression that can disrupt the output |
 
-> **Caution.** A high repeat penalty can discourage necessary tokens such as articles, prepositions, and JSON keys. For structured output, start with `1.0`.
->
-> !!! analogy "Everyday analogy"
->     Penalize repetition too strongly and a speaker will start avoiding “I,” “and,” or “in” just because they have already said them. In JSON, tokens containing `{`, `"`, or `:` can be penalized even when the structure requires them. It is like telling a carpenter to stop using nails because one has already been used.
+> For structured output, start with `repeat_penalty = 1.0`. The penalty applies to token IDs. A colon on its own and a colon joined to a quotation mark in JSON can have different IDs. A large penalty can discourage a required key from appearing again.
 
 ---
 
@@ -52,28 +51,25 @@ With `repeat_last_n = 64`, the history contains up to 64 recent tokens. One word
 
 ## 5.3 Presence Penalty {#53-presence-penalty}
 
-| Parameter | Type | Range |
+| Parameter | Type | Example values |
 | --- | --- | --- |
-| `presence_penalty` | float | -2.0 – 2.0 |
+| `presence_penalty` | float | −0.5, 0, 0.5 |
 
-Penalizes a token **for appearing at all** in the window. One appearance and ten appearances incur the same penalty.
+The coefficient is subtracted from the logit **once** if the token has appeared in the window. Positive values lower the score, negative values raise it, and zero disables the effect. The [llama.cpp CLI at revision `7de1119`](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/arg.cpp#L2096-L2115) checks that both coefficients are finite. Individual APIs may impose their own limits.
 
 ```
 logit[token] -= presence_penalty   (if the token appeared at least once)
 ```
 
-!!! analogy "Everyday analogy"
-    Think of a meeting agenda with a check mark beside each topic already discussed. Bringing a checked topic back up is slightly harder. Discussing the budget ten times still gives it only one check mark, just as a presence penalty is applied once.
-
 ---
 
 ## 5.4 Frequency Penalty {#54-frequency-penalty}
 
-| Parameter | Type | Range |
+| Parameter | Type | Example values |
 | --- | --- | --- |
-| `frequency_penalty` | float | -2.0 – 2.0 |
+| `frequency_penalty` | float | −0.5, 0, 0.5 |
 
-Penalizes a token **in proportion to its number of appearances** in the window.
+The deduction is **proportional to the occurrence count** in the window. Suppose a token has appeared three times and its logit is 4. A coefficient of 0.5 gives `4 − 3 × 0.5 = 2.5`. A coefficient of −0.5 gives `4 − 3 × (−0.5) = 5.5`, encouraging repetition.
 
 ```
 logit[token] -= frequency_penalty * count(token)
@@ -88,7 +84,7 @@ logit[token] -= frequency_penalty * count(token)
 | --- | --- | --- | --- |
 | Method | Scale according to the logit’s sign | Subtract from the logit | Subtract penalty × occurrence count |
 | Depends on count once the token has appeared? | No | No | Yes |
-| Available in native /completion? | Yes | Yes | Yes |
+| When discouraging repeats | Reduce the appeal of a dish ordered before | Mark it “ordered before” | Add a charge for each prior order of the dish |
 | Everyday analogy | Reduce the appeal of ordering a dish again | Mark it “ordered before” | Increase the charge each time the same dish is ordered |
 
 Start from neutral settings and vary one coefficient at a time. If several penalties are enabled, their effects combine according to the order of operations.

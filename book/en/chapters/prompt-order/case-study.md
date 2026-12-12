@@ -30,6 +30,8 @@ To repeat this in a production chat, record the model and server versions, input
 
 ## Reproducing the experiment {#prompt-order-reproduction}
 
+**Before you start.** To prepare requests you need Python 3 and an empty folder. To send them you also need `sh`, `curl`, port 8080 available and the server and model listed below. Reuse the process from [§10](#10) if it is still running. After [comparing token scores](#7_1), press Ctrl+C in the terminal where you started the server.
+
 The original Gemma data block appeared as follows. Its Russian header means “Image analysis” and is part of the input:
 
 ```

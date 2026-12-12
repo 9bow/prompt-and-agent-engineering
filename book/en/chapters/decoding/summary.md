@@ -1,4 +1,4 @@
-# Choosing a starting mode by task {#12-summary}
+# 12. Choosing a starting mode by task {#12-summary}
 
 | What you need | Where to start | What to check |
 | --- | --- | --- |

@@ -6,7 +6,7 @@ Before assigning work to an agent, find out what you still need to learn. If you
 
 | Situation | First step |
 | --- | --- |
-| You know what the operator should see | Write down the input and expected status. If the lookup is wrong, reproduce the failure, fix it, and repeat the check. |
+| You know what the operator should see | Write down the input and expected status. Reproduce the failure in a test, fix the lookup and rerun the test. Keep it to catch a regression. |
 | You don’t know how an old register stores numbers | Inspect a few anonymized import rows. Give the investigation one question: can the same number appear in different forms? This short investigation is called a *spike*. |
 | Support and the warehouse disagree about `0017` and `17` | Ask the data owner whether they represent one order or two. Record the decision and example in the Markdown specification `md_specs/order-status.md` before changing the comparison. |
 

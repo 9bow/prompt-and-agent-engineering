@@ -4,12 +4,14 @@
 
 GBNF describes valid strings. The decoder tracks the parse state of the generated prefix, including nested structures. It admits a token only if its text is compatible with that state. An output completed according to the grammar follows its syntax. An external stop can leave the client with only a prefix.
 
-!!! analogy "Everyday analogy"
-    Imagine filling out a form that enables only the keys valid at the current position. Where a digit is required, the keys for letters are disabled. Elsewhere only a closing bracket may be legal. A grammar constrains each next choice in much the same way.
-
 ## 4.2 JSON Schema and structured output {#42-json-schema}
 
-The native `/completion` endpoint accepts `json_schema` or `grammar`. For `/v1/chat/completions`, the example below shows a `response_format` fragment to include alongside `messages`. llama.cpp converts a supported subset of JSON Schema into a grammar. Conversion may skip unsupported constraints. Validate the completed object separately with a full validator for your schema. [JSON Schema support in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/grammars/README.md#json-schemas--gbnf)
+Choose the request format for the endpoint you use.
+
+- For `/completion`, provide `json_schema` or `grammar`. See the [two complete requests](#103-classification-gbnf-json-schema) in §10.
+- For `/v1/chat/completions`, add the `response_format` field shown below alongside `messages`.
+
+llama.cpp converts the supported subset of JSON Schema into a grammar. Some constraints may be omitted. Validate the completed object with a full validator for your schema. [JSON Schema support in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/grammars/README.md#json-schemas--gbnf)
 
 ```json
 {
@@ -31,9 +33,6 @@ The native `/completion` endpoint accepts `json_schema` or `grammar`. For `/v1/c
   }
 }
 ```
-
-!!! analogy "Everyday analogy"
-    If [GBNF](#4-grammar-gbnf){.term-link} is a form you draw with a ruler, JSON Schema is a template you order by describing its fields: a string for a name, a number for age, or one of three allowed choices. The form is generated for you. In our schema, `confidence` must be a number. [Confidence calibration](#calibration-abstention) still requires labeled examples.
 
 ## 4.3 Compatibility with greedy decoding {#43-greedy}
 

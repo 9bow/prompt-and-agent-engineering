@@ -6,7 +6,7 @@ import json
 import os
 import re
 from datetime import datetime, timezone
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from string import Template
@@ -15,12 +15,28 @@ from urllib.parse import quote, unquote
 
 import markdown
 from markdown.extensions.toc import slugify_unicode
+from markdown.treeprocessors import Treeprocessor
 
 
 ROOT = Path(__file__).resolve().parent
 BOOK = ROOT / "book"
 THEME = BOOK / "theme"
 VENDOR = THEME / "vendor"
+
+
+class ExternalLinks(Treeprocessor):
+    def run(self, root):
+        for link in root.iter("a"):
+            if link.get("href", "").lower().startswith(("https://", "http://", "//")):
+                link.set("target", "_blank")
+                link.set("rel", "noopener noreferrer")
+
+
+def book_markdown(**options):
+    md = markdown.Markdown(**options)
+    # Apply the same policy to chapters and resource dialogs, including offline use.
+    md.treeprocessors.register(ExternalLinks(md), "external_links", 1)
+    return md
 
 
 class Anchors(HTMLParser):
@@ -111,6 +127,55 @@ def edition_switch(edition, output):
     return " ".join(links)
 
 
+def render_chapters(edition, files, rendered, headings, labels):
+    """Keep reading links available offline and before JavaScript runs."""
+    guide = json.loads((BOOK / "reading-path.json").read_text(encoding="utf-8"))
+    ids = [heading["id"] for heading in headings]
+    if [key for key in ids if key in guide["parts"]] != guide["parts"]:
+        raise ValueError("Check the part headings and their order in reading-path.json")
+    optional = {key: track for track in ("reference", "advanced") for key in guide[track]}
+    if (len(optional) != len(guide["reference"]) + len(guide["advanced"])
+            or optional.keys() - set(ids[1:-1]) or optional.keys() & set(guide["parts"])):
+        raise ValueError("Unknown or duplicate optional chapter in reading-path.json")
+
+    def link(index, label, relation):
+        heading = headings[index]
+        name = escape(unescape(heading["data-toc-label"] or heading["name"]))
+        return (f'<a class="chapter-{relation}" href="#{escape(ids[index])}">'
+                f'<span>{escape(labels[label])}</span>{name}</a>')
+
+    part = 0
+    for i, (path, section, key) in enumerate(zip(files, rendered, ids, strict=True)):
+        if key in guide["parts"]:
+            part += 1
+        track = optional.get(key, "core")
+        if i == 0:
+            caption = labels["reading_guide"]
+        elif i == len(ids) - 1:
+            caption = labels["end_label"]
+        else:
+            caption = labels["part"].format(number=part) + " · " + labels[track]
+        title, end, body = section.strip().partition("</h1>")
+        if not end or not title.startswith("<h1 "):
+            raise ValueError(f"{path}: expected an opening level-one heading")
+        links = []
+        if i:
+            links.append(link(i - 1, "previous_chapter", "previous"))
+        if i + 1 < len(ids):
+            links.append(link(i + 1, "next_chapter", "next"))
+            if ids[i + 1] in optional:
+                target = next(j for j in range(i + 2, len(ids)) if ids[j] not in optional)
+                links.append(link(target, "next_core", "core"))
+        else:
+            links.append(link(0, "reading_guide", "next"))
+        yield (
+            f'<article class="document markdown-body" data-path="{escape(path.relative_to(edition).as_posix())}" '
+            f'data-track="{track}">\n{title}{end}\n<p class="document-path">{escape(caption)}</p>{body}\n'
+            f'<nav class="chapter-nav" aria-label="{escape(labels["chapter_navigation"])}">'
+            f'{"".join(links)}</nav>\n</article>'
+        )
+
+
 def build(language, output=None):
     edition = BOOK / language
     order = edition / "order.txt"
@@ -126,17 +191,14 @@ def build(language, output=None):
     # Render together so cross-chapter reference links and heading IDs share one namespace.
     boundary = "<!--book:chapter-boundary-->"
     source = f"\n\n{boundary}\n\n".join(path.read_text(encoding="utf-8") for path in files)
-    md = markdown.Markdown(
+    md = book_markdown(
         extensions=["attr_list", "tables", "fenced_code", "admonition", "toc"],
         extension_configs={"toc": {"toc_depth": 3, "slugify": slugify_unicode}},
         output_format="html5",
     )
     rendered = md.convert(source).split(boundary)
-    chapters = "\n".join(
-        f'<article class="document markdown-body" data-path="{escape(path.relative_to(edition).as_posix())}">\n'
-        f'{section.strip()}\n</article>'
-        for path, section in zip(files, rendered, strict=True)
-    )
+    labels = json.loads((edition / "ui.json").read_text(encoding="utf-8"))
+    chapters = "\n".join(render_chapters(edition, files, rendered, md.toc_tokens, labels))
     assets = {
         "highlight_css": VENDOR / "highlight-github-dark-11.11.1.min.css",
         "theme_css": THEME / "reference.css",
@@ -148,20 +210,19 @@ def build(language, output=None):
     parts = {key: path.read_text(encoding="utf-8") for key, path in assets.items()}
     licenses = (VENDOR / "highlight-11.11.1.LICENSE.txt").read_text(encoding="utf-8")
     template = Template((THEME / "page.html").read_text(encoding="utf-8"))
-    labels = json.loads((edition / "ui.json").read_text(encoding="utf-8"))
     leaderboards_label = labels.pop("leaderboards_label", "")
     leaderboard_file = edition / "leaderboards.md"
     leaderboards = ""
     if leaderboards_label and leaderboard_file.is_file():
         leaderboard_links = (BOOK / "leaderboard-links.md").read_text(encoding="utf-8")
-        leaderboards = markdown.markdown(
-            leaderboard_file.read_text(encoding="utf-8") + "\n" + leaderboard_links, extensions=["md_in_html"]
+        leaderboards = book_markdown(extensions=["md_in_html"]).convert(
+            leaderboard_file.read_text(encoding="utf-8") + "\n" + leaderboard_links
         )
     trends_label = labels.pop("trends_label", "")
     trends = ""
     if trends_label:
         languages = (BOOK / "trending-languages.md").read_text(encoding="utf-8")
-        trends = markdown.markdown("\n\n".join((labels.pop("trends_intro"), languages, labels.pop("trends_note"))))
+        trends = book_markdown().convert("\n\n".join((labels.pop("trends_intro"), languages, labels.pop("trends_note"))))
     previous_shortcut = labels.pop("header_shortcut", None)
     shortcuts = labels.pop("header_shortcuts", [previous_shortcut] if previous_shortcut else [])
     header_links = "\n".join(

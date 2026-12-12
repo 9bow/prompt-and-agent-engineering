@@ -7,7 +7,4 @@ An operator asks, “Where is order A-17?” After four parts of the book, you c
 3. **How do you check the prompt?** Save two versions with the same rules and data, changing only their order. Compare them on the same inputs, including a request without a store. Valid JSON that invents a store is an error.
 4. **How do you accept the agent’s work?** Check the result through the operator’s interface. In the example, Depot should show “Ready for pickup” and Passage “Shipped.” Check a missing order and verify that the source records survive unchanged. Save the command, expectation, and observed result in the Markdown session log in `md_protocols/` so the next person can repeat the check.
 
-!!! analogy "Everyday analogy"
-    A baggage clerk uses a claim ticket to find the flight on which a suitcase was checked. The tag supplies the number, authorization opens the right register, and the last scan establishes the bag’s location. If there is no scan, the clerk can still tell the passenger which facts could be confirmed.
-
 **Check your understanding.** The model printed the same status five times, the schema accepted the response, and the trace shows no store record. What have you established? Repeatability on those runs and the form of the answer. To answer the customer, you still need the record from their store. [Verifying the source](#rag-evidence) · [Acceptance from the operator’s point of view](#agent-acceptance)

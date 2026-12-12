@@ -2,12 +2,19 @@
 
 ## 1. Transformer {#1-transformer}
 
-Many language models use the Transformer architecture. In a classical autoregressive transformer, a causal mask lets each position use information from itself and the preceding text. When processing the prompt, the model can compute several positions in parallel. Other architectures exist, including Mamba, which uses state space models. [Transformer](https://arxiv.org/abs/1706.03762), [Mamba](https://arxiv.org/abs/2312.00752)
+A language model can continue a text one [token](#2-token-subword) at a time. Imagine “Snow falls tonight” split into three tokens. Given the first two, the model scores possible continuations. During training the whole example is available. What keeps the position of “falls” from seeing “tonight”?
+
+In an autoregressive Transformer a **causal mask** lets each position use itself and the positions to its left. Even when the server processes multiple positions in parallel, the second cannot use the third. Other architectures, such as Mamba, use state space models. [Transformer](https://arxiv.org/abs/1706.03762), [Mamba](https://arxiv.org/abs/2312.00752)
 
 !!! analogy "Everyday analogy"
     Imagine reading a mystery novel. A reader with only a short running summary might lose track of an early clue. A reader who can flip back through the pages can connect a clue in chapter one to an event in chapter twenty. Attention gives a transformer access to earlier positions in its available context.
 
-At the input, tokens receive vector representations called [embeddings](#6-embedding). In a typical transformer block, [self-attention](#8-attention-self-attention) shares information across accessible positions. A feed-forward network (FFN) then transforms each position’s representation. The blocks also use residual connections and normalization.
+How does a single Transformer decoder block process a token? Each position starts with a vector, a list of numbers. The initial representation of a token is its [embedding](#6-embedding).
+
+1. [Causal self-attention](#8-attention-self-attention) gathers information from the current and preceding positions.
+2. The same feed-forward network (FFN) transforms the result separately at each position.
+
+The block also uses residual connections to add a sublayer's input to its output and normalization to control the scale of the numbers.
 
 ---
 
@@ -17,10 +24,7 @@ A model processes **tokens**, pieces of text that can represent a word, part of 
 
 A tokenizer might split the Russian word “непредсказуемость” (unpredictability) into `не` + `пред` + `сказ` + `у` + `емость`, or the English word “unhappiness” into `un` + `h` + `appiness`. Actual splits depend on the tokenizer and can cut across grammatical word parts. Short, common words such as “the” or the Russian “и” may fit in a single token. With some tokenizers, that token can include the space before the word.
 
-!!! analogy "Everyday analogy"
-    Think of a box of LEGO bricks. You can build many shapes from a limited set of pieces. In the same way, a vocabulary of reusable pieces can represent even unfamiliar words without storing a separate entry for every possible word.
-
-**Where it matters.** A [context window](#11-context-window){.term-link} is measured in tokens, generation speed in tokens per second, and many APIs charge per token.
+Each token in the vocabulary has a numeric ID. Each occurrence occupies one position in the [context window](#11-context-window). The token count often determines the [cost of a request](#56-token-economics).
 
 ---
 
@@ -37,10 +41,10 @@ To compare two tokenizations, give both tokenizers the same string, including sp
 
 ## 4. BPE (Byte Pair Encoding) {#4-bpe-byte-pair-encoding}
 
-Byte-pair encoding (BPE) is a widely used tokenization algorithm. During vocabulary training, it repeatedly merges frequent adjacent pairs of units. The initial units can be characters or bytes.
+Byte-pair encoding (BPE) is a widely used tokenization algorithm. During vocabulary training, it repeatedly merges frequent adjacent pairs of units. The initial units can be characters or bytes. When encoding a new string, the tokenizer applies the learned merge rules in priority order.
 
 !!! analogy "Everyday analogy"
-    Imagine inventing a shorthand. You start by writing every letter. When “th” keeps appearing, you give it a single symbol. Later, you do the same for “the.” Over time, you accumulate shortcuts for common sequences. BPE learns such combinations from text.
+    A shorthand writer gives the frequent pair “t” and “h” one symbol. Later the writer combines that symbol with “e”. For a new text the writer uses the learned abbreviations in the established order.
 
 **In practice.** A frequent sequence in a tokenizer’s training data may have its own token. To compare Russian prose with Python code, feed both actual strings to the same tokenizer and count the resulting IDs. [BPE for rare words](https://aclanthology.org/P16-1162/)
 
@@ -54,9 +58,6 @@ A tokenizer may reserve special tokens:
 - **EOS** (end of sequence) marks the end of a sequence. A runtime may also stop at a separate end-of-turn marker.
 - **PAD** (padding) fills unused positions so that sequences in a batch can have the same length.
 
-!!! analogy "Everyday analogy"
-    Raising a hand before speaking is like BOS. Saying “I’m finished” is like EOS. Leaving blank lines so every worksheet has the same length is like PAD.
-
 The set of special tokens depends on the tokenizer and chat template. Generation can also end at the output-token limit or another stopping condition, even without EOS.
 
 ---
@@ -64,6 +65,8 @@ The set of special tokens depends on the tokenizer and chat template. Generation
 ## 6. Embedding {#6-embedding}
 
 An input **token embedding** is a learned vector looked up by token ID. Subsequent layers transform it using the surrounding context. For document retrieval, an [embedding model](#41a-embedding-models) produces a vector for a whole query or passage. How well vector proximity reflects the meaning you care about depends on training and the similarity metric.
+
+For example, [cosine similarity](#41a-embedding-models) compares the directions of two nonzero vectors. A score close to 1 means they point in nearly the same direction. Two passages with such vectors can still differ on an important detail, such as an order number.
 
 !!! analogy "Everyday analogy"
     Each product has a description. To compare two shopping baskets, you need a description of each basket as a whole. A catalog of individual items alone cannot tell you whether the baskets serve the same purpose.
@@ -74,29 +77,38 @@ An input **token embedding** is a learned vector looked up by token ID. Subseque
 
 Token order changes meaning. The original Transformer adds positional vectors to the input embeddings. Other architectures encode position directly in the attention calculation.
 
-!!! analogy "Everyday analogy"
-    Imagine a stack of loose pages. Page numbers tell you how to put the story back in order. Positional information gives a model a way to distinguish the same tokens in different orders.
-
-**Example.** RoPE rotates query and key vectors (Q and K) according to position. Long-context scaling settings depend on the model. [RoFormer](https://arxiv.org/abs/2104.09864)
+**Further study.** The [next section](#8-attention-self-attention) introduces two vectors. A query Q describes what the current position looks for, and a key K is compared with that query. RoPE rotates these vectors according to position. Scaling settings for long texts depend on the model. [RoFormer](https://arxiv.org/abs/2104.09864)
 
 ---
 
 ## 8. Attention / Self-Attention {#8-attention-self-attention}
 
-Attention lets the representation of one token draw on other tokens in its context, with different weights for different positions.
+**Attention** assigns weights to the available positions. A larger weight gives that position’s data a larger contribution to the result. In self-attention the positions belong to the same sequence.
 
 In “Anna went to the store. She bought milk,” the representation at “she” can draw on the earlier name “Anna.”
 
-!!! analogy "Everyday analogy"
-    At a crowded party you can follow one conversation and still notice someone saying your name across the room. In attention, the accessible context is available, but different parts contribute by different amounts.
+**How two vectors become one.** Consider one attention head at position 2. It can see position 1 and itself. The causal mask hides future positions. Each visible position has two vectors. The head uses the **key K** to decide how much weight to give that position. The **value V** supplies the data that goes into the result.
 
-**A simplified calculation.** The current position’s query Q is compared with keys K at accessible positions. After scaling, masking, and softmax, the resulting weights are applied to the values V. In a causal decoder, the mask hides future positions.
+Compare the **query Q** at position 2 with each key. First divide the query by the square root of the number of coordinates in a key. Our keys have two coordinates, so the divisor is √2. Suppose `Q₂ / √2 = (ln 3, 0)`. We chose ln 3 to keep the arithmetic simple, since `exp(ln 3) = 3`.
+
+Each score is a dot product. Multiply the corresponding coordinates of the scaled query and the key, then add the products.
+
+| # | Key K | Value V | Score | Weight |
+| --- | --- | --- | --- | --- |
+| 1 | (1, 0) | (4, 0) | ln 3 × 1 + 0 × 0 = ln 3 | 3/4 |
+| 2 | (0, 1) | (0, 8) | ln 3 × 0 + 0 × 1 = 0 | 1/4 |
+
+Where does the last column come from? [Softmax](#softmax) takes the exponentials of the scores, here 3 and 1, and divides each by their sum, 4. Multiply each value vector by its weight and add the results coordinate by coordinate.
+
+`¾ × (4, 0) + ¼ × (0, 8) = (3, 0) + (0, 2) = (3, 2)`
+
+Comparing Q with the keys K determined the weights. The coordinates came from V. At the [next step](#10-kv-cache), the same values will get different weights.
 
 ---
 
 ## 9. Multi-Head Attention {#9-multi-head-attention}
 
-Multiple attention heads learn different projections and compute relationships between positions in parallel. The layer combines their outputs. A head may develop a pattern, such as attending to the preceding word, without having been assigned a specific job like checking grammar.
+In standard multi-head attention, each head learns its own transformations (projections) from the input vector to Q, K and V. Heads compute attention in parallel and the layer combines their outputs. A head may develop a pattern, such as attending to the preceding word, without having been assigned a specific job like checking grammar.
 
 !!! analogy "Everyday analogy"
     Photographs of a table from several angles reveal details that one view might hide. What you can distinguish depends on the angle.
@@ -109,12 +121,20 @@ Multiple attention heads learn different projections and compute relationships b
 
 An attention layer stores the keys (K) and values (V) it has computed for earlier positions. At the next step, the new query can use those arrays alongside the current position’s data. This saves recomputing the earlier keys and values. The implementation determines the cache layout and numerical precision.
 
+The initial processing of the input is called *prefill*. Once the first output token has been selected, each *decode* step processes the newly appended token to score the next one. [Both phases on a timeline](#14-prefill-decode-phases)
+
 !!! analogy "Everyday analogy"
     An estimator adds another delivery to a ledger. The cost of each earlier line is already recorded, so only the new line needs calculating. The cache likewise keeps intermediate results that the next step will use.
 
-**In practice.** With full attention, KV-cache memory grows with the number of cached positions, layers and K/V heads, the vector dimension, and the number of bytes per element. GPU inference often keeps the cache in GPU memory. CPU inference uses system RAM.
+**Add a third token** to the [two-position example](#8-attention-self-attention). Read the first two K and V pairs from the cache. For the new position, compute `Q₃ / √2 = (0, ln 2)`, `K₃ = (0, 0)`, and `V₃ = (4, 4)`. Store the third K and V pair in the cache.
 
-**Optimizing attention and the KV cache**
+Compare the new query with all three keys. The scores are `0, ln 2, 0` and their exponentials are `1, 2, 1`. Dividing by the sum, 4, gives weights of `¼, ½, ¼`.
+
+`¼ × (4, 0) + ½ × (0, 8) + ¼ × (4, 4) = (2, 5)`
+
+The weight on position 1 changed from ¾ to ¼ even though its key and value stayed the same. The cache saved us from recomputing two K and V pairs. We still had to compare the new query with their keys. [How the KV cache works](https://huggingface.co/docs/transformers/cache_explanation)
+
+**In practice.** With full attention, KV-cache memory grows with the number of cached positions, layers and K/V heads, the vector dimension, and the number of bytes per element. GPU inference often keeps the cache in GPU memory. CPU inference uses system RAM.
 
 ### FlashAttention and PagedAttention {#10a-flash-paged-attention}
 
@@ -133,9 +153,6 @@ These optimizations address different costs of processing long sequences.
 ## 11. Context Window {#11-context-window}
 
 The **context window** is the maximum sequence length, measured in tokens, available to the model at once. The prompt and generated response both take up space.
-
-!!! analogy "Everyday analogy"
-    Your desk has room for only so many documents. Once it is full, making room for a new one means moving something off the desk. The size of the desk corresponds to the context window.
 
 These examples come from Ollama’s library sorted by popularity. Each listed tag was updated between November 11 and December 11, 2026. The window sizes use the figures published for those tags. [Ollama library](https://ollama.com/library?sort=popular)
 
@@ -156,11 +173,26 @@ One MedGemma 2 variant has twice the context window of the other. When running l
 
 ## 12. Perplexity {#12-perplexity}
 
-Perplexity measures how surprising a text is to a model. Lower perplexity means the model assigned higher probabilities to the tokens that actually occurred. Higher perplexity means the sequence was less predictable.
+Perplexity measures how surprising a text is to a model. Lower perplexity means the model did a better job of predicting the tokens of that text overall.
 
 !!! analogy "Everyday analogy"
     Try predicting the words of a familiar recipe as you uncover them one at a time. After “season to”, you might expect “taste”. An unusual phrase is more surprising. Perplexity summarizes how predictable the tokens were to the model across the whole text. Even a recipe with the quantities mixed up can sound predictable.
 
-**Connection to [Mirostat](#72-mirostat).** If the mean token surprise is H bits, perplexity is 2 raised to the power H. A low value tells you how well the model predicted this text. Factual accuracy requires its own evaluation.
+**Why use the geometric mean?** Suppose each word in “Snow falls tonight” is one token. Both models see “Snow”. Which one assigns a higher probability to the continuation “falls tonight”?
+
+| Quantity | Model A | Model B |
+| --- | --- | --- |
+| Probability of “falls” after “Snow” | 0.50 | 0.30 |
+| Probability of “tonight” after “Snow falls” | 0.125 | 0.30 |
+| Arithmetic mean | 0.3125 | 0.30 |
+| Probability of the full continuation | 0.50 × 0.125 = 0.0625 | 0.30 × 0.30 = 0.09 |
+
+A has the higher arithmetic mean. Yet B gives the full continuation a higher probability because the conditional probabilities of successive tokens multiply.
+
+What single probability could we assign to both tokens to get the same product? For A it’s `√0.0625 = 0.25`, and for B it’s `√0.09 = 0.30`. This is the **geometric mean**. For n tokens, take the nth root of the product.
+
+Perplexity is the reciprocal of that mean. A scores `1 / 0.25 = 4` and B scores `1 / 0.30 ≈ 3.33`. In the [training example](#pretraining-next-token) we’ll get the same 4 for A using the mean loss.
+
+**Connection to [Mirostat](#72-mirostat).** If the mean surprise of the observed tokens is H bits, perplexity is 2 raised to the power H. Factual accuracy requires its own evaluation.
 
 ---

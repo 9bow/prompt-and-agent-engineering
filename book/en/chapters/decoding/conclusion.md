@@ -5,4 +5,4 @@
 3. When tuning filters, consider [stage order](#12-sampler-chain). Temperature before top-P and temperature after top-P can yield different candidate sets.
 4. Record the model version, runtime, and full request. With random sampling, repeat comparisons using the same sets of seeds.
 
----
+In [Part 3](#llm) we keep decoding settings fixed and reorder the prompt blocks. Will the selected label change? See [Appendix A](#appendix-a) for individual parameters.

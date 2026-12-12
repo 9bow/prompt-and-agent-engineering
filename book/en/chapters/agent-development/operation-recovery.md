@@ -6,7 +6,11 @@ The model context holds what the agent saw on the current step. The Markdown log
 
 ## Two runs, one ticket {#agent-recovery-exercise}
 
+**Before you start.** In a fresh directory, run `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"`. A version number confirms that the module is available. Use a separate directory for each scenario so it starts with its own journal.
+
 Some familiarity with SQLite tables and transactions helps with this optional example. Save `recover_ticket.py` in a new, empty directory. One SQLite database represents the application log, the other the pickup counter’s service. The session handles request `request-7` for order `passage / A-17`, saving `op-42` as the external operation key. In a real system, distinct requests get distinct keys.
+
+This example fixes the IDs `request-7`, `op-42`, and `T17`. Neither database stores the order parameters. `INSERT OR IGNORE` prevents a duplicate insert for a unique key but does not check whether the parameters match. In a service, store them with the key and reject reuse with different parameters.
 
 ```python
 import argparse
@@ -55,6 +59,7 @@ print("Service confirmed ticket", receipt[0])
 1. Run `python3 recover_ticket.py send`. The script commits both transactions and exits with illustrative code 75 where the response is lost. For this request, `session.db` contains an operation key and an empty result field. The ticket already exists in `service.db`.
 2. Run `python3 recover_ticket.py resume` in the same directory. The new process reads the key, asks the service for the result, and reports “Service confirmed ticket T17.” Repeat `resume`. The ticket number stays the same and there is still only one ticket.
 3. From a fresh, empty directory, start directly with `resume`, pointing to the same script. Expect “No such operation in the log.” The program reports only a request for which it has a saved key. If the key exists but the service cannot confirm the outcome, leave the operation pending reconciliation.
+4. In another empty directory, copy the script and insert `raise SystemExit(75)` immediately before `service = sqlite3.connect("service.db")` at the top level. Run `send`, remove the inserted line, and run `resume`. Expect “Creation has not yet been confirmed,” exit 1. The log already holds the key, but the service has no ticket. The key alone cannot establish success.
 
 Once you have confirmation, append “The system of record returned T17 for op-42” to the Markdown recovery log in `md_protocols/`. You can now give the operator the ticket number. If the customer later asks for the order’s current status as well, look it up again using the operator’s permissions. It may have changed since the ticket was created.
 

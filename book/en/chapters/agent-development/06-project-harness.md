@@ -1,10 +1,12 @@
 # What an agent needs in its working directory {#agent-harness}
 
-An agent’s working environment (its *harness*) connects the model to files, commands, and results. The A-17 lookup needs only a working copy, fictional records for two stores, a lookup command, and a way to check the answer.
+An agent’s working environment (its *harness*) connects the model to files, commands, and results. Choose one user scenario in your own project. Can an agent in a clean checkout find the relevant module, run the check on test data, and verify the result without hints from an old chat?
 
 ## A minimal project environment {#agent-harness-design}
 
-Put the corrected `orders.py` in the directory. Open a fresh terminal there and run both commands from the first example. If getting the expected statuses depends on a setting you remember from the previous session, write it down alongside the code. In the [next chapter](#agent-script-parity) you will turn both commands into an automated check.
+**Before you start.** Use the [working orders.py with sample data for two stores](#agent-order-example) and [both A-17 commands](#agent-first-run). If you work without Git, save the original file in a separate folder for comparison.
+
+In a fresh terminal, open the directory with the corrected `orders.py` and repeat both commands. Check the statuses and exit codes. If getting the expected statuses depends on a setting you remember from the previous session, write it down alongside the code. In the [next chapter](#agent-script-parity) you will turn both commands into an automated check.
 
 ## Which actions may the agent take? {#agent-action-permissions}
 
@@ -20,19 +22,18 @@ An operator at Passage asked why the lookup shows the wrong status for A-17. A p
 
 For this exercise, the environment needs to support reading source files, editing the local copy, and running inspected Python commands. For an unfamiliar project, mount only the exercise directory in the container. It has no need for home-directory files or production secrets. [Trust boundaries](#messages-trust) · [Retrying an operation with side effects](#tool-idempotency) · [Data in logs](#50a-data-privacy)
 
-!!! analogy "Everyday analogy"
-    Someone brings in a copy of a receipt to investigate an incorrect total. You can add up the lines using the copy. Refunding a real payment requires a cashier’s privileges and a separate reason. Printing “issue a refund” on the copy grants neither.
-
 ## Where to put AGENTS.md and what to write in it {#agent-repo-instructions}
 
 You open the repository in a different client. Where do you run the tests? May the lookup search every store after a miss? Where do you record unfinished work? This project keeps those answers in its root `AGENTS.md`. If the client hasn’t loaded the file, point to it in your first request. That gives you one set of rules to maintain alongside the code and use across sessions. [The AGENTS.md format](https://agents.md/)
 
-Here is a root file for a small prototype.
+The exercise directory currently contains `orders.py`. The `python3 -m unittest -v test_orders` command in the sample `AGENTS.md` works once you create [test_orders.py in the next chapter](#agent-script-parity). Until then, repeat the [operator’s commands](#agent-first-run). The names `S.MD`, `md_specs/`, `md_protocols/`, and `md_reviews/` are conventions for this project. Use your team’s conventions in your own project.
 
 ```markdown
 # Order service
 
 - Run python3 -m unittest -v test_orders from the repository root.
+- Before writing a check script, look for an existing scenario in test_orders.py.
+- For status lookups, find_status in orders.py selects the order. The number_key function defines how to compare order numbers. The interface passes the store and number and displays the result.
 - After changing the lookup, check the same number in two stores and a miss in the selected store.
 - Use the fictional orders in orders.py. Expected results are in test_orders.py.
 - Before deleting apparently unused code, check public callers, registration by name, and older clients’ workflows.
@@ -46,9 +47,26 @@ A nested file can contain just the local rule, for example “keep the number ex
 
 If particular directories have additional rules, say where to find them. When configuring a particular client, consult the [instruction file discovery reference](#agent-instruction-discovery).
 
-## Where agents leave their work {#agent-project-records}
+## Project layout and agent work records {#agent-project-records}
 
-You return to a repository after a break. To see what was agreed, what was done, and who checked it, look in three directories at the project root. Agents write to them as the work progresses. An order lookup change might produce these files.
+Here is one possible layout after acceptance. Start with the code, project rules, and a check command. Add the other files as work progresses.
+
+```text
+order-lookup/
+├── AGENTS.md
+├── S.MD
+├── orders.py
+├── test_orders.py
+├── check_readonly.py
+├── docs/order-status.md
+├── md_specs/order-status.md
+├── md_protocols/20261210T111000Z-order-status-acceptance.md
+└── md_reviews/
+    ├── 20261210T112000Z-order-status-interfaces.md
+    └── 20261210T114500Z-order-status-recheck.md
+```
+
+Three directories connect the requirement, the implementation log, and the independent review.
 
 | Who writes and when | Example Markdown file | What it tells you |
 | --- | --- | --- |
@@ -79,7 +97,8 @@ Skip md_protocols/ and md_reviews/ during this first visit. The assignment will 
 
 ## Reading route
 
-1. Identify the working copy. In Git, check the branch, HEAD, and local changes.
+1. Identify the working copy and record the working directory. In a Git repository,
+   check the branch, local changes, and HEAD if there are any commits.
    If a manifest pins a component revision, compare it with the checkout.
 2. In orders.py, trace the store and order number from the command line to the operator’s reply.
    Find where a record is selected and where the result becomes a message on screen.
@@ -94,9 +113,6 @@ Which files and recorded results support your account? Note any discrepancies yo
 ```
 
 `AGENTS.md` gives the standing rules. `S.MD` tells the agent what to read first and when it has seen enough. After the summary, you can separately assign a fix, an investigation, or a review. When resuming interrupted work, include the [log for that particular task](#agent-work-journal) with the assignment.
-
-!!! analogy "Everyday analogy"
-    On your first day at a workshop, someone shows you the benches, the tool cabinet, and the inspection log. By the end of the tour you can point out where things are assembled and where the last inspection was recorded. The job ticket for repairing a particular chair comes separately. The orientation prompt and the assignment play those same two roles in a project.
 
 ## Where to look when a check fails {#agent-harness-levels}
 
@@ -119,7 +135,4 @@ Run each task several times with the old and new `AGENTS.md`. Start each attempt
 
 Save the comparison as a Markdown run log, for example `md_protocols/20261210T140000Z-harness-eval-codex.md`. For each task, record how many attempts passed acceptance out of the total, how often you had to intervene, and the cost of all attempts, including failures. If lookup fixes become more reliable but a help edit now triggers unnecessary runs, narrow the wording of the rule. Repeat the comparison on a task you didn’t use to tune it. [Evaluating agent workflows](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
 
-!!! analogy "Everyday analogy"
-    A parcel counter changes its packing instructions. Staff try both versions on matching sets of orders and count how many boxes are packed correctly, how often someone needs a supervisor, and how long packing takes. One correctly packed box leaves all three questions open. The same comparison helps when you change an agent’s instructions.
-
-Continue to the [automated lookup check](#agent-script-parity). If your agent needs an external service, revisit [the operator’s permissions](#agent-tool-identity).
+Continue to the [automated lookup check](#agent-script-parity), then [turn the agent’s scripts into reusable checks](#agent-harness-growth). If your agent needs an external service, see [the operator’s permissions](#agent-tool-identity).

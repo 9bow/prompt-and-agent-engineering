@@ -34,9 +34,6 @@ Specify the inputs, the task, and a verifiable result. A long explanation may di
 
 A multimodal model can work with **more than one kind of input**, such as text and images. Which inputs it can accept directly depends on the model and interface. When you upload a PDF, the application may send page images, extracted text, or both to the model.
 
-!!! analogy "Everyday analogy"
-    You need a replacement window handle. In a letter you can describe its shape. On a video call you can also show the fitting up close so the repairer sees where the screws go. With a model, if the answer depends on a photograph, check that the interface actually passes the image through.
-
 ### How images become model inputs {#52-image-tokens}
 
 A model receives numerical representations of an image. One model may account for a grid of patches, another for resized tiles at a particular detail level. Even the same screenshot can incur different costs. [Examples for OpenAI models](https://developers.openai.com/api/docs/guides/images-vision)
@@ -69,12 +66,11 @@ Check the billing units for the exact version and compare the estimate with usag
 
 **Evals** systematically assess prompts and model behavior on a set of test cases. [Benchmarks](#29-benchmark-mmlu-humaneval-gsm8k){.term-link} characterize models on standardized tasks. Evals can target *your particular system* and *the work its users need it to do*.
 
-!!! analogy "Everyday analogy"
-    A standardized exam measures a student’s performance across a common syllabus. A workplace assessment asks whether the person can do a particular job. A high score on one does not guarantee success on the other.
-
 Testing the same records before and after a prompt change reveals which classes improved and which regressed. Save expected results, the evaluation revision, and examples of disagreements.
 
 ### Held-out data and paired prompt comparisons {#eval-paired-holdout}
+
+We are testing two sets of instructions for the same model. Each case appears once in the table below. To find the total for a version, add the rows where it was right.
 
 Suppose you are choosing the block order for a support-ticket classifier. Use a **development set** to inspect errors, edit instructions, and select examples. Reserve a **holdout test** until you have chosen the final variants and success criterion. Keep messages from one customer about one ticket, along with near-duplicates, in the same split. Otherwise, a prompt can look good on cases you have already studied. To estimate performance on future tickets, hold out a later time period.
 
@@ -89,7 +85,9 @@ Run the same **regression set** before each release and add cases as you discove
 | New version fixed an answer | 15 | +15 |
 | New version introduced an error | 5 | −5 |
 
-The old version got 75 right and the new one got 85 right, a gain of **10 percentage points**. For moderation, examine the five new errors separately. An increase in false approvals can violate an [acceptance criterion](#task-acceptance) even when average accuracy improves.
+The old version got 75 right and the new one got 85 right. Accuracy rose from 75% to 85%, a gain of **10 percentage points**. For moderation, examine the five new errors separately. An increase in false approvals can violate an [acceptance criterion](#task-acceptance) even when average accuracy improves.
+
+**First steps · 2/5** · [Trace the missing passage →](#rag-evidence)
 
 ### Evaluating the evaluation {#eval-verifier-quality}
 
@@ -107,7 +105,7 @@ Reference answers and an analysis of discrepancies are enough for this compariso
 | Type | Method | When to use it | Everyday example |
 | --- | --- | --- | --- |
 | **Exact match** | Require equality with the reference | Classification, fact extraction | A multiple-choice test whose correct answer is B |
-| **NLP metrics** (BLEU, ROUGE, F1) | Compare output with a reference statistically | Summarization, translation | Checking which key ideas appear in a student’s summary |
+| **NLP metrics** (BLEU, ROUGE, token F1) | Compare words or token sequences with a reference | Summarization, translation, extraction | “Returns are allowed” and “Returns are not allowed” share several words despite opposite meanings |
 | **Code execution** | Run generated code against tests | Code generation | A program must pass its unit tests |
 | **LLM-as-a-judge** | Another model evaluates the answer | Open questions, writing quality | An editor reviews a reporter’s story |
 | **Human evaluation** | People assess answers | Final validation and disputed cases | A focus group tests a product |
@@ -115,9 +113,6 @@ Reference answers and an analysis of discrepancies are enough for this compariso
 ### LLM-as-a-Judge {#53-llm-as-judge}
 
 To evaluate a model’s answer, you can give Chat GPT or Claude the original question, the answer, and the assessment criteria. Ask the judge to apply those criteria and explain its rating. You can also use this approach to compare answers from the same model under different prompts.
-
-!!! analogy "Everyday analogy"
-    An intern does the work, and an experienced colleague scores it using your criteria. That saves you reviewing everything yourself, but the reviewer can still make mistakes.
 
 **Pitfalls**
 
@@ -132,9 +127,6 @@ To evaluate a model’s answer, you can give Chat GPT or Claude the original que
 3. **Automate the run.** Write a script that processes the examples and calculates the metrics. Keep the results.
 4. **Evaluate each candidate change.** If the prompt or model changes, compare its results with the previous baseline before release.
 5. **Keep confirmed failures** in a regression set. After tuning a fix on a known case, check generalization on separate held-out examples.
-
-!!! analogy "Everyday analogy"
-    An evaluation pipeline serves a similar purpose to software tests. It can catch a breaking change before deployment instead of leaving users to discover it.
 
 ## 54. Lost in the Middle {#54-lost-in-middle}
 
@@ -205,7 +197,9 @@ Calculate input and output charges separately using the chosen model’s rates. 
 | Response format | Keys and syntax add tokens, but short fields may replace lengthy prose | Token count for the same content |
 | Generation limit | Caps usage for one call | Truncations and the cost of retries |
 
-**Counting example.** For a single status, the Qwen3.5-4B tokenizer from `Qwen3.5-4B-Q6_K.gguf` counts one token for `Approved` and five for `{"status":"Approved"}`. The count used `llama-tokenize --no-bos --ids` on just the displayed strings, without a chat template. Here the key and syntax add four tokens. A compact set of fields could use fewer tokens than a multi-line explanation.
+**Before you start.** Use `llama-tokenize` from llama.cpp and the [Q6_K model file](#prompt-order-reproduction). In the model directory run `llama-tokenize -m Qwen3.5-4B-Q6_K.gguf --no-bos --ids -p 'Approved'`. In a `sh` shell, repeat the command with `'{"status":"Approved"}'` as the last argument. Compare the lengths of the ID lists. No server is needed.
+
+**Counting example.** For a single status, the Qwen3.5-4B tokenizer from `Qwen3.5-4B-Q6_K.gguf` counts one token for `Approved` and five for `{"status":"Approved"}`. These counts exclude the chat template. Here the key and syntax add four tokens. A compact set of fields could use fewer tokens than a multi-line explanation.
 
 **Estimating the cost of a request**
 
@@ -222,16 +216,13 @@ Illustrative rates invented for this calculation (per million tokens):
   10,000 such requests per day = $100 per day = $3,000 over 30 days
 ```
 
-**Connections.** Token economics affects [model selection](#57-model-selection){.term-link}, prompt length versus quality, [chaining](#55-prompt-chaining){.term-link} versus a single call, [prompt caching](#37-prompt-caching){.term-link}, and the choice between reasoning and ordinary modes.
+Compare cost per solved case when [switching models](#57-model-selection), [splitting a request into steps](#55-prompt-chaining) or [caching the prefix](#37-prompt-caching). Measure accuracy again for each variant.
 
 ---
 
 ## 57. Choosing a model for the task {#57-model-selection}
 
 Using the most capable model for every request can add cost and latency without improving task quality. Choose the model by measuring the trade-offs that matter to your application.
-
-!!! analogy "Everyday analogy"
-    You don’t need a truck to fetch a loaf of bread, a professor for a first-grader’s homework, or a courier for a message that can go by email. The scale of the tool should fit the task.
 
 ### A decision framework {#57-decision-framework}
 
@@ -250,19 +241,11 @@ Using the most capable model for every request can add cost and latency without 
 3. If quality falls short, try a more capable model.
 4. Production systems often use **routing**: send simpler requests to a small model and harder requests to a larger one.
 
-!!! analogy "Everyday analogy"
-    In a hospital, a nurse can handle some questions, a general practitioner others, and a specialist takes cases that need their expertise. Referring everyone immediately to the specialist would lengthen the queue without helping every patient.
-
-**Connection to [token economics](#56-token-economics){.term-link} and [evals](#53-evals){.term-link}.** Evals let you compare models on *your* task. Cost measurements tell you how much you pay for a measured gain in quality.
-
 ---
 
 ## 58. Prompt versioning and lifecycle {#58-prompt-versioning}
 
 Treat a production prompt like code. It evolves, and a change can introduce regressions. Versions let you roll back, identify the edit that caused a problem, run A/B comparisons, and coordinate work across a team.
-
-!!! analogy "Everyday analogy"
-    Imagine rewriting a chapter and discovering that the earlier explanation worked better. Saved revisions let you recover the old wording even after dozens of edits. Versioning gives a production prompt the same history.
 
 ### Prompt registries and CI/CD {#58-prompt-registry}
 
@@ -281,7 +264,7 @@ A **prompt registry** stores prompts centrally along with metadata:
 
 A model name can be a moving alias or a specific snapshot. Record the actual revision returned when available. Before switching, compare old and new configurations on the same examples for errors, latency, and cost.
 
-**Tools.** Examples include PromptLayer, LangSmith, Humanloop, Braintrust, or Git plus your own evaluation scripts.
+**Tools.** Examples include PromptLayer, LangSmith, Braintrust, or Git plus your own evaluation scripts.
 
 ---
 
@@ -301,20 +284,24 @@ A customer sees “Could not retrieve order status.” To decide what to do next
 | Model refusal | Return the product’s specified response. If the task is genuinely ambiguous, ask for clarification. A justified refusal ends this branch. |
 | Primary service unavailable | Use a tested fallback only if it is approved for the data and operations and supports the required contract. Otherwise report temporary unavailability. |
 
-!!! analogy "Everyday analogy"
-    If you can’t hear a shop assistant’s answer about stock on the phone, ask again. If the call drops just after “I’m placing the order,” first ask them to check the order number. Asking to place the same purchase again might result in two deliveries.
-
 ---
 
 ### Observability after release {#observability-trace}
 
-A model gave the wrong holding period for a pickup order. A **trace** connects the stages of one request. Each stage (span) has an operation, timing, and outcome. This illustrative trace uses fictional identifiers and durations. It needs neither full ticket text nor personal data.
+A model gave the wrong holding period for a pickup order. A **trace** connects the stages of one request through a common `trace_id`. Each stage (span) has its own `span_id`. Its `parent_span_id` identifies the stage that called it. The example uses abbreviated, fictional IDs.
 
-| Stage in trace `ex-42` | What was recorded | Duration |
-| --- | --- | ---: |
-| Retrieve policies | Tool `lookup_policy`, index `i7`, found `P1@v3` and `P2@v4`, selected `P1@v3` for the prompt | 35 ms |
-| Generation | Prompt `pickup-v3`, model revision `m2`, 260 input and 18 output tokens, first token after 140 ms, normal completion | 310 ms |
-| Validate answer | Schema passed. Source `P1@v3` gives courier delivery times, but the request concerns pickup. Sent for review. | 8 ms |
+| trace_id | span_id | parent_span_id | ms |
+| --- | --- | --- | ---: |
+| ex-42 | s1 | — | 360 |
+| ex-42 | s2 | s1 | 35 |
+| ex-42 | s3 | s1 | 310 |
+| ex-42 | s4 | s1 | 8 |
+
+Span `s1` covers the entire request. All three child spans point to it. The longest is `s3`. Its 310 ms are already included in the parent’s 360 ms. To find the cause of the wrong answer, inspect the details of each stage.
+
+- **s2. Retrieve policies.** The `lookup_policy` tool found `P1@v3` and `P2@v4` in index `i7`. Only `P1@v3` made it into the prompt.
+- **s3. Generation.** Prompt `pickup-v3`, model revision `m2`, 260 input and 18 output tokens. First token after 140 ms, normal completion.
+- **s4. Validate answer.** Schema passed. Source `P1@v3` gives courier delivery times, but the request concerns pickup. Sent for review.
 
 The model completed within the limit. The relevant passage `P2@v4` was found but disappeared while assembling context. Use the trace to reproduce document selection on anonymized data and [check the answer against the source](#rag-evidence). An HTTP 200 alone could not show this. In production, also record attempt IDs for retries. Keep only necessary attributes and define who can read traces and how long they are kept. [Traces, metrics, and logs in OpenTelemetry](https://opentelemetry.io/docs/concepts/observability-primer/)
 
@@ -334,9 +321,6 @@ In a **canary deployment**, the new version serves a small, preselected share of
 If a stop criterion triggers, route traffic back to a known compatible combination of prompt, model, and index. Repeat control requests to confirm that both correct answers and service performance have recovered.
 
 If the agent requested a support ticket during the canary, check that operation separately. Look up its operation key in the log and match it against the support system. If the response was lost, keep the operation pending reconciliation until its outcome is confirmed. Close an existing ticket only if the service rules allow it and you have the required permissions. [Recovering an operation by its key](#agent-recovery)
-
-!!! analogy "Everyday analogy"
-    Before replacing its register software, a store prints sample receipts from copied purchases and compares totals with shelf prices. Then one register gets the new version. If it charges another store’s price, staff restore the old version on that register and check the next purchase. Refunding the earlier overcharge requires the receipt for that sale.
 
 ---
 
@@ -362,7 +346,7 @@ For example, the model proposes a calendar search. The host checks permission an
 
 - **Standard operations.** A client can discover and invoke tools through common operations. Each server still needs a handler that turns a tool request into an operation on its service.
 - **Ecosystem.** Existing MCP servers connect to databases, GitHub, Slack, Google Drive, and file systems, among other services.
-- **Tool descriptions.** MCP servers describe their tools in a machine-readable form that the host can expose to the model. The prompt engineer still controls the [system prompt](#31-system-prompt){.term-link} that guides *when* and *how* the model proposes using them.
+- **Tool descriptions.** The host selects available tools and converts descriptions from the MCP server to the model’s tool-calling format. The [system prompt](#31-system-prompt) guides when the model proposes a call. The application checks permission to execute it.
 
 The integration owner decides whose authority a call uses, how permissions are checked, and what happens on failure. Test load and recovery against the selected service. [Permissions for an order lookup](#agent-tool-identity)
 

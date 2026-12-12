@@ -2,7 +2,7 @@
 
 ## 13.1 A minimal configuration {#131}
 
-Start with the recommendations for your model. If several options are available, [choose a starting mode for the task](#12-summary) and test it on identical inputs.
+Start with the recommendations for your model. [Choose a starting mode for the task](#12-summary) and save its settings. Change one parameter at a time and repeat the same inputs.
 
 ## 13.2 Troubleshooting {#132}
 
@@ -15,17 +15,11 @@ Start with the recommendations for your model. If several options are available,
 | The model “forgot” a fact | Did the passage reach the actual input after selection and truncation? | Move the same fact closer to the question within the same limit. If absent from the input, fix context assembly. |
 | Answers are identical | Check greedy mode, a fixed seed, and the number of valid candidates | Compare the permitted alternatives and run parameters before changing the model. |
 
-## 13.3 A/B testing parameters {#133-ab}
+## 13.3 Paired offline comparison on a fixed dataset {#133-ab}
 
-When tuning for production:
-
-1. Fix the `seed` for reproducibility.
-2. Prepare [a tuning set and a separate test set](#eval-paired-holdout). The number of independent records and rare-class examples determines the precision of your estimate.
-3. Vary **one** parameter at a time.
-4. Measure accuracy, format compliance, length, and diversity as appropriate.
-5. Avoid optimizing for individual examples.
-
-!!! analogy "Everyday analogy"
-    When refining a cake recipe, change one thing at a time, such as oven temperature or the amount of sugar. Otherwise, you cannot tell which change helped. Ask several people to taste it, perhaps twenty, instead of treating one person’s opinion as representative.
+1. Prepare [a tuning set and a separate test set](#eval-paired-holdout). Include rare cases where mistakes matter.
+2. Run configurations A and B on the same records. Change one parameter, such as temperature. Keep the model revision, runtime, and other settings fixed.
+3. To measure variability under random sampling, use the same set of `seed` values for A and B on each input. For example, 40 independent records and three seeds give 120 runs per configuration. You still have only 40 independent records.
+4. Compare correctness, format, and answer length in pairs. Measure variability across repeated runs of each input. Check your final choice on held-out data.
 
 ---

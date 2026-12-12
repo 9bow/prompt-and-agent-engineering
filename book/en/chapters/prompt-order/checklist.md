@@ -7,6 +7,7 @@
 - When testing order, did you keep the block text, separators, message roles, and response format fixed?
 - Did you record the model and runtime versions, decoding settings, and seeds used for random sampling?
 - Did you count unparseable output, false approvals, and false rejections separately?
+- How often did the system approve a record that required human review? How often did it return `null` when the evidence supported an automatic decision?
 - Are there records with exactly one blocking feature, with none, and with incomplete data?
 - Did you report the number of examples and the denominator of each metric? Repeating one record with different seeds measures variability for that particular record.
 

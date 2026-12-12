@@ -4,7 +4,7 @@
 
 A classifier sometimes allows a photo of a famous person to be published even though the rule prohibits it. Does putting the rule before the data change the result? For a first reading, follow the [four-way comparison](#2), the [working template](#11_1), and the [checklist](#14-).
 
-To test the effect of order, give both versions the same photo descriptions. Keep the model and rule text fixed. Swap only the rule and description blocks, then compare the two decisions for each photo.
+To test the effect of order, give both versions the same photo descriptions. Keep the model, message roles, separators and rule text fixed. Swap only the rule and description blocks, then compare the two decisions for each photo.
 
 ## When to implement the condition in code {#1-llm}
 

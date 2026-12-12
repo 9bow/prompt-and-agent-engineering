@@ -15,6 +15,7 @@ class BookPage(HTMLParser):
         self.language = None
         self.current = []
         self.alternates = {}
+        self.links = []
         self.anchors = set()
         self.chapters = []
         self.headings = set()
@@ -32,6 +33,8 @@ class BookPage(HTMLParser):
             self.current.append(attrs["lang"])
         if tag == "a" and attrs.get("rel") == "alternate":
             self.alternates[attrs["hreflang"]] = attrs["href"]
+        if tag == "a" and "href" in attrs:
+            self.links.append(attrs)
         if "id" in attrs:
             self.anchors.add(attrs["id"])
         if tag == "article":
@@ -54,6 +57,19 @@ class BookPage(HTMLParser):
 
 
 class EditionLinks(unittest.TestCase):
+    def test_only_external_links_open_new_tabs_without_javascript(self):
+        for language in ("ru", "en"):
+            page = BookPage(DIST / language / "book.html")
+            self.assertIn("https://aclanthology.org/2024.tacl-1.9/", [a["href"] for a in page.links])
+            for link in page.links:
+                href = link["href"]
+                with self.subTest(language=language, href=href):
+                    if href.lower().startswith(("https://", "http://", "//")):
+                        self.assertEqual(link.get("target"), "_blank")
+                        self.assertTrue({"noopener", "noreferrer"} <= set(link.get("rel", "").split()))
+                    else:
+                        self.assertNotIn("target", link)
+
     def test_quizzes_cover_headings_and_preserve_answers_across_languages(self):
         banks = {}
         for language in ("ru", "en"):
@@ -87,7 +103,9 @@ class EditionLinks(unittest.TestCase):
                 en = banks["en"]["questions"][ref]
                 self.assertEqual(len(ru["options"]), len(en["options"]))
                 self.assertEqual(sorted(ru["answers"]), sorted(en["answers"]))
-                self.assertEqual(bool(ru.get("explanation")), bool(en.get("explanation")))
+                for item in (ru, en):
+                    self.assertTrue(item["explanation"].strip())
+                    self.assertNotIn(item["explanation"], item["options"])
 
     def test_offline_switch_and_shared_sections(self):
         paths = {code: DIST / code / "book.html" for code in ("ru", "en")}

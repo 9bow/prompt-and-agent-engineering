@@ -242,11 +242,11 @@ html:has(.book-dialog[open]) {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font: 10px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 11px/1.4 system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
 .document > .document-title { margin-bottom: 4px; }
-.document > hr:last-child { display: none; }
+.document > hr:has(+ .chapter-nav), .document > hr:has(+ .knowledge-panel) { display: none; }
 .practice-rating {
   max-width: 100%;
   padding: .3em;
@@ -256,12 +256,51 @@ html:has(.book-dialog[open]) {
   border-radius: 4px;
   font: inherit;
 }
-.markdown-body .document-path { margin: 0 0 20px; }
+.markdown-body .document-path {
+  margin: 0 0 20px;
+  font: 600 13px/1.5 system-ui, sans-serif;
+  color: var(--accent-fg);
+}
+.chapter-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin-top: 24px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.chapter-nav a { overflow-wrap: anywhere; }
+.chapter-nav span { display: block; color: var(--muted); font-size: 12px; }
+.chapter-next { grid-column: 2; text-align: right; }
+.chapter-core { grid-column: 1 / -1; text-align: right; }
+.search-active .chapter-nav { display: none; }
+@media print { .chapter-nav { display: none; } }
+@media (max-width: 560px) {
+  .chapter-nav { grid-template-columns: 1fr; }
+  .chapter-nav a { grid-column: 1; text-align: left; }
+}
 .markdown-body > :is(h2,h3,h4,h5,h6) { margin: 26px 0 12px; line-height: 1.35; font-weight: 720; }
 .markdown-body > h2 { font-size: 19px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .markdown-body > h3 { font-size: 17px; }
 @media (max-width: 720px) {
   .markdown-body > table { display: block; overflow-x: auto; }
+}
+@media screen and (max-width: 600px) {
+  /* Keep each reading goal next to its route on narrow screens. */
+  [data-path="chapters/fundamentals/introduction.md"] thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  [data-path="chapters/fundamentals/introduction.md"] tbody tr { display: grid; }
+  [data-path="chapters/fundamentals/introduction.md"] td:first-child {
+    font-weight: 700;
+    border-bottom: 0;
+    padding-bottom: 2px;
+  }
+  [data-path="chapters/fundamentals/introduction.md"] td + td { padding-top: 2px; }
 }
 .markdown-body .analogy {
   margin: 14px 0;

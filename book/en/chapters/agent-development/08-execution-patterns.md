@@ -4,6 +4,8 @@ For this handoff, take the project as it stood before acceptance. The directory 
 
 ## What to save while the agent is available {#agent-handoff}
 
+**Before you start.** Use a separate copy with four tests. Keep the five-test version for the next chapters. The Git variant needs a baseline commit. To simulate two sessions, use two terminals and hand over only the files and the journal entry.
+
 For a small fix, it makes sense to stay in the same session while it is available and already has the evidence it needs. As soon as the agent reproduces the failure, ask it to record the command and actual result in its Markdown session log in `md_protocols/`. Add another entry when a file changes, a check finishes, or the agent reaches a question only you can answer. A few lines at each of these points let you pick up the work after an unexpected interruption.
 
 ## One Markdown log per session {#agent-work-journal}
@@ -33,6 +35,8 @@ Suppose Codex is available to you. If the previous agent still has a command run
 If the client is new to the project, start with the [project orientation prompt](#agent-session-warmup). Then give it the assignment for the interrupted task:
 
 > Read `md_protocols/20261210T101500Z-order-status-claude.md`. Inspect `git status --short --branch`, `git rev-parse --short HEAD`, and `git diff HEAD -- orders.py`. Leave the files as they are for now. Run both lookup commands from the log and reply in the chat with a short Markdown list of the actual statuses and anything that still needs fixing.
+
+**If you started in an empty directory without Git**, replace the Git commands with a request to compare `find_status` with the [original listing](#agent-order-example). Check whether it compares both the store and the number. Run the same two lookups. Record the path to the working copy in place of the branch and commit.
 
 Suppose the diff already contains the store comparison and both commands now return the expected statuses. The first agent saved the fix. Ask the new agent to run the tests and record the result in its own Markdown session log at `md_protocols/20261210T110000Z-order-status-codex.md`. If Passage still gets the other store’s status, ask it to continue from the failure it just reproduced. In the first case, the next entry would read:
 

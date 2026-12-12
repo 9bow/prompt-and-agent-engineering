@@ -4,6 +4,8 @@ For a one-time check, a command is enough. When the same procedure recurs across
 
 ## What belongs in SKILL.md {#agent-skill-authoring}
 
+**Before you start.** Run the [five tests](#agent-regression-suite) first with `python3 -m unittest -v test_orders`. You can follow the procedure manually. To check automatic discovery, use a client that supports skills.
+
 Consider a skill called `check-orders`. In the Agent Skills format, it has a directory, a `SKILL.md` file, and a small set of metadata. The `name` value matches the directory name. The agent client uses the `description` to decide which tasks the skill fits. Examples, references, or scripts can sit alongside it. Try the following file with `orders.py` and `test_orders.py` from the main exercise.
 
 ```markdown
@@ -13,7 +15,13 @@ description: Checks order lookup after changes to store filtering, number compar
 ---
 
 1. In the directory containing orders.py and test_orders.py, run python3 -m unittest -v test_orders.
-2. Record how many tests ran and the result in the current Markdown session log in md_protocols/. If one fails, repeat the operator’s command with the same input and include the actual output and exit code.
+2. Run these three commands even if all tests passed.
+   python3 orders.py --store depot --number A-17
+   python3 orders.py --store passage --number A-17
+   python3 orders.py --store passage --number B-04
+3. Record the test count and result in the Markdown session log in md_protocols/.
+   Include output and exit status for each command. The B-04 miss should exit with 1.
+   If a different test failed, repeat the command using that test’s inputs as well.
 ```
 
 Project instructions hold general facts, such as where the source lives and where to run commands. A skill connects commands into a procedure for a particular situation. A tool performs an action and returns an observation. MCP can connect an external tool to a client. A skill can explain when to call that tool and how to verify its result. [How MCP works](#60-mcp) · [Agent Skills specification](https://agentskills.io/specification)
@@ -33,7 +41,6 @@ available skill descriptions → does the task match?
                               └─ no  → handle the task normally
 ```
 
-
 | Request used to check the skill | Expected behavior |
 | --- | --- |
 | “After changing the lookup, check the same number in two stores.” | Follow the procedure and report the statuses and the result for a missing order. |
@@ -47,9 +54,6 @@ Suppose the author of `check-orders` moves its commands from `SKILL.md` into `sc
 1. Identify the repository the installed copy came from and the revision that was reviewed. Compare the entire skill directory with the proposed revision, including the script and dependencies. Pinning a revision makes the choice reproducible. Compare any hash with a value from a trusted source.
 2. Read the changed command. If a simple lookup suddenly needs a networking library, a production credential, or permission to edit orders, determine which agreed task requires that access. Check the origin of a new package and what it installs. A name that matches a model suggestion is insufficient.
 3. Try the update on fictional orders in the exercise directory without production credentials. Record the revision and the two stores’ responses in a Markdown log for the skill update in `md_protocols/`. For an MCP server, likewise check the source, version, and actual startup command. [Where permissions are checked](#agent-tool-identity) · [Contents of an Agent Skills directory](https://agentskills.io/specification)
-
-!!! analogy "Everyday analogy"
-    The washing machine instructions used to say “rinse the filter with water.” The same step in a new edition now asks for a cleaning product from a separate kit. Before adding it, the owner checks the maker and ingredients. The familiar title of the instructions says little about the contents of the new kit.
 
 ## Codex instruction file reference {#agent-instruction-discovery}
 

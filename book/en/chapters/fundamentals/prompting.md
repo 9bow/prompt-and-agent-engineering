@@ -2,7 +2,13 @@
 
 ## Turning a request into a testable task {#task-acceptance}
 
+A prompt contains the instructions and data a model receives.
+
 “Classify the sentiment of this review” needs clarification. **Whose opinion are we labeling, and what is it about?** Suppose the store needs the author’s opinion of the product. Agree with the requester that delivery is a separate matter, a quotation alone does not express the author’s view, and a review that both praises and criticizes the product is `mixed`.
+
+**Instruction for annotators and the model.** “Assess the author’s view of the product. Choose `positive` or `negative` if the opinions all point one way, or `mixed` if they go both ways. If text is present but the author gives no opinion, return `no_opinion`. For empty or unreadable input, return `unknown`. Respond with an object containing only the `label` field.”
+
+Cover the two right columns. Label each review, then compare your answers with the expected labels.
 
 | Borderline example | Expected label | Reason |
 | --- | --- | --- |
@@ -11,7 +17,7 @@
 | “Delivery was late, but the headphones are excellent.” | `positive` | The only opinion of the product itself is positive. |
 | An empty string | `unknown` | There is no text to analyze. |
 
-**Instruction for annotators and the model.** “Assess the author’s view of the product. Choose `positive` or `negative` if the opinions all point one way, or `mixed` if they go both ways. If text is present but the author gives no opinion, return `no_opinion`. For empty or unreadable input, return `unknown`. Respond with an object containing only the `label` field.” The checkable answer for the first row is `{"label":"mixed"}`.
+The checkable answer for the first row is `{"label":"mixed"}`.
 
 Have two annotators independently apply the instruction to several borderline cases. If an unstated rule causes disagreement, take a concrete question to the requester, such as “Does a review solely about the courier count as a product opinion?” Record the decision before comparing prompts.
 
@@ -20,9 +26,15 @@ Have two annotators independently apply the instruction to several borderline ca
 !!! analogy "Everyday analogy"
     **Packing boxes for a move.** A box labeled “kitchen” doesn’t tell two helpers where to put a dish towel. The owner asks them to pack all fabric in “textiles.” They try a few disputed items, then receive a different pile to check their understanding. With review labels, agree on the boundaries first, then test them on new examples.
 
+**First steps · 1/5** · [Compare two versions on the same inputs →](#eval-paired-holdout)
+
 ---
 
 ## 30. Prompt Template / Chat Template {#30-prompt-template-chat-template}
+
+**Before you start.** To inspect message boundaries, save the Llama 3 example as `template.py`, append `print(repr(prompt))` and run `python3 template.py`. Only Python 3 is needed. Compare the spaces and line breaks between roles.
+
+A **prompt template** is text with placeholders. For example, the application fills in `Find order {number} at {store}` to get “Find order A-17 at Passage”. It can then send this text as a `user` message.
 
 A chat template converts messages and roles into the sequence the model expects. Models in one family may share a template. For a local run, check the tokenizer configuration. A hosted chat API often applies its own template.
 
@@ -36,20 +48,19 @@ Hello!<|im_end|>
 <|im_start|>assistant
 ```
 
-Llama 3 example:
+**Original Llama 3 Instruct.** The [Meta template](https://github.com/meta-llama/llama3/blob/main/llama/tokenizer.py#L202-L229) puts two newlines after each role header. The next header starts immediately after `<|eot_id|>`. Python joins adjacent string literals inside parentheses, so every newline in the result appears explicitly as `\n`.
 
+```python
+prompt = (
+    "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n"
+    "You are a helpful assistant.<|eot_id|>"
+    "<|start_header_id|>user<|end_header_id|>\n\n"
+    "Hello!<|eot_id|>"
+    "<|start_header_id|>assistant<|end_header_id|>\n\n"
+)
 ```
-<|begin_of_text|><|start_header_id|>system<|end_header_id|>
-You are a helpful assistant.<|eot_id|>
-<|start_header_id|>user<|end_header_id|>
-Hello!<|eot_id|>
-<|start_header_id|>assistant<|end_header_id|>
-```
 
-!!! analogy "Everyday analogy"
-    A business letter has a salutation, body, and signature. A chat template likewise marks who is speaking and where their message ends. The wrong format can make those boundaries hard for the model to recognize.
-
-**In practice.** If a local model behaves strangely, check the template. An unexpected separator can make the end of the question look like the beginning of a different message.
+**In practice.** Use the template supplied with your model. If the chat API formats messages, send roles and plain text without control markers. When testing locally, verify that the markers map to special tokens and that the start-of-text token appears only once.
 
 ---
 
@@ -57,10 +68,7 @@ Hello!<|eot_id|>
 
 An instruction defining the model’s role, behavior, and constraints, supplied in the `system` block of the [chat template](#30-prompt-template-chat-template){.term-link}.
 
-!!! analogy "Everyday analogy"
-    Think of a job description: “You are a tax information assistant. Answer questions about taxation. Politely decline unrelated questions.”
-
-A system instruction shapes behavior through a message. Preference training shapes the model’s usual responses. The application enforces tool access. These three mechanisms need different tests.
+A system instruction shapes behavior through a message. Preference training shapes the model’s usual responses. Before calling a tool, the application checks the arguments and the user’s permissions. These three mechanisms need different tests.
 
 ---
 
@@ -104,9 +112,6 @@ Examples offer several ways to specify a task:
 - **One-shot:** one example. “Bonjour → Hello. Merci →”
 - **Few-shot:** several examples, often three to five.
 
-!!! analogy "Everyday analogy"
-    In zero-shot prompting you describe the task: “Classify reviews by sentiment.” In few-shot prompting you show examples: “Here are five reviews with their labels. Now classify this one.”
-
 **Connection to [in-context learning](#33-in-context-learning-icl){.term-link}.** A model can pick up a pattern from examples during inference without updating its weights.
 
 ---
@@ -134,9 +139,6 @@ A model’s dedicated reasoning mode and how its tokens are exposed depend on th
 
 If the model gets an invoice wrong, ask for each line amount before discount, the discount amount and the final total. You can check those values against quantities and prices. Written steps use tokens and can affect [the probabilities of what follows](#20-token-probability-log-probability).
 
-!!! analogy "Everyday analogy"
-    The total at the checkout seems high. On the receipt you can see what two packs of coffee cost and whether the discount was applied. Intermediate amounts in a model’s answer give you the same opportunity.
-
 ---
 
 ## 34a. Additional prompting techniques {#34a-advanced-prompting}
@@ -158,26 +160,17 @@ Run the same task several times at [temperature](#21-temperature){.term-link} &g
 
 ReAct alternates reasoning (Thought) and an action such as a tool call or lookup. The resulting observation informs the next step: Thought → Action → Observation → Thought → …
 
-!!! analogy "Everyday analogy"
-    A detective considers whether a suspect was in town (Thought), checks the cameras (Action), and sees a recording (Observation). If the recording supports the alibi, the detective follows a different lead. Observations guide the next decision.
-
 ReAct is one way to organize tool use. If the steps are known in advance, the application can run retrieval itself and supply the result to the model. Ask who chooses the next action and how its result is verified. [The agent loop](#agent-loop)
 
 ### Self-Reflection / Self-Critique {#34a-self-reflection}
 
 The model drafts an answer, checks it, and revises it. A second call might ask, “Check your previous answer for errors.”
 
-!!! analogy "Everyday analogy"
-    On rereading an estimate you notice that delivery is missing. A second pass helped catch the omission. To verify the revised estimate, check its items against the order and recalculate the total. A model’s revised answer likewise needs an independent source, calculation or test.
-
 **In practice.** Try this for code, where the model might spot a bug, or for extraction, where it can revisit the source to look for missing fields.
 
 ### Tree of Thought {#34a-tree-of-thought}
 
 Instead of a single [CoT](#34-chain-of-thought-cot){.term-link} sequence, explore several branches, score their promise, and discard dead ends.
-
-!!! analogy "Everyday analogy"
-    Following one road is like a linear chain. At a fork, you could instead go a short way down each road, assess which seems to lead to the destination, and continue on the strongest candidate. This is the tree-of-thoughts idea.
 
 **When to use it.** Complex planning, problems with multiple mathematical approaches, or strategy tasks. Exploring branches consumes extra tokens and is rarely worthwhile for simple tasks.
 
@@ -198,9 +191,6 @@ A role sets a viewpoint and style. “Review this module as its maintainer” di
 - **Single-turn:** one request, one reply, like a text message.
 - **Multi-turn:** several exchanges in a conversation.
 
-!!! analogy "Everyday analogy"
-    A single-turn exchange is like asking a question at an information desk and walking away with the answer. A multi-turn exchange is like a clinician asking follow-up questions before reaching a diagnosis.
-
 At each turn, the model receives the context assembled by the client or server. Resending ten complete exchanges of 500 tokens each takes 5,000 history tokens. Message selection, summarization, and server-side state can change both the model input and what travels over the network.
 
 ---
@@ -208,9 +198,6 @@ At each turn, the model receives the context assembled by the client or server. 
 ## 35a. Managing context in long conversations {#35a-context-management}
 
 In production [multi-turn](#35-multi-turn-single-turn){.term-link} conversations, the context window fills quickly: twenty 500-token exchanges use 10,000 tokens for history alone. Without context management, early details may be dropped or the request may hit the limit.
-
-!!! analogy "Everyday analogy"
-    Three hours into a negotiation, you have fifty pages of notes and a desk that holds ten. You need to decide what to keep on the desk, what to summarize, and what to put away.
 
 **Common strategies**
 
@@ -224,7 +211,7 @@ In production [multi-turn](#35-multi-turn-single-turn){.term-link} conversations
 
 Start with the user’s task. For a product return, preserve the exact order number and unresolved question. Compare recent messages, summaries, and history retrieval on conversations where an important detail appeared long ago.
 
-**Connections.** Managing the [context window](#11-context-window){.term-link} affects quality, [prompt caching](#37-prompt-caching){.term-link}, and [token costs](#56-token-economics){.term-link}. Relevant context supports better answers. Fewer input tokens can also reduce [TTFT](#15-latency-ttft-time-to-first-token){.term-link}.
+**Checking the savings.** Shorter input can free up space in the [context window](#11-context-window), reduce [cost](#56-token-economics), and lower [TTFT](#15-latency-ttft-time-to-first-token). Changing a [cached prefix](#37-prompt-caching) can make a shorter request more expensive than a longer one. Compare answer quality, cost after cache discounts, and time to first token on the same conversations.
 
 ---
 
@@ -241,9 +228,6 @@ Start with the user’s task. For a product return, preserve the exact order num
 ## 37. Prompt Caching {#37-prompt-caching}
 
 The server keeps results from processing an unchanged prompt prefix ([prefill](#14-prefill-decode-phases){.term-link}) and reuses them on later requests.
-
-!!! analogy "Everyday analogy"
-    Making a sandwich every day is faster if the bread is already sliced and buttered. Prompt caching likewise reuses a prepared base while you change the filling.
 
 Put common instructions and stable examples first, variable data afterward. Requests that match up to a point may reuse the shared prefix. Availability, minimum length, accounting increments, retention, and pricing depend on the service. Cached tokens still occupy context space.
 
