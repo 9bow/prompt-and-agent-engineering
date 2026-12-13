@@ -57,10 +57,19 @@ Distinguish the rate seen by one client from total server throughput. If each of
 
 **Batch size** here counts requests that the server processes together at a given step.
 
-**Continuous batching** lets the server admit new requests as slots become available while other requests in the batch are still running.
+With **continuous batching**, a server can admit a new request while others are still running. Suppose there are two slots. Request A finishes after step 2, B takes five steps and C is waiting. A dot marks an idle slot.
 
-!!! analogy "Everyday analogy"
-    Four tables are occupied. With a fixed group, the next guests wait until all four have finished. With continuous batching, a new guest can take a table as soon as it becomes free.
+```{.text .ascii-diagram role="img" aria-label="With fixed batches C waits until step 6, after both A and B have finished. With continuous batching C takes A’s slot at step 3 while B is still running."}
+Step          1 2 3 4 5 6 7 8
+
+Fixed batches
+Slot 1        A A . . . C C C
+Slot 2        B B B B B . . .
+
+Continuous batching
+Slot 1        A A C C C . . .
+Slot 2        B B B B B . . .
+```
 
 An **asynchronous Batch API** lets you submit, for example, 10,000 records for classification and retrieve the answers later. The server determines how to schedule the work.
 

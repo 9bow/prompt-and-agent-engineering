@@ -14,7 +14,27 @@ How does a single Transformer decoder block process a token? Each position start
 1. [Causal self-attention](#8-attention-self-attention) gathers information from the current and preceding positions.
 2. The same feed-forward network (FFN) transforms the result separately at each position.
 
-The block also uses residual connections to add a sublayer's input to its output and normalization to control the scale of the numbers.
+A **residual connection** adds a sublayer’s input to its output. Follow both paths to each `+`. In this block, normalization controls the scale of the numbers before each sublayer.
+
+```{.text .ascii-diagram role="img" aria-label="Add the attention output to the original input. The FFN receives the normalized sum. Add its output to the sum before normalization."}
+Input
+  +----------------------+
+  v                      |
+Normalization            |
+  v                      |
+Causal self-attention    |
+  v                      |
+ (+) <-------------------+
+  +----------------------+
+  v                      |
+Normalization            |
+  v                      |
+ FFN                     |
+  v                      |
+ (+) <-------------------+
+  v
+Block output
+```
 
 ---
 
@@ -98,7 +118,29 @@ Each score is a dot product. Multiply the corresponding coordinates of the scale
 | 1 | (1, 0) | (4, 0) | ln 3 × 1 + 0 × 0 = ln 3 | 3/4 |
 | 2 | (0, 1) | (0, 8) | ln 3 × 0 + 0 × 1 = 0 | 1/4 |
 
-Where does the last column come from? [Softmax](#softmax) takes the exponentials of the scores, here 3 and 1, and divides each by their sum, 4. Multiply each value vector by its weight and add the results coordinate by coordinate.
+Where does the last column come from? [Softmax](#softmax) takes the exponentials of the scores, here 3 and 1, and divides each by their sum, 4. In the diagram, `sqrt(2)` means √2 and `x` multiplies each V by its weight. Add the results coordinate by coordinate.
+
+```{.text .ascii-diagram role="img" aria-label="The scaled query Q2 scores ln 3 and 0 against K1 and K2. After softmax, add three quarters of V1 and one quarter of V2 to get (3, 2)."}
+                 Q2 / sqrt(2)
+                  /        \
+          compare to K1   compare to K2
+                  |          |
+                ln 3         0
+                  |          |
+                  v          v
+               [    softmax     ]
+                  |          |
+                 3/4        1/4
+                  |          |
+V1 = (4, 0) ----> x          x <---- V2 = (0, 8)
+                  |          |
+                (3, 0)    (0, 2)
+                  |          |
+                  +--> (+) <-+
+                        |
+                        v
+                      (3, 2)
+```
 
 `¾ × (4, 0) + ¼ × (0, 8) = (3, 0) + (0, 2) = (3, 2)`
 
@@ -123,12 +165,20 @@ An attention layer stores the keys (K) and values (V) it has computed for earlie
 
 The initial processing of the input is called *prefill*. Once the first output token has been selected, each *decode* step processes the newly appended token to score the next one. [Both phases on a timeline](#14-prefill-decode-phases)
 
-!!! analogy "Everyday analogy"
-    An estimator adds another delivery to a ledger. The cost of each earlier line is already recorded, so only the new line needs calculating. The cache likewise keeps intermediate results that the next step will use.
-
 **Add a third token** to the [two-position example](#8-attention-self-attention). Read the first two K and V pairs from the cache. For the new position, compute `Q₃ / √2 = (0, ln 2)`, `K₃ = (0, 0)`, and `V₃ = (4, 4)`. Store the third K and V pair in the cache.
 
 Compare the new query with all three keys. The scores are `0, ln 2, 0` and their exponentials are `1, 2, 1`. Dividing by the sum, 4, gives weights of `¼, ½, ¼`.
+
+```{.text .ascii-diagram role="img" aria-label="Step 3 reuses two key and value pairs and appends a third. Q3 yields three new weights. The weights for Q2 are not stored in the KV cache."}
+Position         1           2           3
+
+Q2 weights      3/4         1/4
+Step 2 cache  [K1, V1]    [K2, V2]
+                 |           |       new pair
+                 v           v           v
+Step 3 cache  [K1, V1]    [K2, V2]    [K3, V3]
+Q3 weights      1/4         1/2         1/4
+```
 
 `¼ × (4, 0) + ½ × (0, 8) + ¼ × (4, 4) = (2, 5)`
 

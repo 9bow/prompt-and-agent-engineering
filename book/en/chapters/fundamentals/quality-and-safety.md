@@ -89,7 +89,22 @@ If the pickup period changes from three days to two, the old document can still 
 2. **Indexing.** Test the embedding model on the language customers use, local names and product codes. When switching models, recompute collection vectors in a compatible space.
 3. **Cutover.** Prepare the new passages, switch retrieval, exclude the old version and refresh affected answer caches.
 
-When access is revoked or a document is deleted, its quotations must not survive in cached answers. Restrict retrieval to the current user’s scope. Check current permissions again before sending text to the model. If the index lags, consult the authoritative access service to block stale results. Apply deletion rules to passage copies, logs, and caches, respecting their retention periods.
+Restrict retrieval to the current user’s permissions. Verify the document version and the reader’s access against the current source before sending text to the model. This catches stale results when the index lags. For a cached answer, check every source it used.
+
+```{.text .ascii-diagram role="img" aria-label="Check retrieved passages and cached answers against the current source version and reader permissions. Keep stale or restricted material out of model inputs and replies."}
+Retrieved passage              Cached answer
+        |                            |
+        +---------------+------------+
+                        v
+Are all versions current and does the reader have access?
+  |
+  +-- no  --> discard this passage or answer
+  |
+  +-- yes --> send the passage to the model
+              or return the cached answer to the reader
+```
+
+After access is revoked or a document is deleted, an old citation must not reappear from the cache. Apply deletion rules to passage copies, logs and caches according to their retention periods.
 
 **Check your understanding.** Two operators ask the same question. The first can read their store’s rules. The second cannot. Now revoke the first operator’s access and repeat their request. Neither the second nor the third request should expose the restricted text in model context or in the answer, including cached answers. Separately update the document and verify the date and citation of the new rule.
 

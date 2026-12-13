@@ -70,13 +70,26 @@ Testing the same records before and after a prompt change reveals which classes 
 
 ### Held-out data and paired prompt comparisons {#eval-paired-holdout}
 
-We are testing two sets of instructions for the same model. Each case appears once in the table below. To find the total for a version, add the rows where it was right.
-
 Suppose you are choosing the block order for a support-ticket classifier. Use a **development set** to inspect errors, edit instructions, and select examples. Reserve a **holdout test** until you have chosen the final variants and success criterion. Keep messages from one customer about one ticket, along with near-duplicates, in the same split. Otherwise, a prompt can look good on cases you have already studied. To estimate performance on future tickets, hold out a later time period.
 
 Run the same **regression set** before each release and add cases as you discover failures. For example, add yesterday’s ticket where the model mixed up two stores. It is worth checking on every change. Once the team has examined these failures and revised the prompt in response, those examples are familiar. Use previously unseen tickets for the final estimate.
 
-**Paired comparison.** Run both versions on the same records with identical model and settings. Decide how to count unparseable answers beforehand. Here they count as errors. The following numbers illustrate 100 independent records.
+```{.text .ascii-diagram role="img" aria-label="Revise the prompt on development data and rerun regressions. Use the holdout only after fixing both variants and the criterion. Test both on the same records."}
+Split tickets by group, keeping near-duplicates together
+  |
+  +--> Development: revise the prompt <---+
+  |          |                            |
+  |          v                            |
+  |    Regression checks pass? ----- no --+
+  |          |
+  |          v yes
+  |    Freeze both prompts (A and B) and the success criterion
+  |          |
+  v          v
+Holdout --> compare A and B on the same tickets
+```
+
+**Paired comparison.** Run both versions on the same records with identical model and settings. Decide how to count unparseable answers beforehand. Here they count as errors. The following numbers illustrate 100 independent records. Each record contributes to exactly one row. To find the total for a version, add the rows where it was right.
 
 | Outcome on the same record | Records | Change in correct answers |
 | --- | ---: | ---: |

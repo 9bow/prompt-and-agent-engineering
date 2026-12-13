@@ -62,6 +62,17 @@ Preference tuning changes typical answers and refusals. An individual request ca
 - **LoRA (low-rank adaptation)** trains low-rank updates for selected layers while freezing the base weights. Adapter size depends on rank, layer count, and matrix dimensions.
 - **QLoRA** trains adapters on top of frozen quantized weights. Its authors demonstrated adapter training for a 65-billion-parameter model on one 48 GB GPU. Requirements also depend on sequence length and batch size. [Dettmers et al., QLoRA](https://arxiv.org/abs/2305.14314)
 
+In a linear layer with LoRA, the same input `x` follows two paths. The base matrix `W` stays frozen. Training updates `A` and `B`. For simplicity, set the adapter scale to 1. Disabling a separate adapter leaves just the upper path.
+
+```{.text .ascii-diagram role="img" aria-label="One path applies the frozen matrix W to the input. The other applies A and then B. The layer adds the two outputs."}
+           +--> W (frozen) ----> W x ------+
+           |                               |
+Input x ---+                               +--> (+) --> output
+           |                               |
+           +--> A --> B -------> B (A x) --+
+                trainable matrices
+```
+
 First define expected answers and checks. Supply a current source if information is missing. If the model misunderstands the format, clarify the instruction and give examples. When the same error persists across representative cases, consider testing fine-tuning. Instructions and in-context examples remain useful after adaptation.
 
 ---

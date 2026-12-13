@@ -57,6 +57,22 @@ Return one JSON object with the fields decision, reason, accuracy, completeness,
 
 The Passage record for A-17 says “Shipped,” while the reply says “Ready for pickup.” Even with scores of 1, 5, and 5 averaging 3.67, the decision is `reject`. Completeness and format scores help you choose between usable answers.
 
+```{.text .ascii-diagram role="img" aria-label="Reject a missing status or an explicit order or store mismatch. Otherwise send insufficient evidence to human review. With sufficient evidence, accept only a matching status."}
+Does the reply give a status?
+  +-- no ----------------------------------> reject
+  v yes
+Does it name a different order or store?
+  +-- yes ---------------------------------> reject
+  v no
+Can we verify the status at request time?
+  +-- no ----------------------------------> human_review
+  v yes
+Does the status match the record?
+  +-- no ----------------------------------> reject
+  v yes
+accept
+```
+
 **If the record is missing**, compare three replies to the same question. “I’ll check later” gets `reject` for omitting the status. “A-71 shipped” gets `reject` for naming another order. “A-17 shipped” gets `human_review` and `accuracy: null` because the status cannot yet be verified.
 
 Check agreement on examples independently scored by two people, especially near the decision threshold.

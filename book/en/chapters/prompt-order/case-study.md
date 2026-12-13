@@ -6,14 +6,17 @@ In the original account of a moderation task on Gemma 3n E4B, variant A sometime
 
 **How to test the explanation.** Use the same rule and data blocks throughout. Treat the extra sentence as part of the data block and try all four variants.
 
-| Variant | Block order | Extra sentence |
-| --- | --- | --- |
-| A | Data → rule | Yes |
-| B | Rule → data | No |
-| C | Data → rule | No |
-| D | Rule → data | Yes |
+```{.text .ascii-diagram role="img" aria-label="Data comes first in A and C, the rule comes first in D and B. A and D include the explanation. Compare across for order and down for the sentence."}
+                       Data first          Rule first
 
-A versus D tests order with the sentence present. C versus B tests order with it absent. A versus C and D versus B test the extra sentence at each fixed order. Keep the separators, response format, chat template, model, and generation settings identical across all four.
+With explanation           A <----------------> D
+                           ^                    ^
+                           |                    |
+                           v                    v
+Without explanation        C <----------------> B
+```
+
+Across a row, only the order changes (A and D, C and B). Down a column, only the explanation changes (A and C, D and B). The diagonal comparison of A and B mixes both effects. Keep the separators, response format, chat template, model and generation settings identical.
 
 For the test set, give every variant the same explicit “otherwise `true`” branch. Include records with `Famous person: NO` and an explanation consistent with those records. Count false approvals, false rejections, and unparseable answers for each combination.
 

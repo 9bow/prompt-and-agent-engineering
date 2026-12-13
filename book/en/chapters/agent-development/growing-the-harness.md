@@ -2,7 +2,23 @@
 
 While investigating A-17, an agent wrote a script to compare two stores. It ran the script again after the fix. A week later, another agent investigates B-04 and writes almost the same code. How can we let the next agent supply just the new inputs and expected result?
 
-The [agent’s working environment](#agent-harness) includes rules, tools and permissions. Here we’ll develop one part of it, the tools for checking the application. Once the project has operations like “prepare orders,” “switch stores,” “look up an order” and “check the status,” an agent can combine them into new scenarios. Over time, these operations form a **framework specific to the application**.
+The [agent harness](#agent-harness) includes rules, tools and permissions. Start with the checks. Extract a shared operation to run the lookup and compare results. Keep the inputs and expected results in each scenario.
+
+```{.text .ascii-diagram role="img" aria-label="Two one-off scripts yield a shared check_lookup operation. At Passage, A-17 should be shipped and B-04 should be missing."}
+Script for A-17                 Script for B-04
+      |                                |
+      +---------------+----------------+
+                      v
+              check_lookup(...)
+          run and verify the result
+                      |
+            Scenarios for Passage
+             /               \
+  A-17: Shipped          B-04: Order not found
+  exit 0                 exit 1
+```
+
+As you add operations to seed orders, switch stores and check the order card, the agent can combine them into new scenarios. Together they form a **framework specific to the application**.
 
 ## What to keep after solving a task {#agent-harness-reuse}
 
@@ -41,7 +57,25 @@ ui.lookup("passage", "A-17")
 ui.expect_card("passage", "A-17", "Shipped")
 ```
 
-Suppose the last check fails. Save a screenshot, the browser request and the server response for that step, omitting secrets. If the browser sent `depot` after the switch, check how the form builds the request. If it sent `passage` and received `shipped` but the old status stayed on screen, check how the card refreshes. Replacing the click with a direct API call would miss both bugs.
+Suppose the old status stays on screen after the switch. Save a screenshot, the browser request and the server response for that step, omitting secrets. Find the first mismatch on the path from the form to the card.
+
+```{.text .ascii-diagram role="img" aria-label="After seeding data via the API, check the selection in the UI, the browser request, the server response and the displayed status in turn."}
+API harness: seed both A-17 orders
+  |
+  v
+UI harness: switch from Depot to Passage and look up A-17
+  |
+  v
+Browser sends store=passage?  -- no --> check the form
+  | yes
+  v
+API returns status=shipped?   -- no --> check data and API
+  | yes
+  v
+Card shows Shipped?           -- no --> check the UI update
+```
+
+If the browser sent `depot`, the server may have answered the wrong request correctly. A direct API call in place of the click would miss both that bug and a failure to refresh the card.
 
 In this example, keep requests in `checks/api.py`, form actions in `checks/ui.py` and the scenario in `checks/cases/switch_store.py`. If a search box replaces the store list, update the selection step in `ui.lookup`.
 

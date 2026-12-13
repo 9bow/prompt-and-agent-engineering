@@ -197,7 +197,7 @@ At each turn, the model receives the context assembled by the client or server. 
 
 ## 35a. Managing context in long conversations {#35a-context-management}
 
-In production [multi-turn](#35-multi-turn-single-turn){.term-link} conversations, the context window fills quickly: twenty 500-token exchanges use 10,000 tokens for history alone. Without context management, early details may be dropped or the request may hit the limit.
+In a [multi-turn conversation](#35-multi-turn-single-turn){.term-link}, twenty 500-token exchanges use 10,000 tokens for history alone. Tool results also take up space if you include them in the next request.
 
 **Common strategies**
 
@@ -209,7 +209,19 @@ In production [multi-turn](#35-multi-turn-single-turn){.term-link} conversations
 | **Retrieval over history** | Index the dialogue in a [RAG](#40-rag-retrieval-augmented-generation){.term-link} system and retrieve relevant passages | Scales to very long conversations but adds implementation complexity. |
 | **Hierarchical memory** | Combine recent messages, a summary, and archive retrieval | Adds several stages where information can go missing. |
 
-Start with the user’s task. For a product return, preserve the exact order number and unresolved question. Compare recent messages, summaries, and history retrieval on conversations where an important detail appeared long ago.
+For a return, the agent needs the exact order number and the open question. Suppose only the first message mentions the number. What happens if you keep just the last two exchanges?
+
+```{.text .ascii-diagram role="img" aria-label="Only the first message contains A-17. Keeping exchanges 19 and 20 drops the number. A summary of earlier messages can preserve it."}
+History: [1: A-17] [2] ... [18] [19] [20]
+            |                 |   |    |
+            +-------+---------+   |    |
+                    |             v    v
+Window only         |           [19] [20]
+                    v
+Summary + window [A-17, return] [19] [20]
+```
+
+Compare the summary of the first 18 exchanges with the original. Did it preserve the number and the question? Link to the message with the latest decision so the agent can verify it.
 
 **Checking the savings.** Shorter input can free up space in the [context window](#11-context-window), reduce [cost](#56-token-economics), and lower [TTFT](#15-latency-ttft-time-to-first-token). Changing a [cached prefix](#37-prompt-caching) can make a shorter request more expensive than a longer one. Compare answer quality, cost after cache discounts, and time to first token on the same conversations.
 

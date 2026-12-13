@@ -4,6 +4,22 @@ In the [task log](#agent-work-journal) you found the command and repeated the or
 
 The model context holds what the agent saw on the current step. The Markdown log tells you and a new agent why the operator requested an extension. To check the outcome with the service, the program needs **durable operation state**: the key, parameters, and last confirmation. Save the key before sending and keep it somewhere accessible after a restart. The example uses a database file. If the working directory can disappear along with the process, keep the state outside it. [How idempotency keys work](#tool-idempotency)
 
+In the first exercise the service created ticket `T17`. The `X` marks the lost reply. If the service cannot confirm creation during lookup, the outcome remains unknown.
+
+```{.text .ascii-diagram role="img" aria-label="The client saves op-42 before sending. The service creates T17 but the reply is lost. After restart the client looks up the same key and saves the confirmation."}
+Client                Service
+  |                       |
+  | save op-42            |
+  |--- create (op-42) --->|
+  |                       | T17
+  |          X <-- reply -|
+  |                       |
+  | restart               |
+  |--- lookup (op-42) --->|
+  |<--------- T17 --------|
+  | save T17              |
+```
+
 ## Two runs, one ticket {#agent-recovery-exercise}
 
 **Before you start.** In a fresh directory, run `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"`. A version number confirms that the module is available. Use a separate directory for each scenario so it starts with its own journal.

@@ -24,8 +24,22 @@
 
 Whichever filter goes first, A and B together retain 0.80 of the original mass. Divide both probabilities by 0.80 so they sum to 1 again. We get `P(A) = 0.625` and `P(B) = 0.375`. Which filter comes next?
 
-- **Top-P → min-P** ([standard order](#12-sampler-chain)). The min-P cutoff is now `0.40 × 0.625 = 0.25`. B clears it with 0.375. Both **A and B** survive.
-- **Min-P → top-P.** A alone now reaches 0.625, above the 0.60 threshold. **Only A** survives.
+In the [standard order](#12-sampler-chain), min-P goes second. Its cutoff is `0.40 × 0.625 = 0.25`. In reverse order, top-P goes second with a threshold of 0.60.
+
+```{.text .ascii-diagram role="img" aria-label="Starting from A, B, C and D, either first filter retains A and B. After top-P, B clears min-P because 0.375 exceeds 0.25. After min-P, A alone reaches the top-P threshold with 0.625."}
+                  A, B, C, D
+                 /          \
+          top-P = 0.60      min-P = 0.40
+               |                  |
+              A, B               A, B
+               |                  |
+          min-P = 0.40      top-P = 0.60
+          B qualifies       A alone suffices
+          0.375 >= 0.25     0.625 >= 0.60
+               |                  |
+               v                  v
+              A, B                A
+```
 
 Look at B to see why. Its probability relative to the leader stayed the same, `0.30 / 0.50 = 0.375 / 0.625 = 0.60`. Renormalizing therefore leaves the min-P decision for B unchanged. Top-P uses cumulative mass, and once C and D are gone, A alone is enough.
 

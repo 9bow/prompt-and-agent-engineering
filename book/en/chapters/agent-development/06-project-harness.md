@@ -2,6 +2,22 @@
 
 An agent’s working environment (its *harness*) connects the model to files, commands, and results. Choose one user scenario in your own project. Can an agent in a clean checkout find the relevant module, run the check on test data, and verify the result without hints from an old chat?
 
+```{.text .ascii-diagram role="img" aria-label="The client supplies the task, rules and selected skill to the model. Tools with limited permissions provide access to files and tests."}
+Task       Project rules      Selected skill
+  |               |                  |
+  +---------------+------------------+
+                  v
+Model <-------> Client <---------- results
+                  |                    ^
+                  v                    |
+           Permission check            |
+                  |                    |
+                  v                    |
+                Tools -----------------+
+               /     \
+        Project files  Test runner
+```
+
 ## A minimal project environment {#agent-harness-design}
 
 **Before you start.** Use the [working orders.py with sample data for two stores](#agent-order-example) and [both A-17 commands](#agent-first-run). If you work without Git, save the original file in a separate folder for comparison.
@@ -78,8 +94,18 @@ Here `order-status` identifies the same task across all three directories. The t
 
 Link to the specification from each log and review using a relative path. When a finding is fixed, link it to the new revision and the repeat check. Once the feature is accepted, add links from the specification to the implementation and the current guides. For example, the operator’s lookup instructions belong in `docs/order-status.md`. A change to the API response also calls for an update to its Markdown reference. These are the pages people consult to see what they can use today. As the collection grows, a relative-link check in CI can catch a specification pointing to a guide that has moved.
 
-!!! analogy "Everyday analogy"
-    When you renovate a kitchen, you have an agreed drawing, the installer’s log, and an inspection report. The drawing shows where a socket belongs. The log says when it was fitted. A second person records how they tested it and what they found. The job number ties the three documents together. The owner then gets instructions for the kitchen that was actually installed.
+Follow one requirement through all three directories. An independent reviewer can check the code against the specification even if the implementer’s log omits the case.
+
+```{.text .ascii-diagram role="img" aria-label="The specification sets the expected status for A-17 at Passage. The log records the test run. A reviewer checks the same revision against the specification."}
+Spec in md_specs/  -->  passage / A-17: Shipped
+  |
+  v
+orders.py  -->  test_orders.py  -->  md_protocols/
+  |                                   command and result
+  v
+Independent check against spec  -->  md_reviews/
+on the same revision                  finding and reproduction steps
+```
 
 ## A master prompt for project orientation {#agent-session-warmup}
 

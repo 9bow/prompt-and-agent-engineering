@@ -78,6 +78,21 @@ You can check the answer against the [support scripts](#agent-script-inventory).
 
 One reviewer can cover several questions for a local change. When a shared service and its callers change together, give agents the same revision and different assignments. Have each investigate their risk independently before you [compare findings](#agent-review-decision).
 
+```{.text .ascii-diagram role="img" aria-label="Review behavior, interfaces and duplication independently on one revision. Reproduce the findings before deciding."}
+Same specification and revision
+  |
+  +--> Behavior: whose status does the operator see? ---+
+  +--> Interface: where does store go? -----------------+
+  +--> Duplication: where are numbers compared? --------+
+                                                        |
+  +-----------------------------------------------------+
+  v
+Compare observations and reproduce the failures
+  |
+  v
+Decide how to address each finding
+```
+
 | Viewpoint | What to ask | Evidence to request |
 | --- | --- | --- |
 | Architecture and anti-patterns | Trace the order number from input to response. Has a global “current store” made one request depend on another? | The decision point, dependency direction, and a possible failure scenario. |

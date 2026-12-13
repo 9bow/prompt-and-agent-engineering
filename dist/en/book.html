@@ -967,7 +967,7 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
         </div>
         <h1 id="pageTitle" tabindex="-1">Prompt Engineering and Agentic Software Development</h1>
         <div class="header-metadata">
-          <p class="build-date">Built: <time id="buildDate" datetime="2026-12-12T23:50:35+00:00">2026-12-12T23:50:35+00:00</time></p>
+          <p class="build-date">Built: <time id="buildDate" datetime="2026-12-13T00:31:08+00:00">2026-12-13T00:31:08+00:00</time></p>
           <div class="learning-progress" id="learningProgress" role="group" tabindex="0"
                aria-labelledby="progressLabel" aria-describedby="progressHint" data-summary="Topics completed: {completed} of {total}" hidden>
             <strong id="progressLabel">Learning progress</strong>
@@ -1595,7 +1595,25 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
 <li><a href="#8-attention-self-attention">Causal self-attention</a> gathers information from the current and preceding positions.</li>
 <li>The same feed-forward network (FFN) transforms the result separately at each position.</li>
 </ol>
-<p>The block also uses residual connections to add a sublayer's input to its output and normalization to control the scale of the numbers.</p>
+<p>A <strong>residual connection</strong> adds a sublayer’s input to its output. Follow both paths to each <code>+</code>. In this block, normalization controls the scale of the numbers before each sublayer.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Add the attention output to the original input. The FFN receives the normalized sum. Add its output to the sum before normalization.">Input
+  +----------------------+
+  v                      |
+Normalization            |
+  v                      |
+Causal self-attention    |
+  v                      |
+ (+) &lt;-------------------+
+  +----------------------+
+  v                      |
+Normalization            |
+  v                      |
+ FFN                     |
+  v                      |
+ (+) &lt;-------------------+
+  v
+Block output
+</code></pre>
 <hr>
 <h2 id="2-token-subword">2. Token / Subword</h2>
 <p>A model processes <strong>tokens</strong>, pieces of text that can represent a word, part of a word, punctuation, or a single character.</p>
@@ -1672,7 +1690,27 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
 </tr>
 </tbody>
 </table>
-<p>Where does the last column come from? <a href="#softmax">Softmax</a> takes the exponentials of the scores, here 3 and 1, and divides each by their sum, 4. Multiply each value vector by its weight and add the results coordinate by coordinate.</p>
+<p>Where does the last column come from? <a href="#softmax">Softmax</a> takes the exponentials of the scores, here 3 and 1, and divides each by their sum, 4. In the diagram, <code>sqrt(2)</code> means √2 and <code>x</code> multiplies each V by its weight. Add the results coordinate by coordinate.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="The scaled query Q2 scores ln 3 and 0 against K1 and K2. After softmax, add three quarters of V1 and one quarter of V2 to get (3, 2).">                 Q2 / sqrt(2)
+                  /        \
+          compare to K1   compare to K2
+                  |          |
+                ln 3         0
+                  |          |
+                  v          v
+               [    softmax     ]
+                  |          |
+                 3/4        1/4
+                  |          |
+V1 = (4, 0) ----&gt; x          x &lt;---- V2 = (0, 8)
+                  |          |
+                (3, 0)    (0, 2)
+                  |          |
+                  +--&gt; (+) &lt;-+
+                        |
+                        v
+                      (3, 2)
+</code></pre>
 <p><code>¾ × (4, 0) + ¼ × (0, 8) = (3, 0) + (0, 2) = (3, 2)</code></p>
 <p>Comparing Q with the keys K determined the weights. The coordinates came from V. At the <a href="#10-kv-cache">next step</a>, the same values will get different weights.</p>
 <hr>
@@ -1687,12 +1725,17 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
 <h2 id="10-kv-cache">10. KV Cache</h2>
 <p>An attention layer stores the keys (K) and values (V) it has computed for earlier positions. At the next step, the new query can use those arrays alongside the current position’s data. This saves recomputing the earlier keys and values. The implementation determines the cache layout and numerical precision.</p>
 <p>The initial processing of the input is called <em>prefill</em>. Once the first output token has been selected, each <em>decode</em> step processes the newly appended token to score the next one. <a href="#14-prefill-decode-phases">Both phases on a timeline</a></p>
-<div class="admonition analogy">
-<p class="admonition-title">Everyday analogy</p>
-<p>An estimator adds another delivery to a ledger. The cost of each earlier line is already recorded, so only the new line needs calculating. The cache likewise keeps intermediate results that the next step will use.</p>
-</div>
 <p><strong>Add a third token</strong> to the <a href="#8-attention-self-attention">two-position example</a>. Read the first two K and V pairs from the cache. For the new position, compute <code>Q₃ / √2 = (0, ln 2)</code>, <code>K₃ = (0, 0)</code>, and <code>V₃ = (4, 4)</code>. Store the third K and V pair in the cache.</p>
 <p>Compare the new query with all three keys. The scores are <code>0, ln 2, 0</code> and their exponentials are <code>1, 2, 1</code>. Dividing by the sum, 4, gives weights of <code>¼, ½, ¼</code>.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Step 3 reuses two key and value pairs and appends a third. Q3 yields three new weights. The weights for Q2 are not stored in the KV cache.">Position         1           2           3
+
+Q2 weights      3/4         1/4
+Step 2 cache  [K1, V1]    [K2, V2]
+                 |           |       new pair
+                 v           v           v
+Step 3 cache  [K1, V1]    [K2, V2]    [K3, V3]
+Q3 weights      1/4         1/2         1/4
+</code></pre>
 <p><code>¼ × (4, 0) + ½ × (0, 8) + ¼ × (4, 4) = (2, 5)</code></p>
 <p>The weight on position 1 changed from ¾ to ¼ even though its key and value stayed the same. The cache saved us from recomputing two K and V pairs. We still had to compare the new query with their keys. <a href="https://huggingface.co/docs/transformers/cache_explanation" rel="noopener noreferrer" target="_blank">How the KV cache works</a></p>
 <p><strong>In practice.</strong> With full attention, KV-cache memory grows with the number of cached positions, layers and K/V heads, the vector dimension, and the number of bytes per element. GPU inference often keeps the cache in GPU memory. CPU inference uses system RAM.</p>
@@ -1865,11 +1908,17 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
 <hr>
 <h2 id="17-batch-size-continuous-batching">17. Batch Size / Continuous Batching</h2>
 <p><strong>Batch size</strong> here counts requests that the server processes together at a given step.</p>
-<p><strong>Continuous batching</strong> lets the server admit new requests as slots become available while other requests in the batch are still running.</p>
-<div class="admonition analogy">
-<p class="admonition-title">Everyday analogy</p>
-<p>Four tables are occupied. With a fixed group, the next guests wait until all four have finished. With continuous batching, a new guest can take a table as soon as it becomes free.</p>
-</div>
+<p>With <strong>continuous batching</strong>, a server can admit a new request while others are still running. Suppose there are two slots. Request A finishes after step 2, B takes five steps and C is waiting. A dot marks an idle slot.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="With fixed batches C waits until step 6, after both A and B have finished. With continuous batching C takes A’s slot at step 3 while B is still running.">Step          1 2 3 4 5 6 7 8
+
+Fixed batches
+Slot 1        A A . . . C C C
+Slot 2        B B B B B . . .
+
+Continuous batching
+Slot 1        A A C C C . . .
+Slot 2        B B B B B . . .
+</code></pre>
 <p>An <strong>asynchronous Batch API</strong> lets you submit, for example, 10,000 records for classification and retrieve the answers later. The server determines how to schedule the work.</p>
 <hr>
 <h2 id="18-speculative-decoding">18. Speculative Decoding</h2>
@@ -1994,6 +2043,14 @@ loss                 −log₂ P(falls)     −log₂ P(tonight)   (each given i
 <li><strong>LoRA (low-rank adaptation)</strong> trains low-rank updates for selected layers while freezing the base weights. Adapter size depends on rank, layer count, and matrix dimensions.</li>
 <li><strong>QLoRA</strong> trains adapters on top of frozen quantized weights. Its authors demonstrated adapter training for a 65-billion-parameter model on one 48 GB GPU. Requirements also depend on sequence length and batch size. <a href="https://arxiv.org/abs/2305.14314" rel="noopener noreferrer" target="_blank">Dettmers et al., QLoRA</a></li>
 </ul>
+<p>In a linear layer with LoRA, the same input <code>x</code> follows two paths. The base matrix <code>W</code> stays frozen. Training updates <code>A</code> and <code>B</code>. For simplicity, set the adapter scale to 1. Disabling a separate adapter leaves just the upper path.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="One path applies the frozen matrix W to the input. The other applies A and then B. The layer adds the two outputs.">           +--&gt; W (frozen) ----&gt; W x ------+
+           |                               |
+Input x ---+                               +--&gt; (+) --&gt; output
+           |                               |
+           +--&gt; A --&gt; B -------&gt; B (A x) --+
+                trainable matrices
+</code></pre>
 <p>First define expected answers and checks. Supply a current source if information is missing. If the model misunderstands the format, clarify the instruction and give examples. When the same error persists across representative cases, consider testing fine-tuning. Instructions and in-context examples remain useful after adaptation.</p>
 <hr>
 <h2 id="24-quantization-gguf-gptq-awq-exl2">24. Quantization (GGUF, GPTQ, AWQ, EXL2)</h2>
@@ -2315,7 +2372,7 @@ Close the ticket.
 <p>At each turn, the model receives the context assembled by the client or server. Resending ten complete exchanges of 500 tokens each takes 5,000 history tokens. Message selection, summarization, and server-side state can change both the model input and what travels over the network.</p>
 <hr>
 <h2 id="35a-context-management">35a. Managing context in long conversations</h2>
-<p>In production <a class="term-link" href="#35-multi-turn-single-turn">multi-turn</a> conversations, the context window fills quickly: twenty 500-token exchanges use 10,000 tokens for history alone. Without context management, early details may be dropped or the request may hit the limit.</p>
+<p>In a <a class="term-link" href="#35-multi-turn-single-turn">multi-turn conversation</a>, twenty 500-token exchanges use 10,000 tokens for history alone. Tool results also take up space if you include them in the next request.</p>
 <p><strong>Common strategies</strong></p>
 <table>
 <thead>
@@ -2353,7 +2410,16 @@ Close the ticket.
 </tr>
 </tbody>
 </table>
-<p>Start with the user’s task. For a product return, preserve the exact order number and unresolved question. Compare recent messages, summaries, and history retrieval on conversations where an important detail appeared long ago.</p>
+<p>For a return, the agent needs the exact order number and the open question. Suppose only the first message mentions the number. What happens if you keep just the last two exchanges?</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Only the first message contains A-17. Keeping exchanges 19 and 20 drops the number. A summary of earlier messages can preserve it.">History: [1: A-17] [2] ... [18] [19] [20]
+            |                 |   |    |
+            +-------+---------+   |    |
+                    |             v    v
+Window only         |           [19] [20]
+                    v
+Summary + window [A-17, return] [19] [20]
+</code></pre>
+<p>Compare the summary of the first 18 exchanges with the original. Did it preserve the number and the question? Link to the message with the latest decision so the agent can verify it.</p>
 <p><strong>Checking the savings.</strong> Shorter input can free up space in the <a href="#11-context-window">context window</a>, reduce <a href="#56-token-economics">cost</a>, and lower <a href="#15-latency-ttft-time-to-first-token">TTFT</a>. Changing a <a href="#37-prompt-caching">cached prefix</a> can make a shorter request more expensive than a longer one. Compare answer quality, cost after cache discounts, and time to first token on the same conversations.</p>
 <hr>
 <h2 id="36-token-limit-rate-limit">36. Token Limit / Rate Limit</h2>
@@ -2460,7 +2526,19 @@ request 2: [shared instructions][examples][record B]
 <li><strong>Indexing.</strong> Test the embedding model on the language customers use, local names and product codes. When switching models, recompute collection vectors in a compatible space.</li>
 <li><strong>Cutover.</strong> Prepare the new passages, switch retrieval, exclude the old version and refresh affected answer caches.</li>
 </ol>
-<p>When access is revoked or a document is deleted, its quotations must not survive in cached answers. Restrict retrieval to the current user’s scope. Check current permissions again before sending text to the model. If the index lags, consult the authoritative access service to block stale results. Apply deletion rules to passage copies, logs, and caches, respecting their retention periods.</p>
+<p>Restrict retrieval to the current user’s permissions. Verify the document version and the reader’s access against the current source before sending text to the model. This catches stale results when the index lags. For a cached answer, check every source it used.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Check retrieved passages and cached answers against the current source version and reader permissions. Keep stale or restricted material out of model inputs and replies.">Retrieved passage              Cached answer
+        |                            |
+        +---------------+------------+
+                        v
+Are all versions current and does the reader have access?
+  |
+  +-- no  --&gt; discard this passage or answer
+  |
+  +-- yes --&gt; send the passage to the model
+              or return the cached answer to the reader
+</code></pre>
+<p>After access is revoked or a document is deleted, an old citation must not reappear from the cache. Apply deletion rules to passage copies, logs and caches according to their retention periods.</p>
 <p><strong>Check your understanding.</strong> Two operators ask the same question. The first can read their store’s rules. The second cannot. Now revoke the first operator’s access and repeat their request. Neither the second nor the third request should expose the restricted text in model context or in the answer, including cached answers. Separately update the document and verify the date and citation of the new rule.</p>
 <hr>
 <h2 id="42-structured-output">42. Structured Output</h2>
@@ -2760,10 +2838,22 @@ request 2: [shared instructions][examples][record B]
 <p><strong>Evals</strong> systematically assess prompts and model behavior on a set of test cases. <a class="term-link" href="#29-benchmark-mmlu-humaneval-gsm8k">Benchmarks</a> characterize models on standardized tasks. Evals can target <em>your particular system</em> and <em>the work its users need it to do</em>.</p>
 <p>Testing the same records before and after a prompt change reveals which classes improved and which regressed. Save expected results, the evaluation revision, and examples of disagreements.</p>
 <h3 id="eval-paired-holdout">Held-out data and paired prompt comparisons</h3>
-<p>We are testing two sets of instructions for the same model. Each case appears once in the table below. To find the total for a version, add the rows where it was right.</p>
 <p>Suppose you are choosing the block order for a support-ticket classifier. Use a <strong>development set</strong> to inspect errors, edit instructions, and select examples. Reserve a <strong>holdout test</strong> until you have chosen the final variants and success criterion. Keep messages from one customer about one ticket, along with near-duplicates, in the same split. Otherwise, a prompt can look good on cases you have already studied. To estimate performance on future tickets, hold out a later time period.</p>
 <p>Run the same <strong>regression set</strong> before each release and add cases as you discover failures. For example, add yesterday’s ticket where the model mixed up two stores. It is worth checking on every change. Once the team has examined these failures and revised the prompt in response, those examples are familiar. Use previously unseen tickets for the final estimate.</p>
-<p><strong>Paired comparison.</strong> Run both versions on the same records with identical model and settings. Decide how to count unparseable answers beforehand. Here they count as errors. The following numbers illustrate 100 independent records.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Revise the prompt on development data and rerun regressions. Use the holdout only after fixing both variants and the criterion. Test both on the same records.">Split tickets by group, keeping near-duplicates together
+  |
+  +--&gt; Development: revise the prompt &lt;---+
+  |          |                            |
+  |          v                            |
+  |    Regression checks pass? ----- no --+
+  |          |
+  |          v yes
+  |    Freeze both prompts (A and B) and the success criterion
+  |          |
+  v          v
+Holdout --&gt; compare A and B on the same tickets
+</code></pre>
+<p><strong>Paired comparison.</strong> Run both versions on the same records with identical model and settings. Decide how to count unparseable answers beforehand. Here they count as errors. The following numbers illustrate 100 independent records. Each record contributes to exactly one row. To find the total for a version, add the rows where it was right.</p>
 <table>
 <thead>
 <tr>
@@ -3222,6 +3312,20 @@ Use null for accuracy if it cannot be checked.
 Return one JSON object with the fields decision, reason, accuracy, completeness, and format.
 </code></pre>
 <p>The Passage record for A-17 says “Shipped,” while the reply says “Ready for pickup.” Even with scores of 1, 5, and 5 averaging 3.67, the decision is <code>reject</code>. Completeness and format scores help you choose between usable answers.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Reject a missing status or an explicit order or store mismatch. Otherwise send insufficient evidence to human review. With sufficient evidence, accept only a matching status.">Does the reply give a status?
+  +-- no ----------------------------------&gt; reject
+  v yes
+Does it name a different order or store?
+  +-- yes ---------------------------------&gt; reject
+  v no
+Can we verify the status at request time?
+  +-- no ----------------------------------&gt; human_review
+  v yes
+Does the status match the record?
+  +-- no ----------------------------------&gt; reject
+  v yes
+accept
+</code></pre>
 <p><strong>If the record is missing</strong>, compare three replies to the same question. “I’ll check later” gets <code>reject</code> for omitting the status. “A-71 shipped” gets <code>reject</code> for naming another order. “A-17 shipped” gets <code>human_review</code> and <code>accuracy: null</code> because the status cannot yet be verified.</p>
 <p>Check agreement on examples independently scored by two people, especially near the decision threshold.</p>
 <h2 id="53-eval-metrics">Choosing an evaluation metric</h2>
@@ -4744,10 +4848,20 @@ top_k = 1
 </tbody>
 </table>
 <p>Whichever filter goes first, A and B together retain 0.80 of the original mass. Divide both probabilities by 0.80 so they sum to 1 again. We get <code>P(A) = 0.625</code> and <code>P(B) = 0.375</code>. Which filter comes next?</p>
-<ul>
-<li><strong>Top-P → min-P</strong> (<a href="#12-sampler-chain">standard order</a>). The min-P cutoff is now <code>0.40 × 0.625 = 0.25</code>. B clears it with 0.375. Both <strong>A and B</strong> survive.</li>
-<li><strong>Min-P → top-P.</strong> A alone now reaches 0.625, above the 0.60 threshold. <strong>Only A</strong> survives.</li>
-</ul>
+<p>In the <a href="#12-sampler-chain">standard order</a>, min-P goes second. Its cutoff is <code>0.40 × 0.625 = 0.25</code>. In reverse order, top-P goes second with a threshold of 0.60.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Starting from A, B, C and D, either first filter retains A and B. After top-P, B clears min-P because 0.375 exceeds 0.25. After min-P, A alone reaches the top-P threshold with 0.625.">                  A, B, C, D
+                 /          \
+          top-P = 0.60      min-P = 0.40
+               |                  |
+              A, B               A, B
+               |                  |
+          min-P = 0.40      top-P = 0.60
+          B qualifies       A alone suffices
+          0.375 &gt;= 0.25     0.625 &gt;= 0.60
+               |                  |
+               v                  v
+              A, B                A
+</code></pre>
 <p>Look at B to see why. Its probability relative to the leader stayed the same, <code>0.30 / 0.50 = 0.375 / 0.625 = 0.60</code>. Renormalizing therefore leaves the min-P decision for B unchanged. Top-P uses cumulative mass, and once C and D are gone, A alone is enough.</p>
 <h2 id="92">9.2 Measuring the effect on answers</h2>
 <table>
@@ -5366,38 +5480,15 @@ top_k = 1
 <p>In the original account of a moderation task on Gemma 3n E4B, variant A sometimes returned <code>true</code> for a famous person. The stated rule called for <code>false</code>. Consider what changed between the two requests.</p>
 <p><span id="a"></span>Variant <strong>A</strong> presented the data, an explanatory sentence, and then the rule. <span id="b"></span>Variant <strong>B</strong> moved the rule before the data and removed the explanation. That changed two things at once.</p>
 <p><strong>How to test the explanation.</strong> Use the same rule and data blocks throughout. Treat the extra sentence as part of the data block and try all four variants.</p>
-<table>
-<thead>
-<tr>
-<th>Variant</th>
-<th>Block order</th>
-<th>Extra sentence</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>A</td>
-<td>Data → rule</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>B</td>
-<td>Rule → data</td>
-<td>No</td>
-</tr>
-<tr>
-<td>C</td>
-<td>Data → rule</td>
-<td>No</td>
-</tr>
-<tr>
-<td>D</td>
-<td>Rule → data</td>
-<td>Yes</td>
-</tr>
-</tbody>
-</table>
-<p>A versus D tests order with the sentence present. C versus B tests order with it absent. A versus C and D versus B test the extra sentence at each fixed order. Keep the separators, response format, chat template, model, and generation settings identical across all four.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Data comes first in A and C, the rule comes first in D and B. A and D include the explanation. Compare across for order and down for the sentence.">                       Data first          Rule first
+
+With explanation           A &lt;----------------&gt; D
+                           ^                    ^
+                           |                    |
+                           v                    v
+Without explanation        C &lt;----------------&gt; B
+</code></pre>
+<p>Across a row, only the order changes (A and D, C and B). Down a column, only the explanation changes (A and C, D and B). The diagonal comparison of A and B mixes both effects. Keep the separators, response format, chat template, model and generation settings identical.</p>
 <p>For the test set, give every variant the same explicit “otherwise <code>true</code>” branch. Include records with <code>Famous person: NO</code> and an explanation consistent with those records. Count false approvals, false rejections, and unparseable answers for each combination.</p>
 <p><strong>What happened on two records.</strong> Each variant was tested on Qwen3.5-4B with two text records. One said <code>Famous person: YES</code> and the other <code>NO</code>. The inputs were the features in those records. The expected decisions were rejection and approval, respectively.</p>
 <table>
@@ -5505,14 +5596,20 @@ done
 <p>In ordinary attention, each head computes weights over the positions available to it for a given query position. After softmax, the weights in that row sum to one. Another head, layer, or position has its own distribution. Weights are calculated for each query, including the positions at which the model generates the answer.</p>
 <p>It is misleading to say that “the data used up the budget before the model read the rule.” Context length is a real hard limit. If truncation removed an early block, the model really cannot see it. Record the final templated prompt and count its tokens before interpreting a result. <a href="https://arxiv.org/abs/1706.03762" rel="noopener noreferrer" target="_blank">Scaled dot-product attention</a></p>
 <h2 id="6_1">Diagnosing a wrong label</h2>
-<p>If <code>Famous person: YES</code> receives <code>can_be_used: true</code> against the rule, the classification is wrong. The answer can still be valid JSON. Check three things separately.</p>
-<ol>
-<li><strong>Input.</strong> Did the field and the rule reach the model after templating and truncation?</li>
-<li><strong>Output.</strong> What value and JSON type did the raw response contain? An application may handle the string <code>"false"</code> differently from the Boolean <code>false</code>.</li>
-<li><strong>Comparison.</strong> Does the error recur on labeled pairs that differ only in the blocking feature?</li>
-</ol>
-<p>One wrong answer cannot establish what role order, wording, or decoding settings played.</p>
-<p>If the error recurs, check what other conditions changed along with block order.</p>
+<p>For <code>Famous person: YES</code> the expected value is Boolean <code>false</code>. The application displayed “allowed.” Check the actual model input after templating and truncation, then inspect the raw response before application processing.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="If the field or rule is missing, inspect input assembly. Check the raw JSON and label type. Boolean true is a classification error. For false, investigate the application.">Did the YES field and the rule reach the model?
+  +-- no --&gt; check the template and truncation
+  v yes
+Does the raw response parse as JSON?
+  +-- no --&gt; unparseable response
+  v yes
+Value of can_be_used
+  +--&gt; missing field or wrong type (e.g. &quot;false&quot;) --&gt; schema error
+  +--&gt; true  --&gt; false approval
+  +--&gt; false --&gt; correct label, check the application
+</code></pre>
+<p>Valid JSON can contain either the string <code>"false"</code> or the Boolean <code>false</code>. Check the type of <code>can_be_used</code>. If the label is correct, trace how the application parses the response and displays the decision. If the model returned Boolean <code>true</code> against the rule, check whether the error recurs on labeled pairs differing only in the blocking feature.</p>
+<p>A single answer cannot establish the cause. When comparing prompts, check what else changed along with block order.</p>
 <h2 id="4">What might have influenced the result?</h2>
 <p><span id="41-recency-bias"></span><strong>Position of the evidence.</strong> <em>Lost in the Middle</em> studied answering questions over multiple documents and looking up values by key. For several models, performance fell when the relevant passage was in the middle of a long input. The experiment varied the position of evidence needed for the answer. It does not establish an optimal instruction order for a short classifier. <a href="https://aclanthology.org/2024.tacl-1.9/" rel="noopener noreferrer" target="_blank">Liu et al., Lost in the Middle</a></p>
 <p><span id="42-instruction-locking"></span><strong>Rule priority.</strong> “Consider whether the person is famous” leaves room for interpretation. “If the person is famous, always return <code>false</code>” specifies one expected label. Subsequent text can still influence the answer. Test compliance on a pair of records that differ only in that feature.</p>
@@ -5866,7 +5963,19 @@ Seal: UNKNOWN
 <p>For your own project, start with the <a href="#agent-harness">agent harness</a> and <a href="#agent-project-records">directory layout</a>. After the first change, decide <a href="#agent-entropy-routine">whether to move on</a>. Use the <a href="#agent-practice-checklist">checklist</a> to assess your current practices.</p>
 <h2 id="agent-loop">How an agent works in a repository</h2>
 <p>To delegate the fix, open the exercise folder in <a href="https://code.claude.com/docs/en/overview" rel="noopener noreferrer" target="_blank">Claude Code</a>, <a href="https://opencode.ai/docs/" rel="noopener noreferrer" target="_blank">OpenCode</a> or another agent client. Allow it to work in that folder and run Python locally. The lookup on three fictional orders runs offline and needs no store credentials or production database. The listings were tested with Python 3.12.</p>
-<p>You set the goal and decide what result you will accept. The model suggests a step, such as locating the lookup function. The client runs a permitted command and returns the output to the model. The model can then inspect a call site, run an example, or ask you a question. One turn of this loop is “act → observe → choose the next step.” <a href="#43-tool-use-function-calling">How a model calls a tool</a></p>
+<p>You set the goal and decide what result you will accept. The model proposes a step, such as locating the lookup function. The client checks permissions, runs the approved command and returns its output to the model. Based on that output, the model can propose another check, ask you a question or report the result. <a href="#43-tool-use-function-calling">How a model calls a tool</a></p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="The model chooses a step. The client runs a permitted command and returns its output to the model. Questions and results go to you.">Goal and acceptance criteria
+  |
+  v
+Model chooses the next step &lt;----------------+
+  |                                          |
+  +--&gt; Question for you or a report          |
+  |                                          |
+  v                                          |
+Client checks permissions                    |
+  |                                          |
+  +--&gt; Permitted command --&gt; output ---------+
+</code></pre>
 <h2 id="agent-first-observation">Try the first check yourself</h2>
 <h3 id="agent-order-example">The orders and a working orders.py</h3>
 <p><span id="agent-index-example"></span></p>
@@ -6052,6 +6161,20 @@ python3 orders.py --store passage --number A-17
 <h1 id="agent-harness">What an agent needs in its working directory</h1>
 <p class="document-path">Part 4 · Core course</p>
 <p>An agent’s working environment (its <em>harness</em>) connects the model to files, commands, and results. Choose one user scenario in your own project. Can an agent in a clean checkout find the relevant module, run the check on test data, and verify the result without hints from an old chat?</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="The client supplies the task, rules and selected skill to the model. Tools with limited permissions provide access to files and tests.">Task       Project rules      Selected skill
+  |               |                  |
+  +---------------+------------------+
+                  v
+Model &lt;-------&gt; Client &lt;---------- results
+                  |                    ^
+                  v                    |
+           Permission check            |
+                  |                    |
+                  v                    |
+                Tools -----------------+
+               /     \
+        Project files  Test runner
+</code></pre>
 <h2 id="agent-harness-design">A minimal project environment</h2>
 <p><strong>Before you start.</strong> Use the <a href="#agent-order-example">working orders.py with sample data for two stores</a> and <a href="#agent-first-run">both A-17 commands</a>. If you work without Git, save the original file in a separate folder for comparison.</p>
 <p>In a fresh terminal, open the directory with the corrected <code>orders.py</code> and repeat both commands. Check the statuses and exit codes. If getting the expected statuses depends on a setting you remember from the previous session, write it down alongside the code. In the <a href="#agent-script-parity">next chapter</a> you will turn both commands into an automated check.</p>
@@ -6150,10 +6273,16 @@ python3 orders.py --store passage --number A-17
 </table>
 <p>Here <code>order-status</code> identifies the same task across all three directories. The timestamp in the log filename gives the start of the session in UTC. For example, <code>20261210T101500Z</code> means December 10, 2026 at 10:15:00 UTC. Reviewers use the time of their review. If two sessions using the same client start together, give them distinct labels such as <code>codex-cli</code> and <code>codex-form</code> so each writes to its own file.</p>
 <p>Link to the specification from each log and review using a relative path. When a finding is fixed, link it to the new revision and the repeat check. Once the feature is accepted, add links from the specification to the implementation and the current guides. For example, the operator’s lookup instructions belong in <code>docs/order-status.md</code>. A change to the API response also calls for an update to its Markdown reference. These are the pages people consult to see what they can use today. As the collection grows, a relative-link check in CI can catch a specification pointing to a guide that has moved.</p>
-<div class="admonition analogy">
-<p class="admonition-title">Everyday analogy</p>
-<p>When you renovate a kitchen, you have an agreed drawing, the installer’s log, and an inspection report. The drawing shows where a socket belongs. The log says when it was fitted. A second person records how they tested it and what they found. The job number ties the three documents together. The owner then gets instructions for the kitchen that was actually installed.</p>
-</div>
+<p>Follow one requirement through all three directories. An independent reviewer can check the code against the specification even if the implementer’s log omits the case.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="The specification sets the expected status for A-17 at Passage. The log records the test run. A reviewer checks the same revision against the specification.">Spec in md_specs/  --&gt;  passage / A-17: Shipped
+  |
+  v
+orders.py  --&gt;  test_orders.py  --&gt;  md_protocols/
+  |                                   command and result
+  v
+Independent check against spec  --&gt;  md_reviews/
+on the same revision                  finding and reproduction steps
+</code></pre>
 <h2 id="agent-session-warmup">A master prompt for project orientation</h2>
 <p>When you first open a repository in a coding agent, it helps to give the agent time to get its bearings before you assign any work. You can keep a <strong>master prompt</strong> at the project root for this purpose. It gives each new session a short reading route through the working copy. For example, call the file <code>S.MD</code> and start the session with “Open <code>S.MD</code> at the project root and follow its reading route.” You can use the same file when you open the project in another client.</p>
 <p>Here is what that file might look like for the order service.</p>
@@ -6285,7 +6414,20 @@ status=$(python3 orders.py --store passage --number 'A-17') || exit 1
 <h1 id="agent-harness-growth">Growing a project harness from an agent’s one-off scripts</h1>
 <p class="document-path">Part 4 · Core course</p>
 <p>While investigating A-17, an agent wrote a script to compare two stores. It ran the script again after the fix. A week later, another agent investigates B-04 and writes almost the same code. How can we let the next agent supply just the new inputs and expected result?</p>
-<p>The <a href="#agent-harness">agent’s working environment</a> includes rules, tools and permissions. Here we’ll develop one part of it, the tools for checking the application. Once the project has operations like “prepare orders,” “switch stores,” “look up an order” and “check the status,” an agent can combine them into new scenarios. Over time, these operations form a <strong>framework specific to the application</strong>.</p>
+<p>The <a href="#agent-harness">agent harness</a> includes rules, tools and permissions. Start with the checks. Extract a shared operation to run the lookup and compare results. Keep the inputs and expected results in each scenario.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Two one-off scripts yield a shared check_lookup operation. At Passage, A-17 should be shipped and B-04 should be missing.">Script for A-17                 Script for B-04
+      |                                |
+      +---------------+----------------+
+                      v
+              check_lookup(...)
+          run and verify the result
+                      |
+            Scenarios for Passage
+             /               \
+  A-17: Shipped          B-04: Order not found
+  exit 0                 exit 1
+</code></pre>
+<p>As you add operations to seed orders, switch stores and check the order card, the agent can combine them into new scenarios. Together they form a <strong>framework specific to the application</strong>.</p>
 <h2 id="agent-harness-reuse">What to keep after solving a task</h2>
 <ol>
 <li><strong>Review the temporary scripts.</strong> For each one, identify the question the agent was trying to answer, the data it prepared, the command it ran and how it checked the result. Dumping every field helped the agent understand a format once. Comparing two stores will be useful whenever the lookup changes.</li>
@@ -6333,7 +6475,22 @@ ui.expect_card(&quot;depot&quot;, &quot;A-17&quot;, &quot;Ready for pickup&quot;
 ui.lookup(&quot;passage&quot;, &quot;A-17&quot;)
 ui.expect_card(&quot;passage&quot;, &quot;A-17&quot;, &quot;Shipped&quot;)
 </code></pre>
-<p>Suppose the last check fails. Save a screenshot, the browser request and the server response for that step, omitting secrets. If the browser sent <code>depot</code> after the switch, check how the form builds the request. If it sent <code>passage</code> and received <code>shipped</code> but the old status stayed on screen, check how the card refreshes. Replacing the click with a direct API call would miss both bugs.</p>
+<p>Suppose the old status stays on screen after the switch. Save a screenshot, the browser request and the server response for that step, omitting secrets. Find the first mismatch on the path from the form to the card.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="After seeding data via the API, check the selection in the UI, the browser request, the server response and the displayed status in turn.">API harness: seed both A-17 orders
+  |
+  v
+UI harness: switch from Depot to Passage and look up A-17
+  |
+  v
+Browser sends store=passage?  -- no --&gt; check the form
+  | yes
+  v
+API returns status=shipped?   -- no --&gt; check data and API
+  | yes
+  v
+Card shows Shipped?           -- no --&gt; check the UI update
+</code></pre>
+<p>If the browser sent <code>depot</code>, the server may have answered the wrong request correctly. A direct API call in place of the click would miss both that bug and a failure to refresh the card.</p>
 <p>In this example, keep requests in <code>checks/api.py</code>, form actions in <code>checks/ui.py</code> and the scenario in <code>checks/cases/switch_store.py</code>. If a search box replaces the store list, update the selection step in <code>ui.lookup</code>.</p>
 <p><strong>Extending the harness.</strong> First look for an existing scenario. If it’s missing, try combining the available operations. For B-04, just change the inputs and expectations. To check an order export, the agent may have to write a script to download the file. When the returns export needs the same step, extract a shared download action. Each scenario keeps its own checks on file contents.</p>
 <p><strong>As the suite grows</strong>, give each scenario a catalog entry with its name, purpose, role, data and dependencies. The agent can browse it without signing in. A shared runner checks prerequisites, isolates each run’s data and records step results. If the test operator account is missing, mark the scenario as blocked. The lookup is still unverified. After each run, even a failed one, use the recorded IDs to clean up only the records that run created.</p>
@@ -6447,7 +6604,17 @@ print(&quot;Order records were preserved after both a hit and a miss&quot;)
 </tr>
 </tbody>
 </table>
-<p>Why do the first two checks pass? The existing tests enter a number with spaces at Depot and a number without spaces at Passage. The read-only check answers another question: did a record change? Record both revisions, the input, and the results in the Markdown acceptance log in <code>md_protocols/</code>.</p>
+<p>The existing tests enter a number with spaces only at Depot. At Passage they use a number without spaces. The read-only check asks whether the records changed. Record both versions, the input and the results in the Markdown acceptance log in <code>md_protocols/</code>.</p>
+<p><strong>Where should the fifth test get its expected result?</strong> Suppose the test derives the expected exit code from the same broken <code>find_status</code>. The function returns <code>None</code>, so the test expects exit code 1. Compare two checks for <code>passage / " a-17 "</code>.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="The faulty lookup exits with 1. An expectation from the same lookup also yields 1, so that test passes. The specification and record require Shipped and exit 0, so an independent test fails.">passage / &quot; a-17 &quot;  --&gt;  Order not found, exit 1
+  |
+  +--&gt; Expected result from the same find_status
+  |    Order not found, exit 1  --&gt; test misses the bug
+  |
+  +--&gt; Expected result from the spec and A-17 record
+       Shipped, exit 0          --&gt; test catches the bug
+</code></pre>
+<p>The specification says to ignore surrounding spaces. The Passage record for A-17 says “Shipped.” Check both the text and exit code 0.</p>
 <h3 id="agent-regression-suite">A fifth test for Passage</h3>
 <p>Add this method at the end of the <code>OrderLookupTests</code> class in the <a href="#agent-script-parity">original four-test file</a>. Keep the altered line in <code>orders.py</code> for the first run.</p>
 <pre><code class="language-python">    def test_spaces_in_passage_input(self):
@@ -6579,6 +6746,18 @@ python3 -m unittest -v test_orders — four checks passed. The change is ready f
 <h1 id="agent-multi-session">Delivering a change across several sessions</h1>
 <p class="document-path">Part 4 · Further study</p>
 <p>An operator at Passage can see an order’s current status, but a customer wants to know when it was handed to the carrier. You agree to add an event history to the order screen. You have an hour today and will pick up the work tomorrow in a different client. How will you know which part you can already show support?</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="The first session checks both cards and records the revision, data and result. The next session repeats the check. Investigate discrepancies before moving on to sorting.">Session 1: check both A-17 cards
+  |
+  v
+Spec entry --&gt; log with revision, data and result
+  |
+  v
+Session 2: repeat the two-store check
+  |
+  +--&gt; Mismatch: verify the revision and data
+  |
+  +--&gt; Result confirmed: check the order of events
+</code></pre>
 <h2 id="agent-feature-milestones">Define milestones the operator can see</h2>
 <p>Ask the agent to write the scenarios and acceptance criteria in the Markdown specification <code>md_specs/order-history.md</code>. Track the state of each scenario alongside it. Here is how that note might look after the first session.</p>
 <table>
@@ -6654,10 +6833,18 @@ python3 -m unittest -v test_orders — four checks passed. The change is ready f
 </tr>
 </tbody>
 </table>
-<div class="admonition analogy">
-<p class="admonition-title">Everyday analogy</p>
-<p>A building’s entry code is written at the concierge’s desk, in a message for couriers, and in the guest instructions. When the code changes, someone updates only two copies. A resident gets in, but a guest following the third copy is left outside. Each note is like a separate implementation of the lookup rule. After updating the support screen, check what the warehouse actually uses, just as you would check the instructions a guest receives.</p>
-</div>
+<p>In the <a href="#agent-entropy-refactor">example below</a>, support ignores case but the warehouse does not. See how the results diverge for <code>passage / a-17</code>. After the fix, both use the same comparison key. The warehouse still prints the original number on the label.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Before the fix, only support finds a-17. After the fix, both callers use number_key for comparison. The label keeps the original number.">Before: A-17 stored, a-17 typed
+  Support   -&gt; a-17 = a-17
+  Warehouse -&gt; A-17 != a-17
+
+After:
+  Support ----+
+              +-&gt; number_key
+  Warehouse --+   a-17 = a-17
+    |
+    +-&gt; Label: A-17
+</code></pre>
 <h2 id="agent-entropy-routine">When to start the next increment and when to pause</h2>
 <p><strong>Move on</strong> when the new <a href="#agent-spec-to-change">functional increment</a> has passed an end-to-end check, previous scenarios still pass, and the rule remains in the agreed module. For instance, both A-17 cards now show only their own store’s events. You can start <a href="#agent-feature-milestones">sorting events</a>.</p>
 <p><strong>Pause feature work</strong> if the screen bypasses the service to look up an order, a new module duplicates part of a rule, or a test passes with a known defect. Record the revision and give agents <a href="#agent-review-example">different questions for independent review</a>.</p>
@@ -6684,6 +6871,20 @@ python3 -m unittest -v test_orders — four checks passed. The change is ready f
 </tbody>
 </table>
 <p><strong>Resume feature work</strong> once confirmed violations are fixed. On the new revision, repeat the failing scenario, check the other store, and run the shared suite. <a href="#agent-review-decision">Record the review outcome</a>.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Move on only when new behavior, regression checks and architecture pass review. Investigate doubts and repeat checks after fixes.">  +--&gt; Does the new scenario work end to end?
+  |    Do the previous scenarios still pass?
+  |    Does the test catch the defect in the faulty copy?
+  |    Is the rule still in the agreed module?
+  |          |
+  |          +-- all yes --&gt; Next increment
+  |          |
+  |          v no or uncertain
+  |    Pause feature work
+  |    Record the revision and review the change
+  |    Verify findings and fix confirmed defects
+  |          |
+  +----------+ repeat the checks
+</code></pre>
 <p><strong>Periodically widen the review.</strong> After three order-related changes, for example, look at which files changed together, where the same bug needed two fixes, and which one-off support script now runs every shift. Compare metrics across equivalent revisions and the same set of modules. Exclude generated and vendor code when counting your implementations. Similar lines identify candidates. Callers and observed behavior tell you whether the fragments serve the same purpose. <a href="#agent-harness-reuse">Which scripts to include in the harness</a> · <a href="#agent-dead-code">Investigating apparently dead code</a></p>
 <p>If another agent reviews the change, ask it to save a Markdown report such as <code>md_reviews/20261211T120000Z-order-lookup-entropy.md</code>. A finding after the repeat check might read: “Before the fix, support and the warehouse each had a comparison rule. For <code>passage / " a-17 "</code>, only support showed the status. After the fix, both screens use one rule and return ‘Shipped.’ The receipt still prints the original number.” A reviewer a month from now has an input and expected results with which to check that conclusion.</p>
 <h2 id="agent-entropy-refactor">Simplifying code while preserving behavior</h2>
@@ -6846,6 +7047,19 @@ and [follow-up review](../md_reviews/20261210T114500Z-order-status-recheck.md).
 <p>You can check the answer against the <a href="#agent-script-inventory">support scripts</a>. For example, <code>check-passage.sh</code> compares the entire line with “Shipped.” For A-17, <code>{"status":"Shipped"}</code> would fail that comparison even if the command exited with code 0. The main agent opens the script and checks the condition. You now have a reason to keep text as the default and propose a separate JSON mode for the warehouse. The subagent reports back in the chat, the main agent records the finding in its Markdown log in <code>md_protocols/</code> and updates the plan, and you decide what compatibility to preserve. <a href="https://www.anthropic.com/research/building-effective-agents" rel="noopener noreferrer" target="_blank">Delegating focused investigations</a></p>
 <h2 id="agent-review-example">When a change crosses several boundaries</h2>
 <p>One reviewer can cover several questions for a local change. When a shared service and its callers change together, give agents the same revision and different assignments. Have each investigate their risk independently before you <a href="#agent-review-decision">compare findings</a>.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Review behavior, interfaces and duplication independently on one revision. Reproduce the findings before deciding.">Same specification and revision
+  |
+  +--&gt; Behavior: whose status does the operator see? ---+
+  +--&gt; Interface: where does store go? -----------------+
+  +--&gt; Duplication: where are numbers compared? --------+
+                                                        |
+  +-----------------------------------------------------+
+  v
+Compare observations and reproduce the failures
+  |
+  v
+Decide how to address each finding
+</code></pre>
 <table>
 <thead>
 <tr>
@@ -6978,11 +7192,20 @@ description: Checks order lookup after changes to store filtering, number compar
    Include output and exit status for each command. The B-04 miss should exit with 1.
    If a different test failed, repeat the command using that test’s inputs as well.
 </code></pre>
-<p>Project instructions hold general facts, such as where the source lives and where to run commands. A skill connects commands into a procedure for a particular situation. A tool performs an action and returns an observation. MCP can connect an external tool to a client. A skill can explain when to call that tool and how to verify its result. <a href="#60-mcp">How MCP works</a> · <a href="https://agentskills.io/specification" rel="noopener noreferrer" target="_blank">Agent Skills specification</a></p>
-<div class="admonition analogy">
-<p class="admonition-title">Everyday analogy</p>
-<p><strong>A cookbook and an oven.</strong> A cook picks the apple pie recipe by its name. The recipe tells them when to turn on the oven and how to test the center with a skewer. A skill likewise has a description for selection and instructions for execution. Running the command does the cooking. Comparing the response with the expected status is the skewer test.</p>
-</div>
+<p>The rule “check both stores after a change” applies across the project. The <code>check-orders</code> skill specifies when to run the commands, in what order and how to verify the result. A tool executes the commands. Local Python is enough here. If you need an external tool, you can connect it to the client via MCP. <a href="#60-mcp">How MCP works</a> · <a href="https://agentskills.io/specification" rel="noopener noreferrer" target="_blank">Agent Skills specification</a></p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Within the harness, project rules and skill instructions guide the choice of action. A local command and a tool connected via MCP are two ways to act.">                  Agent harness
+
+   AGENTS.md                       SKILL.md
+   project rules                   steps for
+   for every task                  checking lookup
+         |                              |
+         +--------------+---------------+
+                        v
+                  Choose a tool
+                 /             \
+  Local command                 External tool
+  python3 -m unittest           via MCP if needed
+</code></pre>
 <h2 id="agent-skill-discovery">Using a skill in Claude Code</h2>
 <p>To try <code>check-orders</code> in a local <strong>Claude Code</strong> session, put the file at <code>.claude/skills/check-orders/SKILL.md</code> and open the project in the client. After changing the lookup, invoke the skill with <code>/check-orders</code>. Its description matters when the agent selects a skill on its own. Suppose you pick up the work tomorrow in a different client and <code>/check-orders</code> is missing. For this task, give the agent the path to <code>SKILL.md</code> and ask it to follow the steps. If you expect to use it regularly, check where that client discovers project skills. <a href="https://code.claude.com/docs/en/skills" rel="noopener noreferrer" target="_blank">Skills in Claude Code</a></p>
 <p>With progressive loading, the client initially exposes a catalog of names and short descriptions. When a skill is selected, it provides the main instructions. The agent reads supporting files as needed, so dozens of long procedures do not fill the context window on every task. Execution depends on the available tools, permissions, and installed environment. If test data is unavailable, state which case remains to be verified. <a href="#agent-regression-suite">Tests for the exercise</a> · <a href="https://agentskills.io/client-implementation/adding-skills-support" rel="noopener noreferrer" target="_blank">Adding skill support to a client</a></p>
@@ -7126,6 +7349,19 @@ for shop, number in [(&quot;depot&quot;, &quot;b-04&quot;), (&quot;passage&quot;
 <p class="document-path">Part 4 · Further study</p>
 <p>In the <a href="#agent-work-journal">task log</a> you found the command and repeated the order lookup. Now consider a different request. A customer wants their parcel held longer, and the operator authorizes creating one ticket. Your agent sends the request and loses the connection. The log shows it was sent but contains no ticket number. Asking another agent to “finish the job” could create a second ticket. How do you find out what happened to the first one?</p>
 <p>The model context holds what the agent saw on the current step. The Markdown log tells you and a new agent why the operator requested an extension. To check the outcome with the service, the program needs <strong>durable operation state</strong>: the key, parameters, and last confirmation. Save the key before sending and keep it somewhere accessible after a restart. The example uses a database file. If the working directory can disappear along with the process, keep the state outside it. <a href="#tool-idempotency">How idempotency keys work</a></p>
+<p>In the first exercise the service created ticket <code>T17</code>. The <code>X</code> marks the lost reply. If the service cannot confirm creation during lookup, the outcome remains unknown.</p>
+<pre class="ascii-diagram"><code class="language-text" role="img" aria-label="The client saves op-42 before sending. The service creates T17 but the reply is lost. After restart the client looks up the same key and saves the confirmation.">Client                Service
+  |                       |
+  | save op-42            |
+  |--- create (op-42) ---&gt;|
+  |                       | T17
+  |          X &lt;-- reply -|
+  |                       |
+  | restart               |
+  |--- lookup (op-42) ---&gt;|
+  |&lt;--------- T17 --------|
+  | save T17              |
+</code></pre>
 <h2 id="agent-recovery-exercise">Two runs, one ticket</h2>
 <p><strong>Before you start.</strong> In a fresh directory, run <code>python3 -c "import sqlite3; print(sqlite3.sqlite_version)"</code>. A version number confirms that the module is available. Use a separate directory for each scenario so it starts with its own journal.</p>
 <p>Some familiarity with SQLite tables and transactions helps with this optional example. Save <code>recover_ticket.py</code> in a new, empty directory. One SQLite database represents the application log, the other the pickup counter’s service. The session handles request <code>request-7</code> for order <code>passage / A-17</code>, saving <code>op-42</code> as the external operation key. In a real system, distinct requests get distinct keys.</p>

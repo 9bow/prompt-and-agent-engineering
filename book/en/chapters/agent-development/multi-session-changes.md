@@ -2,6 +2,20 @@
 
 An operator at Passage can see an order’s current status, but a customer wants to know when it was handed to the carrier. You agree to add an event history to the order screen. You have an hour today and will pick up the work tomorrow in a different client. How will you know which part you can already show support?
 
+```{.text .ascii-diagram role="img" aria-label="The first session checks both cards and records the revision, data and result. The next session repeats the check. Investigate discrepancies before moving on to sorting."}
+Session 1: check both A-17 cards
+  |
+  v
+Spec entry --> log with revision, data and result
+  |
+  v
+Session 2: repeat the two-store check
+  |
+  +--> Mismatch: verify the revision and data
+  |
+  +--> Result confirmed: check the order of events
+```
+
 ## Define milestones the operator can see {#agent-feature-milestones}
 
 Ask the agent to write the scenarios and acceptance criteria in the Markdown specification `md_specs/order-history.md`. Track the state of each scenario alongside it. Here is how that note might look after the first session.

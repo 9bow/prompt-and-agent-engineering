@@ -24,10 +24,22 @@ description: Checks order lookup after changes to store filtering, number compar
    If a different test failed, repeat the command using that test’s inputs as well.
 ```
 
-Project instructions hold general facts, such as where the source lives and where to run commands. A skill connects commands into a procedure for a particular situation. A tool performs an action and returns an observation. MCP can connect an external tool to a client. A skill can explain when to call that tool and how to verify its result. [How MCP works](#60-mcp) · [Agent Skills specification](https://agentskills.io/specification)
+The rule “check both stores after a change” applies across the project. The `check-orders` skill specifies when to run the commands, in what order and how to verify the result. A tool executes the commands. Local Python is enough here. If you need an external tool, you can connect it to the client via MCP. [How MCP works](#60-mcp) · [Agent Skills specification](https://agentskills.io/specification)
 
-!!! analogy "Everyday analogy"
-    **A cookbook and an oven.** A cook picks the apple pie recipe by its name. The recipe tells them when to turn on the oven and how to test the center with a skewer. A skill likewise has a description for selection and instructions for execution. Running the command does the cooking. Comparing the response with the expected status is the skewer test.
+```{.text .ascii-diagram role="img" aria-label="Within the harness, project rules and skill instructions guide the choice of action. A local command and a tool connected via MCP are two ways to act."}
+                  Agent harness
+
+   AGENTS.md                       SKILL.md
+   project rules                   steps for
+   for every task                  checking lookup
+         |                              |
+         +--------------+---------------+
+                        v
+                  Choose a tool
+                 /             \
+  Local command                 External tool
+  python3 -m unittest           via MCP if needed
+```
 
 ## Using a skill in Claude Code {#agent-skill-discovery}
 

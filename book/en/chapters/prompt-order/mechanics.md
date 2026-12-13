@@ -14,15 +14,24 @@ It is misleading to say that “the data used up the budget before the model rea
 
 ## Diagnosing a wrong label {#6_1}
 
-If `Famous person: YES` receives `can_be_used: true` against the rule, the classification is wrong. The answer can still be valid JSON. Check three things separately.
+For `Famous person: YES` the expected value is Boolean `false`. The application displayed “allowed.” Check the actual model input after templating and truncation, then inspect the raw response before application processing.
 
-1. **Input.** Did the field and the rule reach the model after templating and truncation?
-2. **Output.** What value and JSON type did the raw response contain? An application may handle the string `"false"` differently from the Boolean `false`.
-3. **Comparison.** Does the error recur on labeled pairs that differ only in the blocking feature?
+```{.text .ascii-diagram role="img" aria-label="If the field or rule is missing, inspect input assembly. Check the raw JSON and label type. Boolean true is a classification error. For false, investigate the application."}
+Did the YES field and the rule reach the model?
+  +-- no --> check the template and truncation
+  v yes
+Does the raw response parse as JSON?
+  +-- no --> unparseable response
+  v yes
+Value of can_be_used
+  +--> missing field or wrong type (e.g. "false") --> schema error
+  +--> true  --> false approval
+  +--> false --> correct label, check the application
+```
 
-One wrong answer cannot establish what role order, wording, or decoding settings played.
+Valid JSON can contain either the string `"false"` or the Boolean `false`. Check the type of `can_be_used`. If the label is correct, trace how the application parses the response and displays the decision. If the model returned Boolean `true` against the rule, check whether the error recurs on labeled pairs differing only in the blocking feature.
 
-If the error recurs, check what other conditions changed along with block order.
+A single answer cannot establish the cause. When comparing prompts, check what else changed along with block order.
 
 ## What might have influenced the result? {#4}
 

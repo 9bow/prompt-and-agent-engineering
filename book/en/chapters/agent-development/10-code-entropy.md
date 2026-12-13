@@ -13,8 +13,20 @@ A month after the fix, the warehouse asks for an order-status screen like the on
 | A shared function has accumulated `for_support` and `for_receipt` switches | Even changing a receipt label requires understanding multiple mode combinations | Compare what each caller needs. Printing and lookup may change for different reasons. |
 | Three similar check scripts have appeared | Their names don’t tell you whether they verify just exit code 0 or the actual status | Try the same number in two stores known to have different answers. |
 
-!!! analogy "Everyday analogy"
-    A building’s entry code is written at the concierge’s desk, in a message for couriers, and in the guest instructions. When the code changes, someone updates only two copies. A resident gets in, but a guest following the third copy is left outside. Each note is like a separate implementation of the lookup rule. After updating the support screen, check what the warehouse actually uses, just as you would check the instructions a guest receives.
+In the [example below](#agent-entropy-refactor), support ignores case but the warehouse does not. See how the results diverge for `passage / a-17`. After the fix, both use the same comparison key. The warehouse still prints the original number on the label.
+
+```{.text .ascii-diagram role="img" aria-label="Before the fix, only support finds a-17. After the fix, both callers use number_key for comparison. The label keeps the original number."}
+Before: A-17 stored, a-17 typed
+  Support   -> a-17 = a-17
+  Warehouse -> A-17 != a-17
+
+After:
+  Support ----+
+              +-> number_key
+  Warehouse --+   a-17 = a-17
+    |
+    +-> Label: A-17
+```
 
 ## When to start the next increment and when to pause {#agent-entropy-routine}
 
@@ -29,6 +41,22 @@ A month after the fix, the warehouse asks for an order-status screen like the on
 | Tests | [Reintroduce a known defect](#agent-independent-verification) in a copy. If the test gets the expected status from the same lookup function, both sides of the comparison can be wrong in the same way. Use the order record as the reference and verify that the test catches the defect. |
 
 **Resume feature work** once confirmed violations are fixed. On the new revision, repeat the failing scenario, check the other store, and run the shared suite. [Record the review outcome](#agent-review-decision).
+
+```{.text .ascii-diagram role="img" aria-label="Move on only when new behavior, regression checks and architecture pass review. Investigate doubts and repeat checks after fixes."}
+  +--> Does the new scenario work end to end?
+  |    Do the previous scenarios still pass?
+  |    Does the test catch the defect in the faulty copy?
+  |    Is the rule still in the agreed module?
+  |          |
+  |          +-- all yes --> Next increment
+  |          |
+  |          v no or uncertain
+  |    Pause feature work
+  |    Record the revision and review the change
+  |    Verify findings and fix confirmed defects
+  |          |
+  +----------+ repeat the checks
+```
 
 **Periodically widen the review.** After three order-related changes, for example, look at which files changed together, where the same bug needed two fixes, and which one-off support script now runs every shift. Compare metrics across equivalent revisions and the same set of modules. Exclude generated and vendor code when counting your implementations. Similar lines identify candidates. Callers and observed behavior tell you whether the fragments serve the same purpose. [Which scripts to include in the harness](#agent-harness-reuse) · [Investigating apparently dead code](#agent-dead-code)
 

@@ -66,7 +66,21 @@ At Passage, the altered lookup now keeps any surrounding spaces the operator ent
 | `python3 check_readonly.py` | Records preserved | Records preserved |
 | `python3 orders.py --store passage --number ' a-17 '` | “Shipped,” exit 0 | “Order not found,” exit 1 |
 
-Why do the first two checks pass? The existing tests enter a number with spaces at Depot and a number without spaces at Passage. The read-only check answers another question: did a record change? Record both revisions, the input, and the results in the Markdown acceptance log in `md_protocols/`.
+The existing tests enter a number with spaces only at Depot. At Passage they use a number without spaces. The read-only check asks whether the records changed. Record both versions, the input and the results in the Markdown acceptance log in `md_protocols/`.
+
+**Where should the fifth test get its expected result?** Suppose the test derives the expected exit code from the same broken `find_status`. The function returns `None`, so the test expects exit code 1. Compare two checks for `passage / " a-17 "`.
+
+```{.text .ascii-diagram role="img" aria-label="The faulty lookup exits with 1. An expectation from the same lookup also yields 1, so that test passes. The specification and record require Shipped and exit 0, so an independent test fails."}
+passage / " a-17 "  -->  Order not found, exit 1
+  |
+  +--> Expected result from the same find_status
+  |    Order not found, exit 1  --> test misses the bug
+  |
+  +--> Expected result from the spec and A-17 record
+       Shipped, exit 0          --> test catches the bug
+```
+
+The specification says to ignore surrounding spaces. The Passage record for A-17 says “Shipped.” Check both the text and exit code 0.
 
 ### A fifth test for Passage {#agent-regression-suite}
 

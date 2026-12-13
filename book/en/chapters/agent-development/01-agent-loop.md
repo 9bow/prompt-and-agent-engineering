@@ -10,7 +10,21 @@ For your own project, start with the [agent harness](#agent-harness) and [direct
 
 To delegate the fix, open the exercise folder in [Claude Code](https://code.claude.com/docs/en/overview), [OpenCode](https://opencode.ai/docs/) or another agent client. Allow it to work in that folder and run Python locally. The lookup on three fictional orders runs offline and needs no store credentials or production database. The listings were tested with Python 3.12.
 
-You set the goal and decide what result you will accept. The model suggests a step, such as locating the lookup function. The client runs a permitted command and returns the output to the model. The model can then inspect a call site, run an example, or ask you a question. One turn of this loop is “act → observe → choose the next step.” [How a model calls a tool](#43-tool-use-function-calling)
+You set the goal and decide what result you will accept. The model proposes a step, such as locating the lookup function. The client checks permissions, runs the approved command and returns its output to the model. Based on that output, the model can propose another check, ask you a question or report the result. [How a model calls a tool](#43-tool-use-function-calling)
+
+```{.text .ascii-diagram role="img" aria-label="The model chooses a step. The client runs a permitted command and returns its output to the model. Questions and results go to you."}
+Goal and acceptance criteria
+  |
+  v
+Model chooses the next step <----------------+
+  |                                          |
+  +--> Question for you or a report          |
+  |                                          |
+  v                                          |
+Client checks permissions                    |
+  |                                          |
+  +--> Permitted command --> output ---------+
+```
 
 ## Try the first check yourself {#agent-first-observation}
 

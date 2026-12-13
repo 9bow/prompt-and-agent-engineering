@@ -173,6 +173,29 @@ class KnowledgeChecks(unittest.TestCase):
             self.assertIn(["agent-review-input", "agent-review-example", "agent-review-decision"], routes)
         self.assertEqual(*editions)
 
+    def test_diagrams_match_across_editions_and_fit_the_reading_column(self):
+        self.page.set_viewport_size({"width": 1280, "height": 800})
+        editions = []
+        for language in ("ru", "en"):
+            self.page.goto(f"{self.base}/{language}/book.html")
+            diagrams = self.page.locator("#app pre.ascii-diagram").evaluate_all("""blocks =>
+                blocks.map(pre => {
+                    const code = pre.querySelector('code[role="img"]');
+                    return {
+                        section: pre.closest('section, article').firstElementChild.id,
+                        description: code?.getAttribute('aria-label')?.trim(),
+                        fits: !!code && pre.clientWidth > 0 && pre.scrollWidth <= pre.clientWidth
+                            && code.scrollWidth <= code.clientWidth
+                    };
+                })""")
+            self.assertTrue(diagrams)
+            for diagram in diagrams:
+                with self.subTest(language=language, section=diagram["section"]):
+                    self.assertTrue(diagram.get("description"))
+                    self.assertTrue(diagram["fits"])
+            editions.append([diagram["section"] for diagram in diagrams])
+        self.assertEqual(*editions)
+
     def test_reading_paths_and_chapter_navigation(self):
         editions = []
         for language in ("ru", "en"):
