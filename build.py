@@ -1,4 +1,4 @@
-"""Build a standalone HTML book for one language."""
+"""Build a standalone HTML book or the multilingual GitHub Pages site."""
 
 import argparse
 import base64
@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parent
 BOOK = ROOT / "book"
 THEME = BOOK / "theme"
 VENDOR = THEME / "vendor"
+DIST = ROOT / "dist"
+SITE = "https://o2eg.github.io/prompt-and-agent-engineering/"
 
 
 class ExternalLinks(Treeprocessor):
@@ -102,23 +104,44 @@ def load_quizzes(edition):
     return {"sections": sections, "questions": questions, "previousKeys": history}
 
 
-def edition_switch(edition, output):
-    dist = ROOT / "dist"
-    current_output = output or dist / edition.name / "book.html"
+def editions():
+    codes = sorted((p.parent.name for p in BOOK.glob("*/order.txt")), key=lambda code: (code != "ru", code))
+    return {code: json.loads((BOOK / code / "ui.json").read_text(encoding="utf-8")) for code in codes}
+
+
+def language_tag(code):
+    return "zh-Hans" if code == "zh" else code
+
+
+def metadata(language, languages, *, home=False):
+    labels = languages[language]
+    urls = {language_tag(code): f"{SITE}{code}/book.html" for code in languages}
+    urls["x-default"] = SITE
+    alternates = "\n  ".join(
+        f'<link rel="alternate" hreflang="{tag}" href="{url}">' for tag, url in urls.items()
+    )
+    template = Template((THEME / "metadata.html").read_text(encoding="utf-8").strip())
+    return template.substitute(
+        canonical=SITE if home else urls[language_tag(language)],
+        kind="website" if home else "book", alternates=alternates,
+        book_title=escape(labels["book_title"]), description=escape(labels["description"]),
+        og_locale=escape(labels["og_locale"]), image=f"{SITE}images/book-{language}.jpg",
+        image_alt=escape(f'{labels["cover_label"]} — {labels["book_title"]}'),
+    )
+
+
+def edition_switch(edition, output, languages):
+    current_output = output or DIST / edition.name / "book.html"
     links = []
-    manifests = sorted(BOOK.glob("*/order.txt"), key=lambda path: (path.parent.name != "ru", path.parent.name))
-    for manifest in manifests:
-        other = manifest.parent
-        other_labels = json.loads((other / "ui.json").read_text(encoding="utf-8"))
-        code = escape(other.name)
-        name = escape(other_labels.get("language_name", other.name))
-        if other == edition:
+    for code, other_labels in languages.items():
+        name = escape(other_labels["language_name"])
+        if code == edition.name:
             links.append(
                 f'<button type="button" lang="{code}" aria-current="true" '
                 f'aria-label="{name}" title="{name}" disabled>{code.upper()}</button>'
             )
             continue
-        target = dist / other.name / "book.html"
+        target = DIST / code / "book.html"
         href = quote(os.path.relpath(target, current_output.parent))
         links.append(
             f'<a class="edition-link" href="{href}" rel="alternate" hreflang="{code}" '
@@ -197,7 +220,8 @@ def build(language, output=None):
         output_format="html5",
     )
     rendered = md.convert(source).split(boundary)
-    labels = json.loads((edition / "ui.json").read_text(encoding="utf-8"))
+    languages = editions()
+    labels = languages[language].copy()
     chapters = "\n".join(render_chapters(edition, files, rendered, md.toc_tokens, labels))
     assets = {
         "highlight_css": VENDOR / "highlight-github-dark-11.11.1.min.css",
@@ -221,8 +245,8 @@ def build(language, output=None):
     trends_label = labels.pop("trends_label", "")
     trends = ""
     if trends_label:
-        languages = (BOOK / "trending-languages.md").read_text(encoding="utf-8")
-        trends = book_markdown().convert("\n\n".join((labels.pop("trends_intro"), languages, labels.pop("trends_note"))))
+        trending = (BOOK / "trending-languages.md").read_text(encoding="utf-8")
+        trends = book_markdown().convert("\n\n".join((labels.pop("trends_intro"), trending, labels.pop("trends_note"))))
     previous_shortcut = labels.pop("header_shortcut", None)
     shortcuts = labels.pop("header_shortcuts", [previous_shortcut] if previous_shortcut else [])
     header_links = "\n".join(
@@ -238,7 +262,8 @@ def build(language, output=None):
         favicon=base64.b64encode((THEME / "favicon.png").read_bytes()).decode("ascii"),
         leaderboards=leaderboards, leaderboards_label=escape(leaderboards_label),
         trends=trends, trends_label=escape(trends_label),
-        language_links=edition_switch(edition, output),
+        metadata=metadata(language, languages),
+        language_links=edition_switch(edition, output, languages),
         language_label=escape(labels.pop("language_label", "Language")),
         built_at=built_at.isoformat(timespec="seconds"), chapter_count=len(files),
         **{key: escape(value) for key, value in labels.items()}, **parts,
@@ -255,26 +280,57 @@ def build(language, output=None):
     return page
 
 
+def write_file(output, content):
+    output.parent.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=output.parent) as temp:
+        path = Path(temp) / output.name
+        path.write_text(content, encoding="utf-8")
+        if output.exists():
+            path.chmod(output.stat().st_mode & 0o777)
+        path.replace(output)
+    print(output.resolve())
+
+
+def build_site():
+    languages = editions()
+    for code in languages:
+        write_file(DIST / code / "book.html", build(code))
+    # Crawlers without JavaScript get the English cover and links to every edition.
+    template = Template((THEME / "index.html").read_text(encoding="utf-8"))
+    links = " ·\n    ".join(
+        f'<a href="{code}/book.html" lang="{language_tag(code)}">{escape(labels["language_name"])}</a>'
+        for code, labels in languages.items()
+    )
+    write_file(DIST / "index.html", template.substitute(
+        metadata=metadata("en", languages, home=True), languages=json.dumps(list(languages)), links=links,
+    ))
+    # Only the four books have indexable content. The language redirect is x-default.
+    entries = "".join(f"  <url><loc>{SITE}{code}/book.html</loc></url>\n" for code in languages)
+    write_file(DIST / "sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
+               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + entries + '</urlset>\n')
+    # robots.txt is effective only at the host root, not in a Pages project subdirectory.
+    write_file(DIST / "robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--language", default="ru", help="Language directory under book/ (default: ru)")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--language", default="ru", help="Language directory under book/ (default: ru)")
+    target.add_argument("--all", action="store_true", help="Build all editions, index, sitemap and robots.txt")
     parser.add_argument("--output", type=Path, help="Override dist/<language>/book.html")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*", args.language):
         parser.error("--language должен содержать код языка, например ru или pt-BR")
-    output = args.output or ROOT / "dist" / args.language / "book.html"
+    if args.all and args.output:
+        parser.error("--output requires a single language")
     try:
-        page = build(args.language, output)
-        output.parent.mkdir(exist_ok=True, parents=True)
-        with TemporaryDirectory(dir=output.parent) as temp:
-            path = Path(temp) / output.name
-            path.write_text(page, encoding="utf-8")
-            if output.exists():
-                path.chmod(output.stat().st_mode & 0o777)
-            path.replace(output)
+        if args.all:
+            build_site()
+        else:
+            output = args.output or DIST / args.language / "book.html"
+            write_file(output, build(args.language, output))
     except (OSError, ValueError, KeyError) as error:
         parser.exit(1, f"{error}\n")
-    print(output.resolve())
 
 
 if __name__ == "__main__":

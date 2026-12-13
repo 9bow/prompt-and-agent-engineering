@@ -2,38 +2,14 @@
 
 [English](https://o2eg.github.io/prompt-and-agent-engineering/en/book.html) · [Русский](https://o2eg.github.io/prompt-and-agent-engineering/ru/book.html) · [Español](https://o2eg.github.io/prompt-and-agent-engineering/es/book.html) · [简体中文](https://o2eg.github.io/prompt-and-agent-engineering/zh/book.html) · [Offline editions](dist/)
 
-**How can a team deliver features with coding agents without spending the time it saves on rework?**
-
-This practical textbook and reference follows a feature from the first request through implementation, independent review and acceptance. Developers can adapt the book’s project rules, agent skills, test scenarios and review prompts to their own codebase.
-
-## Working effectively with coding agents
-
-| Engineering question | Techniques and examples |
-| --- | --- |
-| What belongs in project rules, a skill or a harness? | [`AGENTS.md`](book/en/chapters/agent-development/06-project-harness.md) records conventions and module boundaries. A [skill](book/en/chapters/agent-development/05-skills.md) tells the agent when to run a check and what evidence to report. The [harness example](book/en/chapters/agent-development/growing-the-harness.md) turns one-off scripts into reusable API and UI checks. |
-| How much work should I delegate at once? | A [one-page specification](book/en/chapters/agent-development/03-spec-driven.md) ties each requirement to an observable result. A [feature split into increments](book/en/chapters/agent-development/multi-session-changes.md) shows what a user can verify after each change. |
-| When should feature work pause for review? | [Warning signs](book/en/chapters/agent-development/10-code-entropy.md) include a screen bypassing a service or a second copy of a business rule. [Independent reviewers](book/en/chapters/agent-development/11-cross-agent-review.md) examine the same revision for architectural issues, regressions and gaps in test coverage. |
-| Can I trust the tests the agent wrote? | In a [Python exercise](book/en/chapters/agent-development/09-acceptance.md), four tests pass even with a known bug. A fifth reproduces the failed order lookup and verifies the fix against an independent record. |
-| How can another agent resume an interrupted task? | A [session handoff](book/en/chapters/agent-development/08-execution-patterns.md) captures the revision, commands, observed results and open question. The next agent can reproduce the last check without the original chat. |
-
-**Did the new skill or harness actually help?** The book describes a way to compare the same tasks in fresh sessions. The team tracks the acceptance rate, how often a developer has to intervene and the total cost of all attempts, including failed ones.
-
-## Prompting and evaluating LLM applications
-
-- **Prompt design.** [Few-shot examples and ReAct](book/en/chapters/fundamentals/prompting.md) show how examples and tool results guide a model. A [classification template](book/en/chapters/prompt-order/prompt-template.md) covers missing information and decisions that belong in code.
-- **Regression testing.** A [controlled experiment](book/en/chapters/prompt-order/case-study.md) isolates the effect of instruction order. In a separate [worked comparison](book/en/chapters/fundamentals/production.md), a prompt fixes 15 errors in 100 cases and introduces five new ones. The average score hides which cases broke.
-- **Diagnosing wrong answers.** A [document retrieval example](book/en/chapters/fundamentals/quality-and-safety.md) traces a correct quote and a wrong answer back to the passage selection step. The [decoding reference](book/en/chapters/decoding/parameter-reference.md) helps investigate inconsistent output, repetition and early stopping.
-
-All four editions include full-text search, topic maps, runnable Python exercises and knowledge checks with explanations. The introductory path assumes no prior ML experience.
-
----
-
 <details>
-<summary><strong>Об учебнике на русском</strong></summary>
+<summary><strong>Русский · Промпт-инженерия и агентная разработка</strong></summary>
 
 **Как команде быстрее выпускать функции с помощью агентов и не тратить выигранное время на переделки?**
 
-В этом учебнике и справочнике разобран путь от первой заявки до реализации, независимого ревью и приёмки. Разработчик может адаптировать для своего проекта правила работы агентов, навыки, сценарии проверок и промпты для ревьюеров.
+В этом [учебнике и справочнике](https://o2eg.github.io/prompt-and-agent-engineering/ru/book.html) разобран путь от первой заявки до реализации, независимого ревью и приёмки. Разработчик может адаптировать для своего проекта правила работы агентов, навыки, сценарии проверок и промпты для ревьюеров.
+
+![Оглавление учебника, прогресс и пять первых упражнений](docs/screenshots/reader-ru.png)
 
 ## Эффективная работа с агентами
 
@@ -55,4 +31,102 @@ All four editions include full-text search, topic maps, runnable Python exercise
 
 Во всех четырёх версиях есть полнотекстовый поиск, карты тем, упражнения на Python и проверки знаний с объяснениями ответов. Вводный маршрут рассчитан на инженера без опыта в машинном обучении.
 
+![Разбор двух вопросов тренажёра о повторном использовании проверок интерфейса](docs/screenshots/quiz-ru.png)
+
 </details>
+
+<details>
+<summary><strong>Español · Ingeniería de prompts y desarrollo de software con agentes</strong></summary>
+
+**¿Cómo puede un equipo entregar funcionalidades con agentes de programación sin dedicar el tiempo ahorrado a rehacer el trabajo?**
+
+Este [libro práctico y de consulta](https://o2eg.github.io/prompt-and-agent-engineering/es/book.html) sigue una funcionalidad desde la petición inicial hasta la implementación, la revisión independiente y las pruebas de aceptación. Puedes adaptar a tu proyecto las reglas de trabajo, las habilidades de los agentes, los escenarios de prueba y los prompts de revisión.
+
+![Interfaz del libro en español con el índice, el progreso y cinco ejercicios para empezar](docs/screenshots/reader-es.png)
+
+## Cómo trabajar con agentes de programación
+
+| Pregunta | Técnicas y ejemplos |
+| --- | --- |
+| ¿Qué conviene incluir en las reglas del proyecto, en una habilidad o en el entorno de ejecución? | [`AGENTS.md`](book/es/chapters/agent-development/06-project-harness.md) recoge las convenciones y los límites entre módulos. Una [habilidad (skill)](book/es/chapters/agent-development/05-skills.md) indica al agente cuándo ejecutar una comprobación y qué pruebas aportar. El [ejemplo de harness](book/es/chapters/agent-development/growing-the-harness.md) muestra cómo convertir scripts de un solo uso en comprobaciones reutilizables de la API y de la interfaz. |
+| ¿Cuánto trabajo conviene delegar de una vez? | Una [especificación de una página](book/es/chapters/agent-development/03-spec-driven.md) vincula cada requisito con un resultado observable. Al [dividir una funcionalidad en incrementos](book/es/chapters/agent-development/multi-session-changes.md), se ve qué puede comprobar el usuario tras cada cambio. |
+| ¿Cuándo conviene detener el desarrollo y revisar el código? | Una pantalla que se salta la capa de servicio o una regla de negocio implementada dos veces son [señales de alerta](book/es/chapters/agent-development/10-code-entropy.md). Varios [revisores independientes](book/es/chapters/agent-development/11-cross-agent-review.md) examinan la misma versión en busca de problemas de arquitectura, regresiones y lagunas en la cobertura de las pruebas. |
+| ¿Puedo confiar en las pruebas que escribió el agente? | En un [ejercicio de Python](book/es/chapters/agent-development/09-acceptance.md), cuatro pruebas pasan a pesar de un defecto conocido. Una quinta reproduce el fallo al buscar un pedido y verifica la corrección con un registro independiente. |
+| ¿Cómo puede otro agente retomar una tarea interrumpida? | El [registro de la sesión](book/es/chapters/agent-development/08-execution-patterns.md) documenta la versión del código, los comandos, los resultados y la duda pendiente. El siguiente agente puede repetir la última comprobación sin consultar el chat anterior. |
+
+**¿Qué mejora aporta una nueva habilidad o un cambio en el harness?** El libro explica cómo comparar las mismas tareas en sesiones nuevas. El equipo mide qué proporción de las entregas supera las pruebas de aceptación, cuántas veces debe intervenir una persona y cuánto cuestan todos los intentos, incluidos los fallidos.
+
+## Diseño de prompts y evaluación de aplicaciones con modelos de lenguaje
+
+- **Diseño de prompts.** Los [ejemplos de few-shot y ReAct](book/es/chapters/fundamentals/prompting.md) muestran cómo orientar al modelo mediante ejemplos y resultados de herramientas. Una [plantilla de clasificación](book/es/chapters/prompt-order/prompt-template.md) aborda los datos incompletos y las decisiones que conviene resolver en el código.
+- **Detección de regresiones.** Un [experimento controlado](book/es/chapters/prompt-order/case-study.md) permite aislar el efecto del orden de las instrucciones. En [otra comparación](book/es/chapters/fundamentals/production.md), un cambio de prompt corrige 15 errores en 100 casos e introduce cinco nuevos. La media oculta qué casos han empezado a fallar.
+- **Diagnóstico de respuestas incorrectas.** Un [ejemplo de recuperación de documentos](book/es/chapters/fundamentals/quality-and-safety.md) explica cómo la selección de fragmentos puede dar lugar a una respuesta incorrecta con una cita exacta. La [guía de decodificación](book/es/chapters/decoding/parameter-reference.md) ayuda a investigar respuestas inestables, repeticiones e interrupciones prematuras.
+
+Las cuatro ediciones incluyen búsqueda de texto completo, mapas de conceptos, ejercicios ejecutables en Python y pruebas con explicaciones. La ruta inicial no requiere experiencia previa en aprendizaje automático.
+
+![Revisión de dos preguntas con sus respuestas explicadas sobre cómo reutilizar las pruebas de interfaz](docs/screenshots/quiz-es.png)
+
+</details>
+
+<details>
+<summary><strong>简体中文 · 提示词工程与智能体辅助软件开发</strong></summary>
+
+**团队怎样借助编程智能体加快功能交付，又避免把省下来的时间花在返工上？**
+
+[这本实用教材](https://o2eg.github.io/prompt-and-agent-engineering/zh/book.html)以一项功能的开发为例，从最初的需求讲到代码实现、独立审查和验收，也可供日常开发时查阅。你可以根据自己的项目调整书中的项目规则、智能体技能、测试场景和代码审查提示词。
+
+![中文版教材的目录、学习进度和五个入门练习](docs/screenshots/reader-zh.png)
+
+## 如何与编程智能体高效协作
+
+| 工程问题 | 方法与实例 |
+| --- | --- |
+| 项目规则、技能和运行环境（harness）各管什么？ | [`AGENTS.md`](book/zh/chapters/agent-development/06-project-harness.md) 记录项目约定和模块边界。[技能（skill）](book/zh/chapters/agent-development/05-skills.md)告诉智能体何时运行检查、需要提供哪些证据。[搭建 harness 的实例](book/zh/chapters/agent-development/growing-the-harness.md)演示如何把临时脚本变成可复用的 API 和界面检查。 |
+| 一次交给智能体多少工作合适？ | [一页需求规格说明](book/zh/chapters/agent-development/03-spec-driven.md)把每条要求与可观察的结果对应起来。[将功能拆分为多个增量的例子](book/zh/chapters/agent-development/multi-session-changes.md)展示了每次改动后用户可以验证什么。 |
+| 什么时候应该暂停开发新功能，先做审查？ | 界面绕过服务层、同一条业务规则出现两份实现，都是[需要暂停的信号](book/zh/chapters/agent-development/10-code-entropy.md)。[多个智能体独立审查](book/zh/chapters/agent-development/11-cross-agent-review.md)同一版本的代码，分别排查架构问题、功能回归和测试覆盖盲区。 |
+| 智能体写的测试可信吗？ | 在一个 [Python 练习](book/zh/chapters/agent-development/09-acceptance.md)中，代码明明有缺陷，四项测试却全部通过。第五项测试复现了订单查询错误，并依据独立记录验证修复结果。 |
+| 如何让另一个智能体接手中断的任务？ | [会话日志](book/zh/chapters/agent-development/08-execution-patterns.md)记录代码版本、执行过的命令、实际结果和待解决的问题。接手的智能体无需查看之前的对话，就能复现最后一次检查。 |
+
+**新增技能或改进 harness 之后，团队真的省力了吗？** 书中介绍了如何在新会话中重复执行同一组任务并比较结果。团队可以统计验收通过率、开发者介入次数，以及包括失败尝试在内的总成本。
+
+## 提示词设计与大语言模型应用评估
+
+- **设计提示词。** [少样本提示和 ReAct 实例](book/zh/chapters/fundamentals/prompting.md)展示了示例和工具返回结果如何引导模型。[分类模板](book/zh/chapters/prompt-order/prompt-template.md)介绍了怎样处理信息缺失，以及哪些判断适合交给代码完成。
+- **发现回归。** [对照实验](book/zh/chapters/prompt-order/case-study.md)单独考察指令顺序对结果的影响。在[另一组对比](book/zh/chapters/fundamentals/production.md)中，修改提示词纠正了 100 个案例中的 15 个错误，同时引入了 5 个新错误。只看平均分，很难发现哪些原本正确的案例出了问题。
+- **排查错误答案。** [文档检索实例](book/zh/chapters/fundamentals/quality-and-safety.md)从一个引文准确、结论却错误的回答入手，追查段落选择环节出了什么问题。[解码参数速查表](book/zh/chapters/decoding/parameter-reference.md)帮助定位输出不稳定、内容重复和生成提前停止的原因。
+
+四个语言版本均提供全文搜索、概念图、可运行的 Python 练习和带答案解析的测验。入门路线无需机器学习基础。
+
+![测验回顾，展示如何复用界面操作、查找测试场景以及两道题的答案解析](docs/screenshots/quiz-zh.png)
+
+</details>
+
+---
+
+**How can a team deliver features with coding agents without spending the time it saves on rework?**
+
+This practical textbook and reference follows a feature from the first request through implementation, independent review and acceptance. Developers can adapt the book’s project rules, agent skills, test scenarios and review prompts to their own codebase.
+
+![Reading paths, chapter navigation and progress in the English edition](docs/screenshots/reader-en.png)
+
+## Working effectively with coding agents
+
+| Engineering question | Techniques and examples |
+| --- | --- |
+| What belongs in project rules, a skill or a harness? | [`AGENTS.md`](book/en/chapters/agent-development/06-project-harness.md) records conventions and module boundaries. A [skill](book/en/chapters/agent-development/05-skills.md) tells the agent when to run a check and what evidence to report. The [harness example](book/en/chapters/agent-development/growing-the-harness.md) turns one-off scripts into reusable API and UI checks. |
+| How much work should I delegate at once? | A [one-page specification](book/en/chapters/agent-development/03-spec-driven.md) ties each requirement to an observable result. A [feature split into increments](book/en/chapters/agent-development/multi-session-changes.md) shows what a user can verify after each change. |
+| When should feature work pause for review? | [Warning signs](book/en/chapters/agent-development/10-code-entropy.md) include a screen bypassing a service or a second copy of a business rule. [Independent reviewers](book/en/chapters/agent-development/11-cross-agent-review.md) examine the same revision for architectural issues, regressions and gaps in test coverage. |
+| Can I trust the tests the agent wrote? | In a [Python exercise](book/en/chapters/agent-development/09-acceptance.md), four tests pass even with a known bug. A fifth reproduces the failed order lookup and verifies the fix against an independent record. |
+| How can another agent resume an interrupted task? | A [session handoff](book/en/chapters/agent-development/08-execution-patterns.md) captures the revision, commands, observed results and open question. The next agent can reproduce the last check without the original chat. |
+
+**Did the new skill or harness actually help?** The book describes a way to compare the same tasks in fresh sessions. The team tracks the acceptance rate, how often a developer has to intervene and the total cost of all attempts, including failed ones.
+
+## Prompting and evaluating LLM applications
+
+- **Prompt design.** [Few-shot examples and ReAct](book/en/chapters/fundamentals/prompting.md) show how examples and tool results guide a model. A [classification template](book/en/chapters/prompt-order/prompt-template.md) covers missing information and decisions that belong in code.
+- **Regression testing.** A [controlled experiment](book/en/chapters/prompt-order/case-study.md) isolates the effect of instruction order. In a separate [worked comparison](book/en/chapters/fundamentals/production.md), a prompt fixes 15 errors in 100 cases and introduces five new ones. The average score hides which cases broke.
+- **Diagnosing wrong answers.** A [document retrieval example](book/en/chapters/fundamentals/quality-and-safety.md) traces a correct quote and a wrong answer back to the passage selection step. The [decoding reference](book/en/chapters/decoding/parameter-reference.md) helps investigate inconsistent output, repetition and early stopping.
+
+All four editions include full-text search, topic maps, runnable Python exercises and knowledge checks with explanations. The introductory path assumes no prior ML experience.
+
+![Two knowledge checks about reusable UI tests with the correct answers and explanations](docs/screenshots/quiz-en.png)

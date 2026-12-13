@@ -1,6 +1,9 @@
 {
   "language_name": "Español",
   "book_title": "Ingeniería de prompts y desarrollo de software con agentes",
+  "description": "Aprende a diseñar prompts, crear un harness para tu proyecto y revisar el código de los agentes. Libro gratuito con ejercicios de Python y pruebas interactivas.",
+  "og_locale": "es_ES",
+  "cover_label": "Libro interactivo",
   "reading_guide": "Rutas de lectura",
   "part": "Parte {number}",
   "core": "Curso básico",

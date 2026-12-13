@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  $metadata
+  <script>
+    const editions = $languages;
+    let edition;
+    try { edition = localStorage.getItem('prompt-and-agent-engineering:language'); } catch {}
+    if (!editions.includes(edition)) {
+      const language = navigator.language || navigator.languages?.[0] || '';
+      const primary = language.toLowerCase().split(/[-_]/, 1)[0];
+      edition = editions.includes(primary) ? primary : 'en';
+    }
+    location.replace(edition + '/book.html' + location.search + location.hash);
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=en/book.html"></noscript>
+</head>
+<body>
+  <p>
+    $links
+  </p>
+</body>
+</html>

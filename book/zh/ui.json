@@ -1,6 +1,9 @@
 {
   "language_name": "简体中文",
   "book_title": "提示词工程与智能体辅助软件开发",
+  "description": "从编写提示词和 AGENTS.md 到设计智能体技能、搭建项目专用的 harness，再到独立审查代码和测试。免费互动教材，配有 Python 练习和带解析的测验。",
+  "og_locale": "zh_CN",
+  "cover_label": "互动教材",
   "reading_guide": "阅读路线",
   "part": "第 {number} 部分",
   "core": "必修课程",

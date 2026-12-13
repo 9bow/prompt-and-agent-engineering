@@ -4,10 +4,12 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import unittest
+from xml.etree import ElementTree
 
 
 LANGUAGES = ("ru", "en", "es", "zh")
 DIST = Path(__file__).resolve().parents[1] / "dist"
+SITE = "https://o2eg.github.io/prompt-and-agent-engineering/"
 
 
 class BookPage(HTMLParser):
@@ -16,6 +18,9 @@ class BookPage(HTMLParser):
         self.language = None
         self.current = []
         self.alternates = {}
+        self.search_alternates = {}
+        self.canonicals = []
+        self.metadata = {}
         self.links = []
         self.anchors = set()
         self.chapters = []
@@ -30,6 +35,12 @@ class BookPage(HTMLParser):
         attrs = dict(attrs)
         if tag == "html":
             self.language = attrs["lang"]
+        if tag == "link" and attrs.get("rel") == "alternate":
+            self.search_alternates[attrs["hreflang"]] = attrs["href"]
+        if tag == "link" and attrs.get("rel") == "canonical":
+            self.canonicals.append(attrs["href"])
+        if tag == "meta" and "content" in attrs:
+            self.metadata[attrs.get("name") or attrs.get("property")] = attrs["content"]
         if tag == "button" and attrs.get("aria-current") == "true" and "disabled" in attrs:
             self.current.append(attrs["lang"])
         if tag == "a" and attrs.get("rel") == "alternate":
@@ -58,6 +69,41 @@ class BookPage(HTMLParser):
 
 
 class EditionLinks(unittest.TestCase):
+    def test_static_search_and_sharing_metadata(self):
+        editions = {code: f"{SITE}{code}/book.html" for code in LANGUAGES}
+        alternates = {**editions, "x-default": SITE}
+        alternates["zh-Hans"] = alternates.pop("zh")
+        for code, url in {**editions, "": SITE}.items():
+            with self.subTest(page=url):
+                language = code or "en"
+                page = BookPage(DIST / (f"{code}/book.html" if code else "index.html"))
+                labels = json.loads((DIST.parent / "book" / language / "ui.json").read_text(encoding="utf-8"))
+                self.assertEqual(page.canonicals, [url])
+                self.assertEqual(page.search_alternates, alternates)
+                meta = page.metadata
+                self.assertNotIn("noindex", meta["robots"])
+                self.assertEqual(meta["description"], labels["description"])
+                self.assertEqual(meta["og:url"], url)
+                self.assertEqual(meta["og:locale"], labels["og_locale"])
+                self.assertEqual(meta["og:type"], "book" if code else "website")
+                self.assertEqual(meta["twitter:card"], "summary_large_image")
+                image = f"images/book-{language}.jpg"
+                self.assertTrue((DIST / image).is_file())
+                for prefix in ("og", "twitter"):
+                    self.assertEqual(meta[f"{prefix}:title"], labels["book_title"])
+                    self.assertEqual(meta[f"{prefix}:description"], labels["description"])
+                    self.assertEqual(meta[f"{prefix}:image"], SITE + image)
+                    self.assertIn(labels["book_title"], meta[f"{prefix}:image:alt"])
+
+    def test_sitemap_lists_each_book_once(self):
+        sitemap = ElementTree.parse(DIST / "sitemap.xml")
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        self.assertCountEqual(
+            [loc.text for loc in sitemap.findall("s:url/s:loc", ns)],
+            [f"{SITE}{code}/book.html" for code in LANGUAGES],
+        )
+        self.assertIn(f"Sitemap: {SITE}sitemap.xml", (DIST / "robots.txt").read_text().splitlines())
+
     def test_only_external_links_open_new_tabs_without_javascript(self):
         for language in LANGUAGES:
             page = BookPage(DIST / language / "book.html")

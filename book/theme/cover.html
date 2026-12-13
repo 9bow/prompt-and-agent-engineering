@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Book cover</title>
+<style>
+  body {
+    width: 1200px; height: 630px; margin: 0; overflow: hidden;
+    background: radial-gradient(ellipse 500px 520px at 82% 32%, #583577, transparent),
+                linear-gradient(120deg, #130d1c 12%, #21162f 62%, #321e47);
+    color: #fff9ee; font-family: "Noto Sans Display", "Noto Sans CJK SC", sans-serif;
+  }
+  .art { position: absolute; inset: 0; }
+  main { position: absolute; inset: 0 auto 0 70px; display: grid; align-items: center; grid-template-rows: 195px 240px 195px; }
+  header { display: flex; align-items: center; gap: 18px; color: #f9d571; font: bold 22px "Noto Sans"; text-transform: uppercase; letter-spacing: 3px; }
+  h1 { margin: 0; font-size: 61px; line-height: 1.15; letter-spacing: -1.6px; white-space: pre; }
+  h1::first-line { color: #ffda72; }
+  :lang(es) h1 { font-size: 58px; }
+  :lang(zh) h1 { font-size: 69px; line-height: 1.3; letter-spacing: 1px; }
+  :lang(zh) header { font-size: 27px; letter-spacing: 7px; }
+  footer { font: 26px "DejaVu Sans Mono", monospace; color: #e3cfef; }
+  b { color: #aa7fcf; padding: 0 9px; }
+</style>
+</head>
+<body>
+<svg class="art" width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grid" x2="1" y2="0"><stop stop-color="white" stop-opacity="0" offset=".44"/><stop stop-color="white" offset=".85"/></linearGradient>
+    <mask id="fade"><rect width="1200" height="630" fill="url(#grid)"/></mask>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="1.25" fill="#dbb1ff" opacity=".34"/></pattern>
+    <linearGradient id="cover" x2="1" y2="1">
+      <stop stop-color="#aa79e7"/><stop offset=".26" stop-color="#7742b0"/>
+      <stop offset=".62" stop-color="#522886"/><stop offset="1" stop-color="#331c59"/>
+    </linearGradient>
+    <linearGradient id="spine" x2="1" y2="0">
+      <stop stop-color="#35185b"/><stop offset=".12" stop-color="#7041a0"/><stop offset=".4" stop-color="#a977e0"/>
+      <stop offset=".85" stop-color="#7142a0"/><stop offset="1" stop-color="#3e1a60"/>
+    </linearGradient>
+    <linearGradient id="pages" x2="1" y2="0">
+      <stop stop-color="#b19dbe"/><stop offset=".12" stop-color="#fff3db"/><stop offset=".7" stop-color="#e4d7cb"/><stop offset="1" stop-color="#bba9bf"/>
+    </linearGradient>
+    <pattern id="leaves" width="4" height="10" patternUnits="userSpaceOnUse"><path d="M1 0v10" stroke="#48335a" opacity=".2"/></pattern>
+    <filter id="shadow" x="-.5" y="-.5" width="2" height="2"><feDropShadow dx="-12" dy="22" stdDeviation="18" flood-color="#08020f" flood-opacity=".68"/></filter>
+    <g id="cross" stroke="#daabff" stroke-width="2"><path d="M-8 0h16M0-8v16"/></g>
+  </defs>
+  <rect width="1200" height="630" fill="url(#dots)" mask="url(#fade)"/>
+  <g fill="none" stroke="#ae80d6" stroke-width="2" opacity=".5">
+    <path d="M602 0v28q0 14 14 14h81q14 0 14 14v56q0 14 14 14h120M571 631v-59q0-14 14-14h125q14 0 14-14v-62q0-14 14-14h76M1006 342h194"/>
+    <path d="M920 408h202q14 0 14 14v109q0 14 14 14h50M766 630v-19q0-14 14-14h69q14 0 14-14v-80" stroke-dasharray="6 7"/>
+    <circle cx="711" cy="88" r="6" fill="#ffda72" stroke="none"/>
+    <circle cx="1136" cy="476" r="6" fill="#ffda72" stroke="none"/>
+    <circle cx="672" cy="558" r="6" fill="#ffda72" stroke="none"/>
+  </g>
+  <use href="#cross" x="630" y="126"/><use href="#cross" x="1150" y="70"/><use href="#cross" x="714" y="490"/>
+  <g transform="translate(824 77) rotate(12)" filter="url(#shadow)">
+    <!-- Back board, page block and ribbon. -->
+    <rect x="38" y="-25" width="301" height="421" rx="8" fill="#512680" stroke="#b583eb" stroke-width="3"/>
+    <path d="M5 5L43-21H333L299 8Z" fill="#fff1d2"/>
+    <path d="M298 6l35-27v411l-35 27Z" fill="url(#pages)"/>
+    <path d="M298 6l35-27v411l-35 27Z" fill="url(#leaves)"/>
+    <path d="M214 410l36-20v79l-18-14-18 14Z" fill="#ffc656"/>
+    <path d="M214 410l36-20v42l-36 11Z" fill="#ce791d"/>
+    <rect width="302" height="424" rx="9" fill="#3c185d" stroke="#27113f" stroke-width="3"/>
+    <rect width="300" height="419" rx="8" fill="url(#cover)" stroke="#d4abff" stroke-width="2"/>
+    <path d="M30 0H10Q0 0 0 12V408q0 12 10 12h20Z" fill="url(#spine)"/>
+    <path d="M32 2V418M35 2V418" stroke="#e9c6ff" stroke-opacity=".5"/>
+    <g fill="none" stroke="#e5c4ff" stroke-width="2" opacity=".5">
+      <path d="M0 40h29M0 47h29M0 371h29M0 378h29M55 22H278V397H55Z"/>
+      <path d="M55 45H78V22M55 375H78V397M255 22V45H278M255 397V375H278"/>
+    </g>
+    <!-- A prompt and a branching verification path, stamped on the front board. -->
+    <path d="M113 88l44 38-44 38M177 164h45" fill="none" stroke="#ffe294" stroke-width="18" stroke-linejoin="round"/>
+    <g fill="none" stroke="#ffd774" stroke-width="5">
+      <path d="M167 223v125m0-122c0 41-65 12-65 61v8c0 44 65 18 65 52m0-121c0 41 65 12 65 61v8c0 44-65 18-65 52"/>
+      <g fill="#4a2473">
+        <circle cx="167" cy="222" r="10"/><circle cx="102" cy="290" r="10"/><circle cx="167" cy="290" r="10"/><circle cx="232" cy="290" r="10"/>
+      </g>
+      <circle cx="167" cy="350" r="15" fill="#ffd774"/>
+      <path d="M159 350l6 6 11-13" stroke="#402064" stroke-width="4"/>
+    </g>
+  </g>
+</svg>
+<main>
+  <header>
+    <svg width="48" height="42" viewBox="0 0 48 42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round">
+      <path d="M24 9Q14 2 2 5V34Q13 31 24 38Q35 31 46 34V5Q34 2 24 9V38"/>
+      <path d="M9 14L15 20L9 25M31 25H40"/>
+    </svg>
+    <span></span>
+  </header>
+  <h1></h1>
+  <footer>AGENTS.md <b>/</b> Skills <b>/</b> Harness</footer>
+</main>
+</body>
+</html>

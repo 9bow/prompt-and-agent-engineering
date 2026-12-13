@@ -1,6 +1,9 @@
 {
   "language_name": "English",
   "book_title": "Prompt Engineering and Agentic Software Development",
+  "description": "Build a project harness, write agent skills and catch regressions with independent reviews. A free interactive book with Python exercises and quizzes.",
+  "og_locale": "en_US",
+  "cover_label": "Interactive textbook",
   "reading_guide": "Reading paths",
   "part": "Part {number}",
   "core": "Core course",
