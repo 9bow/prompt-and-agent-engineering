@@ -1,0 +1,561 @@
+{
+  "sampler-order-cases": {
+    "options": ["Otro token puede pasar al primer puesto","El orden queda fijado antes de aplicar la penalización","Ambos tokens siguen compitiendo después de top-K","La penalización solo afecta a la posición siguiente"],
+    "questions": [
+      {"prompt":"El token que ahora tiene la puntuación más alta ya apareció antes. Se aplica una penalización por repetición antes de top_k=1. ¿Qué puede ocurrir?","answers":[0],"explanation":"Primero se aplica la penalización. Si el primer token baja por debajo del segundo, top-K = 1 conserva al nuevo líder.","revision":2},
+      {"prompt":"La gramática prohíbe el token con mayor puntuación. Si las demás puntuaciones son distintas, ¿cómo continúa la decodificación voraz pura?","answers":[1],"explanation":"Se excluye el token prohibido. La decodificación voraz elige la puntuación máxima entre los restantes.","options":["Elegir el token con mayor puntuación original","Elegir el token permitido con mayor puntuación","Elegir al azar entre los tokens permitidos","Elegir el primer ID de la gramática"],"revision":2},
+      {"prompt":"A, B, C y D tienen probabilidades 0.48, 0.32, 0.15 y 0.05. Solo están activos top-P = 0.55 y min-P = 0.50. Se permite que quede un único token. ¿Qué queda con top-P → min-P y con el orden inverso?","answers":[1],"revision":2,"options":["Solo A en ambos casos","Si se aplica top-P primero, quedan A y B. Si se aplica min-P primero, solo A","Si se aplica top-P primero, solo queda A. Si se aplica min-P primero, quedan A y B","A y B en ambos casos"],"explanation":"Por separado, ambos filtros conservan A y B. Tras normalizar, sus probabilidades son 0.60 y 0.40. Como segundo filtro, min-P conserva B con un umbral de 0.30. En cambio, top-P en segundo lugar alcanza su umbral solo con A."}
+    ]
+  },
+  "sampling-measurement": {
+    "options": ["Fracción de pasos con exactamente un candidato restante","Frecuencia de repeticiones no deseadas y fracción de salidas que retienen todos los campos requeridos","Solo la longitud media de la respuesta final","Probabilidad del primer token antes de filtrar","Tiempo promedio para cargar el modelo en el servidor"],
+    "questions": [
+      {"prompt":"Has aumentado min-P. ¿Qué métrica de la traza indica con qué frecuencia el decodificador se queda sin alternativas?","answers":[0],"explanation":"Cuando solo queda un candidato no hay elección. La proporción de pasos con un único candidato mide la frecuencia con que ocurre."},
+      {"prompt":"Una penalización por repetición redujo las frases redundantes, pero los usuarios informan campos faltantes. ¿Qué se debe comparar antes y después del cambio?","answers":[1],"explanation":"Los recuentos separados muestran el beneficio para la repetición y la pérdida en la completitud del campo.","options":["Tiempo de generación y recuento de tokens","Tasa de repetición y completitud del campo","Número de llamadas y tamaño del vocabulario","Longitud de la respuesta y velocidad de análisis"],"revision":2}
+    ]
+  },
+  "schema-counterexample": {
+    "options": ["Esperar true para NO","Esperar false para NO","Esperar false de nuevo para YES","Compruebe solo el tipo de YES"],
+    "questions": [
+      {"prompt":"El clasificador devolvió false para Famous person: YES. ¿Qué control pareado atrapa una implementación que siempre devuelve false?","answers":[0],"explanation":"Constant false pasa el caso bloqueado. Para NO, el valor esperado cambia a true, exponiendo la constante.","revision":2},
+      {"prompt":"El modelo devolvió JSON válido con can_be_used ajustado a true. ¿Qué debe hacer la prueba antes de contar el registro como correcto?","answers":[2],"explanation":"El tipo booleano comprueba la representación. La aplicación de la regla determina si el permiso es correcto.","options":["Compara la clave con la muestra","Compruebe solo el tipo contra el esquema","Verificar tipo y decisión contra los hechos","Analizar de nuevo el objeto externo"],"revision":2}
+    ]
+  },
+  "pipeline": {
+    "options": ["Ajustar las puntuaciones de los candidatos","Filtrar candidatos","Seleccione el siguiente token","Obtener la siguiente posición condicionada a un token aún por seleccionar"],
+    "questions": [
+      {"prompt":"¿Qué operaciones pueden ocurrir entre un vector logits y anexar un token?","answers":[0,1,2],"explanation":"Un paso puede ajustar logits y reducir el conjunto. A continuación, se selecciona un token para continuar.","revision":2},
+      {"prompt":"Las puntuaciones y los filtros ya han producido una lista corta. ¿Qué es lo que completa este paso decodificación?","answers":[2],"explanation":"Después de todas las transformaciones, el descodificador selecciona uno de los tokens supervivientes.","revision":2}
+    ]
+  },
+  "temperature": {
+    "options": ["El líder gana probabilidad","Las probabilidades se acercan","El pedido logit se mantiene fijo","La ventaja del líder se reduce"],
+    "questions": [
+      {"prompt":"Para un conjunto fijo de logits desigual, ¿qué hace bajar una temperatura positiva?","answers":[0,2],"explanation":"Dividir por un número positivo más pequeño amplía los espacios logit mientras se preserva el rango.","revision":2},
+      {"prompt":"Dos logits difieren. T sube de 1 a 2 con ambos candidatos retenidos. ¿Cómo cambian sus probabilidades?","answers":[1],"explanation":"El hueco logit se mitad, acercando las probabilidades.","options":["La brecha crece","La brecha se reduce","La brecha se mantiene fija","El líder cambia"],"revision":2}
+    ]
+  },
+  "topk": {
+    "options": ["Solo el candidato mejor clasificado","Los dos candidatos mejor clasificados","Candidatos que cubren 90% de la masa","Candidatos por encima de una fracción del líder","Todos los candidatos en la etapa actual"],
+    "questions": [
+      {"prompt":"Las puntuaciones son distintas y cuatro tokens sobreviven a los filtros anteriores. ¿Qué queda justo después de top_k = 2?","answers":[1],"explanation":"Top-K mantiene los dos puntajes más altos de cuatro. Su probabilidad combinada no está especificada."},
+      {"prompt":"Cuatro tokens tienen puntuaciones diferentes. ¿Qué candidatos quedan después de aplicar top_k = 1?","answers":[0],"explanation":"K = 1 mantiene al líder solo. Los puntajes distintivos descartan un empate."}
+    ]
+  },
+  "nucleus": {
+    "options": ["Un solo","A y B","A, B y C","Los cuatro","B y C solamente"],
+    "questions": [
+      {"prompt":"Las probabilidades son A=0.50, B=0.30, C=0.15 y D=0.05. ¿Cuál es el prefijo más corto que alcanza top_p=0.75?","answers":[1],"explanation":"A aporta 0.50. Al añadir B se llega a 0.80 y se alcanza por primera vez el objetivo de 0.75."}
+    ]
+  },
+  "minp": {
+    "options": ["0.02","0.08","0.20","0.40","0.60"],
+    "questions": [
+      {"prompt":"El token más probable tiene probabilidad 0.40 y min_p=0.20. ¿Cuál es el umbral de probabilidad?","answers":[1],"explanation":"Multiplica la probabilidad máxima por min-P. El umbral es 0.40 × 0.20 = 0.08."}
+    ]
+  },
+  "greedy-choice": {
+    "options": ["Tome el máximo permitido actual","Compara las puntuaciones de respuestas completas","Muestra en proporción a los pesos","Elegir por frecuencia de soluciones terminadas"],
+    "questions": [
+      {"prompt":"¿Qué opción define la generación greedy incluso si la sentencia final es pobre?","answers":[0],"explanation":"Greedy compara los siguientes tokens permitidos en la posición actual. Los pasos futuros están fuera de esa comparación.","revision":2},
+      {"prompt":"¿Por qué un ingeniero podría comenzar a comparar dos clasificadores con decodificación voraz?","answers":[1],"explanation":"La eliminación de sorteos aleatorios reduce una fuente de variación. La precisión todavía necesita etiquetas de referencia.","options":["Aumentar la diversidad de etiquetas","Para reducir la variación aleatoria","Comparar sin datos de referencia","Para seleccionar la mejor secuencia completa"],"revision":2}
+    ]
+  },
+  "seed-repro": {
+    "options": ["Arreglar el estado inicial del generador","Grabar el modelo, el tiempo de ejecución y la configuración","Usa una nueva semilla en cada repetición","Guardar solo el recuento de tokens de salida"],
+    "questions": [
+      {"prompt":"¿Qué hace el establecimiento de una semilla para una ejecución muestreada?","answers":[0],"explanation":"Una semilla inicializa la secuencia pseudoaleatoria utilizada para los sorteos.","revision":2},
+      {"prompt":"¿Qué opciones hacen que un experimento de muestreo sea más fácilmente repetible?","answers":[0,1],"explanation":"La reproducción necesita la misma configuración pseudoaleatoria y las mismas condiciones para las distribuciones informáticas.","revision":2}
+    ]
+  },
+  "grammar-mask": {
+    "options": ["Excluye las continuaciones incompatibles","Elige la puntuación más alta permitida","Comprueba el valor contra un registro de orden","Reserva tokens para cerrar el objeto"],
+    "questions": [
+      {"prompt":"¿Qué hace cumplir una gramática en el paso de la próxima generación?","answers":[0],"explanation":"Una gramática comprueba cada continuación con el prefijo ya emitido.","revision":2},
+      {"prompt":"El logit crudo superior pertenece a un token ilegal. ¿Qué token debería seleccionar decodificación voraz restringido?","answers":[1],"explanation":"La máscara descarta al líder original. Greedy compara las puntuaciones entre las continuaciones permitidas.","options":["El líder original antes de enmascarar","La continuación permitida con la puntuación más alta","Un token aleatorio permitido","El primer token listado en la gramática"],"revision":2}
+    ]
+  },
+  "grammar-debug": {
+    "options": ["Prueba un ejemplo mínimo contra la regla","Verificar la razón de parada y el límite de token","Compare los rangos de probabilidad candidatos","Reintentar con una semilla diferente"],
+    "questions": [
+      {"prompt":"Una gramática rechaza el objeto deseado incluso sin conexión. ¿Qué comprobación aísla el error de la regla?","answers":[0],"explanation":"Un ejemplo mínimo ayuda a aislar la regla que rechaza una cadena válida.","revision":2},
+      {"prompt":"El servidor emitió un prefijo válido y se detuvo antes del cierre. ¿Qué inspeccionarías primero?","answers":[1],"explanation":"Un comienzo correcto todavía puede ser truncado. La razón de parada revela un presupuesto agotado.","revision":2}
+    ]
+  },
+  "repetition": {
+    "options": ["repeat_penalty","repeat_last_n","n_predict","n_ctx"],
+    "questions": [
+      {"prompt":"¿Qué configuración cambia la intensidad con la que se desaconseja un token visto, manteniendo la ventana del historial fija?","answers":[0],"explanation":"El factor repeat_penalty controla el tamaño de ajuste. El retrovisor es establecido por repeat_last_n.","revision":2},
+      {"prompt":"Se produjo un token hace 100 tokens, pero el reverso configurado es 64. ¿Qué configuración controla si se cuenta?","answers":[1],"explanation":"repeat_last_n establece la profundidad histórica. Una ventana de 64 tokens pierde un token 100 posiciones hacia atrás.","revision":2}
+    ]
+  },
+  "counts": {
+    "options": ["presence_penalty","frequency_penalty","repeat_penalty","repeat_last_n"],
+    "questions": [
+      {"prompt":"¿Qué penalización positiva resta una constante fija de el logit cada vez que el token ha aparecido al menos una vez en la ventana, independientemente de su recuento?","answers":[0],"explanation":"La presencia resta el coeficiente una vez. La frecuencia lo multiplica por el recuento, mientras que la repetición reescala el propio logit.","revision":3}
+    ]
+  },
+  "stop": {
+    "options": ["Un límite de token de salida","Una cadena de parada coincidente","Un token de fin de generación","Un aumento en el recuento de tokens de entrada","Un cambio de semilla durante decodificación"],
+    "questions": [
+      {"prompt":"La generación llama-server ha terminado. ¿Cuál de estos eventos podría haber detenido la salida de tokens?","answers":[0,1,2],"explanation":"La salida puede terminar cuando el presupuesto se agota, una cadena coincide o aparece un token final.","options":["Nuevo presupuesto token agotado","Detener la cadena coincidente","Token final seleccionado","El número de tokens generados alcanzó top-K","El recuento de salida alcanzó repeat_last_n"],"revision":2},
+      {"prompt":"¿Qué condición puede abarcar los límites del token y dejar su texto emparejado fuera de la salida devuelta?","answers":[1],"explanation":"Una cadena stop coincide con el texto. Diferentes tokens pueden suministrar sus partes."}
+    ]
+  },
+  "bias": {
+    "options": ["Añade un valor a una ID de logit","Multiplica el logit por el sesgo","Añade un valor a la probabilidad final","Cambia cada logit por igual"],
+    "questions": [
+      {"prompt":"¿Qué hace un sesgo de logits numérico antes de la selección?","answers":[0],"explanation":"Agregar un sesgo cambia la puntuación relativa de un token. Otras puntuaciones todavía afectan la elección final.","revision":2},
+      {"prompt":"Un sesgo funcionó en un tokenizador pero pierde la palabra con un espacio principal. ¿Qué debe inspeccionar?","answers":[1],"explanation":"Un espacio principal puede producir un token ID diferente. El sesgo afecta solo al ID especificado.","options":["Longitud de la palabra en letras","IDs de ambas tokenizaciones","Frecuencia espacial corpus-wide","Tamaño de la mesa de incrustación"],"revision":2}
+    ]
+  },
+  "mirostat": {
+    "options": ["mirostat_tau","mirostat_eta","temperatura","top_p"],
+    "questions": [
+      {"prompt":"¿Qué control establece el nivel de sorpresa que Mirostat intenta mantener?","answers":[0],"explanation":"Tau establece el objetivo para la sorpresa de token promedio sobre una secuencia de pasos.","revision":2},
+      {"prompt":"¿Qué control cambia la fuerza con la que reacciona a la sorpresa observada?","answers":[1],"explanation":"ETA controla la fuerza con la que el muestreador corrige las desviaciones de tau.","revision":2}
+    ]
+  },
+  "mirostat-mode": {
+    "options": ["Estimación k a partir de la forma de distribución","Filtrar por un umbral de sorpresa adaptativo","Utilice una temperatura separada: rama Mirostat","Aplicar cada etapa top-K/top-P ordinaria también","Deshabilitar comprobaciones de validez gramatical"],
+    "questions": [
+      {"prompt":"¿Qué operación distingue a Mirostat v1 de v2 en la implementación discutida?","answers":[0],"explanation":"Ambas versiones usan la rama separada de temperatura-Mirostat. V1 estima el recuento de candidatos k. V2 utiliza un límite de sorpresa adaptativo.","revision":2},
+      {"prompt":"En el muestreador común llama.cpp cubierto aquí, Mirostat v2 está habilitado. ¿Cómo filtra los tokens y qué ruta de muestreo utiliza?","answers":[1,2],"explanation":"En esta ramificación la temperatura precede a Mirostat v2. Su umbral se adapta después de cada sorteo."}
+    ]
+  },
+  "dry": {
+    "options": ["Cuentas para la longitud de una secuencia coincidente","Cuenta cada ID independientemente","Comprueba solo la presencia de token","Aplica una pena igual a cada palabra"],
+    "questions": [
+      {"prompt":"Una frase no deseada de cuatro palabras sigue repitiéndose. ¿Qué distingue a DRY de una penalización en un token visto?","answers":[0],"explanation":"DRY detecta secuencias coincidentes. Extender una repetición larga puede incurrir en una penalización mayor.","revision":2},
+      {"prompt":"¿Cómo se debe configurar DRY para dejar de extender una coincidencia a través de una nueva línea?","answers":[1],"explanation":"Un disyuntor de secuencia finaliza la coincidencia en el límite de línea.","options":["Cambiar la longitud de la ventana de penalización","Establecer un disyuntor de secuencia DRY","Requiere una nueva línea en la gramática","Utilice newline como una cadena de parada"],"revision":2},
+      {"prompt":"El contrato de salida exige un salto de línea. ¿Qué opción expresa ese requisito?","answers":[2],"explanation":"Una gramática puede requerir una nueva línea en una posición dada. Un disyuntor DRY solo afecta a la coincidencia de repetición.","options":["Cambiar la longitud de la ventana de penalización","Establecer un disyuntor de secuencia DRY","Requiere una nueva línea en la gramática","Utilice newline como una cadena de parada"],"revision":2}
+    ]
+  },
+  "rope": {
+    "options": ["rope_freq_base, rope_freq_scale","repeat_last_n, repeat_penalty","top_k, top_p","mirostat_tau, mirostat_eta"],
+    "questions": [
+      {"prompt":"¿Qué configuración específica del modelo importa al extender el contexto de trabajo de un modelo RoPE?","answers":[0],"explanation":"La ampliación de la ventana requiere tener en cuenta el esquema posicional del tiempo de entrenamiento del modelo.","revision":2},
+      {"prompt":"El servidor acepta un prompt más largo. ¿Cómo se verifica que todavía puede utilizar la información muy lejos en la entrada?","answers":[1],"explanation":"Probar varias posiciones muestra si el modelo puede recuperar hechos distantes de una entrada completa.","options":["Mida la longitud prompt aceptada","Recuperación de la prueba desde el inicio, medio y final","Compare la latencia del primer token por longitud","Medir el tamaño de caché asignado"],"revision":2}
+    ]
+  },
+  "chain-order": {
+    "options": ["El último paso ve a un solo sobreviviente","La temperatura comienza de nuevo desde el vocabulario completo","El primer token de salida corrige todos los posteriores","La temperatura se aplica solo a los puntajes empatados"],
+    "questions": [
+      {"prompt":"Top-K dejó un candidato. ¿Por qué el aumento de la temperatura más tarde no puede agregar variedad?","answers":[0],"explanation":"Tras aplicar top-K = 1, el único candidato restante recibe toda la probabilidad a cualquier temperatura positiva.","revision":2},
+      {"prompt":"¿Por qué grabar el orden del muestreador al reproducir una configuración?","answers":[0,1],"explanation":"La eliminación de tokens con probabilidad positiva y la renormalización aumenta las probabilidades restantes. El líder solo puede ahora alcanzar el mismo umbral top-P.","options":["Cada filtro recibe el resultado anterior","La eliminación de la masa positiva y la renormalización cambian las probabilidades restantes","Cada filtro comienza desde la distribución original.","Cambiar el orden modifica el vocabulario tokenizador"],"revision":3}
+    ]
+  },
+  "json-api": {
+    "options": ["json_schema","contenido","stop_type","n_predict"],
+    "questions": [
+      {"prompt":"Usted está llamando nativo /completar endpoint de llama-server. ¿Qué campo de solicitud suministra el esquema JSON que debe seguir la salida?","answers":[0],"explanation":"En /completion nativo, json_schema lleva la estructura requerida del objeto generado.","revision":2},
+      {"prompt":"Una finalización nativa exitosa contiene un objeto JSON como texto generado. ¿Cómo obtiene el consumidor sus campos?","answers":[1],"explanation":"La JSON exterior es la envolvente API. Analizar el objeto generado por separado de la cadena de contenido.","options":["Leer los campos de negocio en la raíz API","Analizar la cadena de contenido como JSON","Analizar el valor stop_type","Leer valores del esquema suministrado"],"revision":2}
+    ]
+  },
+  "creative": {
+    "options": ["Muestra de varios candidatos","Mantén primero al líder","Usar greedy con diferentes semillas","Permitir solo una frase en la gramática"],
+    "questions": [
+      {"prompt":"Una tarea de chat o historia permite diferentes buenas respuestas. ¿Qué opción de muestreo hace posible tal variación?","answers":[0],"explanation":"La variación requiere múltiples continuaciones con probabilidad de muestreo positiva.","revision":2},
+      {"prompt":"¿Cómo debería comprobar si su configuración creativa más flexible realmente ayuda?","answers":[1],"explanation":"Varias salidas revelan la variación entre las historias y la coherencia dentro de cada una.","options":["Compare las longitudes de la primera respuesta","Evaluar la variedad y coherencia entre las muestras","Comparar rendimiento en las muestras","Seleccione la respuesta más larga por versión"],"revision":2}
+    ]
+  },
+  "codegen": {
+    "options": ["Ejecutar el ejemplo y comprobar el resultado","Comparar firmas de funciones","Comprobar la sintaxis de implementación","Compara los comentarios con la documentación"],
+    "questions": [
+      {"prompt":"¿Qué comprobación prueba directamente una función generada en su entrada documentada?","answers":[0],"explanation":"La ejecución de la función le permite comparar los valores reales y esperados en la misma entrada.","revision":2},
+      {"prompt":"¿Qué evidencia hace que comparar dos configuraciones de generación de código sea significativo?","answers":[0,1],"explanation":"Los casos normales ejercen la ruta principal y los casos límite exponen violaciones de la interfaz.","options":["Ejecutar código en entradas compartidas","Comprobar los límites del contrato","Comparar nombres de variables locales","Comparar longitudes de implementación"],"revision":2}
+    ]
+  },
+  "baseline": {
+    "options": ["Grabar ajustes y entradas originales","Utilice la mejor nueva carrera como línea de base","Cambiar las entradas de prueba con la configuración","Precisión media en todas las configuraciones"],
+    "questions": [
+      {"prompt":"Después de un cambio en la configuración de generación, el modelo genera etiquetas incorrectas con más frecuencia. ¿Cómo establecerías una línea de base para la comparación?","answers":[0],"explanation":"Una línea base grabada le permite volver a ejecutar el control en las mismas entradas.","revision":2},
+      {"prompt":"¿Qué opciones ayudan a atribuir un cambio observado a una configuración de muestreador?","answers":[0,1],"explanation":"Congelar la línea de base. Variar un ajuste hace que la diferencia observada sea más fácil de atribuir.","options":["Registrar la configuración de línea base","Variar un escenario a la vez","Actualizar el tiempo de ejecución antes de la segunda ejecución","Cambiar conjuntos de pruebas entre ejecuciones"],"revision":2}
+    ]
+  },
+  "dynamic": {
+    "options": ["Entropía del candidato","Número de paso de generación","Longitud máxima del contexto","Tasa de repetición en el prompt"],
+    "questions": [
+      {"prompt":"¿Qué propiedad de la distribución de tokens utiliza llama.cpp para ajustar la temperatura dinámica?","answers":[0],"explanation":"La entropía normalizada describe cómo se distribuye la masa entre los candidatos en este paso.","revision":2},
+      {"prompt":"¿Qué ajustes dinámicos de temperatura llama.cpp controlan el ancho del rango y cómo varía la temperatura dentro de él?","answers":[1,2],"explanation":"El rango establece el lapso alrededor de la temperatura base y el exponente da forma a la respuesta a la entropía.","options":["top_n_sigma","dynatemp_range","dynatemp_exponent","mirostat_eta"],"revision":2}
+    ]
+  },
+  "sigma": {
+    "options": ["Top-N-Sigma","Top-K","Top-P","Min-P","Muestreo típico"],
+    "questions": [
+      {"prompt":"¿Qué filtro establece su límite utilizando el máximo logit y la desviación estándar de logits?","answers":[0],"explanation":"En max_logit − n × , n establece el número de desviaciones estándar."},
+      {"prompt":"¿Qué filtro conservaría exactamente dos posiciones de liderazgo independientemente de la propagación logit, dados cuatro candidatos distintos y k=2?","answers":[1],"explanation":"K = 2 limita los rangos. Las brechas entre las puntuaciones distintas no cambian el recuento."}
+    ]
+  },
+  "typical": {
+    "options": ["Distancia de la sorpresa a la entropía","Rango de probabilidad descendente","Masa de tokens más probables","La distancia logit desde el máximo"],
+    "questions": [
+      {"prompt":"¿Qué criterio utiliza el muestreo local típico para clasificar a los candidatos?","answers":[0],"explanation":"La tipicidad depende de la distancia entre la información propia del token, −log₂ p, y la información media.","revision":2},
+      {"prompt":"¿Por qué el token más probable podría no liderar la clasificación de tipicidad?","answers":[2],"explanation":"La sorpresa del líder puede caer muy por debajo de la media. Un token más cercano a eso significa que los rangos son más típicos.","options":["El líder tiene la mayor sorpresa","El líder siempre ha significado sorpresa","La sorpresa del líder puede ser demasiado baja","Todos los tokens tienen la misma sorpresa"],"revision":2}
+    ]
+  },
+  "historical": {
+    "options": ["Compruebe esta compilación para TFS","Pin a version implementando TFS","Utilice el valor tfs_z como top_p","Sustituye min-P por TFS"],
+    "questions": [
+      {"prompt":"Una receta antigua especifica tfs_z. ¿Cuál es la primera comprobación de compatibilidad?","answers":[0],"explanation":"Una opción antigua puede estar ausente de esta construcción. Compruebe los muestreadores compatibles.","revision":2},
+      {"prompt":"El binario actual carece de TFS. ¿Qué reproduce el algoritmo antiguo en lugar de dejarlo caer silenciosamente?","answers":[1],"explanation":"La reproducción de TFS requiere el algoritmo real. Un umbral similar en otro filtro da un procedimiento diferente.","revision":2}
+    ]
+  },
+  "xtc": {
+    "options": ["Aumentar xtc_probability","Disminuir xtc_probability","Aumentar xtc_threshold","Disminuir xtc_threshold"],
+    "questions": [
+      {"prompt":"El punto de corte XTC es adecuado para su tarea. ¿Cómo se puede aumentar la frecuencia de los intentos de exclusión mientras se mantiene ese límite?","answers":[0],"explanation":"xtc_probability controla la frecuencia con la que se intenta filtrar. Todavía se requiere un grupo de candidatos adecuado.","revision":2},
+      {"prompt":"Muy pocos candidatos califican cuando XTC se ejecuta. ¿Cómo podrías dejar que más personas califiquen al mismo ritmo de intentos?","answers":[1],"explanation":"Un xtc_threshold inferior permite que los tokens menos probables califiquen. La tasa de intentos es establecida por xtc_probability.","options":["Subir xtc_threshold","xtc_threshold inferior","Subir xtc_probability","xtc_probability inferior"],"revision":2}
+    ]
+  },
+  "filter-kind": {
+    "options": ["La escala de todos los logits","El número de candidatos en top-K","La pena por repetir la longitud de la frase","La puntuación de token ID 42"],
+    "questions": [
+      {"prompt":"Solo logit_bias para ID 42 cambió en la configuración. ¿Qué cambia directamente, antes de que se calculen las probabilidades?","answers":[3],"explanation":"Se agrega un sesgo a el logit especificada de ID antes de la selección.","revision":2},
+      {"prompt":"Habilita DRY durante la generación. ¿Qué observación en el historial de resultados es importante para esta penalización?","answers":[2],"explanation":"DRY busca secuencias coincidentes. Cuando una frase se repite, la duración de la coincidencia importa incluso si sus palabras individuales son raras.","options":["Número de ocurrencias de un ID","Si un ID ha aparecido en absoluto","Longitud de una secuencia de token coincidente","Distancia desde el inicio de la respuesta"],"revision":2}
+    ]
+  },
+  "compare-decoding": {
+    "options": ["Comparar errores en un conjunto etiquetado compartido","Contar frecuencias de etiquetas completas","Compare solo las puntuaciones del primer token","Medir la longitud de respuesta media"],
+    "questions": [
+      {"prompt":"Las etiquetas de un clasificador admiten incidencias por tema. ¿Cómo comprobarías si bajar la temperatura aumenta la fracción de etiquetas correctas?","answers":[0],"explanation":"Comparar con referencias en los mismos registros. La estabilidad por sí sola no puede establecer la precisión.","revision":2},
+      {"prompt":"La misma entrada se muestrea con varios semillas. ¿Qué observación estima la variación en esa entrada?","answers":[1],"explanation":"Para una entrada, cuente cada etiqueta completa a través de semillas.","revision":2}
+    ]
+  },
+  "greedy-risk": {
+    "options": ["La misma etiqueta equivocada","La etiqueta correcta cada dos carreras","Alternar entre todas las etiquetas permitidas","Abstención cuando la referencia difiere"],
+    "questions": [
+      {"prompt":"El token válido más alto codifica una decisión incorrecta. ¿Qué pueden producir las series greedy repetidas?","answers":[0],"explanation":"Si la etiqueta incorrecta conduce en cada ejecución, greedy repite ese error.","revision":2},
+      {"prompt":"¿Por qué es decodificación voraz útil para una línea de base cuando se diagnostican etiquetas inconsistentes?","answers":[1],"explanation":"Las opciones greedy consistentes eliminan la variación de muestreo. Todavía se necesita una referencia para comprobar la etiqueta.","options":["Ejemplos más variados","Menos ruido de muestreo","Referencias más correctas","Cobertura de etiqueta más amplia"],"revision":2}
+    ]
+  },
+  "penalty-math": {
+    "options": ["0","0.5","1","1.5","3"],
+    "questions": [
+      {"prompt":"Solo una penalización de presencia de 0.5 está activa. ¿Cuánto se resta por un token visto tres veces en la ventana?","answers":[1],"explanation":"Resta 0.5 una vez por presencia. Tres ocurrencias incurren en el mismo ajuste."}
+    ]
+  },
+  "generation-end": {
+    "options": ["Alcanzado n_predict","Coincidió con la cadena de parada literal","Produjo un token EOS/EOG","Se eligió otro valor de top-K","Superó el número de palabras separadas por espacios en blanco"],
+    "questions": [
+      {"prompt":"Una solicitud llama-server establece n_predict=32. El servidor devuelve 32 tokens, JSON sin terminar y la razón de parada “límite”. ¿Por qué terminó la respuesta?","answers":[0],"explanation":"La longitud de salida alcanzó n_predict. La razón límite confirma el agotamiento del presupuesto."},
+      {"prompt":"La cadena de parada llama-server es END. Los tokens consecutivos produjeron “OK E” y “ND”. ¿Qué queda en la respuesta? denota un espacio.","answers":[1],"explanation":"La segunda parte completa el partido. Se elimina el marcador END completo, incluyendo E del primer token.","options":["OK␠E","OK␠","OK␠END","OK"],"revision":2}
+    ]
+  },
+  "troubleshoot": {
+    "options": ["Compruebe la razón de parada antes de aumentar la longitud","Utilice una configuración grabada simple como línea de base","Sintonice cada muestra antes de reproducir el síntoma","Concluir un esquema es incorrecto desde un prefijo truncado","Usar cambios repetidos para corregir los datos de origen que faltan"],
+    "questions": [
+      {"prompt":"JSON termina en el mismo recuento de tokens cada vez. ¿Qué observación distinguiría el truncamiento de un error gramatical?","answers":[0],"explanation":"Un límite identifica el agotamiento del presupuesto. Pruebe el objeto esperado por separado contra la gramática."},
+      {"prompt":"Un compañero de equipo envía una larga lista de configuraciones sin ejecución de control. ¿Qué debes establecer antes de afinar?","answers":[1],"explanation":"Una línea de base reproducible simple le permite medir cada configuración adicional."}
+    ]
+  },
+  "dictate": {
+    "options": ["Un siguiente token permisible","El token superior desenmascarado","Un objeto válido completado","La respuesta correcta en el mundo real","Un registro de fuente verificado"],
+    "questions": [
+      {"prompt":"Una gramática solo acepta las cuerdas gato y coche. El decodificador ha emitido aprox. ¿Cuál de estos fragmentos puede venir después?","answers":[0],"explanation":"Después de ca, el siguiente carácter puede ser t o r. De los fragmentos enumerados, solo t produce una cuerda permitida, cat.","options":["t","ca","ar","en"],"revision":2},
+      {"prompt":"El líder A viola la gramática. Se permiten B y C y B puntúa más alto. ¿Qué candidato pierde el primer lugar cuando está enmascarado?","answers":[1],"options":["B","A","C","B, C"],"explanation":"Una pista antes de enmascarar. La eliminación de A hace que B sea el candidato más alto permitido.","revision":2}
+    ]
+  },
+  "filter-example": {
+    "options": ["Un solo","B solamente","A o B","Cualquier token en el vocabulario original","Sin tokens"],
+    "questions": [
+      {"prompt":"Un filtro retuvo solo A y B, ambos con probabilidades positivas. Con el muestreo ordinario, ¿cuál se puede extraer?","answers":[2],"explanation":"Tanto A como B tienen una probabilidad positiva. Un solo sorteo devuelve uno de ellos."},
+      {"prompt":"Solo A y B sobreviven al filtro. A tiene la puntuación más alta. ¿Qué token seleccionará decodificación voraz?","answers":[0],"explanation":"Ambos tokens sobreviven, pero A tiene la puntuación más alta, por lo que greedy toma A."}
+    ]
+  },
+  "config-fit": {
+    "options": ["Medición de la precisión greedy en condiciones fijas","Afinar una semilla por solicitud","Pruebe las temperaturas en diferentes entradas","Usar el éxito de análisis de etiquetas como precisión"],
+    "questions": [
+      {"prompt":"¿Qué punto de partida tiene sentido para medir un pequeño clasificador de etiqueta fija antes de sintonizar?","answers":[0],"explanation":"Greedy proporciona una línea base sin sorteos aleatorios. Medir su precisión para comparaciones posteriores.","revision":2},
+      {"prompt":"La aplicación consumidora requiere claves y tipos JSON específicos. ¿Qué adición ayuda más directamente a hacer cumplir el formato?","answers":[1],"explanation":"Un esquema especifica claves y tipos. Una gramática limita las continuaciones durante la generación.","options":["Una semilla para todas las solicitudes","Un esquema de objetos o gramática","Un tope en el recuento de candidatos","Una penalización de repetición mayor"],"revision":2}
+    ]
+  },
+  "argmax-seed": {
+    "options": ["La elección se mantiene fija","Cambios de orden logit","El subcampeón es sorteado al azar","Todas las opciones son igualmente probables"],
+    "questions": [
+      {"prompt":"Bajo puntuaciones fijas y un máximo único, ¿qué sucede con una decisión greedy si solo cambia la semilla?","answers":[0],"explanation":"La selección voraz de un máximo único no necesita sorteo aleatorio.","revision":2},
+      {"prompt":"Dos carreras supuestamente greedy difieren. ¿Qué posibilidad vale la pena verificar antes de atribuir el resultado a la aleatoriedad?","answers":[2],"explanation":"Los empates cercanos, los empates exactos o las diferencias en tiempo de ejecución pueden cambiar al ganador. Compare primero los ajustes y logits.","options":["Número de respuestas guardadas solo","Frecuencias de palabras en respuestas completadas","Partituras atadas y versiones en tiempo de ejecución","Velocidad media de las dos carreras"],"revision":2}
+    ]
+  },
+  "lookback": {
+    "options": ["64","80","79","128"],
+    "questions": [
+      {"prompt":"La más reciente fue de 80 tokens. ¿Cuál es el repeat_last_n más pequeño que lo incluye?","answers":[1],"explanation":"Una ventana de 79 tokens pierde la ocurrencia. En 80 es falls exactamente en el límite incluido.","revision":2},
+      {"prompt":"El penalización por repetición mira los últimos 64 tokens (repeat_last_n=64). Un candidato ocurrió hace 12 tokens. ¿Eso ocurre dentro de la ventana de penalización?","answers":[0],"explanation":"Una distancia de 12 está dentro de las últimas 64 tokens.","options":["Sí, se encuentra dentro de las últimas 64 tokens","No, solo las posiciones antes de la ventana cuentan","No, debe ser exactamente 64 tokens de vuelta","Sí, pero solo si es el último token"],"revision":2}
+    ]
+  },
+  "history-score": {
+    "options": ["Seleccionar el token de nuevo","Eliminación del vocabulario","Restablecimiento del recuento de historia","Eliminar la ocurrencia anterior"],
+    "questions": [
+      {"prompt":"¿Qué sigue siendo posible cuando una penalización por repetición positiva simplemente reduce la puntuación relativa de un token?","answers":[0],"explanation":"Una puntuación reducida todavía puede conducir. La penalización en sí deja al token elegible.","revision":2},
+      {"prompt":"¿Qué significa repeat_penalty=1 para la penalización multiplicativa?","answers":[2],"explanation":"La multiplicación o división por uno deja logits positivo y negativo sin cambios.","options":["Resta uno","Cero el logit","Mantener el logit sin cambios","Permitir una repetición"],"revision":2}
+    ]
+  },
+  "mirostat-branch": {
+    "options": ["temperature = 0.7","top_k = 40","top_p = 0.9","min_p = 0.05"],
+    "questions": [
+      {"prompt":"En la configuración de llama.cpp descrita aquí, con mirostat = 2, ¿qué ajuste sigue afectando a las puntuaciones de los tokens antes de Mirostat?","answers":[0],"explanation":"El escalado de temperatura se ejecuta antes de Mirostat en esta rama. Las cadenas top-K, top-P y min-P habituales se omiten.","revision":2},
+      {"prompt":"Mirostat está habilitado en llama.cpp. ¿Qué puede dejarlo con solo un siguiente token legal, por ejemplo, inmediatamente después de abrir un objeto JSON?","answers":[2],"explanation":"Una gramática puede reducir el conjunto permitido a un token, dejando Mirostat sin opción.","options":["Un pequeño eta","Objetivo sorpresa tau","Máscara de validez gramatical","Un largo historial de solicitudes"],"revision":2}
+    ]
+  },
+  "grammar-boundary": {
+    "options": ["Prefijo válido truncado por la tapa","Objeto completo aceptado por el analizador","Rechazo gramatical del primer token","Terminación por el marcador de fin de secuencia"],
+    "questions": [
+      {"prompt":"En la ejecución grabada, n_predict = 1. El servidor devolvió dos caracteres, un corsé de apertura y una cita. ¿Cómo se ajusta eso al límite?","answers":[0],"explanation":"El límite cuenta nuevas tokens. Un token puede contener varios caracteres, y este contiene dos.","revision":3,"options":["Ambos personajes pertenecen a un token generado","El límite cuenta solo caracteres en el valor del código","La gramática inserta citas fuera del límite","El servidor comienza a contar tokens después del nombre del campo"]},
+      {"prompt":"Una aplicación espera un objeto JSON. ¿Qué debe seguir comprobando si cada token generado pasó la validación gramatical?","answers":[1],"explanation":"Un prefijo válido puede alcanzar el límite. El consumidor debe analizar un objeto completo.","options":["Un bracket de apertura","Un objeto completo analizable","Una llave permitida","El prefijo antes del primer valor"],"revision":2}
+    ]
+  },
+  "json-type": {
+    "options": ["booleano","string","número","null"],
+    "questions": [
+      {"prompt":"El esquema requiere un booleano, pero la salida contiene \"false\" entre comillas. ¿Qué tipo fue realmente devuelto?","answers":[1],"explanation":"Las citas delimitan una cadena. JSON booleano false no tiene citas.","revision":2},
+      {"revision":4,"prompt":"En el esquema de ejemplo, la etiqueta permite positivo, negativo y neutro. El campo de confianza requerido tiene un número de tipo. ¿Qué respuesta pasa el esquema completo?","options":["{\"label\":\"positive\"}","{\"label\":\"mixed\",\"confidence\":0.8}","{\"label\":\"positive\",\"confidence\":\"0.8\"}","{\"label\":\"neutral\",\"confidence\":0.8}"],"answers":[3],"explanation":"Se permite el neutro de la etiqueta y 0.8 es un número. Ambos campos requeridos están presentes. Los otros omiten un campo, usan una etiqueta no válida o suministran una cadena donde se requiere un número."}
+    ]
+  },
+  "contexts-example": {
+    "options": ["200 tokens","400 tokens","600 tokens","800 tokens","1,000 tokens"],
+    "questions": [
+      {"prompt":"Una ventana 1,000-token ya tiene un prompt de 600 tokens completamente formateada. ¿Cuánta capacidad queda para la generación, ignorando otros límites?","answers":[1],"explanation":"Resta la entrada formateada de la ventana completa. Eso deja 1,000 − 600 = 400 tokens."},
+      {"prompt":"El modelo tiene una ventana de contexto 1,000-token. El prompt formateado usa 600 tokens y un resultado de herramienta agrega otros 200. ¿Cuántos tokens quedan para la respuesta?","answers":[0],"explanation":"El resultado de la herramienta también ocupa el contexto. El espacio restante es 1,000 − 600 − 200 = 200 tokens."}
+    ]
+  },
+  "topk-after": {
+    "options": ["Solo B","A o C","Cualquiera de A, B y C a alta temperatura","A si cambias la semilla","C si tenía una probabilidad distinta de cero antes del filtrado"],
+    "questions": [
+      {"revision":2,"prompt":"Los candidatos fueron A, B y C. Un filtro solo mantiene B. ¿Qué token puede extraer el muestreador final del conjunto restante?","answers":[0],"explanation":"El muestreador extrae del conjunto el filtro pasa a él. Ese conjunto contiene exactamente un token."},
+      {"prompt":"¿Por qué comparar conjuntos de candidatos intermedios antes de culpar al último muestreador por un token faltante?","answers":[1],"explanation":"Una exclusión temprana elimina un token de la entrada a cada filtro posterior.","options":["Cada filtro comienza con el vocabulario completo","El siguiente filtro solo ve sobrevivientes","La renormalización restaura tokens por debajo del umbral","El último filtro deshace el truncamiento de rango"],"revision":2}
+    ]
+  },
+  "fixed-output": {
+    "options": ["La salida puede terminar en un prefijo","La tapa se queda en un token","El objeto ocupa exactamente un ID","El servidor añade los caracteres que faltan"],
+    "questions": [
+      {"prompt":"La gramática explica un objeto permitido, y el presupuesto es un token. ¿Qué puede pasar en esta carrera?","answers":[0,1],"explanation":"El único objeto permitido puede abarcar múltiples tokens. Las limitaciones gramaticales no amplían el presupuesto de producción.","revision":2},
+      {"revision":2,"prompt":"El servidor devuelve solo los caracteres de apertura de un objeto JSON e informa sobre stop_type=limit. Cada token generado fue permitido por la gramática. ¿Qué explica esto?","options":["La gramática trata el final de cualquier prefijo válido como el final del objeto.","El presupuesto de salida se agotó antes de que el objeto se completara","Greedy agregó un corsé de cierre fuera del presupuesto que no cuenta como parte de la respuesta","El límite de informes del servidor solo para una infracción de gramática","Cada token permitido debe contener un objeto completo."],"answers":[1],"explanation":"La gramática comprueba qué token puede venir a continuación. El presupuesto de salida se puede agotar antes de que se genere el corsé de cierre."}
+    ]
+  },
+  "xtc-candidates": {
+    "options": ["A, B, C y D","B, C y D","B solamente","C y D","A y B"],
+    "questions": [
+      {"prompt":"A, B, C y D tienen probabilidades 0.60, 0.25, 0.10 y 0.05. XTC se dispara a un umbral de 0.20 y deja caer los tokens de calificación de mayor probabilidad, manteniendo a un miembro de ese grupo. ¿Qué tokens quedan disponibles?","answers":[1],"explanation":"A y B cumplen el umbral. XTC cae A (0.60) y mantiene B (0.25). C y D están por debajo del umbral de exclusión, por lo que también se quedan."},
+      {"prompt":"Los tokens A, B, C y D tienen probabilidades 0.60, 0.25, 0.10 y 0.05. Solo A cumple el umbral XTC de 0.50. ¿Qué tokens quedan después de este filtro?","answers":[0],"explanation":"Solo A alcanza el umbral. XTC conserva un candidato del grupo y B, C y D están fuera de ese grupo, así que quedan los cuatro."}
+    ]
+  },
+  "decoding-stop-check": {
+    "options": ["Rellene el valor que falta en la plantilla","Pasar el prefijo como un objeto completo","Manejar JSON incompleto como un fallo","Aceptar un prefijo si un reintento lo repite"],
+    "questions": [
+      {"prompt":"La generación alcanza su límite de tokens. Puede ver el nombre del campo y el inicio de su valor, pero el objeto no tiene una abrazadera de cierre. ¿Qué debe hacer antes de pasar la respuesta a la solicitud?","answers":[2],"explanation":"Una gramática puede permitir cada token hasta el momento y el límite aún puede acortar el objeto. La aplicación necesita un resultado completo y analizable.","revision":2}
+    ]
+  },
+  "decoding-seed-comparison": {
+    "options": ["Dividir las 40 entradas por longitud entre modos","Ejecutar los 40 con semillas y otros ajustes","Compara los mejores resultados de ambas series","Cambiar el modelo con la segunda temperatura"],
+    "questions": [
+      {"prompt":"Un equipo tiene 40 prompts etiquetados y quiere comparar dos temperaturas bajo muestreo aleatorio. ¿Qué diseño de ejecución hace que la diferencia de precisión sea interpretable?","answers":[1],"explanation":"Las carreras emparejadas comparan cada registro bajo condiciones emparejadas. Múltiples semillas muestran cómo varía el resultado entre intentos.","revision":2}
+    ]
+  },
+  "greedy-stable-routing": {
+    "options": ["Un error de sintaxis de etiqueta","Variación en entradas idénticas","Un error de clasificación repetible","Exclusión de pagos por gramática"],
+    "questions": [
+      {"prompt":"La etiqueta correcta para “Mi tarjeta fue cargada dos veces” es “Pagos”. Una gramática permite “Pagos” y “Entrega”. Con la misma entrada y configuración, decodificación voraz devuelve “Entrega” cinco veces. ¿Qué muestran estas carreras?","answers":[2],"explanation":"La gramática restringe las etiquetas, y decodificación voraz elige el líder entre ellas. Compruebe el significado de la etiqueta elegida contra la solicitud original.","revision":2}
+    ]
+  },
+  "pipeline-retry": {
+    "options": ["Restaurar las puntuaciones del paso, aplicar la máscara de gramática y elegir de nuevo","Agrega el token y revisa la gramática solo al final","Eliminar el token final de la solicitud del usuario","Iniciar una nueva solicitud con el token no válido que ya está en el prefijo"],
+    "questions": [
+      {"prompt":"El decodificador propone primero un token sin comprobar la gramática. El token no es válido después del prefijo emitido. ¿Cómo obtiene una continuación válida el esquema de reintento aquí descrito?","answers":[0],"explanation":"El token rechazado no ha avanzado el prefijo. El reintento cambia qué candidatos se pueden seleccionar."}
+    ]
+  },
+  "masked-logits": {
+    "options": ["C","A","B","B o C con la misma probabilidad"],
+    "questions": [
+      {"prompt":"En una etapa, los logits finales de A, B y C son 8, 3 y 5. Solo B y C están permitidos por la gramática. ¿Qué token seleccionará decodificación voraz?","answers":[0],"explanation":"Una vez que se excluye A, el logit más alto permitido es 5."}
+    ]
+  },
+  "temperature-gap": {
+    "options": ["Crece de 2 a 4","Se reduce de 2 a 1","Se queda en 2","Cambia el signo"],
+    "questions": [
+      {"prompt":"Dos logits son 3 y 1. Ambos están divididos por T = 0.5 antes que softmax. ¿Qué pasa con la brecha?","answers":[0],"explanation":"Los logits escalados son 6 y 2. El líder se mantiene por delante por un margen más amplio."}
+    ]
+  },
+  "nucleus-boundary": {
+    "options": ["Tres","Dos","Uno","Cuatro"],
+    "questions": [
+      {"prompt":"Cuatro candidatos tienen probabilidades descendentes 0.40, 0.30, 0.20 y 0.10. ¿Cuántos sobreviven a top_p = 0.75 sin otras restricciones?","answers":[0],"explanation":"Los dos primeros en total 0.70. La adición de la tercera alcanza 0.90, que es suficiente."}
+    ]
+  },
+  "filter-purpose": {
+    "options": ["top_k = 3","top_p = 0.3","min_p = 0.3","temperature = 3"],
+    "questions": [
+      {"prompt":"Necesitas un sorteo aleatorio de exactamente los tres tokens mejor clasificados de cada diez. Las puntuaciones son distintas y ningún otro filtro está activo. ¿Qué configuración hace esto?","answers":[0],"explanation":"Top-K limita a los candidatos por rango. Con diez puntuaciones distintas, K = 3 mantiene los tres primeros."}
+    ]
+  },
+  "greedy-local": {
+    "options": ["Una pista en el paso uno","El mejor camino completo comienza con A","Cada camino A supera a todos los caminos B","Un camino B tiene cero probabilidad"],
+    "questions": [
+      {"prompt":"El modelo asigna una probabilidad 0.6 y una probabilidad 0.4 en el primer paso. Greedy decodificación selecciona A. ¿Qué podemos concluir antes de calcular los próximos pasos?","answers":[0],"explanation":"La probabilidad de trayectoria también depende de factores posteriores. La ventaja 0.6 frente a 0.4 se aplica al paso uno.","revision":3}
+    ]
+  },
+  "greedy-versus-draw": {
+    "options": ["Sólo corre dos","Sólo se ejecuta uno","Ambas carreras","Tampoco correr"],
+    "questions": [
+      {"prompt":"Dos etiquetas permitidas tienen probabilidades finales de 0.55 y 0.45. En la primera ejecución se usa la selección voraz y en la segunda, el muestreo aleatorio. ¿En cuál puede salir la segunda etiqueta?","answers":[0],"explanation":"La selección voraz elige la etiqueta con probabilidad 0.55. Con muestreo, la segunda etiqueta sigue teniendo una probabilidad de 0.45."}
+    ]
+  },
+  "grammar-value": {
+    "options": ["sí, una etiqueta permitida pero incorrecta para este disco","no, porque la gramática comprobará el registro y corregirá la predicción","Una respuesta vacía porque la referencia entra en conflicto","Ambas etiquetas para la comparación posterior"],
+    "questions": [
+      {"prompt":"Una gramática permite tanto sí como no, cada uno un único token. La etiqueta de referencia es no, pero el modelo puntúa sí más alto. ¿Qué es la decodificación voraz?","answers":[0],"explanation":"Ambos valores pasaron la gramática. Los resultados del modelo se decidieron entre ellos."}
+    ]
+  },
+  "penalty-count-case": {
+    "options": ["Un frequency_penalty positivo","Un presence_penalty positivo","Un repeat_penalty ordinario basado solo en la membresía","Dividiendo todos los logits por la misma temperatura"],
+    "questions": [
+      {"prompt":"Dos tokens comienzan con puntajes iguales. Una vez en la ventana y la otra cuatro veces. ¿Qué penalidad reduce el segundo puntaje más específicamente debido a su conteo?","answers":[0],"explanation":"Escalas de penalización de frecuencia con el recuento. Ambos tokens ya califican para una penalización de presencia."}
+    ]
+  },
+  "bias-case": {
+    "options": ["Aplicar un logit_bias de −2 al ID 42","logit_bias de +2 para 42","frequency_penalty de 2","presence_penalty de 2"],
+    "questions": [
+      {"prompt":"Token 42 aún no ha aparecido en la respuesta. ¿Cómo puedes reducir su logit en 2 mientras dejas el resto de logits sin cambios?","answers":[0],"explanation":"El sesgo suma −2 solo al logit del ID 42. Las penalizaciones por presencia y frecuencia dependen de las apariciones previas.","revision":2}
+    ]
+  },
+  "context-room": {
+    "options": ["196","3,900","4,096","4,292"],
+    "questions": [
+      {"prompt":"Una solicitud obtiene una ventana efectiva de tokens 4,096. Su entrada formateada ya usa 3,900. ¿Cuántas posiciones quedan para la salida si la ventana no se desplaza y se mantiene la entrada completa?","answers":[0],"explanation":"Resta de la ventana disponible la entrada completa con su formato. Quedan 4096 − 3900 = 196 tokens."}
+    ]
+  },
+  "penalty-before-topk": {
+    "options": ["Solo B","Solo A","Ambos con igualdad de oportunidades","Tampoco, porque el líder cambió"],
+    "questions": [
+      {"prompt":"A y B tienen logits 4 y 3. Antes de top_k = 1, una penalización baja A a 2 y deja B sin cambios. ¿Qué llega al sorteo?","answers":[0],"explanation":"Top-K ve los puntajes después del penalti: 3 para B contra 2 para A."}
+    ]
+  },
+  "json-output-case": {
+    "options": ["Formato válido, valor solicitado incorrecto","Formato no válido porque el rojo está fuera de la gramática","Ambos controles pasan porque el JSON analiza","La respuesta se trunca porque la gramática ofrece dos valores"],
+    "questions": [
+      {"prompt":"Una gramática permite un campo de código que contiene rojo o azul. Cuando se le pide azul, el servidor devuelve el objeto completo {\"code\":\"red\"}. ¿Cómo debería calificarlo un control?","answers":[0],"explanation":"El analizador y la gramática aceptan el rojo. Un control por separado contra la solicitud requiere azul."}
+    ]
+  },
+  "mirostat-target-case": {
+    "options": ["Media sorpresa en bits","Candidatos por paso","Longitud media de respuesta en tokens","Fracción de respuestas correctas"],
+    "questions": [
+      {"prompt":"Mirostat está configurado con tau = 5. ¿Qué cantidad tiene sentido comparar con ese objetivo durante una larga generación?","answers":[0],"explanation":"Tau apunta a una sorpresa promedio. Los tokens individuales pueden caer por encima o por debajo del objetivo.","revision":2}
+    ]
+  },
+  "decoding-ab-case": {
+    "options": ["Comparar con la línea de base en entradas frescas","Vuelva a ejecutar el mismo 80 con una nueva semilla","Utilice solo fallas de línea de base pasadas","Mide las 40 mejores entradas de afinación"],
+    "questions": [
+      {"prompt":"Un equipo sintonizó top_p usando 80 solicitudes etiquetadas. ¿Cómo debería estimar ahora el rendimiento de las nuevas solicitudes?","answers":[0],"explanation":"Las 80 solicitudes ya influyeron en el escenario. La generalización de las pruebas del conjunto retenido.","revision":2}
+    ]
+  },
+  "decoding-troubleshoot": {
+    "options": ["Looping y retención de repeticiones requeridas","Longitud de la respuesta media y tamaño del vocabulario","Palabras distintas y recuento de líneas de salida","Tasa de repetición general y rendimiento"],
+    "questions": [
+      {"prompt":"Elevar una penalización dejó de repetirse, pero eliminó una repetición requerida del número de parte. ¿Qué par de métricas debería comparar en entradas emparejadas en ambas configuraciones?","answers":[0],"explanation":"Una configuración útil debe reducir los bucles no deseados mientras conserva las repeticiones necesarias.","revision":2}
+    ]
+  },
+  "sampling-reference-case": {
+    "options": ["En la configuración efectiva del modelo del servidor","En la tabla de referencia de valores predeterminados","En la configuración de otra instancia","En la plantilla de mensaje de usuario"],
+    "questions": [
+      {"prompt":"La referencia muestra una top_k predeterminada. El servidor lo anula para el modelo y la solicitud no proporciona ningún valor. ¿De dónde sacas el valor necesario para reproducir esta tirada?","answers":[0],"explanation":"La reproducción necesita el ajuste realmente en efecto, incluyendo la anulación.","revision":2}
+    ]
+  },
+  "rank-first": {
+    "options": ["B","A, B","A","A, C"],
+    "questions": [
+      {"prompt":"A, B y C tienen puntuaciones de 5, 4 y 2. Primero se aplica top-K = 1 y luego se restan 3 puntos a A. ¿Qué queda disponible?","answers":[2],"explanation":"Solo A sobrevive a la primera etapa. Su puntuación falls a 2 después de que B y C han sido eliminados."}
+    ]
+  },
+  "mask-draw": {
+    "options": ["A, B","A, C","C, D","A, C, D"],
+    "questions": [
+      {"prompt":"A, B, C y D tienen logits 6, 5, 4 y 3. Una máscara excluye B antes de top-K = 2. ¿Qué tokens se pueden muestrear?","answers":[1],"explanation":"Después de enmascarar, la clasificación es A, C, D. El filtrado de rangos mantiene los dos primeros."}
+    ]
+  },
+  "temperature-negative": {
+    "options": ["(−4, −12)","(−1, −3)","(0, −4)","(1, 3)"],
+    "questions": [
+      {"prompt":"A y B tienen logits −2 and −6. ¿Qué pareja llega al softmax en el T = 2?","answers":[1],"explanation":"Divide ambas puntuaciones por 2. Las señales siguen siendo las mismas y A sigue adelante."}
+    ]
+  },
+  "rank-mass": {
+    "options": ["(1, 1)","(1, 2)","(2, 1)","(2, 2)"],
+    "questions": [
+      {"prompt":"A, B y C tienen probabilidades 0.8, 0.15 y 0.05. Aplicados por separado, ¿cuántos candidatos conservan top-K = 2 y top-P = 0.7, respectivamente?","answers":[2],"explanation":"K establece una cuenta. A solo contribuye 0.8, suficiente para P."}
+    ]
+  },
+  "nucleus-tie": {
+    "options": ["0.25","0.10","0.50","0.75"],
+    "questions": [
+      {"prompt":"Las probabilidades ordenadas son 0.50, 0.25, 0.15 y 0.10. Con top-P = 0.75, ¿cuánta probabilidad se descarta al conservar el prefijo más corto que alcanza el umbral?","answers":[0],"explanation":"Los dos primeros suman exactamente 0.75. La masa desechada es 0.15 + 0.10 = 0.25."}
+    ]
+  },
+  "minp-equality": {
+    "options": ["A","C","B","D"],
+    "questions": [
+      {"prompt":"A, B, C y D tienen probabilidades 0.40, 0.30, 0.20 y 0.10. Con min-P = 0.5 y un umbral inclusivo, ¿cuál es el último token que se conserva en ese orden?","answers":[1],"explanation":"El límite es 0.40 × 0.5 = 0.20. C lo cumple exactamente. D es la primera exclusión en 0.10."}
+    ]
+  },
+  "minp-flat": {
+    "options": ["(1, 1)","(3, 1)","(1, 3)","(3, 3)"],
+    "questions": [
+      {"prompt":"En min-P = 0.6, compare (0.8, 0.1, 0.1) con (0.4, 0.3, 0.3). ¿Cuántas tokens sobreviven en cada conjunto?","answers":[2],"explanation":"El primer corte de 0.48 elimina ambas entradas 0.1. El segundo punto de corte de 0.24 mantiene ambas entradas 0.3."}
+    ]
+  },
+  "minp-tune": {
+    "options": ["0.1","0.2","0.5","0.4"],
+    "questions": [
+      {"prompt":"A, B y C tienen probabilidades 0.60, 0.25 y 0.15. ¿Qué valor de min-P conserva A y B y excluye C?","answers":[3],"explanation":"El límite debe exceder 0.15 sin exceder 0.25. Solo cabe el 0.4 × 0.6 = 0.24."}
+    ]
+  },
+  "compare-deductions": {
+    "options": ["3.5 y 2.5","2.5 y 3.5","3.5 y 3.5","2.5 y 2.5"],
+    "questions": [
+      {"prompt":"Un token tiene un logit de 4 y aparece tres veces en la ventana. Ejecutar uno aplica solo presence_penalty = 0.5. La segunda ejecución solo aplica frequency_penalty = 0.5. ¿Cuáles son los logits resultantes?","answers":[0],"explanation":"La primera ejecución resta 0.5 una vez, dando 3.5. El segundo resta 3 × 0.5, dando 2.5.","revision":2}
+    ]
+  },
+  "frequency-expiry": {
+    "options": ["1.2","0.4","0.8","0"],
+    "questions": [
+      {"prompt":"Con frequency_penalty = 0.4, un token aparecía tres veces en la ventana. Una aparición salió de la ventana y no se añadió ninguna. ¿Cuánto se resta ahora?","answers":[2],"explanation":"Dos sucesos permanecen en la ventana. Recalcular la deducción como 2 × 0.4 = 0.8."}
+    ]
+  },
+  "line-breaks": {
+    "options": ["DRY ocultó el salto de línea en la salida","El separador no obliga a generar un salto de línea","DRY sustituyó el salto de línea por un espacio","Un salto de línea detuvo la generación"],
+    "questions": [
+      {"prompt":"El salto de línea solo se configuró como separador de DRY. El modelo genera una sola línea. ¿Cómo es posible?","answers":[1],"explanation":"Un interruptor actúa cuando se produce el límite. Requiere una nueva línea a través de reglas de formato."}
+    ]
+  },
+  "rope-control": {
+    "options": ["Pide un código conocido cerca del comienzo","Comparar el número de entradas con el límite","El tiempo de los primeros mil tokens","Compruebe el tamaño del búfer del servidor"],
+    "questions": [
+      {"prompt":"Después del escalado RoPE, un servidor acepta tokens 16,000. ¿Cómo se puede comprobar la calidad en una posición distante?","answers":[0],"explanation":"Un código cerca del comienzo está lejos de ser una pregunta al final. Coincidir con las pruebas de referencia de recuperación real."}
+    ]
+  },
+  "position-control": {
+    "options": ["Usa un nuevo código y acorta el texto","Mueva la pregunta con el código","Mueva un registro e inspeccione las entradas enviadas","Reemplazar documentos por otros de la misma longitud"],
+    "questions": [
+      {"prompt":"En los tokens 16,000 se encuentra un código al final, pero se pierde en el medio. Ambas entradas encajan. ¿Cómo se aísla la posición de los cambios en los documentos?","answers":[2],"explanation":"Mantenga los documentos, preguntas y ajustes fijos. Verifique que mover el registro no haya causado truncamiento."}
+    ]
+  },
+  "gbnf-enum": {
+    "options": ["{\"code\":\"red\"}","{\"code\":\"blue\"}","{\"code\":true}","{\"code\": \"blue\"}"],
+    "questions": [
+      {"prompt":"En 10.4, la gramática permite solo las cadenas rojas y azules en el código, sin espacio después del dos puntos. El prompt pide azul. ¿Cuáles son las dos respuestas que la gramática misma rechaza?","answers":[2,3],"explanation":"El booleano true está fuera de las cuerdas permitidas. El espacio antes del \"azul\" rompe el patrón literal. Ambos objetos compactos con valores de cadena pasan, aunque rojo falla la solicitud.","revision":2}
+    ]
+  },
+  "sigma-cutoff": {
+    "options": ["3","5","6","6.5"],
+    "questions": [
+      {"prompt":"El logit máximo es 8 y la desviación estándar es 2. Si top_n_sigma = 1.5, ¿cuál es el logit mínimo que supera el filtro?","answers":[1],"explanation":"El límite es 8 − 1.5 × 2 = 5. La igualdad pasa."}
+    ]
+  },
+  "step-entropy": {
+    "options": ["0 bits","1 bit","2 bits","8 bits"],
+    "questions": [
+      {"prompt":"Un filtro deja cuatro tokens igualmente probables. Cada uno tiene 2 bits de sorpresa. ¿Cuál es la entropía en este paso?","answers":[2],"explanation":"Cada uno de los cuatro tokens contribuye con bits ¼ × 2. La media de supervivencia es de 2 bits.","options":["0 bits","1 bit","2 bits","8 bits"]},
+      {"prompt":"La gramática solo permite el símbolo “sí”, pero la referencia dice “no”. ¿Qué muestran la entropía y la comprobación de respuestas?","answers":[0],"explanation":"El único resultado tiene probabilidad 1 y cero sorpresa. Al compararlo con la referencia se revela el error.","options":["0 bits, incorrecto","1 bit, incorrecto","0 bits, correcto","1 bit, correcto"]},
+      {"prompt":"Para cuatro candidatos, la entropía máxima es de 2 bits y la entropía medida es de 1 bit. ¿Qué fracción del máximo utiliza la temperatura dinámica?","answers":[3],"explanation":"La entropía normalizada es 1 / 2. El denominador es la entropía máxima en bits para cuatro candidatos.","options":["0","¼","1","½"]}
+    ]
+  }
+}

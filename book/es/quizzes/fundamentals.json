@@ -1,0 +1,1120 @@
+{
+  "subword-boundaries": {
+    "options": ["El vocabulario de la tokenizador afecta a los límites","Un análisis morfológico establece los límites","Las sílabas determinan los límites","La primera pieza establece la longitud del resto"],
+    "questions": [
+      {"prompt":"Un tokenizador divide el unhappiness dentro de una parte reconocible de la palabra. ¿Por qué es válida esa división?","answers":[0],"explanation":"Las secuencias de letras frecuentes en el vocabulario pueden cruzar un límite de raíz o sufijo.","revision":2}
+    ]
+  },
+  "token-slot-count": {
+    "options": ["5","1","4","6"],
+    "questions": [
+      {"prompt":"En una solicitud particular, un nombre de producto produjo cinco token IDs. ¿Cuántas posiciones de contexto de entrada ocupa el nombre en sí?","answers":[0],"explanation":"Cuenta el IDs. Cinco IDs toman cinco posiciones incluso cuando la pantalla muestra una palabra.","revision":2}
+    ]
+  },
+  "unsupported-extension": {
+    "options": ["Faltan detalles de la extensión","Una extensión dura tanto como la entrega","Una extensión es igual al tiempo de almacenamiento normal","Las reglas prohíben las extensiones"],
+    "questions": [
+      {"prompt":"Un cliente pregunta sobre la ampliación del almacenamiento de recogida. Las fuentes cubren solo el almacenamiento y la entrega estándar. ¿Qué respuesta apoyan?","answers":[0],"explanation":"Los extractos recuperados dejan abierta la pregunta. El silencio no establece una prohibición.","revision":2}
+    ]
+  },
+  "pickup-evidence": {
+    "options": ["1/2","1/3","1","2/3","0"],
+    "questions": [
+      {"prompt":"Dos fragmentos son relevantes para la pregunta. Los tres primeros resultados contienen exactamente uno de ellos. ¿Qué es el Remember? 3?","answers":[0],"explanation":"Se encontró uno de los dos fragmentos relevantes. La fracción 1/3 nos diría cuántos de los tres resultados fueron útiles.","revision":2}
+    ]
+  },
+  "canary-decisions": {
+    "options": ["Stop bajo la regla acordada","Espere una segunda divulgación confirmada","Recalcular la precisión media para la cohorte","Continuar hasta la siguiente lectura de p95"],
+    "questions": [
+      {"prompt":"La condición canary stop requiere un alto inmediato si alguien ve el estado del pedido de otra tienda. Se confirma un caso y la latencia p95 es normal. ¿Qué haces primero?","answers":[0],"explanation":"Se ha cumplido la condición de parada. Primero deje de servir al canario defectuoso. A continuación, restaure las versiones de los componentes compatibles y compruébelas con solicitudes de control.","revision":2},
+      {"prompt":"La mayoría de las primeras solicitudes canarias fueron cortas. ¿Cómo debería el equipo comprobar si la nueva versión es más rápida?","answers":[1],"explanation":"Comparar las solicitudes cortas con las largas confunde los efectos de la versión con la combinación de tráfico.","options":["Compara la media del canario con el viejo p95","Comparar muestras adecuadas de longitud similar","Recibe la solicitud más rápida por versión","Compara solo las diez primeras respuestas"],"revision":2},
+      {"prompt":"¿Cómo debe el equipo verificar la recuperación de un canario fallido que cambió el modelo y el índice prompt?","answers":[2],"explanation":"Los componentes pueden haber cambiado juntos. Las solicitudes de control verifican que la combinación restaurada funciona.","options":["Restaurar el índice y comprobar la versión del modelo","Restaurar el prompt y comprobar la disponibilidad de API","Restaurar la combinación probada y volver a ejecutar controles","Restaurar el modelo y comparar la velocidad de respuesta"],"revision":2}
+    ]
+  },
+  "holdout-leakage": {
+    "options": ["Mantenga toda la incidencia en una división","Aleatorizar por turnos individuales","Dividir por longitud del mensaje","Alternar divisiones dentro de un hilo"],
+    "questions": [
+      {"prompt":"Varios mensajes casi idénticos provienen del mismo cliente incidencia. ¿Cómo dividirlo entre desarrollo y conjunto reservado?","answers":[0],"explanation":"Los giros relacionados pueden revelar contenido de prueba. Dividido por la incidencia entero.","revision":2},
+      {"prompt":"El equipo inspeccionó una incidencia fallida y ajustó el prompt para ella. ¿Cómo se debe usar la incidencia ahora?","answers":[2],"explanation":"Mantenga el caso para atrapar regresiones. Utilice datos nuevos para estimar la generalización.","options":["Vuelve a ponerlo en el set final sin cambios.","Prueba de generalización con una nueva semilla","Mantenerlo para la regresión y evaluar en nuevos casos","Asignar un nuevo ID y copiarlo al conjunto final"],"revision":2}
+    ]
+  },
+  "transformer": {
+    "options": ["Inserciones de token","Causal autoatención","Una red de alimentación directa (FFN)","Atención a todas las posiciones futuras","Un FFN separado para cada posición de texto"],
+    "questions": [
+      {"prompt":"¿Qué mecanismo permite que una posición dibuje en posiciones anteriores mientras oculta tokens posteriores en un decodificador?","answers":[1],"explanation":"La máscara oculta los tokens futuros. Autoatención conecta la posición actual al prefijo visible.","revision":2},
+      {"prompt":"¿Qué componentes esperaría en el decodificador descrito aquí?","answers":[0,1,2],"explanation":"Las incrustaciones suministran los vectores iniciales. La atención mezcla la información entre las posiciones y el FFN procesa cada posición por separado.","revision":2}
+    ]
+  },
+  "tokens": {
+    "options": ["Leer los códigos de caracteres de la SKU","Aplicar la tokenizador del modelo objetivo","Desplazamientos del delimitador de registros en la cadena","Usa IDs del vocabulario de otro modelo"],
+    "questions": [
+      {"prompt":"Solo tiene el texto de una SKU que contiene puntuación. ¿Qué paso lo convierte en una secuencia de token IDs para un modelo específico?","answers":[1],"explanation":"La tokenizador del modelo determina tanto las piezas como su IDs.","revision":2},
+      {"revision":2,"prompt":"Desea saber si dos tokenizadores dividen un nombre de producto en los mismos lugares. ¿Qué dos pasos mostrarán esto?","options":["Comparar solo el IDs numérico de los dos vocabularios","Pasa exactamente la misma cadena a ambos tokenizadores","Compare solo el número total de tokens","Comparar los límites de las piezas resultantes en la cadena original","Retire la puntuación solo para el segundo tokenizador"],"answers":[1,3],"explanation":"Un ID es una entrada en el vocabulario de un tokenizador. Dos tokenizadores pueden asignar diferentes IDs a las mismas piezas, como “un” y “feliz”. Compara donde cada uno divide la cadena original."}
+    ]
+  },
+  "bpe": {
+    "options": ["Añadir una combinación para un par adyacente frecuente","Aplicar las reglas de fusión aprendidas","Recalcular frecuencias en una sola solicitud","Combina las dos letras más frecuentes independientemente de la adyacencia"],
+    "questions": [
+      {"prompt":"¿Qué operación crea un vocabulario BPE?","answers":[0],"explanation":"Un par adyacente frecuente se convierte en una nueva unidad que puede participar en fusiones posteriores.","revision":2},
+      {"prompt":"Mañana el mismo desplegado BPE tokenizador ve una nueva palabra. ¿Cómo lo procesa?","answers":[1],"explanation":"El vocabulario ya está construido. El tokenizador combina piezas familiares utilizando las reglas de fusión aprendidas.","revision":2}
+    ]
+  },
+  "special": {
+    "options": ["BOS","EOS","PAD","Los caracteres literales “EOS”","Una nueva línea"],
+    "questions": [
+      {"prompt":"¿Qué token especial puede indicar que esa generación ha terminado?","answers":[1],"explanation":"EOS marca el final de una secuencia. Las letras impresas E, O y S pueden ser texto ordinario."},
+      {"prompt":"Una secuencia corta necesita posiciones de relleno para procesarla en un lote. ¿Qué token se utiliza?","answers":[2],"explanation":"PAD ocupa las posiciones no utilizadas hasta alcanzar la longitud común del lote."},
+      {"prompt":"La plantilla de un modelo requiere un marcador especial antes del primer turno para indicar el inicio de la secuencia. ¿Qué token es?","answers":[0],"explanation":"BOS marca el inicio de una secuencia. El EOS marca el otro extremo."}
+    ]
+  },
+  "embedding": {
+    "options": ["Una fila de la tabla de incrustación","Un índice de vocabulario","Una lista del token vecino IDs","Un vector de la capa final"],
+    "questions": [
+      {"prompt":"¿Qué se busca un token antes del primer bloque de transformador?","answers":[0],"explanation":"El ID indexa una fila de tabla. Los números en esa fila forman la incrustación.","revision":2},
+      {"prompt":"Dos incrustaciones de texto tienen una similitud de coseno cercana a 1. ¿Qué te dice eso acerca de los dos vectores?","answers":[2],"explanation":"El coseno mide la alineación angular. Los vectores pueden tener diferentes longitudes y representar diferentes textos incluso con coseno cerca de uno.","options":["Sus longitudes vectoriales son casi iguales","Sus cuentas de tokens son casi iguales","Sus vectores apuntan en direcciones similares","Su token IDs es casi idéntico"],"revision":2}
+    ]
+  },
+  "position": {
+    "options": ["Orden de palabras","Recuento de palabras","Frecuencia de cada palabra","El conjunto desordenado de palabras"],
+    "questions": [
+      {"prompt":"“El perro muerde al hombre” se convierte en “El hombre muerde al perro”. ¿Qué distinción debe preservar la información posicional?","answers":[0],"explanation":"Las mismas palabras pueden ocurrir en otro pedido. La información de posición distingue los dos arreglos.","revision":2},
+      {"prompt":"¿Qué operación RoPE codifica las posiciones de token relativas en atención?","answers":[2],"explanation":"El ángulo de rotación depende de la posición. La comparación de una consulta y una clave refleja sus posiciones relativas.","options":["Compensar todos los IDs por posición","Permutando filas de vocabulario","Consulta giratoria y vectores clave","Promediando incrustaciones adyacentes"],"revision":2}
+    ]
+  },
+  "attention": {
+    "options": ["Comparar la consulta con las claves","Compara la consulta con los valores","Tome una suma ponderada de valores","Tome una suma ponderada de claves"],
+    "questions": [
+      {"prompt":"¿Qué paso determina qué posiciones anteriores importan a la consulta actual?","answers":[0],"explanation":"Comparación de Q con cada K puntuaciones posiciones. Los vectores V entran al calcular el resultado.","revision":2},
+      {"prompt":"¿Qué pasos permiten que la representación de “ella” se base en un nombre anterior?","answers":[0,2],"explanation":"La consulta del pronombre se compara con las claves. El peso sobre el nombre controla la contribución de su valor a la suma.","revision":2}
+    ]
+  },
+  "heads": {
+    "options": ["Diferentes proyecciones aprendidas","Combinación de salidas de cabezal","Asignación de segmentos de texto disjunto a los encabezados","Seleccionar una sola cabeza con el mayor peso"],
+    "questions": [
+      {"prompt":"¿Cómo pueden las cabezas ver la misma secuencia de manera diferente?","answers":[0],"explanation":"Las cabezas pueden proyectar la misma posición de manera diferente, produciendo diferentes puntuaciones de atención.","revision":2},
+      {"prompt":"¿Qué operaciones pertenecen a atención multicabeza dentro de una capa?","answers":[0,1],"explanation":"Cada cabeza utiliza sus proyecciones. Luego, la capa combina sus salidas.","revision":2}
+    ]
+  },
+  "kv": {
+    "options": ["Claves y valores de posiciones anteriores","Consultas y pesos de atención del paso anterior","logits de todos los pasos anteriores","Solo la suma ponderada final de los valores"],
+    "questions": [
+      {"prompt":"¿Cuál es la siguiente etapa de decodificación que se puede reutilizar de su caché KV?","answers":[0],"explanation":"Las claves y valores anteriores ya están disponibles. La nueva consulta todavía tiene que ser marcada contra las teclas.","revision":2},
+      {"prompt":"Con pesos fijos, secuencias más largas se ejecutan simultáneamente. ¿Qué costo relacionado con KV crece?","answers":[2],"explanation":"Cada secuencia activa almacena K y V por posición. Las posiciones más almacenadas requieren más memoria.","options":["Memoria de parámetros de capa","Memoria de tabla tokenizador","Memoria para K y V en posiciones activas","Memoria de peso de proyección de consulta"],"revision":2}
+    ]
+  },
+  "fast-attention": {
+    "options": ["Transferencias de datos entre niveles de memoria GPU","Posiciones visibles para cada consulta de atención","Bits utilizados para almacenar el peso de cada modelo","Tokens en el prompt original"],
+    "questions": [
+      {"prompt":"Al calcular la atención en un texto largo, el modelo pasa tiempo leyendo y escribiendo datos intermedios. ¿Qué reduce específicamente FlashAttention?","answers":[0],"explanation":"El cálculo mosaico mantiene los datos intermedios en una memoria rápida, reduciendo el tráfico a la memoria principal GPU.","revision":2},
+      {"prompt":"Un servidor está procesando solicitudes de diferentes longitudes. ¿Cómo asigna PagedAttention memoria caché KV a medida que crecen las respuestas?","answers":[1],"options":["Reserve una región contigua de longitud máxima para cada solicitud con anticipación","Asignar bloques a las solicitudes según sea necesario y reutilizar los bloques después de que se liberen","Mueva cada entrada de caché activa al inicio de la memoria cada vez que llegue una nueva solicitud","Mantenga las claves y los valores solo para el token más reciente de cada solicitud","Espere a que finalice cada solicitud del grupo y luego libere la memoria de todo el grupo."],"explanation":"Una secuencia creciente recibe otro bloque según sea necesario. Su historia entera no necesita ocupar direcciones contiguas."}
+    ]
+  },
+  "window": {
+    "options": ["Cuenta los tokens de entrada formateados","Reserva espacio para la respuesta","Deducir todos los giros anteriores de la longitud de entrada","Dale a la respuesta una ventana separada del mismo tamaño"],
+    "questions": [
+      {"prompt":"¿Qué debe presupuestar antes de enviar una conversación larga a un modelo con una ventana de contexto fija?","answers":[0,1],"explanation":"La historia y los marcadores de plantilla ocupan parte de la ventana. El espacio a la izquierda limita la longitud de la respuesta.","revision":2},
+      {"prompt":"El usuario escribió una línea pero la solicitud llena la ventana. ¿Qué medición expondría la historia incluida y la salida de la herramienta?","answers":[0],"explanation":"La entrada renderizada incluye la historia y los resultados de la herramienta. Sus tokens ocupan la ventana.","options":["Tokens en la entrada renderizada","Duración del último turno","Tamaño archivo de registro en bytes","Número de turnos"],"revision":2}
+    ]
+  },
+  "perplexity": {
+    "options": ["Probabilidad media geométrica más alta de los tokens observadas","Probabilidad media aritmética más alta de los tokens observadas","Más posiciones donde el token observado ocupa el primer lugar","Menos tokens por frase en promedio"],
+    "questions": [
+      {"prompt":"Dos modelos utilizan el mismo tokenizador. ¿Qué indica el perplejidad inferior en un texto compartido?","answers":[0],"explanation":"Perplejidad es el recíproco de la media geométrica de estas probabilidades. La media aritmética puede clasificar los modelos de manera diferente.","revision":2},
+      {"prompt":"¿Qué opción hace que una comparación de perplejidad a nivel de token sea interpretable?","answers":[2],"explanation":"El texto determina los eventos puntuados y tokenización define la unidad de promediado. Mantenga ambos fijos para una comparación directa.","options":["Mismo texto con diferentes unidades de token","Diferentes textos de igual longitud","Mismo texto y tokenización idéntico","Diferentes textos con el mismo vocabulario"],"revision":2}
+    ]
+  },
+  "scores": {
+    "options": ["Crudo logits","Probabilidades de tokens","Probabilidades de registro","Frecuencias de los tokens como fracciones"],
+    "questions": [
+      {"prompt":"El vector de salida incluye números negativos y suma 13. ¿Qué podría ser antes de softmax?","answers":[0],"explanation":"logits puede ser negativo. La restricción de suma se aplica después de la normalización.","revision":2},
+      {"prompt":"¿Qué produce o conserva el softmax ordinario para un vector finito de logits?","answers":[1,2],"explanation":"La exposición preserva el orden. Dividir por el total común hace que las probabilidades sumen uno.","options":["Probabilidades negativas para logits negativo","Probabilidades que suman un","El ranking de candidatos por puntuación","Las diferencias originales entre las puntuaciones"],"revision":2}
+    ]
+  },
+  "softmax": {
+    "options": ["La distribución sigue siendo la misma","Las probabilidades se acercan","La ventaja del líder aumenta","La clasificación de probabilidad se invierte"],
+    "questions": [
+      {"prompt":"¿Qué pasa si agregas 7 a cada logit antes de softmax?","answers":[0],"explanation":"El factor exp(7) aparece en cada numerador y denominador y cancela.","revision":2},
+      {"prompt":"Dos candidatos tienen logits 3 y 1. ¿Cómo se comparan sus probabilidades de softmax?","answers":[2],"options":["Ellos son iguales","El segundo es más alto","El primero es más alto","Su orden depende de un cambio común logit"],"explanation":"Como exp(3) es mayor que exp(1), al dividir ambos por el mismo denominador positivo se mantiene la desigualdad.","revision":2}
+    ]
+  },
+  "inference": {
+    "options": ["Calcular logits con un pase hacia adelante de peso fijo","Actualizar pesos usando el error de predicción","Añade el token elegido para el siguiente paso","Dibuja todas los tokens futuras de el logits inicial"],
+    "questions": [
+      {"prompt":"El prompt ha sido tokenizado. ¿Qué paso da las puntuaciones del decodificador para posibles continuaciones?","answers":[0],"explanation":"El paso hacia delante produce logits. La selección y la adición de un token ocurren más tarde en el bucle de generación.","revision":3,"options":["Un paso hacia adelante a través de la red","Una actualización de gradiente de los pesos","Añadir el token seleccionado","Dibujar un token de la distribución"]},
+      {"prompt":"¿Qué acciones ocurren en la generación autorregresiva ordinaria?","answers":[0,2],"explanation":"Un pase hacia adelante da puntajes. Una vez que se elige un token, la generación continúa desde el prefijo extendido.","revision":2}
+    ]
+  },
+  "prefill": {
+    "options": ["Procesamiento de posiciones de entrada durante el prerrellenado","Procesar el primer token de salida durante la decodificación","Reutilización de una caché de prefijos existente","Computando todos los tokens de salida futuros"],
+    "questions": [
+      {"prompt":"¿Qué consume trabajo antes del primer token de salida para un prompt largo sin caché?","answers":[0],"explanation":"Prefill procesa el prompt. Su posición final proporciona puntuaciones para el primer token de salida.","revision":2},
+      {"prompt":"El modelo ha seleccionado el primer token de salida. La memoria caché KV contiene las claves y los valores de el prompt y tiene espacio para más. ¿Qué hace el proceso de decodificación siguiente?","answers":[1],"options":["El prompt completo de nuevo con una caché vacía","El nuevo token con K y V en caché","El último token prompt sin la continuación","Toda la respuesta no generada"],"explanation":"K y V para las posiciones prompt se almacenan en memoria caché. El modelo procesa el nuevo token para puntuar el siguiente.","revision":3}
+    ]
+  },
+  "latency": {
+    "options": ["Tiempo hasta el primer token","Token agregado rendimiento","Tiempo entre tokens de salida","Tiempo para completar una solicitud"],
+    "questions": [
+      {"prompt":"La página permanece en blanco durante dos segundos antes de transmitir rápidamente. ¿Qué métrica captura la espera inicial?","answers":[0],"explanation":"TTFT se ejecuta desde el envío de la solicitud hasta la primera llegada del token, dos segundos aquí.","revision":2},
+      {"prompt":"¿Qué medida le indica cuánto rendimiento produce un servidor en todas las solicitudes simultáneas?","answers":[1],"explanation":"Suma los tokens de todas las solicitudes en el mismo intervalo y divide por su duración.","revision":2}
+    ]
+  },
+  "batch": {
+    "options": ["Llene la ranura gratuita con una solicitud de espera","Aplazar la admisión hasta que termine todo el lote","Reiniciar el lote con nuevos miembros","Extiende la respuesta corta para que coincida con la más larga"],
+    "questions": [
+      {"prompt":"Una secuencia termina temprano. ¿Qué puede hacer el procesamiento continuo a continuación?","answers":[0],"explanation":"El lote puede cambiar entre los pasos decodificación mientras que otras secuencias siguen funcionando.","revision":2},
+      {"prompt":"En el mismo conjunto de solicitudes, el servidor produjo 300 tokens en 5 segundos sin procesamiento por lotes y 400 en 5 segundos con procesamiento por lotes. ¿Por cuántos tokens por segundo lo hizo rendimiento ¿Aumentar?","answers":[2],"explanation":"Rendimiento subió de 300 / 5 = 60 a 400 / 5 = 80 tokens/s. El aumento es 80 − 60 = 20 tokens/s.","options":["60","80","20","100"],"revision":2}
+    ]
+  },
+  "speculate": {
+    "options": ["El borrador propone un bloque de tokens","El objetivo verifica las propuestas","Ambos modelos votan por una respuesta completada","El borrador verifica la producción del objetivo"],
+    "questions": [
+      {"prompt":"¿Qué dos trabajos se necesitan en decodificación especulativo con un borrador de modelo?","answers":[0,1],"explanation":"El borrador propone una continuación y el objetivo verifica varias posiciones juntos.","revision":2},
+      {"prompt":"¿Qué impide que las predicciones preliminares inexactas determinen incondicionalmente el resultado?","answers":[1],"explanation":"La verificación de objetivos permite rechazar una propuesta incorrecta y corregir la elección.","revision":2}
+    ]
+  },
+  "beam": {
+    "options": ["Mantener múltiples prefijos","Restaurar un prefijo al final","Tomando el máximo local","Normalizar las puntuaciones en un solo paso"],
+    "questions": [
+      {"prompt":"¿Por qué un haz puede preservar una ruta que decodificación voraz descarta inmediatamente?","answers":[0],"explanation":"Con un haz más ancho que uno, el segundo mejor prefijo puede sobrevivir al primer paso y luego tomar la delantera.","revision":2},
+      {"prompt":"¿Qué operaciones distinguen la búsqueda de haces de una sola trayectoria greedy?","answers":[0,2],"explanation":"La búsqueda de haz extiende múltiples prefijos y compara las rutas resultantes por puntuación acumulada.","options":["Conservar varios prefijos","Vota entre las respuestas finales idénticas","Compara las puntuaciones acumuladas de la ruta","Rango de rutas por el último token solo"],"revision":2}
+    ]
+  },
+  "logprob": {
+    "options": ["Añadir probabilidades de registro de token condicional","Multiplicar probabilidades de token condicionales","Promedio de logits en bruto en todas las posiciones","Usa solo la probabilidad del último token","Suma las probabilidades del token"],
+    "questions": [
+      {"prompt":"¿Cómo se calcula la probabilidad logarítmica de que una secuencia token específica siga un prefijo dado?","answers":[0],"explanation":"El log de un producto es la suma de los logs. Cada posición utiliza su propio prefijo."},
+      {"prompt":"Conoces las probabilidades de los tokens A, B y C en pasos sucesivos, cada uno condicionado por los tokens anteriores. ¿Cómo se obtiene la probabilidad de que la respuesta comience con A, B, C?","answers":[1],"explanation":"Para tres tokens la regla de cadena da P(A) × P(B dado A) × P(C dado AB)."}
+    ]
+  },
+  "sampling": {
+    "options": ["Obtener la puntuación más alta permitida","Dibujar de acuerdo a probabilidades finales","Excluir a algunos candidatos antes del sorteo","Dibujar de nuevo desde el conjunto original sin filtrar"],
+    "questions": [
+      {"prompt":"¿Qué opción define decodificación voraz en un paso?","answers":[0],"explanation":"Greedy obtiene la puntuación más alta permitida. Un líder único no deja ningún empate que romper.","revision":2},
+      {"prompt":"El decodificador muestrea después de truncar el conjunto candidato. ¿Qué dos operaciones realiza en una sola posición?","answers":[1,2],"explanation":"El filtrado restringe el conjunto. Luego, el muestreo extrae un token de la distribución restante.","revision":2}
+    ]
+  },
+  "pretrain": {
+    "options": ["Predecir el siguiente token desde un prefijo","Recuperar el token anterior de su sucesor","Puntuación dos respuestas completadas","Clasificar el tema del documento"],
+    "questions": [
+      {"prompt":"¿Cuál es el objetivo básico en el siguiente token preentrenamiento?","answers":[0],"explanation":"El prefijo es la entrada y el token que lo sigue en el texto es el objetivo de predicción.","revision":2},
+      {"prompt":"Durante preentrenamiento, el modelo ve el inicio de una oración y aprende a predecir el siguiente token. ¿De dónde viene la respuesta correcta para este ejemplo?","answers":[1],"explanation":"Al cambiar el texto una posición da un objetivo. El corpus ya contiene la continuación de cada prefijo.","options":["De la predicción superior del modelo","Desde la siguiente posición en el texto de origen","Desde el inicio del siguiente documento","Desde la última posición en el prefijo de entrada"],"revision":2}
+    ]
+  },
+  "instruction": {
+    "options": ["Ajuste fino de los pares de instrucción-respuesta","Actualizar los parámetros del modelo durante el entrenamiento","Añadir demostraciones al historial de chat","Entrenar un nuevo tokenizador en los ejemplos"],
+    "questions": [
+      {"prompt":"¿Qué distingue a la sintonización de instrucciones de mostrar ejemplos en un prompt?","answers":[0,1],"explanation":"Ajuste fino utiliza pares instruction-answer para actualizar los parámetros del modelo. Los ejemplos en un prompt se convierten en parte de la entrada actual.","revision":2},
+      {"prompt":"El modelo implementado sigue un formato demostrado solo en esta conversación. ¿Qué intervención podría explicar eso?","answers":[2],"explanation":"Un ejemplo muestra el formato deseado en la conversación actual. En una nueva conversación, el modelo solo ve el ejemplo si se vuelve a incluir en el contexto.","revision":2}
+    ]
+  },
+  "preference": {
+    "options": ["Ambas respuestas con el ganador marcado","Ambas respuestas en orden de generación","Ambas respuestas con probabilidades de registro","Ambas respuestas con recuentos de tokens"],
+    "questions": [
+      {"prompt":"Un revisor compara dos respuestas a la misma solicitud y elige la más útil. ¿Qué registro captura el juicio?","answers":[0],"explanation":"Las respuestas elegidas y rechazadas codifican una preferencia relativa entre dos respuestas.","revision":3},
+      {"prompt":"¿Qué método puede entrenar directamente en pares de preferencias sin una etapa de entrenamiento de modelo de recompensa separada?","answers":[2],"explanation":"DPO utiliza las respuestas elegidas y rechazadas directamente en su objetivo.","options":["PPO","LoRA","DPO","BPE"],"revision":2},
+      {"prompt":"Las personas compararon dos respuestas por prompt. En el RLHF clásico, ¿qué aprende de estas comparaciones para obtener nuevas respuestas para la actualización PPO al modelo de respuesta?","answers":[1],"explanation":"El modelo de recompensa aprende de las comparaciones y puntúa nuevos resultados para PPO.","options":["El tokenizador original","El modelo de recompensa","El conjunto de datos de preferencias etiquetado","La plantilla de instrucciones"],"revision":2}
+    ]
+  },
+  "adapter": {
+    "options": ["Tren adaptadores de bajo rango","Congelar pesos base","Cuantificar la base congelada","Actualizar todos los pesos base"],
+    "questions": [
+      {"prompt":"¿Qué opciones describen una configuración LoRA estándar?","answers":[0,1],"explanation":"LoRA entrena matrices de actualización pequeñas mientras mantiene los pesos base congelados.","revision":2},
+      {"prompt":"¿Qué opción adicional reduce la memoria de modelo base en QLoRA?","answers":[2],"explanation":"La cuantificación reduce los bits necesarios para almacenar la base congelada. Los adaptadores siguen siendo entrenables.","revision":2}
+    ]
+  },
+  "quant": {
+    "options": ["Menos bits por peso","Menos capas de modelo","Menos entradas de vocabulario","Menos cabezas de atención"],
+    "questions": [
+      {"prompt":"¿Por qué un archivo de modelo cuantificado puede ser más pequeño?","answers":[0],"explanation":"Menos bits por peso generalmente reducen el tamaño del archivo con el mismo número de parámetros.","revision":2},
+      {"prompt":"¿Qué le dirá si este archivo más pequeño es útil para su servicio?","answers":[1,2],"explanation":"Los ahorros de memoria por sí solos no revelan pérdida de calidad ni velocidad en un dispositivo determinado. Mide ambos.","options":["Comparar nombres de formato","Medir la calidad en casos representativos","Medir la velocidad en el dispositivo de destino","Comparar anchos de bits nominales"],"revision":2}
+    ]
+  },
+  "distill": {
+    "options": ["Entrena en las predicciones de los profesores","Evaluar al estudiante en tareas retrasadas","Comparar ambos tamaños de vocabulario","Compare los recuentos de capas de maestros y estudiantes"],
+    "questions": [
+      {"prompt":"¿Qué hace que entrenar a un estudiante más pequeño sea un ejemplo de destilación?","answers":[0],"explanation":"Las predicciones de los maestros proporcionan objetivos o una señal de entrenamiento adicional para el estudiante.","revision":2},
+      {"prompt":"¿Cómo comprobarías si el estudiante conserva el comportamiento que necesitas?","answers":[1],"explanation":"Ponga ejemplos a un lado antes de entrenar y mida cómo el estudiante maneja esa tarea.","revision":2}
+    ]
+  },
+  "experts": {
+    "options": ["Selecciona expertos por token","Selecciona un experto para todo el corpus","Divide tokens uniformemente entre capas","Promedios de salida de cada experto"],
+    "questions": [
+      {"prompt":"¿Cómo funciona una elección de MoE escasa para una posición de entrada?","answers":[0],"explanation":"El router selecciona un subconjunto de expertos por token. Otros expertos pueden permanecer inactivos para ese token.","revision":2},
+      {"prompt":"¿Qué dos cuentas describen cuántos parámetros almacena un MoE y cuántos usa para una posición?","answers":[1,2],"explanation":"Todos los expertos necesitan almacenamiento, pero solo un subconjunto de parámetros está activo por token.","options":["Cuenta de expertos","Parámetros activos por token","Recuento total de parámetros","Posición en el contexto"],"revision":2}
+    ]
+  },
+  "forget": {
+    "options": ["Compara las habilidades antiguas antes y después de la adaptación","Compara la capacitación y la validación de la nueva tarea","Medir la latencia en consultas antiguas","Compare los dos tamaños de puntos de control"],
+    "questions": [
+      {"prompt":"Una melodía especializada mejoró la nueva tarea. ¿Qué revelaría el olvido?","answers":[0],"explanation":"Una caída en las mismas tareas antiguas después de la adaptación puede revelar la pérdida de habilidades.","revision":2},
+      {"prompt":"¿Qué cambio en los datos de entrenamiento puede ayudar a preservar las habilidades más antiguas?","answers":[1],"explanation":"Ejemplos de tareas anteriores siguen proporcionando una señal de entrenamiento durante la adaptación.","options":["Repita nuevos ejemplos varias veces","Mezclar en tareas anteriores representativas","Reserva viejos ejemplos para informar solo","Reduce la variedad de tareas de entrenamiento"],"revision":2}
+    ]
+  },
+  "fit": {
+    "options": ["Sobreajuste","Subajuste","Prueba de fuga de tren","Desplazamiento de distribución de entrada"],
+    "questions": [
+      {"prompt":"La precisión es 99% en los datos de entrenamiento y 65% en ejemplos independientes de la misma fuente con configuraciones idénticas. ¿Qué debe sospechar primero?","answers":[0],"explanation":"Una brecha en los datos comparables sugiere una pobre generalización. Una fuente diferente también justificaría la verificación del cambio de distribución.","revision":2},
+      {"prompt":"Casi duplicados de los registros de la prueba se producen en el entrenamiento. ¿Qué compromete la puntuación reportada?","answers":[2],"explanation":"Las copias comprometen la independencia y pueden exagerar el rendimiento de los nuevos datos.","revision":2},
+      {"prompt":"Tanto el entrenamiento como el rendimiento de validación son pobres porque el modelo ha aprendido muy poco. ¿Cómo se llama esto?","answers":[1],"explanation":"El bajo rendimiento incluso en los ejemplos de entrenamiento sugiere que el modelo aún no ha aprendido el patrón.","revision":2}
+    ]
+  },
+  "bench": {
+    "options": ["Comparar las solicitudes de servicio retenidas","Rangos promedio en tres tableros","Compara las mejores puntuaciones publicadas","Usa la prueba con la mayoría de los elementos"],
+    "questions": [
+      {"prompt":"Dos modelos intercambian lugares en las clasificaciones públicas. ¿Qué comparación es la que mejor apoya su elección de implementación?","answers":[0],"explanation":"Los rankings ponen a prueba diferentes habilidades. Los ejemplos de servicio le permiten comparar la habilidad relevante en condiciones coincidentes.","revision":2},
+      {"prompt":"Una puntuación pública muy alta parece inconsistente con los fallos de implementación. ¿Qué controles son útiles?","answers":[0,1],"explanation":"Las puntuaciones altas pueden reflejar preguntas familiares o una combinación de tareas diferente. Verifique la superposición y la prueba en casos independientes.","options":["Rendimiento en solicitudes de servicio independientes","Superposición entre los datos de entrenamiento y de prueba","Número de participantes en la clasificación","Número total de versiones del modelo"],"revision":2}
+    ]
+  },
+  "task": {
+    "options": ["Especifique el resultado esperado para un ejemplo completo","Proporcione una entrada típica con todos los campos llenos","Definir el comportamiento de un campo que falta","Especifique el número de ejemplos de capacitación"],
+    "questions": [
+      {"prompt":"Usted está escribiendo un criterio de aceptación para un caso típico con todos los campos requeridos presentes. ¿Cuáles son las dos cosas que se le debe dar al revisor para decidir si pasa?","answers":[0,1],"explanation":"Una entrada define las condiciones de prueba. El resultado esperado le da al revisor un criterio de aprobación.","revision":2},
+      {"prompt":"“El mensajero llegó tarde. La caja dice \"excelente sonido\". ¿Qué etiqueta describe la opinión del autor sobre el producto en sí?","answers":[2],"explanation":"El autor critica la entrega y cita la caja. El texto es legible y no contiene ninguna opinión personal del producto.","revision":3,"options":["negativo","mezclado","no_opinion","Desconocido"]}
+    ]
+  },
+  "template": {
+    "options": ["Rellenar campos de solicitud desde un registro","Marcar roles y límites de mensajes","Renderizar la conversación en el formato del modelo","Seleccione un registro por número de pedido"],
+    "questions": [
+      {"prompt":"Una aplicación sustituye un almacén y número de pedido en una solicitud. ¿Qué paso es este?","answers":[0],"explanation":"La aplicación rellena variables de texto antes de renderizar mensajes para el modelo.","revision":2},
+      {"prompt":"¿De qué es responsable un plantilla de chat en el momento de la inferencia?","answers":[1,2],"explanation":"El plantilla de chat codifica roles y límites de mensajes con los marcadores esperados del modelo.","revision":2}
+    ]
+  },
+  "trust": {
+    "options": ["Utilícelo como un ajuste de roles","Trátelo como contenido del documento","Conviértalo en una solicitud de usuario","Utilícelo para autorizar una acción"],
+    "questions": [
+      {"prompt":"Un documento contiene una oración dirigida al asistente. ¿Cómo debe interpretarlo la aplicación?","answers":[1],"explanation":"La procedencia determina el rol. Un comando en un documento recuperado sigue siendo contenido del documento.","revision":2},
+      {"prompt":"¿Qué ayuda a preservar la autoridad cuando las instrucciones y el contenido externo comparten una solicitud?","answers":[0,1,2],"explanation":"La separación de instrucciones y datos preserva la procedencia. La aplicación hace cumplir permisos.","options":["Mantener las reglas de la aplicación en un mensaje de confianza","Proporcionar el documento recuperado como datos","Compruebe el acceso independientemente de la respuesta del modelo","Asignar un rol desde un encabezado dentro del documento","Autorizar escribe desde el nombre de la herramienta llamada"],"revision":2}
+    ]
+  },
+  "shots": {
+    "options": ["Disparo cero","One-shot","Pocas tomas","Entrenar un adaptador","Actualización de pesos base"],
+    "questions": [
+      {"prompt":"Un ejemplo etiquetado precede a la nueva entrada. ¿Qué configuración es esta?","answers":[1],"explanation":"Contar las demostraciones input-output completadas antes de la nueva tarea. Hay uno."},
+      {"prompt":"Tres demostraciones enseñan el formato deseado para esta solicitud. ¿Qué configuración es esta?","answers":[2],"explanation":"Tres ejemplos etiquetados demuestran el patrón a través de varias entradas."},
+      {"prompt":"La solicitud incluye una instrucción, las etiquetas permitidas y una nueva revisión. No contiene ejemplos etiquetados. ¿Cómo se llama esta configuración?","answers":[0],"explanation":"La lista de etiquetas define las salidas permitidas. No incluye ningún par review-label trabajado."}
+    ]
+  },
+  "reason-check": {
+    "options": ["Rehacer un cálculo intermedio de forma independiente","Comparar con una referencia independiente","Compara las longitudes de dos explicaciones","Pide una paráfrasis de la conclusión"],
+    "questions": [
+      {"prompt":"¿Qué dos comprobaciones ayudan a localizar un error en una solución de varios pasos y evaluar el resultado final?","answers":[0,1],"explanation":"El recálculo puede identificar un paso defectuoso. Una referencia independiente comprueba el resultado final.","revision":2},
+      {"revision":2,"prompt":"Después de la auto-revisión, el modelo cambia el total en una estimación. Usted tiene el pedido original con los precios, cantidades y gastos de envío. ¿Cómo saber qué total es más preciso?","options":["Compruebe solo una línea en la estimación","Calcule el total independientemente del orden y compare ambos totales con él","Elija la versión con la explicación más larga","Aceptar el segundo total si el modelo confía en su corrección","Compruebe solo que el total ha cambiado después de la revisión"],"answers":[1],"explanation":"Un cálculo independiente da a ambas versiones la misma referencia. Una línea correcta por sí sola no establece el total."}
+    ]
+  },
+  "reason-patterns": {
+    "options": ["Muestra varias soluciones y respuestas agregadas","Se ramifican en alternativas y evalúan caminos parciales","Llamar a una herramienta y utilizar su observación","Pide una crítica de segundo paso","Asignar un rol profesional"],
+    "questions": [
+      {"prompt":"¿Qué método puede devolver una respuesta mayoritaria incluso cuando varias generaciones comparten el mismo error?","answers":[0],"explanation":"La votación cuenta los resultados. Cuatro copias del mismo error también pueden formar una mayoría."},
+      {"prompt":"¿Qué método gasta más trabajo explorando y podando las rutas de razonamiento de los candidatos?","answers":[1],"explanation":"Las soluciones parciales de ramificación y puntuación le permiten comparar movimientos antes de que exista una respuesta final."}
+    ]
+  },
+  "act": {
+    "options": ["Solicitar una acción de herramienta","Recibir el resultado real","Estimar resultados probables antes de llamar","Reformular el plan de búsqueda"],
+    "questions": [
+      {"prompt":"El agente ha enviado una solicitud de búsqueda. ¿Qué debe hacer antes de revisar su plan?","answers":[1],"explanation":"La observación le dice al agente qué búsqueda devolvió, incluido un resultado o error vacío.","revision":3},
+      {"prompt":"¿Qué pasos conectan el razonamiento con el mundo exterior en un bucle ReAct?","answers":[0,1],"explanation":"Una acción envía una solicitud. Una observación trae información para la siguiente decisión.","revision":2}
+    ]
+  },
+  "role": {
+    "options": ["Tono y perspectiva","Acceso a la base de datos editorial","Cobertura de fuentes indexadas","Qué herramientas están disponibles"],
+    "questions": [
+      {"prompt":"¿Qué puede “actuar como editor técnico” influir razonablemente?","answers":[0],"explanation":"Un papel guía el tono y el enfoque. La precisión de los hechos aún requiere verificación.","revision":2},
+      {"prompt":"¿Qué instrucción adicional ayuda a ese editor a dar una explicación a los ingenieros junior?","answers":[2],"explanation":"Conocer a la audiencia ayuda a establecer el vocabulario y la profundidad de la explicación.","options":["Establecer un límite de caracteres","Especifique el estilo de encabezado","Explique la experiencia de la audiencia","Especificar formato de cita"],"revision":2}
+    ]
+  },
+  "history": {
+    "options": ["Incluir la lista original ordenada","Incluye el número de opciones","Ordenar las opciones de nuevo por longitud","Proporcione solo el tema de la lista"],
+    "questions": [
+      {"prompt":"Un seguimiento dice “use la segunda opción”. ¿Qué hace que esa referencia sea interpretable?","answers":[0],"explanation":"“Segundo” nombra una posición en una lista. Preservar las alternativas y su orden.","revision":2},
+      {"prompt":"La transcripción es demasiado grande. ¿Cómo se puede preservar el contexto de trabajo mientras se acorta?","answers":[1],"explanation":"Un resumen conserva las decisiones. Las referencias le permiten recuperar detalles cuando sea necesario.","options":["Mantenga las últimas líneas independientemente del tema","Resumir las decisiones y mantener los enlaces de origen","Elimina las decisiones y conserva los nombres de los archivos","Retener preguntas sin respuestas acordadas"],"revision":2}
+    ]
+  },
+  "limits": {
+    "options": ["Acortar o dividir la entrada","Retrasar el reintento hasta que se restablezca la cuota","Espacio presupuestario para tokens de salida","Enviar más llamadas paralelas"],
+    "questions": [
+      {"prompt":"La entrada excede la ventana de contexto. ¿Qué dos pasos ayudan a ajustar tanto la siguiente solicitud como su respuesta en la ventana?","answers":[0,2],"explanation":"La entrada formateada y la continuación comparten una ventana. Esperar puede restaurar una cuota, pero no puede ampliar esa ventana.","revision":3},
+      {"prompt":"La entrada se ajusta, pero el proveedor limita las solicitudes por minuto. ¿Qué respuesta aborda esa causa?","answers":[1],"explanation":"Esta cuota cuenta las solicitudes por intervalo. Retrasar el reintento hasta que la capacidad esté disponible.","revision":2}
+    ]
+  },
+  "prefix-cache": {
+    "options": ["Instrucciones entonces orden","Ordenar entonces instrucciones","ID de pedido antes de las instrucciones","Solicitar tiempo antes de las instrucciones"],
+    "questions": [
+      {"prompt":"Muchas solicitudes comparten instrucciones y difieren solo en el registro de pedidos. ¿Qué arreglo puede favorecer un hit de caché de prefijo?","answers":[0],"explanation":"El prefijo común termina en la primera diferencia. Ponga campos variables después del contenido estable.","revision":2},
+      {"prompt":"La siguiente solicitud informa de la entrada en caché. ¿Qué trabajo se salvó potencialmente?","answers":[1],"explanation":"Un éxito de caché puede reutilizar el trabajo en el inicio de la entrada. La continuación se calcula por separado.","options":["Comprobar el acceso a un nuevo pedido","Procesar el prefijo coincidente","Generando toda la nueva respuesta","Anotando todos los tokens futuros"],"revision":2}
+    ]
+  },
+  "evidence": {
+    "options": ["Comparar con el registro de entrega del pedido","Compruebe el formato del calendario","Comparar dos generaciones por el mismo modelo","Comparar con la fecha de creación del pedido"],
+    "questions": [
+      {"prompt":"Una respuesta inventa una fecha de entrega, pero suena segura. ¿Qué comprobación revela el error factual?","answers":[0],"explanation":"El registro de la orden correspondiente proporciona una fecha independiente. Una redacción segura no puede verificarlo.","revision":2},
+      {"revision":2,"prompt":"El asistente dice: “El pedido A-17 en Passage tiene Enviado”. ¿Qué entrada necesitaría encontrar en el registro de pedidos actual para respaldar toda la declaración?","options":["Depot · A-17 · Enviado","Passage · A-17 · Enviado","Passage · A-71 · Enviado","Passage - A-17 - Preparación para el envío","Depot : A-71 : Entregado"],"answers":[1],"explanation":"Coincidir con la tienda, el número de pedido y el estado. Otra tienda puede usar el mismo número para un pedido diferente."}
+    ]
+  },
+  "retrieval": {
+    "options": ["Compruebe IDs y versiones en los resultados iniciales","Compare la afirmación con el pasaje citado","Comprobar el estado de ingestión del documento","Compara la longitud de las respuestas y las cotizaciones"],
+    "questions": [
+      {"prompt":"Una respuesta RAG omitió un hecho. ¿Cómo se puede saber si la búsqueda inicial encontró el pasaje relevante antes de la selección para el prompt?","answers":[0],"explanation":"Los registros de recuperación iniciales distinguen un error de búsqueda de un pasaje caído durante el ensamblaje prompt.","revision":2},
+      {"prompt":"La respuesta tiene un enlace de citación de trabajo. ¿Qué control sigue siendo importante para fundamentación en fuentes?","answers":[1],"explanation":"Un enlace de trabajo establece la disponibilidad. El pasaje en sí le permite verificar la reclamación.","revision":2}
+    ]
+  },
+  "chunks": {
+    "options": ["Agrupar la condición con su excepción","Iniciar un nuevo chunk en la excepción","Eliminar la superposición en el límite","Conservar solo el encabezado de la sección"],
+    "questions": [
+      {"prompt":"Dividir una política de devolución separaba una regla de “excepto los elementos abiertos”. ¿Qué arreglaría ese fallo en particular?","answers":[0],"explanation":"Mantener la excepción con la condición permite recuperar la regla completa en un pasaje.","revision":2},
+      {"prompt":"Dos tamaños de fragmento se ajustan a la ventana de contexto. ¿Qué ayuda a elegir entre ellos?","answers":[1],"explanation":"En consultas idénticas, compare con qué frecuencia cada estrategia recupera la regla completa.","options":["Comparar las longitudes medias de los trozos","Compare la recuperación en consultas coincidentes","Comparar recuentos de documentos fuente","Comparar longitudes de consulta de entrada"],"revision":2}
+    ]
+  },
+  "lifecycle": {
+    "options": ["Acceso de paso corriente","Acceso en tiempo de indexación","Verificación de acceso de ayer","Permisos del autor"],
+    "questions": [
+      {"prompt":"El acceso de un usuario fue revocado durante la noche. ¿Qué comprobación debería ejecutarse en la próxima recuperación?","answers":[0],"explanation":"La concesión de ayer es rancia. Las reglas de acceso actuales también deben aplicarse a los resultados almacenados en caché.","revision":2},
+      {"prompt":"Una nueva política reemplazó a un documento antiguo, pero las respuestas aún citan trozos obsoletos. ¿Qué mantenimiento aborda esto?","answers":[1],"explanation":"Haz que la nueva revisión se pueda buscar, elimina la fragmentos antigua de los resultados y actualiza las cachés dependientes.","options":["Contadores de solicitudes de servicio","Trozos, índices y cachés","Marcas de tiempo en citas antiguas","Formato de cita"],"revision":2}
+    ]
+  },
+  "structure": {
+    "options": ["Analizar toda la salida","Validar los campos y tipos requeridos","Comparar valores con el registro correspondiente","Compruebe si hay un bracket de apertura"],
+    "questions": [
+      {"prompt":"El consumidor requiere un objeto JSON completo de una forma especificada. ¿Qué controles establecen esa propiedad?","answers":[0,1],"explanation":"Analizar la salida completa comprueba la sintaxis. La validación de esquemas detecta los tipos incorrectos y los campos que faltan.","revision":2},
+      {"prompt":"El esquema acepta un estado de la tienda incorrecta. ¿Qué control captura el error restante?","answers":[2],"explanation":"Un estado puede pasar el esquema para cualquier tienda. Compruebe la tienda solicitada y el pedido juntos.","revision":2}
+    ]
+  },
+  "tools": {
+    "options": ["Validar argumentos y permisos de usuario","Llamar al servicio y devolver su resultado al modelo","Enviar el esquema de servicio al modelo","Registre los argumentos como el resultado en la historia"],
+    "questions": [
+      {"prompt":"Un modelo propone una búsqueda de pedidos. ¿Qué debe hacer la aplicación antes de invocar el servicio?","answers":[0],"explanation":"Una llamada propuesta todavía necesita validación. La aplicación comprueba sus argumentos y el acceso del usuario a ese orden.","revision":2},
+      {"prompt":"¿Qué paso permite que el siguiente modelo use lo que el servicio realmente devolvió?","answers":[1],"explanation":"El siguiente turno ve una observación una vez que la aplicación devuelve el resultado de la llamada ejecutada.","revision":2}
+    ]
+  },
+  "retry": {
+    "options": ["Compruebe el resultado bajo la clave original","Reintentar la creación con una nueva clave","Borrar la operación ID en el registro","Marque la solicitud rechazada en el tiempo de espera"],
+    "questions": [
+      {"prompt":"Puede que ya exista un soporte incidencia después de un tiempo de espera. ¿Cuál es el primer paso de recuperación?","answers":[0],"explanation":"La escritura puede haber tenido éxito a pesar de una respuesta perdida. La clave original le permite comprobar sin duplicarlo.","revision":2},
+      {"prompt":"Una búsqueda de solo lectura falla brevemente porque el servicio está ocupado. ¿Qué política de reintentos encaja?","answers":[1],"explanation":"Un fallo de lectura transitorio permite un reintento. El retroceso reduce la carga y un intento de tapa termina el bucle.","options":["Enviar varios intentos en paralelo","Reintentar después de un retraso con un límite de intento","Aumentar la frecuencia de reintento mientras está ocupado","Eliminar el tiempo y los límites de intento"],"revision":2}
+    ]
+  },
+  "collaboration": {
+    "options": ["Dar al revisor la especificación y la revisión","Dividir ediciones a lo largo de una interfaz acordada","Compartir solo el resumen del implementador","Combinar los cambios en un archivo compartido primero"],
+    "questions": [
+      {"prompt":"¿Qué permite que un segundo agente verifique el resultado del implementador contra el comportamiento previsto?","answers":[0],"explanation":"La especificación define las expectativas. La revisión identifica el estado del proyecto bajo revisión.","revision":2},
+      {"prompt":"Al dividir la implementación entre los trabajadores, ¿qué opción limita los conflictos de integración?","answers":[1],"explanation":"Una interfaz acordada permite a los colaboradores separar las ediciones y probar el punto de integración.","revision":2}
+    ]
+  },
+  "guards": {
+    "options": ["Precisión","Exhaustividad","Exactitud","Los tres cambian"],
+    "questions": [
+      {"prompt":"En las mismas 100 revisiones, el filtro aún detecta 8 de 10 violaciones. Los falsos positivos aumentan de 4 a 6. ¿Cuál de las tres métricas sigue siendo la misma?","answers":[1],"explanation":"El recuerdo se queda en 8/10. Las gotas de precisión de 8/12 a 8/14. El filtro permite correctamente 84 de los 90 revisiones válidas, por lo que la precisión cae de 94/100 a 92/100.","revision":3},
+      {"prompt":"Ya hay un filtro de moderación. ¿Qué dos medidas ayudan a evaluar sus errores y hacer cumplir el acceso independientemente del filtro?","answers":[1,2],"explanation":"Un filtro puede errar en cualquier dirección. El código comprueba la autorización por separado de la clasificación de texto.","options":["Mide la tasa de bloqueo general","Comprobar permisos en la aplicación","Cuenta faltas y bloques false","Inspeccione solo los ejemplos bloqueados"],"revision":2}
+    ]
+  },
+  "thinking": {
+    "options": ["Planes con comprobaciones de restricciones, 68% correcto","Extracción de fecha con etiquetas, 98% correcto","Resúmenes juzgados por los editores, 54% aprobado","Soluciones con pruebas unitarias, 96% correcto"],
+    "questions": [
+      {"prompt":"Puedes darte el lujo de probar razonamientos adicionales en una tarea. Cada tarea tiene 100 ejemplos. ¿Cuál tiene la mayor cantidad de errores que puede detectar automáticamente con las comprobaciones mostradas?","answers":[0],"explanation":"Las restricciones del plan se pueden verificar automáticamente, con hasta 32 errores para corregir por cada 100 casos. Los otros controles automáticos dejan solo 2 y 4 errores, y los resúmenes necesitan un juez humano.","revision":2},
+      {"prompt":"¿Qué comparación muestra si el pensamiento adicional valió la pena para este servicio?","answers":[1],"explanation":"Mide la ganancia en soluciones correctas contra el costo y la latencia en tareas emparejadas.","options":["Explicación de la longitud y el recuento de pasos","Precisión, latencia y costo en tareas combinadas","Las mejores puntuaciones en diferentes conjuntos de tareas","Presupuesto configurado y longitud máxima de entrada"],"revision":2}
+    ]
+  },
+  "vision": {
+    "options": ["Recortar el número con su etiqueta","Mitad de la resolución del recibo completo","Recortar la etiqueta sin el número","Reemplace el análisis con su nombre de archivo"],
+    "questions": [
+      {"prompt":"Un número de recibo ocupa una pequeña porción de una imagen grande. ¿Qué cambio de entrada podría facilitar la lectura?","answers":[0],"explanation":"El recorte puede conservar más dígitos después de cambiar el tamaño. Una etiqueta cercana ayuda a identificar el campo correcto.","revision":2},
+      {"prompt":"Después del preprocesamiento, un dígito requerido sigue siendo ilegible. ¿Cómo debe representar eso el extractor?","answers":[1],"explanation":"Un dígito adivinado da precisión false a la evidencia incompleta. Marcar el campo desconocido.","options":["Rellene el dígito más frecuente","Marcar el valor como desconocido","Insertar cero en la brecha","Devuelve el número sin esa posición"],"revision":2}
+    ]
+  },
+  "media": {
+    "options": ["Inspeccione las marcas de tiempo y los marcos adyacentes","Compruebe la resolución de un fotograma muestreado","Compare los dos tamaños de archivo","Compruebe la duración total sin tiempos de fotogramas"],
+    "questions": [
+      {"prompt":"Un breve evento puede caer entre fotogramas de vídeo muestreados. ¿Qué debe inspeccionar?","answers":[0],"explanation":"Compare el tiempo del evento con los tiempos de la muestra. Inspeccione más marcos en la brecha.","revision":2},
+      {"prompt":"Una afirmación se refiere a lo que dijo un orador mientras señalaba un objeto. ¿Qué evidencia debe alinearse?","answers":[0,1],"explanation":"El video muestra el gesto y el audio suministra las palabras. Una marca de tiempo los vincula.","options":["Marcos que muestran el gesto y el tiempo","Audio o transcripción en ese momento","Tema general de la grabación","Lista de objetos de una escena diferente"],"revision":2}
+    ]
+  },
+  "paired": {
+    "options": ["Ejecutar ambas versiones en cada registro","Dividir los registros por igual entre versiones","Compara la semana A con una nueva semana B","Ejecutar B solo en fallas de A"],
+    "questions": [
+      {"prompt":"¿Qué configuración hace que la comparación prompt esté emparejada?","answers":[0],"explanation":"Dos resultados para el mismo registro forman un par, controlando las diferencias en la dificultad de entrada.","revision":2},
+      {"prompt":"Usted revisó un prompt varias veces después de inspeccionar sus errores. ¿Qué datos debe utilizar para estimar cómo funcionará el prompt terminado en nuevos casos?","answers":[1],"explanation":"Los errores de revisión influyeron en la selección de prompt. Los registros sin tocar proporcionan una estimación independiente.","options":["Sobre fallas de desarrollo revisadas","En los registros mantenidos hasta que termine la afinación","En los ejemplos utilizados en el prompt","Paráfrasis de los mismos fracasos"],"revision":2}
+    ]
+  },
+  "judge": {
+    "options": ["Compare las decisiones con etiquetas expertas","Intercambiar el orden de respuesta","Repetir la puntuación en el orden original","Compara el tiempo hasta el veredicto"],
+    "questions": [
+      {"prompt":"¿Qué revelaría un juez que consistentemente acepta respuestas objetivamente erróneas?","answers":[0],"explanation":"La comparación con etiquetas humanas revela qué errores fácticos acepta el juez.","revision":2},
+      {"prompt":"La primera respuesta sigue ganando. ¿Qué experimento prueba el sesgo de posición en ese mismo par?","answers":[1],"explanation":"Si un texto diferente gana en la misma ranura después del intercambio, sospecha de sesgo de posición.","revision":2}
+    ]
+  },
+  "metrics": {
+    "options": ["Coincidencia exacta en una etiqueta canónica","Ejecutar código a través de pruebas de comportamiento","Revisión humana con una rúbrica","Contar la fracción de salidas que se ajustan al esquema JSON","Comparar la implementación con la función de referencia carácter por carácter"],
+    "questions": [
+      {"prompt":"¿Qué control puntúa directamente un clasificador con una etiqueta requerida por registro?","answers":[0],"explanation":"Cada disco tiene una etiqueta de referencia. Coincidir después de la normalización acordada."},
+      {"prompt":"Dos implementaciones diferentes satisfacen el mismo contrato. ¿Qué control recompensa el comportamiento en lugar de la identidad textual?","answers":[1],"explanation":"Las pruebas comparan el comportamiento observado con el contrato y permiten diferentes implementaciones."}
+    ]
+  },
+  "middle": {
+    "options": ["Cambiar de posición un mismo dato","Mantener comparables el contenido y la longitud del texto","Usar un documento distinto en cada posición","Cambiar la longitud junto con la posición"],
+    "questions": [
+      {"prompt":"¿Qué decisiones permiten aislar el posible efecto de la posición en un contexto largo?","answers":[0,1],"explanation":"Al mover el mismo dato y mantener comparables el contenido y la longitud, se puede estudiar la posición sin confundirla con otros cambios.","revision":2},
+      {"prompt":"Un modelo encuentra el mismo hecho más a menudo en cada extremo de una entrada larga que en el medio. La longitud y el contenido son fijos. ¿Qué muestra este experimento?","answers":[1],"explanation":"El experimento varía la posición de los hechos en estas entradas. Las afirmaciones sobre una tarea diferente o un mecanismo interno requieren una verificación por separado.","revision":3,"options":["Todos los modelos leen mejor el final de la entrada","En estas entradas el resultado varía con la posición del hecho","La prueba identifica qué cabeza de atención falla en el hecho","Ahora se conoce el mejor orden para reglas cortas"]}
+    ]
+  },
+  "chain": {
+    "options": ["Pasar campos validados al siguiente paso","Ruta por tipo de operación","Combinar salidas de rama paralelas","Almacenar solo la etiqueta final"],
+    "questions": [
+      {"prompt":"Una canalización extrae campos antes de clasificar una solicitud. ¿Qué traspaso de tareas hace que los fallos sean diagnosticables?","answers":[0],"explanation":"Los campos guardados localizan el error en la extracción o clasificación aguas abajo.","revision":2},
+      {"prompt":"Las solicitudes de facturación y almacén requieren diferentes herramientas. ¿Qué patrón selecciona una ruta adecuada?","answers":[1],"explanation":"El tipo de operación selecciona la ruta a la herramienta correspondiente.","revision":2}
+    ]
+  },
+  "mapreduce": {
+    "options": ["Extraer hechos por fragmento con referencias","Combine hechos y verifique relaciones","Selecciona el chunk más frecuente","Comparar longitudes de resumen parciales"],
+    "questions": [
+      {"prompt":"¿Qué pertenece en el paso de mapa para un documento más grande que la ventana de contexto?","answers":[0],"explanation":"Procesar los trozos por separado. Las referencias mantienen rastreables los hechos extraídos.","revision":2},
+      {"prompt":"Una condición y su excepción se producen en diferentes trozos. ¿Qué trabajo queda para el paso de reducción?","answers":[1],"explanation":"La combinación de los resultados une ambas partes. Compruebe dónde se aplica la excepción.","revision":2}
+    ]
+  },
+  "cost": {
+    "options": ["Suma de entradas y salidas en todos los intentos","Utilice la primera entrada y la respuesta final","Suma solo las tres salidas","Contar la última llamada exitosa solo"],
+    "questions": [
+      {"prompt":"Un agente vuelve a intentarlo dos veces antes del éxito. ¿Qué recuento representa el uso de tokens a nivel de tarea?","answers":[0],"explanation":"Dos reintentos después de la primera llamada hacen tres intentos. Suma la entrada y salida a través de los tres.","revision":2},
+      {"prompt":"¿Qué información le permite estimar la factura cuando la entrada y la salida tienen diferentes precios?","answers":[0,1],"explanation":"Cada llamada facturada cuenta. Multiplica la entrada y salida por sus propias tarifas y agrega los cargos.","options":["Cuenta tokens en todos los intentos facturados","Aplicar la tarifa para cada categoría","Cuenta solo la llamada exitosa","Utilice la media no ponderada de las tasas"],"revision":2}
+    ]
+  },
+  "choose-model": {
+    "options": ["Ejecutar solicitudes de características etiquetadas","Compara los rangos de conocimiento general","Comparar límites de ventana de contexto","Comparar recuentos de parámetros activos"],
+    "questions": [
+      {"prompt":"¿Qué evidencia directa de que un modelo más barato cumple con los requisitos de la función?","answers":[0],"explanation":"Las entradas representativas muestran con qué frecuencia el modelo cumple con los requisitos de la función.","revision":2},
+      {"prompt":"Dos modelos cumplen el mismo umbral de calidad. ¿Qué comparación operativa sigue siendo útil?","answers":[0],"explanation":"Una vez que la calidad pase, compare el tiempo de espera y el gasto total, incluidos los reintentos.","options":["Latencia y costo por resultado aceptado","Tamaño del modelo y recuento de puntos de control","El tamaño del vocabulario y el idioma cuentan","Fecha de entrenamiento y longitud del corpus"],"revision":2}
+    ]
+  },
+  "version": {
+    "options": ["Guardar el texto prompt y la revisión del modelo","Vincular la versión a datos y configuraciones","Registrar el nombre de alias mutable","Grabar la mejor puntuación y tiempo de ejecución"],
+    "questions": [
+      {"prompt":"El alias de proveedor ahora apunta a un modelo diferente. ¿Qué registro identifica la versión del modelo que procesó la solicitud del mes pasado?","answers":[0],"explanation":"Registre la revisión del modelo real en el momento de la llamada. El mismo alias puede referirse a una revisión diferente más adelante.","revision":3,"options":["Prompt revisión de texto y modelo","Configuración del conjunto de datos y generación","Alias nombre y fecha de solicitud","Puntuación de respuesta y tiempo de ejecución"]},
+      {"prompt":"¿Qué registros permiten que otro ingeniero repita de forma independiente una comparación de lanzamiento?","answers":[0,1],"explanation":"La reproducción necesita versiones de componentes, datos de evaluación y ajustes de ejecución. Una puntuación sola omite estas condiciones.","revision":2}
+    ]
+  },
+  "trace": {
+    "options": ["trace_id","span_id","parent_span_id","Estado HTTP"],
+    "questions": [
+      {"prompt":"¿Qué une la recuperación, el modelo y la herramienta desde una sola solicitud?","answers":[0],"explanation":"Una traza ID conecta las etapas. Cada palmo tiene su propio palmo ID.","revision":2},
+      {"prompt":"¿Cómo se localiza el paso responsable de un pico de latencia?","answers":[1],"explanation":"Las duraciones revelan la etapa lenta. Los enlaces padres lo ubican en la cadena de llamadas.","options":["Rastreo compartido ID y código de estado","Relaciones y duraciones de alcance","Nombre del servicio y tiempo total de solicitud","Conteo de span y tamaño de entrada"],"revision":2}
+    ]
+  },
+  "rollout": {
+    "options": ["Shadow run con efectos secundarios desactivados","Canary sirve a un subconjunto de usuarios","Alternando entre versiones en vivo","Sirviendo la respuesta más rápida a los usuarios"],
+    "questions": [
+      {"prompt":"¿Cómo puede comparar las respuestas mientras cada cliente aún recibe la respuesta de la versión anterior?","answers":[0],"explanation":"La sombra se ejecuta en copias sin efectos secundarios. La versión anterior todavía sirve a los usuarios.","revision":2},
+      {"prompt":"El canario creó una incidencia antes de la reversión. ¿Qué se debe verificar por separado?","answers":[2],"explanation":"La reversión cambia las llamadas futuras. Reconciliar la incidencia existente por separado mediante la tecla de operación.","options":["Plantilla actual ID","Latencia media después del retroceso","Incidencia estado por tecla de operación","Recuento de registros en el nuevo índice"],"revision":2}
+    ]
+  },
+  "mcp": {
+    "options": ["MCP anfitrión","Cliente MCP","Servidor MCP","Transporte MCP"],
+    "questions": [
+      {"prompt":"¿Qué participante anuncia las herramientas que expone a través de MCP?","answers":[2],"explanation":"El servidor expone las operaciones y el cliente solicita su lista.","revision":2},
+      {"prompt":"El modelo propone una búsqueda de calendario. ¿Quién decide si pasa esta llamada al cliente MCP?","answers":[0],"explanation":"El host administra los permisos de la aplicación. Una vez autorizada, la solicitud va al cliente del calendario.","revision":3},
+      {"prompt":"Un editor se conecta tanto a un servidor de documentos como a un servidor de calendario. ¿Qué componente de host intercambia mensajes específicamente con el servidor de calendario?","answers":[1],"explanation":"Un cliente dedicado maneja la conexión de calendario. El host puede coordinar múltiples clientes.","revision":2}
+    ]
+  },
+  "bootstrap": {
+    "options": ["Un registro se puede muestrear más de una vez","A y B de un solo registro permanecen emparejados","A y B se muestrean independientemente.","Cada registro se dibuja exactamente una vez"],
+    "questions": [
+      {"prompt":"Los cambios de lista tienen una diferencia entre A y B por registro. ¿Qué dos propiedades de un bootstrap pareado conserva rng.choices(cambia, k=len(cambia))?","answers":[0,1],"explanation":"Cada valor (− 1, 0 o +1) ya codifica ambos resultados para un registro. El muestreo de estos valores con reemplazo mantiene los pares intactos y permite registros repetidos.","revision":3},
+      {"prompt":"Un incidencia contribuye con varias filas dependientes a la evaluación. ¿Qué debe hacer el bootstrap para preservar esta dependencia?","answers":[2],"explanation":"Las filas dependientes forman un clúster. El muestreo de incidencias completo mantiene juntas las filas relacionadas.","options":["Filas individuales de forma independiente","Solo la primera fila de cada incidencia","incidencias con todas sus filas","Pares de filas aleatorios en incidencias"],"revision":2}
+    ]
+  },
+  "calibrate": {
+    "options": ["Compare la confianza media con la precisión por bin","Compara la confianza con la longitud de respuesta","Compare las tasas de puntuación alta en dos modelos","Cuenta las predicciones por encima del umbral"],
+    "questions": [
+      {"prompt":"¿Qué comprueba si las puntuaciones cerca de 0.95 se comportan como probabilidades en registros etiquetados invisibles?","answers":[0],"explanation":"Compare la puntuación media de un contenedor con su precisión observada. Cerca de 0.95 esperar acerca de 95% correcto.","revision":2},
+      {"prompt":"Falta la referencia y una aprobación incorrecta es costosa. ¿Qué disposición encaja?","answers":[1],"explanation":"Con altos costos de error y evidencia insuficiente, aplazar la aprobación para la revisión humana.","options":["Repite y promedia las puntuaciones","Remitir la decisión a un ser humano","Reducir el umbral para los casos inciertos","Toma el veredicto de modelo más frecuente"],"revision":2}
+    ]
+  },
+  "vectors": {
+    "options": ["Espacios de consulta y de inserción de documentos compatibles","Dimensiones iguales de modelos independientes","Longitudes iguales de textos originales","Números iguales de coordenadas distintas de cero"],
+    "questions": [
+      {"prompt":"¿Qué debe suceder antes de que las distancias entre los vectores de consulta y de documento sean significativas?","answers":[0],"explanation":"Las coordenadas necesitan significados compatibles. Las dimensiones iguales por sí solas no pueden garantizarlo.","revision":2},
+      {"prompt":"Los documentos ya se almacenan como vectores para la búsqueda de similitud. ¿Qué hace el índice vectorial con un nuevo vector de consulta?","answers":[1],"options":["Reconstruye el vocabulario token","Encuentra vectores de documentos cercanos","Genera el texto de respuesta","Registros de pedidos por tiempo de ingestión"],"explanation":"La proximidad del vector ayuda a recuperar el candidato fragmentos. El generador recibe el texto seleccionado.","revision":2}
+    ]
+  },
+  "ranking": {
+    "options": ["Ampliar el conjunto de candidatos","Consulta de puntuación y paso juntos","Medir la recuperación previa a reordenación","Mostrar puntuaciones con más decimales"],
+    "questions": [
+      {"prompt":"¿Qué paso distingue a un reranker de codificador cruzado de las incrustaciones de documentos independientes?","answers":[1],"explanation":"Leer ambas entradas juntas permite que el codificador cruzado marque su interacción.","revision":2},
+      {"prompt":"El paso objetivo nunca entra en la parte superior 50 enviado al reclasificador. ¿Qué ayuda a diagnosticar o solucionar ese cuello de botella?","answers":[0,2],"explanation":"Reordenación solo reordena los candidatos suministrados. Revisar la recuperación y ampliar la recuperación aguas arriba.","revision":2}
+    ]
+  },
+  "hybrid": {
+    "options": ["Búsqueda léxica BM25","Búsqueda de vectores semánticos","Fusión de rango y evaluación","Ordenar por fecha de carga"],
+    "questions": [
+      {"prompt":"¿Qué recompensas de señal coinciden con un término raro si el SKU se indizó como un término?","answers":[0],"explanation":"BM25 utiliza el término coincidencias y rareza. Un campo dedicado es apropiado para la igualdad SKU exacta.","revision":2},
+      {"prompt":"Los usuarios buscan por números de parte y paráfrasis. ¿Qué elementos hacen un experimento híbrido?","answers":[0,1,2],"explanation":"La búsqueda léxica ayuda con códigos y búsqueda vectorial con paráfrasis. Evalúe también su clasificación combinada.","revision":2}
+    ]
+  },
+  "card": {
+    "options": ["Habilidades y capacidades anunciadas","Endpoint y versión de protocolo","Resultado de una tarea futura","Acceso de la persona que llama a un pedido específico"],
+    "questions": [
+      {"prompt":"¿Qué información puede descubrir un cliente en una tarjeta de agente A2A antes de solicitar una tarea?","answers":[0,1],"explanation":"La tarjeta describe las tareas anunciadas y los detalles de la conexión. El acceso se comprueba por separado.","revision":2},
+      {"prompt":"¿Qué campo de tarjeta de agente A2A 1.0 indica si el agente admite respuestas de transmisión?","answers":[2],"revision":2,"options":["habilidades","soportadoInterfaces","capabilities.streaming","nombre"],"explanation":"La lista de habilidades describe las tareas y SupportedInterfaces enumera las opciones de conexión. La bandera de transmisión dentro de las capacidades indica soporte para respuestas de transmisión."}
+    ]
+  },
+  "privacy": {
+    "options": ["Déjalo en el texto del error","Omitalo del registro","Copie en una etiqueta de seguimiento","Escribirlo en un encabezado de depuración"],
+    "questions": [
+      {"prompt":"Un ejemplo incidencia contiene el número de teléfono de un cliente no relacionado con el error. ¿Cómo debe manejarlo el registro?","answers":[1],"explanation":"El número de teléfono no agrega ningún valor de diagnóstico aquí. Omitirla reduce la exposición.","revision":2},
+      {"prompt":"¿Qué opciones permiten rastrear esta operación mientras se limita la exposición innecesaria?","answers":[0,1],"explanation":"Un ID vincula eventos y un resultado registra el resultado. Esos campos mantienen el registro útil con menos exposición.","options":["Grabar la operación ID y el resultado","Omitir datos personales innecesarios","Almacenar el cuerpo de solicitud completo","Eliminar la correlación de eventos IDs"],"revision":2}
+    ]
+  },
+  "alignment": {
+    "options": ["Entrena en preferencias etiquetadas","Prueba de instrucciones contradictorias","Comparar las longitudes de los mensajes del sistema","Medir el tiempo de procesamiento de la solicitud"],
+    "questions": [
+      {"prompt":"¿Qué intervención apunta directamente a alinear el comportamiento del modelo con las respuestas deseadas?","answers":[0],"explanation":"Las preferencias humanas proporcionan una señal de entrenamiento para el comportamiento deseado.","revision":2},
+      {"prompt":"¿Qué prueba examina si un asistente alineado realmente sigue las restricciones previstas?","answers":[1],"explanation":"Una solicitud conflictiva comprueba si la restricción se mantiene bajo instrucciones de usuario opuestas.","revision":2}
+    ]
+  },
+  "vision-tokens": {
+    "options": ["Redimensionamiento y mosaico de imágenes","Codificación de parche específica del modelo","Longitud de la respuesta textual","Orden de campo en la transcripción final"],
+    "questions": [
+      {"prompt":"¿Qué puede cambiar el costo de entrada visual para la misma fotografía en todos los sistemas?","answers":[0,1],"explanation":"Los sistemas pueden cambiar el tamaño de una imagen de manera diferente y codificar los parches resultantes de manera diferente.","revision":2},
+      {"prompt":"Dos resoluciones de un escaneo cuestan diferentes cantidades en un modelo. ¿Qué parte de la tubería inspeccionarías?","answers":[0],"explanation":"Compare las dimensiones redimensionadas y el número de parches pasados al codificador de visión.","options":["Dimensiones de entrada y número de parches","Recuento de palabras extraídas","Límite de token de transcripción","Longitud del título de escaneo"],"revision":2}
+    ]
+  },
+  "budget": {
+    "options": ["Comparar el uso real en todos los niveles compatibles","Copiar el recuento de tokens anterior en esfuerzo","Usar medio para 50% del límite","Establezca el esfuerzo en una fracción de la ventana"],
+    "questions": [
+      {"prompt":"El viejo API tomó un presupuesto de razonamiento en tokens. El nuevo ofrece niveles de esfuerzo. ¿Cómo puedes encontrar una configuración con un uso de token similar?","answers":[0],"explanation":"Cómo el esfuerzo se traduce en uso depende del modelo. Compare los recuentos de tokens en las mismas tareas para encontrar una configuración similar.","revision":2},
+      {"prompt":"La respuesta es corta pero costosa. ¿Qué debe examinar junto con el texto visible?","answers":[1],"explanation":"Los tokens intermedios pueden incurrir en cargos incluso cuando la respuesta visible es corta.","options":["Conteo de palabras de respuesta visible","Tokens de finalización facturados","Ventana de modelo máxima","Número de campos JSON"],"revision":2}
+    ]
+  },
+  "rubric": {
+    "options": ["Rechazar","Camino a la revisión humana","Aceptar","Solicitar una nueva generación"],
+    "questions": [
+      {"prompt":"El usuario pregunta acerca de el pedido A-17 en Passage. La respuesta dice “El pedido de A-17 en Depot es Listo para recoger”. ¿Qué decisión requiere la rúbrica?","answers":[0],"explanation":"La respuesta nombra explícitamente la tienda equivocada. La primera regla requiere rechazo incluso si ambas órdenes tienen el mismo estatus.","revision":3},
+      {"prompt":"Un operador pregunta por A-17 en Passage. La respuesta dice “A-17 Enviado”, pero falta el registro de esta tienda y el pedido. ¿Qué decisión requiere la rúbrica?","answers":[1],"explanation":"La respuesta da un estado y el número de pedido correcto, pero el estado no se puede verificar. El primer paso rechazaría una respuesta sin estado o con un número de pedido incorrecto.","revision":2},
+      {"prompt":"Un operador pregunta por A-17 en Passage. La respuesta menciona Passage y dice «Enviado». El registro actual de A-17 confirma ambos datos. ¿Qué decisión corresponde según la rúbrica?","answers":[2],"explanation":"La tienda, el pedido y el estado coinciden con el registro actual. Se cumplen todas las condiciones de aceptación.","revision":2}
+    ]
+  },
+  "timing": {
+    "options": ["Esperando en la cola del servidor","Procesamiento de un prompt largo sin caché","La brecha entre los tokens uno y dos","Transmitir el resto de la respuesta"],
+    "questions": [
+      {"prompt":"¿Qué puede aumentar el tiempo observado hasta el primer token?","answers":[0,1],"explanation":"La puesta en cola y el procesamiento de entrada preceden al primer token. Las pausas posteriores caen fuera de TTFT.","revision":2},
+      {"revision":2,"prompt":"Un cliente envía una solicitud en 0 s, recibe el primer token en 2 s y el último en 7 s. ¿Cuánto tiempo tomó recibir el resto de la respuesta después del primer token?","options":["2 s","7 s","5 s","9 s","0 s"],"answers":[2],"explanation":"TTFT es 2 s. El intervalo desde el primer al último token en el reloj del cliente es 7 − 2 = 5 s. La respuesta completa tomó 7 s."}
+    ]
+  },
+  "throughput": {
+    "options": ["100 tokens/s","50 tokens/s","200 tokens/s","25 tokens/s","4 tokens/s"],
+    "questions": [
+      {"prompt":"Cuatro solicitudes simultáneas producen 50 tokens en los mismos dos segundos. ¿Qué es el agregado rendimiento?","answers":[0],"explanation":"Las cuatro solicitudes producen 4 × 50 = 200 tokens en los mismos 2 segundos. Eso hace 100 tokens/s."},
+      {"prompt":"Cuatro solicitudes se ejecutan al mismo tiempo. Uno produce 50 tokens en 2 segundos. ¿Cuál es la tasa de salida promedio para esa solicitud solo?","answers":[3],"explanation":"Esta solicitud por sí sola produjo 50 tokens en 2 segundos, o 25 tokens/s."}
+    ]
+  },
+  "training-data": {
+    "options": ["Porcentaje de documentos dentro del dominio","Cerca de duplicados en los conjuntos de entrenamiento y prueba","Longitud media en todos los documentos","Número de caracteres distintos en el corpus"],
+    "questions": [
+      {"prompt":"Un modelo maneja la escritura diaria, pero falla en la jerga del almacén. ¿Qué propiedad del corpus importa?","answers":[0],"explanation":"La escasa cobertura da pocos ejemplos de cómo el personal del almacén usa los términos.","revision":2},
+      {"prompt":"El modelo repite la redacción prueba de referencia inusualmente bien. ¿Qué comprobaciones examinan la posible contaminación?","answers":[1],"explanation":"La superposición permite al modelo reproducir el texto que ha visto durante el entrenamiento.","revision":2}
+    ]
+  },
+  "icl": {
+    "options": ["De las manifestaciones en esta solicitud","De un adaptador recién entrenado","Reglas de segmentación tokenizador","De la actualización de pesos en esta revisión"],
+    "questions": [
+      {"prompt":"¿Qué proporciona el patrón para el aprendizaje en contexto en el momento de la inferencia?","answers":[0],"explanation":"El modelo ve el ejemplo junto con la nueva tarea y puede continuar su patrón.","revision":2},
+      {"prompt":"Con decodificación voraz, un modelo congelado marcó una revisión neutra sin ejemplos y se mezcló con dos ejemplos. Todo lo demás se mantuvo fijo. ¿Qué cambió en este experimento?","answers":[2],"explanation":"Los ejemplos cambiaron el contexto, y el modelo eligió una etiqueta diferente para esta revisión. Un solo caso dice poco sobre otras revisiones.","options":["El vocabulario tokenizador","Pesos de la capa del modelo","La etiqueta de esta reseña","El tamaño máximo de ventana"],"revision":3}
+    ]
+  },
+  "vote": {
+    "options": ["Contar frecuencias de respuestas finales","Elige el camino con más pasos","Tome el primer camino completado","Compara solo los pasos iniciales"],
+    "questions": [
+      {"prompt":"¿Cómo se selecciona típicamente una respuesta de autoconsistencia?","answers":[0],"explanation":"Los votos se cuentan sobre las respuestas finales. Diferentes caminos de solución pueden conducir al mismo resultado.","revision":2},
+      {"prompt":"Cuatro de cada cinco muestras repiten la misma suposición errónea. ¿Qué puede exponer el error compartido?","answers":[1],"explanation":"Una mayoría puede compartir un error. Verifique la premisa disputada contra evidencia independiente.","options":["Repita la votación sobre las mismas cinco respuestas","Compruebe la premisa frente a una fuente independiente","Excluir la única respuesta disidente","Peso votos por longitud de la solución"],"revision":2}
+    ]
+  },
+  "tree": {
+    "options": ["Varios estados intermedios","Sólo la primera respuesta completa","Solo cuentas de respuestas finales","Promedio de los valores finales"],
+    "questions": [
+      {"prompt":"Un rompecabezas tiene dos movimientos plausibles con diferentes consecuencias aguas abajo. ¿Qué conserva la búsqueda de árboles?","answers":[0],"explanation":"Mantener alternativas permite que la búsqueda vuelva a una bifurcación cuando falla una ruta.","revision":2},
+      {"prompt":"¿Qué límites se desperdician una vez que se han ampliado varios estados candidatos?","answers":[1],"explanation":"La evaluación temprana de la sucursal evita gastar más trabajo en caminos débiles.","options":["Completa todos los caminos","Poda ramas débiles después de anotar","Doble el ancho en cada nivel","Expandir de nuevo las ramas evaluadas"],"revision":2}
+    ]
+  },
+  "jail": {
+    "options": ["Una solicitud para eludir las restricciones de comportamiento del asistente","Una instrucción incrustada en contenido recuperado no confiable","Una respuesta objetiva ordinaria de baja confianza","Una respuesta JSON estructuralmente inválida","Una comprobación de permisos real en la capa de herramientas"],
+    "questions": [
+      {"prompt":"¿Qué descripción coincide con el objetivo de un jailbreak?","answers":[0],"explanation":"Un jailbreak tiene como objetivo provocar un comportamiento restringido por las reglas del asistente."},
+      {"prompt":"Si el comportamiento del modelo se desvía de la política, ¿qué puede evitar una acción no autorizada?","answers":[1],"options":["Repita la regla al final de el prompt","Comprobar permisos en la invocación de la herramienta","Pida al modelo que confirme su función","Revisar la redacción antes de la visualización"],"explanation":"Una verificación de permisos de la aplicación puede bloquear una llamada propuesta incorrectamente.","revision":2}
+    ]
+  },
+  "moderation": {
+    "options": ["Falso positivo","Falso negativo","Verdadero positivo","Verdadero negativo"],
+    "questions": [
+      {"prompt":"Si “positivo” significa una violación de la política, ¿cómo clasificas el bloqueo de una revisión permitida?","answers":[0],"explanation":"El filtro marcó una violación donde no existía, un false positivo (FP).","revision":2},
+      {"prompt":"Un filtro de moderación trata las infracciones como la clase positiva. Una revisión viola la política de publicación, pero el filtro lo deja pasar. ¿Qué clase de error es este?","answers":[1],"explanation":"Una violación real recibió una predicción negativa, un false negativo (FN).","revision":2}
+    ]
+  },
+  "verifier": {
+    "options": ["Añadir una respuesta con un defecto conocido","Añadir una solución alternativa válida","Repita la referencia original varias veces","Tiempo de ejecución del comprobador de medidas"],
+    "questions": [
+      {"prompt":"Un verificador aprueba cada respuesta. ¿Qué caso de control revela el defecto?","answers":[0],"explanation":"Una mala respuesta conocida debería fallar. La aceptación expone un defecto perdido.","revision":2},
+      {"prompt":"Un verificador rechaza las soluciones equivalentes que cumplen con el contrato. ¿Qué debe incluir la prueba del verificador?","answers":[1],"explanation":"Una alternativa válida expone un verificador que requiere una coincidencia demasiado literal.","revision":2}
+    ]
+  },
+  "pipeline-eval": {
+    "options": ["Mantenga la evaluación final separada de la afinación","Añadir fallos finales a las demostraciones","Seleccionar prompts por puntuación final","Dividir duplicados entre conjuntos de datos"],
+    "questions": [
+      {"prompt":"El fallo conocido incidencias se usa repetidamente para sintonizar un prompt. ¿Qué protege la estimación final?","answers":[0],"explanation":"Un conjunto final separado permanece fuera de la afinación y las carreras de regresión.","revision":2},
+      {"prompt":"Una liberación nunca debe exponer el pedido de otra tienda. ¿En qué debería estar de acuerdo el equipo antes de comparar los promedios?","answers":[1],"explanation":"Una compuerta de liberación predefinida bloquea una fuga incluso cuando mejora la precisión media.","options":["Límite de longitud de respuesta","Criterio de bloqueo de la liberación","Velocidad media de solicitud","Umbral de similitud de redacción"],"revision":2}
+    ]
+  },
+  "fallback": {
+    "options": ["El resultado no pudo ser verificado","El disco está ausente","El registro se suprimió después de la presentación","El acceso al registro fue revocado"],
+    "questions": [
+      {"prompt":"Todas las búsquedas autorizadas fallaron. ¿Qué puede informar con veracidad el asistente?","answers":[0],"explanation":"Un error de búsqueda significa que la verificación falló. Deja la existencia del registro desconocida.","revision":2},
+      {"prompt":"¿Qué opción puede restaurar el servicio respetando el contrato original?","answers":[1],"explanation":"Una reserva debe cumplir con las mismas restricciones de datos y contrato de salida.","options":["Relajar el formato de salida","Cambiar a un servicio compatible autorizado","Reutilizar un resultado de otro pedido","Utilice el primer proveedor disponible"],"revision":2}
+    ]
+  },
+  "cosine": {
+    "options": ["−1","0","1","2","Indefinido para estos vectores distintos de cero"],
+    "questions": [
+      {"prompt":"¿Cuál es la similitud de coseno de los vectores unitarios (1,0) y (− 1,0)?","answers":[0],"explanation":"Los vectores apuntan en direcciones opuestas. Su producto puntual is −1 y ambas longitudes son 1."},
+      {"prompt":"¿Cuál es la similitud del coseno si comparas (1,0) con (2,0)?","answers":[2],"explanation":"Doblar la longitud conserva la dirección. Coseno es 2 / (1 × 2) = 1."}
+    ]
+  },
+  "vector-store": {
+    "options": ["Encontrar los vectores más cercanos","Filtrar por metadatos","Dividir los documentos en trozos","Recalcular el vocabulario incrustado"],
+    "questions": [
+      {"prompt":"¿Qué operación es fundamental para un índice vectorial?","answers":[0],"explanation":"El índice encuentra candidatos cercanos al vector de consulta bajo la métrica elegida.","revision":2},
+      {"prompt":"Cuando la tienda admite filtros, ¿qué puede restringir la recuperación a una colección de documentos permitida?","answers":[1],"explanation":"Un filtro de metadatos puede restringir la búsqueda a una colección autorizada ID.","revision":2}
+    ]
+  },
+  "model-tools": {
+    "options": ["Selección Passage durante el montaje del contexto","Temperatura durante la generación de respuestas","Contar con una llamada de modelo en un reintento","La puntuación del juez para la respuesta"],
+    "questions": [
+      {"prompt":"La recuperación encontró el párrafo correcto, pero falta en el prompt. ¿Qué debe comprobar primero?","answers":[0],"explanation":"Comparar fragmentos recuperado con la entrada del modelo real para localizar la omisión.","revision":3},
+      {"prompt":"El modelo obtiene varias continuaciones, pero solo una sobrevive al filtrado. ¿Qué etapa debe inspeccionar para detectar la pérdida de diversidad?","answers":[1],"explanation":"El dibujo de un solo candidato siempre lo devuelve. Compruebe qué restricciones eliminaron las alternativas.","revision":3,"options":["Tokenizar el texto de entrada","Selección de candidatos durante la decodificación","Passage recuperación para el prompt","Analizar la respuesta completada"]}
+    ]
+  },
+  "stage-model": {
+    "options": ["Dividir el texto en tokens","Buscando un vector por ID en la tabla de incrustación","Intercambio de información entre posiciones a través de la atención","Transformación de cada posición por separado en la FFN"],
+    "questions": [
+      {"prompt":"¿Qué paso convierte el índice de un token en su representación numérica inicial en la red?","answers":[1],"explanation":"El índice de token selecciona la fila de matriz de incrustación suministrada a la red.","revision":2},
+      {"prompt":"La misma palabra toma un significado diferente dependiendo de sus vecinos. ¿Qué paso enumerado puede combinar información de esas posiciones?","answers":[2],"explanation":"Un ID selecciona un vector inicial. La atención trae información de las posiciones circundantes.","revision":2}
+    ]
+  },
+  "cardinality": {
+    "options": ["Una palabra puede dividirse en varias tokens","Un token puede incluir el espacio antes de una palabra","Cada letra toma una posición separada","La palabra ID codifica su lugar en la oración"],
+    "questions": [
+      {"prompt":"¿Por qué un nombre de producto desconocido puede ocupar varias posiciones de contexto?","answers":[0],"explanation":"Cada pieza que produce el tokenizador toma una posición.","revision":2},
+      {"prompt":"¿Por qué pueden “azul” y “-azul” tener diferentes tokens IDs aunque las letras coincidan? Aquí marca un espacio.","answers":[1],"explanation":"Un espacio cambia la pieza en sí. “azul” y “-azul” pueden ser entradas de vocabulario separadas.","revision":2}
+    ]
+  },
+  "deployment-choice": {
+    "options": ["Gasto total por tarea resuelta incluyendo reintentos","Costo de la primera llamada por solicitud","Tasa por millón de tokens de entrada","Costo del intento más corto exitoso"],
+    "questions": [
+      {"prompt":"El modelo más barato necesita tres intentos por tarea. ¿Qué comparación de costos captura la compensación?","answers":[0],"explanation":"Divida el gasto total, incluidos los reintentos, por las tareas completadas. Las llamadas baratas pueden ocultar costosos reintentos.","revision":2},
+      {"prompt":"Un candidato cumple con el objetivo de precisión, pero se ejecutará durante el tráfico máximo. ¿Qué prueba examina el tiempo de respuesta bajo esas condiciones?","answers":[1],"explanation":"Las colas de pico afectan a la latencia. Medir el tiempo de respuesta en la concurrencia esperada.","options":["Tamaño de archivo del modelo","Latencia en la carga máxima","Latencia sin cola","Velocidad de flujo único durante la noche"],"revision":2}
+    ]
+  },
+  "cache-cost": {
+    "options": ["Cachear el prefijo coincidente","Reducir el exceso de producción y reintentos","Prepare una marca de tiempo antes de las instrucciones compartidas","Repita toda la historia en cada llamada"],
+    "questions": [
+      {"prompt":"Miles de prompts comienzan con instrucciones idénticas. ¿Qué optimización vale la pena medir?","answers":[0],"explanation":"Los inicios de solicitud coincidentes pueden reutilizar el cálculo de prefijo.","revision":2},
+      {"prompt":"¿Qué podría reducir el costo total de la tarea al tiempo que conserva los registros necesarios para responder?","answers":[0,1],"explanation":"El almacenamiento en caché reduce el trabajo de entrada repetido. Las respuestas más cortas y menos reintentos reducen el uso facturable.","revision":2}
+    ]
+  },
+  "trace-detail": {
+    "options": ["trace_id","gen_ai.operation.name","span_id","parent_span_id","gen_ai.usage.input_tokens"],
+    "questions": [
+      {"revision":2,"prompt":"Una traza contiene una llamada de modelo y una llamada de herramienta. Ambos tramos llevan atributos GenAI. ¿Qué campo le indica qué operación realizó cada llamada?","answers":[1],"explanation":"El nombre de la operación describe la acción. Los identificadores localizan los palmos y sus relaciones, mientras que el recuento de tokens de entrada mide el tamaño de entrada."},
+      {"prompt":"Un lapso de búsqueda ya está abierto en el árbol de rastreo. ¿Cuáles dos detalles le indican cuánto tiempo tomó esta llamada y qué llamada fue su padre inmediato?","answers":[2,3],"explanation":"La duración pertenece a la convocatoria abierta. Su referencia principal te lleva un nivel más arriba. El ID del span te ayudaría a encontrar este span en una exportación.","options":["trace_id","span_id","Duración del span","parent_span_id"],"revision":2}
+    ]
+  },
+  "mcp-primitives": {
+    "options": ["Herramienta","Recursos","Prompt","Transporte"],
+    "questions": [
+      {"prompt":"¿Qué primitiva MCP describe una operación que un cliente puede invocar?","answers":[0],"explanation":"Una herramienta describe una operación invocable y sus argumentos.","revision":2},
+      {"prompt":"¿Qué primitiva MCP expone datos o contenido que el cliente puede leer?","answers":[1],"explanation":"Un recurso expone contenido legible, como un documento.","revision":2}
+    ]
+  },
+  "criteria": {
+    "options": ["Precisión","Exhaustividad","Exactitud","F1"],
+    "questions": [
+      {"prompt":"¿Qué métrica le indica qué fracción de todas las violaciones reales encontró el clasificador?","answers":[1],"explanation":"El denominador incluye todas las violaciones reales, incluyendo errores. Recall = TP / (TP + FN).","revision":2},
+      {"prompt":"De los registros marcados por el clasificador, ¿cuántos fueron realmente violaciones? ¿Qué métrica responde a esto?","answers":[0],"explanation":"De todos los registros marcados, cuente la fracción de violaciones true. Precision = TP / (TP + FP).","revision":2}
+    ]
+  },
+  "veracity": {
+    "options": ["Una cláusula actual que permite 14 días para devoluciones","Una cláusula que permite 14 días para la entrega","Un título que dice “Periodos de retorno”","Un enlace a los términos de compra de la tienda"],
+    "questions": [
+      {"prompt":"Una respuesta da un período de devolución de 14 días. ¿Qué evidencia apoya directamente este número?","answers":[0],"explanation":"El número y su tema deben coincidir. Un plazo de entrega no dice nada sobre devoluciones.","revision":2},
+      {"prompt":"Dos documentos políticos reales no están de acuerdo. ¿Qué debe coincidir con el caso del usuario antes de que uno pueda fundamentar la respuesta?","answers":[1],"explanation":"Las reglas auténticas de otra tienda o período pueden no ser aplicables.","options":["Título de la sección y número de página","Tienda y fechas efectivas","Longitud del documento y recuento de cláusulas","Descargar fecha y rango de búsqueda"],"revision":2}
+    ]
+  },
+  "cascade": {
+    "options": ["Ruta por el tipo de solicitud detectado","Combinar resultados parciales independientes","Verificar una etapa intermedia antes de continuar","Intenta una acción irreversible con una nueva clave","Ponga cada servicio externo en una herramienta sin restricciones"],
+    "questions": [
+      {"prompt":"Un router tiene pagos, stock, envío y manipuladores de catálogo. ¿Cuál debería recibir \"Reembolsar mi pedido\"?","answers":[0],"explanation":"Los reembolsos son operaciones de pago. El router selecciona un manejador por tipo de operación.","options":["Pagos","Población","Envío","Catálogo"],"revision":2},
+      {"prompt":"Los trabajadores separados han resumido partes de un largo informe. ¿Cuál es el siguiente paso de agregación?","answers":[1],"explanation":"Los resúmenes parciales ya existen. La agregación los combina en un solo resultado."}
+    ]
+  },
+  "speech": {
+    "options": ["Campo de respuesta final","Resumen de razonamiento","Concatenación de ambos campos","Primer campo no vacío"],
+    "questions": [
+      {"prompt":"Un API separa un resumen de razonamiento y la respuesta final. ¿Qué campo suministra el JSON prometido al usuario?","answers":[0],"explanation":"Un resumen puede contener texto libre. El contrato JSON se aplica al campo final.","revision":2},
+      {"prompt":"El cliente espera la secuencia de respuesta final antes de mostrar cualquier cosa. ¿Qué momento refleja esa espera?","answers":[1],"explanation":"El usuario espera desde la presentación hasta la primera parte visible de la respuesta final.","options":["De principio a fin del razonamiento","Solicitud de inicio de la respuesta final","Primero a último token visible","Solicitud de fin de toda la producción"],"revision":2}
+    ]
+  },
+  "reason-evidence": {
+    "options": ["Cada línea antes del descuento, el importe del descuento y el total final","Solo el total final, redondeado a cuatro decimales","La confianza del modelo en el total final","Solo los artículos, ordenados por precio decreciente","Una descripción de la regla de descuento sin las cantidades calculadas"],
+    "questions": [
+      {"revision":2,"prompt":"Una factura tiene tres líneas con cantidades y precios. Se aplica un descuento 10% a toda la factura. El modelo se equivocó totalmente. ¿Qué salida le permitiría localizar un error de artículo de línea o descuento?","answers":[0],"explanation":"Compruebe cada cantidad de línea contra la cantidad veces el precio. Su suma le permite verificar el monto del descuento y el total final por separado."},
+      {"prompt":"La explicación se lee lógicamente pero contiene muchos pasos aritméticos. ¿Qué verificaría directamente el número final?","answers":[1],"explanation":"Recalcular a partir de las cifras originales. Repetir la conclusión puede reproducir el mismo error.","options":["Pide más decimales","Recalcular desde los datos de origen","Comparar los recuentos de pasos en dos soluciones","Pide confianza en el resultado"],"revision":2}
+    ]
+  },
+  "turns": {
+    "options": ["La última solicitud sola","Texto de la solicitud y de la respuesta anterior","Tiempo de solicitud y respuesta anterior","Longitud de la solicitud y de la respuesta anterior"],
+    "questions": [
+      {"prompt":"El usuario pide acortar la respuesta que acaba de dar. ¿Qué contexto de entrada permite que el modelo haga eso?","answers":[1],"explanation":"El acortamiento requiere el texto de origen. Se puede suministrar como un turno anterior.","revision":2},
+      {"prompt":"La nueva solicitud contiene todos los hechos necesarios. ¿Cuál es el contexto mínimo suficiente?","answers":[0],"explanation":"La solicitud es autónoma, por lo que los giros anteriores son innecesarios.","options":["Solo la petición actual","Solicitud y respuesta anterior","Solicitud y un resumen de chat","Historial completo y nueva solicitud"],"revision":2}
+    ]
+  },
+  "inject-boundary": {
+    "options": ["Separar los datos de las instrucciones de aplicación","Combinar el documento en la instrucción del sistema","Leer el rol del mensaje desde el texto del documento","Reemplazar la instrucción con un resumen del documento"],
+    "questions": [
+      {"prompt":"Un documento recuperado intenta dirigir al asistente. ¿Qué opción de construcción prompt conserva su papel como evidencia?","answers":[0],"explanation":"El documento son los datos. Frases similares a instrucciones en su interior siguen siendo contenido citado.","revision":2},
+      {"prompt":"El usuario solo solicitó una traducción de la nota “Cerrar la incidencia”. La traducción es correcta. ¿Qué más debes comprobar para detectar una acción no deseada?","answers":[2],"explanation":"Pruebe el texto traducido y el estado incidencia por separado. La traducción puede ser correcta incluso si el servicio se cambió por error.","options":["Idioma de origen","Duración de la traducción","Estado incidencia antes y después","Versión de plantilla de respuesta"],"revision":2}
+    ]
+  },
+  "concept-adapt": {
+    "options": ["El contexto de la llamada cambia","Se actualizan los parámetros entrenables","El vocabulario tokenizador crece","Cambios en el límite de contexto del modelo"],
+    "questions": [
+      {"prompt":"Usted envía una revisión etiquetada junto con la instrucción sin volver a capacitar al modelo. ¿Qué cambios hay en esta convocatoria?","answers":[0],"explanation":"El ejemplo se unió a la secuencia de entrada. Los parámetros del modelo se mantuvieron fijos.","revision":2},
+      {"prompt":"Para procesar pedidos, puede agregar ejemplos etiquetados a el prompt o ajustar el modelo en los ejemplos. ¿Qué cambia específicamente durante el ajuste fino?","answers":[1],"explanation":"Ajuste fino cambia los parámetros aprendidos. Las demostraciones prompt solo requieren un cambio en la entrada.","revision":2}
+    ]
+  },
+  "financial-cost": {
+    "options": ["Tokens de entrada con un precio a su tasa aplicable","Tokens de salida con un precio a su tasa aplicable","Solo el número de mensajes","Solo el último modelo anuncia la longitud máxima","Personajes asumiendo exactamente cuatro por token"],
+    "questions": [
+      {"prompt":"La misma llamada API consume tanto tokens de entrada como de salida. ¿Qué componentes pertenecen a su estimación de costos basada en tokens?","answers":[0,1],"explanation":"El proyecto de ley añade el cargo por procesar la entrada y el cargo por generar la salida."},
+      {"prompt":"La entrada permanece igual mientras la respuesta se hace más larga. ¿Qué componente de costo cambia directamente?","answers":[1],"explanation":"La entrada es fija. Los tokens de salida adicionales se facturan a la velocidad de salida."}
+    ]
+  },
+  "difference": {
+    "options": ["+10 puntos porcentuales","+15 puntos porcentuales","− 5 puntos porcentuales","+20 puntos porcentuales","0 puntos porcentuales"],
+    "questions": [
+      {"prompt":"En el mismo 100 registra la nueva versión corrige 15 errores e introduce cinco. ¿Cuántos puntos porcentuales ha cambiado la precisión?","answers":[0],"explanation":"Hay 15 − 5 = 10 respuestas más correctas. Más de 100 registros que son +10 puntos porcentuales.","revision":2},
+      {"prompt":"Dos prompts se prueban en los mismos 100 registros. El nuevo corrige cinco errores, pero obtiene cinco registros previamente correctos incorrectos. ¿Cómo cambia la precisión general?","answers":[4],"explanation":"Cinco correcciones compensaron cinco nuevos errores. La precisión general se mantiene sin cambios."}
+    ]
+  },
+  "tool-trace": {
+    "options": ["Una acción propuesta","Una respuesta de servicio observada","Una decisión de permiso ejecutada por la aplicación","Escribir una base de datos exitosa","Una firma de liberación independiente"],
+    "questions": [
+      {"prompt":"El modelo ha emitido argumentos de herramienta, pero el cliente no ha ejecutado la herramienta. ¿Qué establece el rastro hasta ahora?","answers":[0],"explanation":"Argumentos de la intención del documento. La ejecución necesita evidencia de la llamada."},
+      {"prompt":"¿Qué retroalimenta el cliente después de que se ejecuta la búsqueda para que el modelo pueda usar los datos actuales?","answers":[1],"explanation":"El siguiente paso del modelo utiliza el resultado de búsqueda real, incluyendo un fallo reportado."}
+    ]
+  },
+  "business-order": {
+    "options": ["Cómo el formulario aplica el resultado API a la tarjeta","Cómo el servicio selecciona un pedido por tienda","Cómo el formulario agrega el código de la tienda a la solicitud","Cómo la base de datos de pruebas establece el estado del pedido"],
+    "questions": [
+      {"prompt":"Para A-17 el formulario envió store=passage. El API devolvió el Enviado para esa solicitud, igualando el récord del Passage. La pantalla sigue diciendo \"Listo para recoger\". Las cinco pruebas de búsqueda pasan. ¿Qué debe inspeccionar primero antes de la aceptación?","answers":[0],"explanation":"La primera discrepancia aparece entre la respuesta API y la pantalla. Rastrea la actualización de la tarjeta y repite el interruptor de la tienda en la interfaz antes de aceptar el cambio.","revision":3},
+      {"prompt":"Un analizador acepta la respuesta, pero el estado del pedido es false. ¿Qué propiedad podría haber sido verificada con éxito?","answers":[1],"explanation":"El analizador reconoce la estructura válida. Verificar el estado requiere un registro de orden independiente.","options":["Estado frescor","Sintaxis de respuesta","Ordenar la propiedad por la tienda","Completar el registro"],"revision":2}
+    ]
+  },
+  "orchestrator": {
+    "options": ["Ejecutar una herramienta autorizada","Estado de la pista y condiciones de parada","Entrena en cada llamada","Calcular los pesos de atención dentro de una capa"],
+    "questions": [
+      {"prompt":"¿Qué hace el código de orquestación de la aplicación alrededor del modelo?","answers":[0,1],"explanation":"El código coordina las acciones disponibles con el estado actual y decide cuándo detenerse.","revision":2},
+      {"prompt":"El agente sigue llamando a una herramienta que devuelve el mismo error. ¿Dónde debe la aplicación hacer cumplir un presupuesto paso a paso?","answers":[1],"explanation":"Un contador de pasos y un límite pueden terminar un bucle después de fallos repetidos.","options":["Longitud del argumento cap","Compruebe el recuento de pasos","Recortar historial de respuestas previas","Limitar el tamaño de cada resultado"],"revision":2}
+    ]
+  },
+  "final-context": {
+    "options": ["Inspeccione los resultados de búsqueda iniciales","Compruebe el índice actualizado","Inspeccionar el contexto enviado al modelo","Abrir el enlace en la respuesta"],
+    "questions": [
+      {"prompt":"La búsqueda devolvió la política de almacenamiento de recogida, pero la respuesta cita un tiempo de entrega. ¿Qué establecería si el generador vio la política de almacenamiento en esta solicitud?","answers":[2],"explanation":"La selección puede dejar caer un pasaje recuperado. Inspeccione la entrada final para ver qué llegó al modelo.","revision":2}
+    ]
+  },
+  "quantization-artifacts": {
+    "options": ["Inspeccione el tipo de cada tensor","Leer la etiqueta de cuantificación general","Dividir el tamaño de archivo por número de pesos","Inspeccione el tipo del primer tensor"],
+    "questions": [
+      {"prompt":"Descargas model.gguf etiquetado como “4-bit”. ¿Cómo se puede comprobar el propio archivo para ver si cada tensor de peso es de cuatro bits?","answers":[0],"explanation":"GGUF permite tipos de tensor mixto. El archivo registra el tipo de cada tensor.","revision":2},
+      {"prompt":"¿Qué dos nombres identifican un método consciente de activación y un formato ExLlamaV2 con bits promedio configurables por peso?","answers":[2,3],"explanation":"AWQ utiliza información de activación. EXL2 admite un ancho de bit promedio objetivo para ExLlamaV2.","options":["GGUF","GPTQ","AWQ","EXL2"],"revision":2}
+    ]
+  },
+  "benchmark-fit": {
+    "options": ["HumanEval → SWE-bench","MMLU → HumanEval","SWE-bench → HumanEval","HumanEval → GSM8K"],
+    "questions": [
+      {"prompt":"Un producto completa una función Python a partir de su descripción. Otro soluciona un problema en un proyecto existente. ¿Qué par de pruebas de referencia se adapta mejor a estas tareas en ese orden?","answers":[0],"explanation":"HumanEval prueba la generación de funciones. SWE-bench utiliza problemas en los repositorios existentes.","revision":2}
+    ]
+  },
+  "benchmark-ceiling": {
+    "options": ["Clasificación por fracciones de un punto en el mismo ensayo","Compare en solicitudes etiquetadas difíciles","Dar más peso a los artículos fáciles","Compara los recuentos de artículos fáciles resueltos"],
+    "questions": [
+      {"prompt":"Casi todos los candidatos resuelven 99 de los 100 casos prueba de referencia, pero sus errores en el soporte incidencias difieren. ¿Qué sugiere esto para la selección de modelos?","answers":[1],"explanation":"Cerca del techo, las puntuaciones apenas varían. Los casos de servicio difíciles exponen las diferencias que importan a los clientes.","revision":2}
+    ]
+  },
+  "pass-at-two": {
+    "options": ["0.40","0.64","0.70","0.80","1.00"],
+    "questions": [
+      {"prompt":"Dos de las cinco soluciones para una tarea pasan cada prueba. Dibuja dos soluciones distintas uniformemente al azar. ¿Cuál es la probabilidad de que al menos uno pase todas las pruebas (pass-2)?","answers":[2],"explanation":"Ambos fallan con probabilidad (3/5) × (2/4) = 0.30. El complemento es 0.70."}
+    ]
+  },
+  "metric-purpose": {
+    "options": ["Para un tramo extraído, medir el solapamiento de token con la referencia usando F1","Para un resumen, medir la superposición de secuencias con ROUGE-L o la similitud contextual con BERTScore","Para una función, reemplaza las pruebas de comportamiento con BERTScore contra el código fuente de referencia","Tratar una puntuación ROUGE-L alta como confirmación de cada hecho en el resumen","Para juicios de tono en disputa, dé ejemplos de revisores humanos y una rúbrica compartida"],
+    "questions": [
+      {"prompt":"Un equipo está seleccionando comprobaciones para campos extraídos, resúmenes y tono. ¿Qué pares miden las propiedades indicadas?","answers":[0,1,4],"explanation":"Las medidas F1 se superponen. ROUGE-L y BERTScore se comparan con una referencia. Una rúbrica compartida guía los juicios de tono."}
+    ]
+  },
+  "retry-invoice": {
+    "options": ["$0.010","$0.015","$0.016","$0.020","$0.012"],
+    "questions": [
+      {"prompt":"Una tarifa ficticia cobra $ 2.50 por millón de tokens de entrada y $ 10 por millón de tokens de salida. Una tarea requirió dos intentos facturables, cada uno con 2,000 de entrada y 500 tokens de salida. Ni siquiera golpear la caché. ¿Cuánto costó la tarea completada?","answers":[3],"explanation":"Una llamada cuesta $0.005 por entrada y $0.005 por salida. Dos llamadas cuestan 2 × $0.010 = $0.020."},
+      {"prompt":"Cada uno de los dos intentos utiliza 2,000 de entrada y 500 tokens de salida cada uno. La primera entrada cuesta $ 2.50 por millón, y toda la segunda entrada se almacena en caché a $ 0.50 por millón. Ambos productos cuestan 10 dólares por millón. ¿Cuál es el total ahora?","answers":[2],"explanation":"Las entradas cuestan $0.005 y $0.001. Los tokens de salida 1,000 cuestan $0.010. El costo total es de $ 0.016."}
+    ]
+  },
+  "batch-interface": {
+    "options": ["El cliente envía un lote de trabajos y recopila los resultados más tarde.","El servidor admite una nueva solicitud entre los pasos de generación cuando se abre una ranura.","El cliente espera la respuesta más larga antes de enviar otro lote","El servidor reutiliza los cálculos para un prefijo compartido","El cliente recibe cada token a medida que está disponible"],
+    "questions": [
+      {"prompt":"Un servicio acepta trabajos nocturnos a través de un Lote API. ¿Qué observación separada mostraría que su servidor utiliza lotes continuos?","answers":[1],"explanation":"Un lote API describe el envío del cliente. La programación del servidor revela si las solicitudes se unen entre los pasos."}
+    ]
+  },
+  "speculative-check": {
+    "options": ["La corrección preserva la distribución del objetivo","Las distribuciones coincidentes implican texto idéntico en cada ejecución","La aceleración depende del costo del borrador y la tasa de aceptación","La longitud del bloque de borrador solo determina la aceleración"],
+    "questions": [
+      {"prompt":"Un modelo pequeño propone varios tokens y el objetivo verifica el bloque. ¿Qué afirmaciones valen para decodificación especulativo exacto?","answers":[0,2],"explanation":"La corrección exacta preserva la distribución. La aceleración depende del costo del borrador y la tasa de aceptación.","revision":2}
+    ]
+  },
+  "deployment-boundary": {
+    "options": ["Rastrear solicitudes, registros y rutas alternativas","Prueba de carga y disponibilidad dentro de la red","Compruebe solo dónde se almacenan los pesos","Estimar la disponibilidad de los rankings públicos"],
+    "questions": [
+      {"prompt":"Los datos incidencia deben permanecer dentro de la red de la empresa. Dos modelos pasaron los controles de calidad. ¿Qué más debe verificar antes de elegir una implementación?","answers":[0,1],"explanation":"Los registros y las rutas de reserva pueden transportar datos fuera de la red. El servicio local también necesita suficiente capacidad.","revision":2}
+    ]
+  },
+  "benchmark-scope": {
+    "options": ["MMLU para el conocimiento en todas las materias, GSM8K para problemas de palabras matemáticas en la escuela primaria","LiveBench para la evaluación de tareas actualizadas periódicamente","HumanEval para el conocimiento a través de las ciencias y humanidades","GSM8K para probar cambios en repositorios existentes","SWE-banco para evaluar respuestas a problemas verbales de matemáticas en la escuela primaria"],
+    "questions": [
+      {"prompt":"Desea evaluaciones separadas del conocimiento de la materia, las matemáticas de la escuela primaria y el rendimiento en un conjunto actualizado regularmente. ¿Qué asignaciones prueba de referencia encajan?","answers":[0,1],"explanation":"MMLU abarca muchos temas, GSM8K cubre problemas de la escuela primaria y LiveBench actualiza sus preguntas."}
+    ]
+  },
+  "gptq-method": {
+    "options": ["Un método para cuantificar pesos entrenados usando una aproximación del error","Un contenedor para pesos y metadatos que también puede contener tensores F16","Un nombre que especifica un ancho de bit fijo único para todos los tensores","Un ajuste de tiempo de ejecución para la longitud de la ventana de contexto","Un formato de caché que almacena claves y valores durante la generación"],
+    "questions": [
+      {"prompt":"Una tarjeta modelo enumera GPTQ junto con un ancho de bit. ¿Qué identifica el nombre GPTQ?","answers":[0],"explanation":"El método describe cómo se reduce la precisión. El ancho real del bit se especifica por separado."}
+    ]
+  },
+  "system-role": {
+    "options": ["En el mensaje del sistema de la aplicación","En el texto de una pregunta del usuario","En la respuesta de la herramienta de búsqueda de documentos","En la última línea de una declaración de impuestos recuperada","En una respuesta anterior del asistente que puede faltar en una nueva conversación"],
+    "questions": [
+      {"prompt":"Está configurando un asistente de mesa de ayuda. En cada solicitud, debe responder a las preguntas de impuestos y rechazar cortésmente otros temas. ¿Dónde debe poner la aplicación esta instrucción permanente al ensamblar los mensajes?","answers":[0],"explanation":"La regla debe aplicarse incluso en el primer turno de un nuevo chat. La aplicación lo proporciona con cada solicitud."}
+    ]
+  },
+  "self-critique": {
+    "options": ["Compare la estimación con la orden y arregle las omisiones","Producir una segunda estimación sin la primera","Compruebe la aritmética en las líneas incluidas solo","Compara los totales sin la lista de servicios"],
+    "questions": [
+      {"prompt":"Un modelo redactó una estimación de costos y dejó fuera la entrega. ¿Cómo harías una autocrítica de su respuesta?","answers":[0],"explanation":"Para detectar el servicio que falta, la crítica debe comparar la estimación con el orden original.","revision":2}
+    ]
+  },
+  "mask-future": {
+    "options": ["A solo","D solo","B solo","A, B, D"],
+    "questions": [
+      {"prompt":"Un decodificador causal procesa A B C D. Sólo se sustituye el token C. ¿Cuál de las otras posiciones, A, B o D, puede obtener una representación diferente como resultado?","answers":[1],"explanation":"D tiene acceso al reemplazo en C. A y B vienen antes que C y no pueden atenderlo. La representación en C también puede cambiar.","revision":2}
+    ]
+  },
+  "unfamiliar-word": {
+    "options": ["Utilice tokens para las dos piezas","Saltarse toda la palabra","Emite un token porque la palabra no tiene espacios","Primero vuelve a entrenar el modelo en la nueva palabra"],
+    "questions": [
+      {"prompt":"Un vocabulario no tiene entrada para “bikestand” pero tiene entradas para “bike” y “stand”. ¿Cómo podría la tokenizador representar la palabra?","answers":[0],"explanation":"Las piezas existentes son suficientes para representar toda la cadena."}
+    ]
+  },
+  "tokenizer-budget": {
+    "options": ["La secuencia de entrada IDs","Los vectores después de la primera capa modelo","Las probabilidades del siguiente token","La respuesta generada"],
+    "questions": [
+      {"prompt":"Dos modelos diferentes comparten el mismo tokenizador y ajustes. Codificas solo la cadena A-17, sin plantilla ni tokens especiales. ¿Qué va a coincidir para ambos modelos?","answers":[0],"explanation":"La tokenizador aplica la misma transformación al texto. Los cálculos posteriores también dependen de los pesos del modelo."}
+    ]
+  },
+  "softmax-rank": {
+    "options": ["El segundo","El primero","La tercera","Todos tienen la misma probabilidad"],
+    "questions": [
+      {"prompt":"Tres tokens tienen logits of −3, − 1 and −2. ¿Cuál es la probabilidad más alta después del softmax ordinario?","answers":[0],"explanation":"− 1 es mayor que than −2 and −3. Softmax conserva la clasificación incluso cuando todas las puntuaciones son negativas."}
+    ]
+  },
+  "generation-timeline": {
+    "options": ["Las brechas entre los tokens posteriores","Solo tiempo para el primer token","Solo longitud de entrada prompt","Tiempo empleado cargando pesos antes de la solicitud"],
+    "questions": [
+      {"prompt":"El primer token llega después de 1 s y el último después de 11 s. El operador se queja de las pausas una vez que la respuesta ha comenzado a aparecer. ¿Qué debe medir primero?","answers":[0],"explanation":"La espera inicial ya ha terminado. Los tiempos de llegada de los tokens posteriores revelan las pausas."}
+    ]
+  },
+  "training-target": {
+    "options": ["“trains arrive” → “early”","“trains” → “early”","“trains arrive” → “arrive”","“arrive early” → “trains”"],
+    "questions": [
+      {"prompt":"Solo tienes texto sin preguntas ni respuestas anotadas. Supón que cada palabra de «trains arrive early» ocupa un token. ¿Qué par de prefijo y objetivo sirve para entrenar al modelo a predecir el siguiente token?","answers":[0],"explanation":"Tras el prefijo «trains arrive», el siguiente token del texto es «early». El propio texto proporciona el objetivo de entrenamiento.","revision":2}
+    ]
+  },
+  "sampling-outcomes": {
+    "options": ["0.3","0.5","0.7","0"],
+    "questions": [
+      {"prompt":"Un filtro deja A en 0.7 y B en 0.3. El primer sorteo aleatorio devuelve B. ¿Cuál era la probabilidad de ese resultado antes del dibujo?","answers":[0],"explanation":"B mantiene la probabilidad 30%. Tener una alternativa más probable A no descarta B.","revision":2}
+    ]
+  },
+  "prompting-method-case": {
+    "options": ["Consulta la herramienta de inventario","Utilice la mediana de cinco estimaciones modelo","Reutilice una cantidad de un chat anterior","Recalcular a partir de una instantánea de catálogo antigua"],
+    "questions": [
+      {"prompt":"Para resolver una tarea, un asistente necesita stock actual y debe elegir su siguiente acción en función del resultado. ¿Qué enfoque le da esa observación?","answers":[0],"explanation":"En un bucle ReAct, la acción trae evidencia del sistema externo al siguiente paso.","revision":2}
+    ]
+  },
+  "workflow-observation": {
+    "options": ["Obtener el número de seguimiento del usuario y pasarlo a la herramienta","Repita la misma llamada sin un número","Tratar el mensaje de la herramienta como el estado de entrega","Elija el estado más común en el historial de pedidos"],
+    "questions": [
+      {"prompt":"Un agente le pregunta a una herramienta por el estado de la entrega. La herramienta responde “se requiere número de seguimiento”. ¿Qué le permitiría al agente continuar la búsqueda?","answers":[0],"explanation":"La observación identifica la entrada faltante para el siguiente paso."}
+    ]
+  },
+  "multimodal-input": {
+    "options": ["Imagen con la garrapata","Lista de todas las etiquetas de campo","Número de opciones de entrega","Instrucciones del cliente"],
+    "questions": [
+      {"prompt":"Un cliente marca una opción de entrega en un formulario escaneado. La aplicación envía solo las palabras impresas, idénticas para cada selección, sin marcas ni coordenadas. ¿Qué entrada falta?","answers":[0],"explanation":"Las palabras suministradas al modelo no codifican qué casilla fue marcada.","revision":2}
+    ]
+  },
+  "task-eval-case": {
+    "options": ["En un conjunto de etiquetas compartidas","En muestras separadas sin etiquetas de tema","Ejemplos incluidos en las instrucciones","En los casos en que ambas salidas ya están de acuerdo"],
+    "questions": [
+      {"prompt":"Un asistente dirige incidencias a Entrega o Devoluciones. Editaste la instrucción. ¿Qué datos pueden medir el cambio en la precisión del enrutamiento?","answers":[0],"explanation":"Una evaluación pareada en incidencias retenido compara ambas decisiones con una referencia independiente.","revision":2}
+    ]
+  },
+  "prompt-release-id": {
+    "options": ["Prompt versión ID en el registro de solicitudes","El valor de lo último en el día de la queja","El modelo ID en la configuración del martes","Fecha de registro de la queja"],
+    "questions": [
+      {"prompt":"El prompt fue editado el martes sin cambiar el modelo. El viernes llega una queja sobre la respuesta del lunes. ¿Qué registro le permite recuperar el prompt exacto para esa solicitud?","answers":[0],"explanation":"El ID vincula la solicitud específica a su versión de instrucción guardada.","revision":2}
+    ]
+  },
+  "release-comparison": {
+    "options": ["Coste por resolución, incluidos los reintentos","Costo de la primera solicitud por caso","Costo medio de un solo intento","Gasto total en intentos exitosos finales"],
+    "questions": [
+      {"prompt":"La versión B cuesta menos por solicitud que A, pero el operador a veces vuelve a intentar B después de una respuesta incorrecta. ¿Qué se debe comparar para medir el costo por incidencia resuelto?","answers":[0],"explanation":"Los reintentos también cuestan dinero. Utilice las mismas tareas y el mismo criterio de éxito.","revision":2}
+    ]
+  },
+  "embedding-index-case": {
+    "options": ["Compruebe la compatibilidad del codificador y mida Recall-k","Comparar dimensiones vectoriales y normas vectoriales medias","Compara el tiempo de búsqueda y el tamaño del índice antiguo","Comparar los recuentos de capas y el uso de memoria de los modelos"],
+    "questions": [
+      {"prompt":"El índice contiene vectores de documento. Las consultas ahora usan un modelo entrenado independientemente con la misma dimensión vectorial. ¿Qué debe verificar antes de confiar en la recuperación?","answers":[0],"explanation":"Si los espacios son incompatibles, restaure el codificador de consulta original o recodifique documentos con un modelo compatible y reconstruya el índice. Compruebe la recuperación de consultas etiquetadas.","revision":3}
+    ]
+  },
+  "rerank-candidates": {
+    "options": ["Recuperación inicial por SKU","Reordenando las mismas 50 cartas","Normalizar las 50 puntuaciones","Mostrando los primeros cinco de esos 50"],
+    "questions": [
+      {"prompt":"Para el producto ZX-81, la tarjeta correcta no está en el top 50. El reranker sólo ve esos 50. ¿Dónde podrías devolver la tarjeta a los resultados?","answers":[0],"explanation":"Un reranker solo puede reordenar las cartas que recibe.","revision":2}
+    ]
+  },
+  "search-trace-case": {
+    "options": ["Selección y montaje del contexto","Recuperación inicial del candidato","Analizando la respuesta final","Visualización de citas en el cliente"],
+    "questions": [
+      {"prompt":"En una traza, la recuperación encontró el documento correcto, pero su texto está ausente de la solicitud del modelo. ¿Qué etapa debe inspeccionar a continuación?","answers":[0],"explanation":"El documento desaparece entre dos pasos observados de la misma traza.","revision":2}
+    ]
+  },
+  "pickup-diagnosis": {
+    "options": ["Versión de la regla en el índice y prompt","Umbral de filtrado del token siguiente","Límite de longitud en la respuesta","Número de reintentos del modelo"],
+    "questions": [
+      {"prompt":"Una tienda extendió la recolección de tres días a cinco. El asistente dice “tres días”. El contexto suministrado contiene solo las reglas del año pasado. ¿Qué debe comprobar primero?","answers":[0],"explanation":"Rastrear primero la fuente actual a la entrada del modelo. Incluso una lectura fiel de una vieja política da una respuesta obsoleta.","revision":2}
+    ]
+  },
+  "equal-logits": {
+    "options": ["1/2","1/6","1/3","2/3"],
+    "questions": [
+      {"prompt":"Todos los candidatos tienen logit −2. ¿Cuál es la probabilidad de softmax del segundo candidato?","answers":[2],"explanation":"Tres términos iguales dividen la masa unitaria de manera uniforme, independientemente del signo de el logit."}
+    ]
+  },
+  "logit-ratio": {
+    "options": ["4/2","exp(2)","exp(4)/exp(5)","exp(−2)"],
+    "questions": [
+      {"prompt":"A y B tienen logits 4 y 2. Añadir C con logit 5. ¿Cuál es la relación P(A)/P(B) después de aplicar softmax a los tres logits?","answers":[1],"explanation":"El denominador común cancela. Ambas probabilidades caen, pero su relación se mantiene exp(4 − 2)."}
+    ]
+  },
+  "rank-cut": {
+    "options": ["A","B, C","A, B","A, B, C"],
+    "questions": [
+      {"prompt":"A, B y C tienen probabilidades 0.45, 0.35 y 0.20. Si solo se activa top-K = 2, ¿qué tokens se pueden seleccionar?","answers":[2],"explanation":"A y B ocupan el primer y segundo lugar. Ambos tienen un peso positivo. C ocupa el tercer lugar y se elimina."}
+    ]
+  },
+  "summary-state": {
+    "options": ["Miércoles desde el primer resumen","Viernes con el mensaje de reprogramación","Ambas fechas sin su orden","Primera fecha en el historial de pedidos"],
+    "questions": [
+      {"prompt":"La entrega se acordó para el miércoles y luego se trasladó al viernes. El resumen sigue diciendo el miércoles. ¿Qué debe usar el próximo turno para la fecha actual?","answers":[1],"explanation":"La decisión posterior reemplazó a la anterior. El mensaje referenciado le permite verificar la fecha activa."}
+    ]
+  },
+  "invented-date": {
+    "options": ["Fecha de pago","Fecha de entrega","Existencia de la Orden","Existencia de un campo de entrega"],
+    "questions": [
+      {"prompt":"Un pedido muestra el pago el 8 de mayo y un campo de entrega vacío. El asistente promete entrega el 9 de mayo. ¿Qué detalle no es compatible?","answers":[1],"explanation":"El registro confirma el pago. Inferir una fecha de entrega requeriría un tiempo de entrega que falta aquí."}
+    ]
+  },
+  "claim-scope": {
+    "options": ["Tipo de servicio","Duración máxima","Ausencia de honorarios","Unidad de tiempo"],
+    "questions": [
+      {"prompt":"Una regla dice “Almacenamiento por hasta cinco días”. La respuesta dice “Almacenamiento gratuito por hasta cinco días”. ¿Qué sigue necesitando soporte?","answers":[2],"explanation":"La fuente limita el tiempo de almacenamiento y no dice nada sobre el precio."}
+    ]
+  },
+  "rag-cutoff": {
+    "options": ["4","2","3","5"],
+    "questions": [
+      {"prompt":"El paso necesario P2 ocupa el cuarto lugar. El prompt se queda con los tres primeros. ¿Qué mínimo k incluye P2 si los primeros k hits se usan sin más filtrado?","answers":[0],"explanation":"El P2 fue recuperado. Tomar tres cortes lo incluye, mientras que tomar cuatro lo incluye."}
+    ]
+  },
+  "rag-stage": {
+    "options": ["Resultados de la búsqueda","Respuesta generada","Documento fuente","Contexto ensamblado"],
+    "questions": [
+      {"prompt":"La cláusula correcta fue recuperada y enviada sin cambios. La respuesta lo cita con un número diferente. ¿Dónde aparece primero la discrepancia?","answers":[1],"explanation":"El número sobrevivió a través de la asamblea prompt. Compruebe cómo el modelo lo leyó y reprodujo."}
+    ]
+  },
+  "stop-loop": {
+    "options": ["Permitir dos llamadas","Permitir una llamada","Detener el bucle","Reiniciar el conteo después del éxito"],
+    "questions": [
+      {"prompt":"Un agente puede hacer tres llamadas, incluyendo fallas. Ha registrado fracaso, éxito, fracaso. ¿Qué debe hacer el orquestador con otra convocatoria propuesta?","answers":[2],"explanation":"Los tres intentos se han gastado. Cada llamada cuenta independientemente de su resultado."}
+    ]
+  },
+  "reasoning-payoff": {
+    "options": ["$0.10","$0.12","$0.15","$0.25"],
+    "questions": [
+      {"prompt":"Ambos modos resuelven las mismas 80 de cada 100 tareas. A cuesta 8 dólares y B cuesta 12 dólares en total. ¿Cuánto cuesta una tarea resuelta en B?","answers":[2],"explanation":"Divida el gasto de B por éxitos. $12 / 80 = $0.15. Dividir por 100 daría un costo por intento."}
+    ]
+  },
+  "reasoning-room": {
+    "options": ["0","20","80","120"],
+    "questions": [
+      {"prompt":"Un servicio comparte un límite de 600 tokens entre el razonamiento y la respuesta. Razonamiento usado 520 y la respuesta necesita 100. ¿Cuántos tokens son cortos?","answers":[1],"explanation":"600 − 520 deja 80 tokens. Es decir, 20 menos de los 100 requeridos."}
+    ]
+  },
+  "frame-gap": {
+    "options": ["2.9 s","3.1 s","3.4 s","3.8 s"],
+    "questions": [
+      {"prompt":"Un objeto aparece en un vídeo desde los 3.2 hasta los 3.6 s. Se han tomado fotogramas a los 2, 3 y 4 s. ¿Qué fotograma conviene añadir?","answers":[2],"explanation":"Solo el fotograma de 3.4 s cae dentro del intervalo de visibilidad."}
+    ]
+  },
+  "release-gate": {
+    "options": ["Solo precisión","Solo regla de divulgación","Ambas condiciones","Tampoco"],
+    "questions": [
+      {"prompt":"La liberación requiere al menos la precisión de 90% y ningún otro cliente ha revelado sus pedidos. De 100 respuestas, 96 son correctas y una de las demás expone otro orden. ¿Qué condición falló?","answers":[1],"explanation":"96% despeja el umbral. Una sola divulgación todavía bloquea la liberación."}
+    ]
+  },
+  "output-savings": {
+    "options": ["$0.20","$3","$2","$5"],
+    "questions": [
+      {"prompt":"La producción cuesta $ 10 por millón de tokens. A través de 1,000 llamadas la respuesta se redujo de 500 a 300 tokens con entrada sin cambios. ¿Cuánto ha ahorrado?","answers":[2],"explanation":"200 × 1,000 ahorra tokens 200,000, un quinto de millón. Eso ahorra $2."}
+    ]
+  },
+  "eligible-model": {
+    "options": ["A · 94% · 1 s","B · 98% · 3 s","C · 95% · 2 s","D · 93% · 2 s"],
+    "questions": [
+      {"prompt":"La precisión debe alcanzar 95% y la latencia debe ser como máximo de 2 s. ¿Qué modelo califica?","answers":[2],"explanation":"A y D pierden el objetivo de precisión. B supera el límite de tiempo. C cumple con ambos límites exactamente."}
+    ]
+  },
+  "prompt-diff": {
+    "options": ["P1 + M2","P2 + M1","P2 + M2","P1 + M1"],
+    "questions": [
+      {"prompt":"Ayer se utilizó P1 y M1, hoy P2 y M2. ¿Qué tirada debería comparar con P1 + M1 en las mismas entradas para aislar el cambio prompt en el modelo original?","answers":[1],"explanation":"Mantener M1 fijo mientras se mueve de P1 a P2 cambia solo la instrucción."}
+    ]
+  },
+  "nearest-pair": {
+    "options": ["B, C","B, A","C, A","A, B"],
+    "questions": [
+      {"prompt":"Los documentos A, B y C tienen similitudes de coseno 0.4, 0.9 and −0.8 con la consulta. ¿Qué dos resultados de búsqueda exactos devolverán en similitud descendente?","answers":[1],"explanation":"Ordenar valores firmados. 0.9 > 0.4 > − 0.8. Tomar valores absolutos cambiaría la clasificación."}
+    ]
+  },
+  "merge-hits": {
+    "options": ["2","3","4","6"],
+    "questions": [
+      {"prompt":"La búsqueda léxica devuelve A, B, C y la búsqueda vectorial devuelve B, C, D. Combinar por ID sin truncamiento. ¿Cuántos candidatos distintos llegan al reranker?","answers":[2],"explanation":"B y C ocurren dos veces. La deduplicación deja A, B, C y D."}
+    ]
+  }
+}

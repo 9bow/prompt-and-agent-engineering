@@ -1,6 +1,6 @@
 # Prompt Engineering and Agentic Software Development
 
-[English edition](https://o2eg.github.io/prompt-and-agent-engineering/en/book.html) · [Учебник на русском](https://o2eg.github.io/prompt-and-agent-engineering/ru/book.html) · [Offline editions](dist/)
+[English](https://o2eg.github.io/prompt-and-agent-engineering/en/book.html) · [Русский](https://o2eg.github.io/prompt-and-agent-engineering/ru/book.html) · [Español](https://o2eg.github.io/prompt-and-agent-engineering/es/book.html) · [简体中文](https://o2eg.github.io/prompt-and-agent-engineering/zh/book.html) · [Offline editions](dist/)
 
 **How can a team deliver features with coding agents without spending the time it saves on rework?**
 
@@ -24,7 +24,7 @@ This practical textbook and reference follows a feature from the first request t
 - **Regression testing.** A [controlled experiment](book/en/chapters/prompt-order/case-study.md) isolates the effect of instruction order. In a separate [worked comparison](book/en/chapters/fundamentals/production.md), a prompt fixes 15 errors in 100 cases and introduces five new ones. The average score hides which cases broke.
 - **Diagnosing wrong answers.** A [document retrieval example](book/en/chapters/fundamentals/quality-and-safety.md) traces a correct quote and a wrong answer back to the passage selection step. The [decoding reference](book/en/chapters/decoding/parameter-reference.md) helps investigate inconsistent output, repetition and early stopping.
 
-Both editions include full-text search, topic maps, runnable Python exercises and knowledge checks with explanations. The introductory path assumes no prior ML experience.
+All four editions include full-text search, topic maps, runnable Python exercises and knowledge checks with explanations. The introductory path assumes no prior ML experience.
 
 ---
 
@@ -53,6 +53,6 @@ Both editions include full-text search, topic maps, runnable Python exercises an
 - **Поиск регрессий.** [Контрольный эксперимент](book/ru/chapters/prompt-order/case-study.md) позволяет выделить влияние порядка инструкций. В другом [учебном примере](book/ru/chapters/fundamentals/production.md) промпт исправляет 15 ошибок на 100 обращениях и добавляет пять новых. По среднему баллу не видно, какие случаи перестали работать.
 - **Диагностика неверных ответов.** В [примере поиска по документам](book/ru/chapters/fundamentals/quality-and-safety.md) модель точно процитировала источник и всё же ошиблась. Причину удалось найти на этапе отбора фрагментов. [Справочник по декодированию](book/ru/chapters/decoding/parameter-reference.md) помогает разобраться с нестабильными ответами, повторами и преждевременной остановкой генерации.
 
-В обеих версиях есть полнотекстовый поиск, карты тем, упражнения на Python и проверки знаний с объяснениями ответов. Вводный маршрут рассчитан на инженера без опыта в машинном обучении.
+Во всех четырёх версиях есть полнотекстовый поиск, карты тем, упражнения на Python и проверки знаний с объяснениями ответов. Вводный маршрут рассчитан на инженера без опыта в машинном обучении.
 
 </details>

@@ -319,6 +319,10 @@ html:has(.book-dialog[open]) {
   border-radius: 4px;
   font: inherit;
 }
+/* The diagrams count each Chinese character as two Latin columns. */
+html:lang(zh) .markdown-body pre code {
+  font-family: "Noto Sans Mono CJK SC", "Sarasa Mono SC", monospace;
+}
 .markdown-body .document-path {
   margin: 0 0 20px;
   font: 600 13px/1.5 system-ui, sans-serif;

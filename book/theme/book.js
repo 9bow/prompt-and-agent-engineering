@@ -14,6 +14,7 @@
   }
   const date = document.getElementById('buildDate');
   const locale = document.documentElement.lang;
+  const minQueryLength = locale === 'zh' ? 2 : 3;
   const editions = document.querySelectorAll('a.edition-link');
   for (const link of editions) {
     link.addEventListener('click', () => {
@@ -238,7 +239,7 @@
   }
   function applySearch() {
     const entered = fold(input.value);
-    const next = entered.length >= 3 ? entered : '';
+    const next = entered.length >= minQueryLength ? entered : '';
     input.closest('.search-panel').classList.toggle('has-text', Boolean(input.value));
     if (next === query) return;
     if (!query) readingPosition = window.scrollY;

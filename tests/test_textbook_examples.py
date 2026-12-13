@@ -360,3 +360,23 @@ class EnglishTextbookExamples(RussianTextbookExamples):
     operation_missing = "No such operation in the log"
     unconfirmed = "Creation has not yet been confirmed"
     confirmed = "Service confirmed ticket T17"
+
+
+class SpanishTextbookExamples(RussianTextbookExamples):
+    language = "es"
+    shipped = "Enviado"
+    packing = "En preparación"
+    order_missing = "Pedido no encontrado"
+    operation_missing = "La operación no figura en el registro"
+    unconfirmed = "La creación aún no se ha confirmado"
+    confirmed = "El servicio confirmó la incidencia T17"
+
+
+class SimplifiedChineseTextbookExamples(RussianTextbookExamples):
+    language = "zh"
+    shipped = "已发货"
+    packing = "打包中"
+    order_missing = "未找到订单"
+    operation_missing = "日志中没有此操作"
+    unconfirmed = "尚未确认创建成功"
+    confirmed = "服务已确认工单 T17"

@@ -1,0 +1,590 @@
+{
+  "session-transfer": {
+    "options": ["Espere a que la operación en segundo plano termine o pare antes de entregar el acceso de escritura","Transfiera una instantánea de la copia de trabajo con cambios locales, nuevos archivos y el diario","Envíe solo el nombre de la rama y espere que aparezcan nuevos archivos en una copia del repositorio limpia","Dar al segundo agente acceso a los mismos archivos mientras el primero está terminando.","Marcar los cambios no guardados como completos en función del último mensaje del agente anterior"],
+    "questions": [
+      {"prompt":"El cliente dejó de responder, pero un programa que inició sigue editando archivos. ¿Qué debe suceder antes de que otro agente tome el relevo?","answers":[0],"explanation":"Un proceso puede seguir escribiendo tras perder la conexión. Evita que dos procesos editen a la vez durante el relevo.","options":["Esperar a que termine el proceso de escritura o detenerlo","Copie inmediatamente los archivos y el registro de la sesión","Entregar la última confirmación sin ediciones locales","Iniciar una edición paralela de los mismos archivos","Confiar en el último mensaje de que las ediciones se guardaron"],"revision":2},
+      {"prompt":"El agente de reemplazo comienza en un entorno separado. Las pruebas requeridas y el diario existen solo como nuevos archivos no comprometidos. ¿Qué se debe entregar?","answers":[1],"explanation":"El nombre de la rama solo identifica el historial confirmado. Incluye los cambios locales y los archivos nuevos en la copia que entregues."}
+    ]
+  },
+  "agent-cost-accounting": {
+    "options": ["3 × (1,900 + 300) = 6,600 tokens","1,900 + 3 × 300 = 2,800 tokens","3 × 300 = 900 tokens","1,900 + 300 = 2,200 tokens","3 × 1,900 = 5,700 tokens"],
+    "questions": [
+      {"prompt":"En tres llamadas al agente se usan 1900 tokens de entrada y 300 de salida por llamada. ¿Cuántos tokens se procesan en total hasta la aceptación?","answers":[0],"explanation":"Cada llamada usa 1900 + 300 = 2200 tokens. En tres se usan 6600."}
+    ]
+  },
+  "cached-window": {
+    "options": ["Contar en contexto a la velocidad almacenada en caché","Omita desde el contexto a la velocidad de caché","Cuenta en contexto a la velocidad de salida","Excluir tanto del contexto como del costo"],
+    "questions": [
+      {"prompt":"En la siguiente llamada de agente, un prefijo largo golpea la caché. ¿Cómo se debe tratar al presupuestar el espacio y el costo del contexto?","answers":[0],"explanation":"El almacenamiento en caché cambia el cálculo repetido y posiblemente el precio. El prefijo todavía ocupa posiciones de contexto.","revision":2}
+    ]
+  },
+  "skill-verification": {
+    "options": ["Comparar con un hash de confianza","Utilice la suma de comprobación del mismo archivo","Coincidir nombres de archivo y fechas","Compruebe el tamaño del archivo descargado solo"],
+    "questions": [
+      {"prompt":"Una suma de verificación llegó con la nueva copia de habilidad. ¿Cómo se puede verificar que coincida con la versión prevista?","answers":[0],"explanation":"Un archivo y su suma de comprobación adjunta pueden cambiar juntos. Utilice una referencia de confianza independiente.","revision":2},
+      {"prompt":"Has leído el script en la nueva versión de una habilidad de verificación de pedidos. ¿Cómo se debe ejercitar y preservar el resultado para el próximo ingeniero?","answers":[1,2],"explanation":"Datos de prueba le permite comparar tiendas sin llaves de producción. El registro vincula los resultados a la versión.","options":["Leer solo la descripción de la habilidad","Utilice pedidos de muestra sin llaves de producción","Registrar la revisión y los resultados de ambas tiendas","Mantenga solo los comentarios de la versión anterior"],"revision":2}
+    ]
+  },
+  "recovery-boundaries": {
+    "options": ["Informar que el diario local no contiene ningún registro de la operación original","Dejar el resultado pendiente de reconciliación con el servicio","Buscar el estado actual del pedido con los permisos del operador","Crear otra incidencia con una nueva clave para obtener un recibo","Reportar el número incidencia almacenado como el estado actual del pedido"],
+    "questions": [
+      {"prompt":"Ejecuta reanudar antes de enviar en un directorio vacío nuevo. ¿Qué resultado refleja con precisión la información disponible?","answers":[0],"explanation":"Un directorio vacío no tiene ninguna clave guardada para la reconciliación. El registro local no dice nada sobre el estado del servicio.","options":["Sin operación en el registro local","El servicio aún no ha creado la incidencia","Creación del El servicio confirmó la incidencia","Una entrada de registro está esperando la reconciliación"],"revision":2},
+      {"prompt":"Se perdió la respuesta a una solicitud de creación incidencia. La clave de operación sobrevivió, pero la reconciliación no está disponible. ¿Cómo se debe registrar el resultado de la creación hasta que regrese la conectividad?","answers":[1],"explanation":"Un servicio no disponible no confirma ni el éxito ni el fracaso. Mantenga la llave para la reconciliación posterior.","options":["Registrar un fallo cuando la respuesta expira","Mantenga el resultado pendiente de una clave de verificación por operación","Confirme la creación porque la revista tiene una clave","Marcar la creación con éxito si el pedido existe"],"revision":2},
+      {"prompt":"Ayer el El servicio confirmó la incidencia T17. Hoy el cliente pregunta si el pedido es Listo para recoger en este momento. ¿Qué debería hacer?","answers":[2],"explanation":"T17 confirma la creación de incidencia. Recupera el estado actual del pedido por separado."}
+    ]
+  },
+  "review-followup": {
+    "options": ["Revisión, entradas, comandos, configuración","Recuento de sesiones por revisor","Tamaños de parches y fechas de comentarios","Veredictos sin las entradas"],
+    "questions": [
+      {"prompt":"Un revisor reproduce el fallo, pero el mismo comando pasa para el implementador. ¿Qué deben comparar antes de editar el código?","answers":[0],"explanation":"Diferentes datos, revisiones y entornos pueden explicar diferentes resultados del mismo comando.","revision":2},
+      {"prompt":"La revisión revela un escenario faltante, y los participantes no están de acuerdo sobre si esta versión lo promete. ¿Cómo se debe tomar la decisión?","answers":[1],"explanation":"Los requisitos acordados definen el alcance. Anote la decisión del propietario para controles posteriores.","options":["Decidir por el número de conclusiones","Acordar el alcance con el propietario y registrarlo","Usar el código actual como criterio de aceptación","Incluirlo en la decisión de un revisor"],"revision":2},
+      {"prompt":"En la revisión fija, el revisor repitió la comprobación. El problema original se ha ido y la otra tienda todavía funciona. ¿Dónde debe registrar el revisor este resultado para vincularlo con el hallazgo?","answers":[2],"explanation":"Un informe separado preserva la historia. Los enlaces atan la nueva comprobación a la solución.","options":["En la especificación que reemplaza el criterio de aceptación","En el registro del ejecutor reemplazando la evidencia original","En md_reviews/ vinculación de la búsqueda y corregir revisión","En la descripción actual de la rama sin el hallazgo original"],"revision":3}
+    ]
+  },
+  "removal-evidence": {
+    "options": ["Registro del manejador y horarios de trabajo","Consumidores del formato legado","Recuento de líneas de módulos","Tiempo total de la última carrera"],
+    "questions": [
+      {"prompt":"Una búsqueda de un controlador de importación antiguo no encuentra llamadas por nombre. ¿Qué dos investigaciones pueden revelar quién todavía lo usa?","answers":[0,1],"explanation":"Un registro, un trabajo programado o un consumidor externo pueden invocar un código que se pierde en una búsqueda de nombre local.","revision":2},
+      {"prompt":"Se entiende el propósito del manipulador. ¿Qué comprobación muestra si eliminarlo cambió el comportamiento admitido?","answers":[2],"explanation":"Compare el mismo escenario de usuario antes y después de la eliminación, asegurándose de que ejercita esa ruta.","options":["Buscar el nombre después de la eliminación","Comparar los recuentos de importación en ambas versiones","Compara un escenario en ambas versiones","Comparar las duraciones de compilación"],"revision":2}
+    ]
+  },
+  "workflow-tradeoffs": {
+    "options": ["Vuelva a ejecutar las tareas de búsqueda y ayuda","Mida solo la tasa de éxito de búsqueda","Tiempo promedio en ambos tipos de tareas","Repetir una ayuda exitosa editar"],
+    "questions": [
+      {"prompt":"Una nueva regla ayuda a corregir las búsquedas en el primer intento, pero desencadena comprobaciones innecesarias para las ediciones de texto de ayuda. ¿Qué debería intentar el ingeniero a continuación?","answers":[0],"explanation":"Pruebe las tareas de búsqueda y documentación. Esto muestra si el beneficio permanece sin exceso de trabajo en otros lugares.","revision":3},
+      {"revision":4,"prompt":"La primera ejecución utilizó el antiguo AGENTS.md. Para la segunda ejecución, cambiaste la regla, el cliente del agente y el modelo juntos. La segunda carrera superó la aceptación antes. ¿Qué establecen estas dos carreras?","options":["El cambio a AGENTS.md produjo la ganancia","La nueva configuración fue más rápida en esta ejecución","El cambio de cliente agente ahorró el tiempo","El cambio de modelos de lenguaje produjo la ganancia"],"answers":[1],"explanation":"Para evaluar la regla, compare sus versiones en las mismas tareas con el mismo cliente y modelo. Repita las carreras para ver la variación."},
+      {"prompt":"Una nueva instrucción requirió tres intentos e intervención humana, aunque el intento final fue barato. ¿Qué hay en el informe de costos?","answers":[2],"explanation":"La última llamada omite dos intentos y el trabajo humano. Responde al camino completo hacia la aceptación.","options":["Duración y coste de la llamada final","Costo promedio de intentos exitosos solamente","Tres intentos y ayuda humana","Duración del primer intento y tamaño del parche"],"revision":3}
+    ]
+  },
+  "verifier-contract": {
+    "options": ["Aclarar el manejo del script con el propietario","Retire los scripts para que coincida con la prueba oculta","Dejar el control sin acuerdo","Adoptar la última salida como referencia"],
+    "questions": [
+      {"prompt":"La especificación cubre solo los espacios de recorte. Una prueba oculta también requiere la eliminación de scripts de los números de pedido. ¿Qué debería pasar primero?","answers":[0],"explanation":"Un control oculto no puede establecer un nuevo requisito. Resuelva si los scripts afectan la identidad con el propietario.","revision":2},
+      {"prompt":"Otro cambio de agente aterrizó después de la aceptación, por lo que el lanzamiento utilizará un nuevo compromiso. ¿Qué control ahora establece la preparación?","answers":[1],"explanation":"La edición cambió el código. Una copia del repositorio limpia de la revisión de la versión excluye los archivos locales no relacionados.","options":["Ejecutar las pruebas del commit anterior","Prueba una revisión de versión limpia copia del repositorio","Comprueba el último mensaje de confirmación","Pruebe una sucursal local con ediciones anteriores"],"revision":2}
+    ]
+  },
+  "stores": {
+    "options": ["Depot — Listo para recoger","Passage — Enviado","Depot — Enviado","Passage — Listo para recoger"],
+    "questions": [
+      {"prompt":"Los registros para A-17 dicen \"Passage ? Enviado\" y \"Depot ? Listo para recoger\". ¿Qué resultado debería ver el operador después de seleccionar Passage e ingresar A-17?","answers":[1],"explanation":"Dos filas comparten el número. La fila Passage seleccionada dice “Enviado”.","revision":2},
+      {"prompt":"Dos tiendas tienen cada una un pedido A-17. Los registros dicen que Depot es Listo para recoger y Passage tiene Enviado. ¿Cuáles son los dos resultados que deberías ver si mantienes A-17 y cambias de tienda?","answers":[0,1],"explanation":"Con el número fijo, las tiendas cambiantes deben seleccionar el otro registro y su propio estado.","revision":2}
+    ]
+  },
+  "loop": {
+    "options": ["Repita la búsqueda Passage y registre su resultado","Compare los dos registros A-17 en la tabla de origen","Busca A-17 en Depot y comprueba su registro","Editar el filtro y volver a ejecutar la búsqueda Passage"],
+    "questions": [
+      {"revision":4,"prompt":"Un operador entró en A-17 en Passage y vio “Listo para recoger”. El registro Passage dice “Enviado”. ¿Qué primer paso muestra si puede reproducir la queja antes de editar el código?","answers":[0],"explanation":"La reproducción necesita la misma tienda, número y ruta de búsqueda, más el resultado real de la versión original. A continuación, puede investigar la discrepancia."},
+      {"prompt":"Usted ha reproducido el número A-17 en Passage. El CLI mostraba “Enviado”, pero el formulario mostraba “Listo para recoger”. ¿Qué dos acciones en esa solicitud de formulario ayudarán a localizar la discrepancia?","answers":[1,2],"explanation":"Registre las observaciones en el registro Markdown de la sesión en md_protocols/. Si el formulario envía un pasaje y el API devuelve “Enviado”, pero la pantalla muestra “Listo para recoger”, inspeccione cómo maneja el formulario la respuesta. La reproducción del síntoma por sí sola no captura esos valores.","options":["Repita la consulta CLI en otro entorno","Tienda de coincidencia, respuesta y pantalla para una solicitud","Registrar los valores observados en cada límite","Comparar diferentes órdenes en las dos interfaces"],"revision":2}
+    ]
+  },
+  "method": {
+    "options": ["Capturar el fallo en un prueba de regresión","Ejecutar una investigación de caja de tiempo","Acordar la regla con el propietario del requisito","Extraer una función de comparación compartida"],
+    "questions": [
+      {"prompt":"Nadie sabe cómo un registro antiguo codifica un número de pedido. ¿Qué primer paso reduce esa incertidumbre?","answers":[1],"explanation":"Lo desconocido es técnico. Una breve investigación de muestras de registro puede revelar la codificación.","revision":2},
+      {"prompt":"El soporte y el almacén no están de acuerdo sobre si 0017 y 17 identifican el mismo pedido. ¿Quién o qué resuelve esto?","answers":[2],"explanation":"La equivalencia numérica es una regla de negocio. Resolverlo antes de que una prueba se comprometa a cualquiera de las interpretaciones.","revision":3,"options":["Capturar el resultado de búsqueda actual en una prueba","Comparar los dos formatos de tabla de pedidos","Pídale al propietario que establezca la regla","Extraer la comparación en una función compartida"]},
+      {"prompt":"Una entrada conocida proporciona de manera fiable el estado de la tienda vecina y se acuerda el valor esperado. ¿Cómo puedes empezar?","answers":[0],"explanation":"El fallo se reproduce y se conoce el estado esperado. Captura esa brecha en una prueba que falla antes de editarla.","revision":2}
+    ]
+  },
+  "spec": {
+    "options": ["Regla de búsqueda y ejemplo de aceptación","Nombre de la variable local sugerida","Longitud de la función y sangría","Número de línea de la condición actual"],
+    "questions": [
+      {"prompt":"¿Qué debería proporcionar md_specs/order-status.md tanto al implementador como al revisor?","answers":[0],"explanation":"Un ejemplo verificable vincula un requisito a una entrada específica y un resultado esperado.","revision":2},
+      {"prompt":"Dos filas almacenadas se colapsan a una clave normalizada. ¿Qué debe resolver el comportamiento esperado antes de codificar?","answers":[1],"explanation":"Son posibles varias políticas de colisión. Anota la decisión del propietario sobre cómo manejarlos.","options":["Orden de filas de la tabla actual","Política de colisión del propietario","Orden de ejecución de prueba existente","Frecuencia de cada número en muestras"],"revision":2}
+    ]
+  },
+  "research": {
+    "options": ["Trazar una llamada a su fuente de datos","Compare los nombres de archivo de los dos clientes","Inspeccione solo la etiqueta del formulario","Contar los manipuladores de envío"],
+    "questions": [
+      {"prompt":"Un cliente de envío ya puede resolver los números de seguimiento. ¿Qué debe hacer primero la investigación de solo lectura?","answers":[0],"explanation":"Rastrear una llamada existente a su fuente de datos puede revelar el soporte de números de seguimiento sin editar código.","revision":2},
+      {"prompt":"El ingeniero y el agente ahora han acordado cómo preservar los viejos pedidos. ¿Hacia dónde debe ir el plan de implementación?","answers":[1],"explanation":"Mantener el plan con el requisito preserva el acuerdo para el ejecutor y revisor.","options":["Mantén el plan en este chat","Incluir el plan acordado en la especificación","Registrar solo el paso final","Coloque la propuesta en un informe de defectos cerrado"],"revision":2}
+    ]
+  },
+  "harness": {
+    "options": ["Programa local y datos de prueba","Comando de comprobación repetible","Captura de pantalla de ayer","Resumen de la sesión anterior"],
+    "questions": [
+      {"prompt":"¿Qué recursos son suficientes para ejercer la búsqueda del prototipo en el proyecto harness?","answers":[0,1],"explanation":"El código local y datos de prueba suministran una entrada reproducible. El comando define cómo repetir la comprobación.","revision":2},
+      {"prompt":"Un ingeniero quiere que otro cliente repita la verificación de ayer. ¿Qué parte de el harness captura cómo ejecutarlo?","answers":[1],"explanation":"Un comando y su directorio de trabajo reproducen la ejecución en una nueva sesión.","revision":2}
+    ]
+  },
+  "permissions": {
+    "options": ["Lea el acceso a los datos de esa tienda","Código de la tienda en la llamada propuesta","Inicio de sesión exitoso en la cuenta del operador","Disponibilidad de la herramienta en el cliente"],
+    "questions": [
+      {"prompt":"Un operador registrado pide el registro de otra tienda. ¿Qué control decide si se puede leer?","answers":[0],"explanation":"El acceso a una tienda no necesita incluir otra. El servicio comprueba el recurso seleccionado.","revision":3},
+      {"prompt":"El ejercicio local solo necesita registros ficticios. ¿Cómo se deben establecer los permisos de ejecución del agente?","answers":[1],"explanation":"Las órdenes ficticias solo necesitan ejecución local. El acceso a los datos de los clientes es innecesario.","options":["Leer el acceso a todas las tiendas","Ejecución local con datos de prueba","Acceso API de producción de solo lectura","Permisos completos de la cuenta del operador"],"revision":2}
+    ]
+  },
+  "rules": {
+    "options": ["AGENTS.md","AGENT.md","S.MD","README.md"],
+    "questions": [
+      {"prompt":"¿Cuál es el archivo de instrucciones del proyecto estándar en la raíz del proyecto tutorial?","answers":[0],"explanation":"El archivo AGENTS.md de la raíz contiene reglas de proyecto y comandos de verificación permanentes.","revision":2},
+      {"prompt":"En el mismo directorio, ¿qué archivo reconocido tiene prioridad sobre el AGENTS.md ordinario?","answers":[2],"explanation":"Dentro de un directorio, un AGENTS.override.md no vacío tiene prioridad sobre AGENTS.md.","options":["AGENT.md","AGENTS.local.md","AGENTS.override.md","AGENTS.default.md"],"revision":2}
+    ]
+  },
+  "records": {
+    "options": ["md_specs/","md_protocols/","md_reviews/","docs/"],
+    "questions": [
+      {"prompt":"¿A dónde pertenece una cuenta Markdown con sello de tiempo de comandos ejecutados, resultados y el siguiente paso?","answers":[1],"explanation":"El proyecto tutorial mantiene los historiales de sesión individuales en md_protocols/.","revision":2},
+      {"prompt":"Otro agente ha verificado independientemente una regresión. ¿A dónde pertenece su revisión Markdown?","answers":[2],"explanation":"Una evaluación independiente pertenece al directorio de revisión del proyecto, md_reviews/.","revision":2},
+      {"prompt":"¿A dónde va la especificación Markdown acordada para una nueva característica antes de la implementación?","answers":[0],"explanation":"Antes de la implementación, los requisitos y los ejemplos de aceptación van juntos en md_specs/.","revision":2}
+    ]
+  },
+  "orientation": {
+    "options": ["Por dónde empezar a leer reglas y códigos","La edición prevista para la próxima función","Una lista de todos los hallazgos de revisión resueltos","El comando release para la versión actual"],
+    "questions": [
+      {"prompt":"¿Qué hay en la orientación S.MD prompt reutilizable?","answers":[0],"explanation":"S.MD define una secuencia de lectura con un punto de parada claro para la orientación del proyecto.","revision":3},
+      {"prompt":"¿Cómo termina el agente la lectura inicial de S.MD en modo de solo lectura antes de recibir una tarea en este ejercicio?","answers":[1],"explanation":"Para la orientación de solo lectura, un resumen del chat es suficiente. Las ediciones de archivos quedan fuera de este paso.","options":["Editar la guía del proyecto","Devolver un resumen de Markdown en el chat","Crear un archivo de revisión en el proyecto","Agregar un nuevo escenario de prueba"],"revision":2}
+    ]
+  },
+  "workflow-eval": {
+    "options": ["Nuevas sesiones y copias de una revisión para ambas reglas","Una sesión con un cambio de regla después de la primera edición","Nuevas sesiones con la primera corrección en la segunda copia","Un copia del repositorio con la nueva regla probada después de la corrección"],
+    "questions": [
+      {"prompt":"¿Una nueva línea AGENTS.md prompt es el agente que ejecuta la prueba de búsqueda? Las tareas, el modelo, los permisos, las herramientas y los límites son fijos. ¿Cómo se deben organizar las carreras emparejadas?","answers":[0],"explanation":"Las sesiones nuevas en las copias de una revisión inicial aíslan la instrucción de la memoria del chat y las ediciones anteriores.","revision":2},
+      {"prompt":"Un ingeniero solía recordarle al agente que ejecutara la prueba de búsqueda. Ese paso está ahora en las instrucciones. ¿Qué resultados debe comparar el ingeniero para ver si el cambio ayudó?","answers":[1],"explanation":"Cuenta las tareas aceptadas, los recordatorios y el costo de todos los intentos.","options":["Longitud de regla y longitud de respuesta","Aceptación, ayuda necesaria y costo","Llamadas de prueba independientemente del resultado","Velocidad de intento final y tamaño del parche"],"revision":3}
+    ]
+  },
+  "suite": {
+    "options": ["Ejecutar el comando del operador","Comprobar el estado de stdout y de salida","Llamar solo a la función interna","Tratar cada salida distinta de cero como un fallo de prueba"],
+    "questions": [
+      {"prompt":"Se están consolidando dos scripts únicos. ¿Qué deben conservar las nuevas pruebas de los controles originales del operador?","answers":[0,1],"explanation":"La prueba compartida debe ejercer la ruta de comando del operador y verificar ambas salidas observables.","revision":2},
+      {"prompt":"Un error documentado imprime “Pedido no encontrado” y sale con 1. ¿Qué debe hacer una prueba de aprobación?","answers":[1],"explanation":"Se espera una señorita. La prueba pasa cuando tanto el mensaje como el código de salida 1 especificado coinciden.","options":["Solo texto stdout","Texto stdout y código de salida","Cualquier código de salida distinto de cero","Texto Stderr y código de salida 0"],"revision":2}
+    ]
+  },
+  "readonly": {
+    "options": ["Copiar los registros de forma independiente antes de la búsqueda","Comparar todos los campos después de un hit y un miss","Comparar los recuentos de pedidos solo","Inspeccione solo el estado en stdout"],
+    "questions": [
+      {"prompt":"¿Cómo puede verificar la promesa de que la búsqueda deja los registros de pedidos sin cambios?","answers":[0,1],"explanation":"Una instantánea proporciona la referencia. La comparación después de un éxito y un error cubre ambos caminos de lectura.","revision":2},
+      {"prompt":"Un error reescribe un estado sin agregar o quitar filas. ¿Qué observación lo revela?","answers":[1],"explanation":"Una actualización de estado conserva el recuento de filas. Comparar todos los contenidos de registro antes y después de la búsqueda para detectar la escritura.","options":["Comparar recuentos de filas antes y después de la consulta","Compare los registros antes y después de la búsqueda","Compare los números de pedido antes y después de la búsqueda","Compare los códigos de salida de dos búsquedas exitosas"],"revision":3}
+    ]
+  },
+  "padded": {
+    "options": ["Passage con el número « a-17 »","Passage con el número exacto «A-17»","Depot con el número « a-17 »","Esperar «Enviado» y código de salida 0","Esperar que no se encuentre el pedido y código de salida 1"],
+    "questions": [
+      {"prompt":"La versión defectuosa omite el recorte de espacios en la entrada solo para Passage. ¿Qué entrada la distingue de la versión correcta?","answers":[0],"explanation":"Se necesitan Passage y un número con espacios. Con el número exacto no se detecta el problema.","options":["passage · “ a-17 ”","passage · “A-17”","depot · “ a-17 ”","depot · “A-17”"],"revision":2},
+      {"prompt":"El pedido A-17 de Passage figura como «Enviado». La consulta funciona con el número exacto, pero falla al pegarlo con espacios alrededor. ¿Qué entrada y qué resultado deben incluirse en la prueba de regresión?","answers":[0,3],"explanation":"El número con espacios ejercita la ruta afectada. Tras normalizarlo, se espera «Enviado» y el código de éxito 0."}
+    ]
+  },
+  "agent-budget": {
+    "options": ["Las tres líneas y la ruta de registro completa","Cuenta de línea y tiempo de finalización","Cabecera de registro y lista de comandos","La línea de resumen final sin el registro"],
+    "questions": [
+      {"prompt":"Solo tres líneas explican un fallo en un largo registro. ¿Qué debe recibir primero la próxima sesión?","answers":[0],"explanation":"El extracto muestra la causa inmediatamente. Un camino permite al lector comprobar las líneas circundantes.","revision":2},
+      {"prompt":"El primer prompt se ajusta a la ventana de contexto. ¿Qué capacidad necesitará la investigación?","answers":[1],"explanation":"Los resultados del comando y la salida adicional se unen a la solicitud inicial a medida que avanza el trabajo. Reserva espacio para ellos.","options":["Pesos de modelo más grandes","Resultados de la herramienta y resultados generados","Todos los archivos del proyecto en disco","Nuevas entradas de vocabulario tokenizador"],"revision":2}
+    ]
+  },
+  "handoff": {
+    "options": ["Una copia de trabajo con ediciones locales","Una copia limpia de la última confirmación","Nombre de la sucursal y hora de último commit","Plan de tareas y lista de archivos afectados"],
+    "questions": [
+      {"prompt":"El primer cliente alcanzó su cuota. ¿Qué necesita su reemplazo antes de que pueda continuar una edición local?","answers":[0],"explanation":"Una sucursal puede carecer de cambios no comprometidos. Reanudar a partir de los archivos de trabajo reales.","revision":3},
+      {"prompt":"¿Qué pasos establecen lo que realmente sobrevivió a una sesión interrumpida?","answers":[0,1],"explanation":"Los archivos revelan lo que persistió. Volver a ejecutar el control revela lo que aún funciona.","options":["Inspeccione la copia del repositorio y las ediciones locales","Repetir el último control grabado","Utilice solo el nombre actual de la sucursal","Tratar el último plan como el resultado"],"revision":2}
+    ]
+  },
+  "milestone": {
+    "options": ["Una operación comprobable desde la entrada hasta la pantalla","Esquema de base de datos para todas las operaciones futuras","Parte de un controlador desconectado del formulario","Esquema de la interfaz sin datos"],
+    "questions": [
+      {"prompt":"¿Qué hito le da al ingeniero un punto de parada útil entre sesiones?","answers":[0],"explanation":"Un escenario completado se puede reproducir de extremo a extremo. Las capas parciales aún no ofrecen esa observación.","revision":2},
+      {"prompt":"¿Qué información inicial ayuda al próximo agente a recoger el primer hito inconcluso?","answers":[1],"explanation":"La tabla identifica la siguiente brecha y el registro permite que el agente reproduzca el último escenario completado.","options":["Cambiado el recuento de archivos y la versión del editor","Escenarios y el registro de comprobación más reciente","Historial de solicitudes y coste medio de respuesta","Lista de módulos y estimación del trabajo restante"],"revision":3}
+    ]
+  },
+  "entropy": {
+    "options": ["Localizar cada comparación de números","Comparar los contratos de llamadas reales","Comparar solo nombres de funciones","Comparar los recuentos de líneas de módulos"],
+    "questions": [
+      {"prompt":"Soporte de recorte fijo, pero el almacén aún no recibe el mismo pedido. ¿Qué debe hacer el inventario de revisión?","answers":[0],"explanation":"Los resultados divergentes después de una edición pueden revelar una segunda implementación en el módulo de almacén.","revision":2},
+      {"prompt":"Dos funciones comparan números de pedido de manera similar. Antes de combinarlos, ¿cómo saber si ambos deben manejar los espacios de la misma manera?","answers":[1],"explanation":"Compare las entradas y expectativas de cada persona que llama. Funciones similares pueden servir a diferentes contratos.","revision":3,"options":["Listar cada ubicación comparando números de pedido","Compare los requisitos de ambas personas que llaman","Compara las líneas de origen de las dos funciones","Prueba de referencia ambas funciones en la misma entrada"]}
+    ]
+  },
+  "refactor": {
+    "options": ["Al comparar ambos números","Solo al imprimir la etiqueta","Solo para el número ingresado","Solo para el número almacenado"],
+    "questions": [
+      {"prompt":"¿Qué uso de la normalización permite la búsqueda insensible a mayúsculas y minúsculas?","answers":[0],"explanation":"Normaliza tanto el número de entrada como el número almacenado para la comparación. Preservar el registro de origen para su visualización.","revision":2},
+      {"prompt":"El personal de soporte y almacén busca pedidos sin importar el caso. El almacén imprime el número en la etiqueta exactamente como está almacenado. ¿Qué dos comportamientos deben sobrevivir a un refactor que comparte el código de búsqueda?","answers":[0,1],"explanation":"La búsqueda necesita la clave normalizada. La impresión necesita la cadena original del registro.","options":["Comparar números normalizados","Imprime el número original almacenado","Imprimir la clave normalizada","Comparar cadenas sin procesar con sensibilidad a mayúsculas"],"revision":2}
+    ]
+  },
+  "dead": {
+    "options": ["Mecanismo de descubrimiento de prueba","Registro de solicitudes de usuario","Referencia del formato de pedido","Cuadro datos de prueba"],
+    "questions": [
+      {"prompt":"Una búsqueda no encuentra llamantes para un método de prueba. ¿Qué control podría revelar una llamada real?","answers":[0],"explanation":"unittest puede descubrir un método por su nombre sin una llamada directa a nivel de fuente.","revision":2},
+      {"prompt":"El método test_spaces_in_passage_input fue renombrado a example_spaces_in_passage_input. Otras pruebas pasan. ¿Cómo puedes comprobar si este caso sigue en curso?","answers":[1],"explanation":"Una carrera que pasa sólo cubre las pruebas descubiertas. Compare los nombres para encontrar el método que falta.","options":["Compara la duración de las dos carreras","Compruebe los nombres de las pruebas y el conteo de ejecuciones","Compare los códigos de salida de las dos carreras","Contar los archivos en el directorio de prueba"],"revision":3}
+    ]
+  },
+  "review": {
+    "options": ["Criterios de revisión y aceptación compartidos","La última copia local de cada autor","Solo el resumen del ejecutor","Diferentes versiones de la especificación"],
+    "questions": [
+      {"prompt":"¿Qué deben recibir todos los revisores independientes para que sus hallazgos sean comparables?","answers":[0],"explanation":"Una revisión y un contrato compartidos hacen comparables los hallazgos independientes.","revision":2},
+      {"prompt":"¿Qué evidencia hace una afirmación de que Passage expone el estado de otra tienda procesable?","answers":[1],"explanation":"La entrada y las salidas esperadas frente a las reales permiten que otros reproduzcan la discrepancia y verifiquen una solución.","options":["Cambiar nombres de archivo y números de línea","Entrada, estado esperado y real","Captura de pantalla de la lógica de selección de la tienda","Cuentas de pruebas que corrieron y se saltaron"],"revision":3}
+    ]
+  },
+  "review-close": {
+    "options": ["Agrupar por causa compartida","Repita el caso después de la corrección","Dividir por número de revisores","Compruebe solo la descripción de la corrección"],
+    "questions": [
+      {"prompt":"Dos revisores describen diferentes síntomas de la misma comparación de tienda que falta. ¿Cómo se deben consolidar sus hallazgos?","answers":[0],"explanation":"Una causa puede tener varios síntomas. Agrupar los hallazgos y conservar ambos casos de reproducción.","revision":2},
+      {"prompt":"¿Qué evidencia justifica el cierre del hallazgo después del cambio del ejecutor?","answers":[1],"explanation":"Reproduciendo el fallo original en las pruebas de revisión fijas si la discrepancia se ha ido.","revision":2}
+    ]
+  },
+  "delegate": {
+    "options": ["¿Qué consumidores dependen del formato stdout?","¿Cuántas líneas de código imprimen el estado?","¿Qué versión del cliente ejecutó por última vez el comando?","¿Cuántos bytes ocupa una respuesta?"],
+    "questions": [
+      {"prompt":"El comando búsqueda de pedidos imprime el estado como texto sin formato. El soporte técnico quiere JSON en su lugar. ¿Qué pregunta única debe investigar un subagente antes de cambiar el formato de salida?","answers":[0],"explanation":"Cambiar stdout puede romper un analizador de aguas abajo. Identificar scripts que se basan en el formato actual.","revision":2},
+      {"prompt":"El subagente dice que el cambio de stdout romperá un script. ¿Qué evidencia debe solicitar el agente principal?","answers":[1],"explanation":"Una ruta de archivo y un caso reproducible le permiten verificar el reclamo de incompatibilidad.","options":["Nombres de archivos afectados sin entrada de prueba","El archivo y un ejemplo de reproducción","Tiempo de ejecución del script modificado","Número de líneas cambiadas en el nuevo comando"],"revision":3}
+    ]
+  },
+  "skill": {
+    "options": ["Alcance y pasos del registro en SKILL.md","Dejar comandos en el historial de una sesión","Trasladar el resultado a un informe de revisión","Guarde la salida de prueba anterior"],
+    "questions": [
+      {"prompt":"Cada vez que cambie la búsqueda, se explicará de nuevo qué pruebas de orden debe ejecutar el agente. ¿Cómo puedes grabar el procedimiento una vez como habilidad de proyecto?","answers":[0],"explanation":"SKILL.md combina una descripción de las tareas aplicables con un procedimiento para completarlas.","revision":2},
+      {"prompt":"Una habilidad trabajada en Claude Code pero ausente de un agente diferente. ¿Qué debe verificar?","answers":[1],"explanation":"Los clientes pueden usar diferentes directorios y reglas de descubrimiento. Compruebe la configuración del cliente de destino.","options":["Longitud de la respuesta final","Rutas de búsqueda de habilidades","Almacenar versión de datos","Tamaño de registro anterior"],"revision":2}
+    ]
+  },
+  "skill-update": {
+    "options": ["Verificar la fuente y la revisión","Inspeccionar scripts ejecutables","Comparar solo nombres de habilidades","Comparar longitud de descripción"],
+    "questions": [
+      {"prompt":"Una actualización de habilidad mueve las instrucciones a un script de shell. ¿Qué cambia la base para confiar en él?","answers":[0,1],"explanation":"Una actualización puede cambiar tanto la procedencia como el comportamiento. Compruebe los archivos fuente y ejecutables.","revision":2},
+      {"prompt":"Una habilidad mantiene su nombre y descripción después de una actualización, pero ahora ejecuta un script para verificar un pedido. ¿Dónde buscar operaciones que puedan cambiar archivos o enviar datos?","answers":[1],"explanation":"Los nombres y las descripciones pueden permanecer sin cambios. El script implementa las operaciones reales.","revision":2}
+    ]
+  },
+  "tool-eval": {
+    "options": ["Compruebe ambos contra referencias compartidas","Comparar los recuentos de páginas para diferentes órdenes","Prueba solo los pedidos encontrados en la primera página","Compara los tiempos de búsqueda promedio exitosos"],
+    "questions": [
+      {"prompt":"¿Cómo se compara la exactitud de un escaneo paginado y una búsqueda de pedidos directo?","answers":[0],"explanation":"Las entradas y referencias coincidentes prueban ambos caminos, incluidos los errores y la normalización de números.","revision":3},
+      {"prompt":"Ambas herramientas producen el estado correcto. ¿Qué observación adicional muestra el costo operativo del escaneo?","answers":[1],"explanation":"Devolver un estado correcto puede requerir varias páginas. Cuente cada llamada de servicio hasta su finalización.","options":["Tamaño de la página de resultado final","Requerimientos para el servicio","Tamaño de la respuesta final del servicio","Código de salida de la última llamada a la herramienta"],"revision":3}
+    ]
+  },
+  "ticket": {
+    "options": ["Reutilizar la clave guardada","Compruebe la incidencia con el servicio","Crear una incidencia bajo una nueva clave","Eliminar el primer registro de intentos"],
+    "questions": [
+      {"prompt":"El servidor creó T17, pero su respuesta nunca llegó a la sesión local. ¿Qué debe hacer la reanudación?","answers":[0,1],"explanation":"La clave original vincula la solicitud a T17. La reconciliación recupera el ID sin una nueva escritura.","revision":2},
+      {"prompt":"La clave de operación es conocida y el número incidencia local está vacío. ¿Qué fuente puede resolver esa incertidumbre?","answers":[1],"explanation":"El registro local puede carecer del reconocimiento. El servicio puede buscar el registro real por clave.","options":["Plan de agente","Servicio incidencia Registro","Esquema de argumento","Configuración de tiempo de espera"],"revision":2}
+    ]
+  },
+  "self-assess": {
+    "options": ["Comprobar los resultados en varias tareas recientes","Varias ejecuciones de la comprobación durante una sola tarea","Una regla que requiere la verificación antes de cada liberación","Un comando de verificación disponible en todos los espacios de trabajo"],
+    "questions": [
+      {"prompt":"¿Qué evidencia respalda la calificación de un control de aceptación como “Lo uso habitualmente”?","answers":[0],"explanation":"Observe varias tareas donde se aplicó el control. Una sola tarea muestra que la práctica se utilizó en esa ocasión.","revision":3},
+      {"prompt":"Pasaste media hora reconstruyendo una sesión detenida. ¿Cómo debe guiar esa experiencia su próxima selección de lista de verificación?","answers":[1],"explanation":"Puntos de tiempo perdidos a un problema traspaso de tareas. Mejorar la grabación de estado y comprobar la próxima reanudación.","options":["Comparar longitudes prompt de sistema","Prueba una sesión traspaso de tareas log","Aumentar el recuento de tareas concurrentes","Cambiar el formato de respuesta final"],"revision":2}
+    ]
+  },
+  "approaches": {
+    "options": ["Desarrollo basado en pruebas (TDD)","Desarrollo guiado por especificaciones (SDD)","Tiempo de investigación (spike)","Desarrollo primero por contrato"],
+    "questions": [
+      {"prompt":"Primero codificas un fallo conocido como una prueba que falla, lo haces pasar y luego lo refactorizas. ¿Qué enfoque es este?","answers":[0],"explanation":"Una prueba que falla, una solución mínima y refactorización forman el ciclo TDD.","revision":2},
+      {"prompt":"Dos equipos implementan un cliente y un servicio de forma independiente. ¿Qué enfoque comienza por acordar los formatos de solicitud y respuesta entre ellos?","answers":[3],"explanation":"Un contrato compartido define el límite del componente antes de la implementación separada.","revision":3,"options":["Desarrollo basado en pruebas (TDD)","Desarrollo guiado por especificaciones (SDD)","Una investigación de caja de tiempo (spike)","Desarrollo primero por contrato"]}
+    ]
+  },
+  "fixture": {
+    "options": ["Almacenar y normalizar el número de pedido","Número insensible al caso solo","Estado y ortografía del número original","Longitud del número de almacén y pedido"],
+    "questions": [
+      {"prompt":"¿Qué identifica un orden en los datos del ejercicio cuando A-17 aparece dos veces?","answers":[0],"explanation":"Ambas tiendas usan el número. La identidad de la tienda separa los registros, y la normalización maneja el caso y los espacios circundantes.","revision":2},
+      {"prompt":"El orden B-04 solo existe en Depot. El operador selecciona Passage e introduce B-04. ¿Qué debe devolver la búsqueda?","answers":[2],"explanation":"La búsqueda está en el ámbito de la tienda seleccionada. B-04 en Depot no puede satisfacer una búsqueda de Passage.","options":["Estado B-04 desde Depot","Estado A-17 desde Passage","Una señorita en el Passage","Coincide en toda la cadena"],"revision":2}
+    ]
+  },
+  "harness-diagnosis": {
+    "options": ["Verificar programa y directorio","Inspeccione las instrucciones cargadas","Comprobar el estado esperado de los pedidos","Compare las duraciones de la prueba"],
+    "questions": [
+      {"prompt":"El agente eligió el comando de prueba correcto, pero no se puede encontrar el ejecutable. ¿Qué capa inspeccionas primero?","answers":[0],"explanation":"El fallo de inicio precede a la ejecución de la prueba. Verifique la disponibilidad del programa y el directorio de trabajo.","revision":2},
+      {"prompt":"El cliente ejecuta los comandos correctamente, pero repetidamente pasa por alto las reglas del repositorio. ¿Qué debe comprobar el ingeniero?","answers":[1],"explanation":"Un terminal en funcionamiento dice poco sobre qué reglas de proyecto llegaron al cliente. Compruebe las instrucciones cargadas.","revision":2}
+    ]
+  },
+  "diff-review": {
+    "options": ["Almacenar argumento a través de selección de fila","Normalización del número almacenado","Traducción de nombre de estado","Clasificación de la lista de estado"],
+    "questions": [
+      {"prompt":"Mirando hacia arriba A-17 en Passage devuelve el estado de Depot. Ambas tiendas tienen un pedido con ese número. ¿Qué debe rastrear en el código desde la solicitud del operador hasta la búsqueda de registros?","answers":[0],"explanation":"El número compartido no puede distinguir las tiendas. Localizar dónde se pierde o se ignora el argumento de la tienda.","revision":2},
+      {"prompt":"Depot almacena B-04 con espacios alrededor del número. El operador selecciona Depot y entra en B-04 sin espacios, pero la búsqueda no encuentra nada. ¿Qué debe inspeccionar en el código?","answers":[1],"explanation":"La entrada limpia falla una coincidencia literal contra un registro acolchado. Inspeccione ambos lados.","revision":2}
+    ]
+  },
+  "skill-detail": {
+    "options": ["Descripción de la tarea","Salida de última ejecución","Lista de operadores anteriores","Tiempo de creación del archivo"],
+    "questions": [
+      {"prompt":"¿Qué ayuda a un cliente a elegir pedidos de controles para una solicitud coincidente?","answers":[0],"explanation":"Una breve descripción conecta una tarea con la habilidad antes de cargar todos los pasos.","revision":2},
+      {"prompt":"¿Qué distingue un procedimiento de verificación utilizable de una habilidad que simplemente dice “revisar el orden”?","answers":[1],"explanation":"Un comando, un comportamiento esperado y un resultado registrado hacen que el procedimiento sea reproducible.","options":["Un nombre de procedimiento más descriptivo","Comandos y resultados esperados","Enlace a la conversación anterior","Lista de clientes utilizados por el equipo"],"revision":3}
+    ]
+  },
+  "resume-state": {
+    "options": ["Corresponde a la revisión de la copia del repositorio","Vuelva a ejecutar el último escenario aceptado","Compruebe la fecha de creación del registro","Comparar los dos nombres de sesión"],
+    "questions": [
+      {"prompt":"El registro y el directorio de trabajo parecen estar en desacuerdo después de una traspaso de tareas. ¿Qué establece qué instantánea se está examinando?","answers":[0],"explanation":"Un registro se refiere a una revisión en particular. También revise los cambios locales fuera de esa revisión.","revision":2},
+      {"prompt":"El hito anterior está marcado como completo. ¿Qué confirma que todavía funciona antes del próximo cambio?","answers":[1],"explanation":"La reejecución del escenario comprueba que el último comportamiento aceptado aún funciona en este copia del repositorio.","revision":2}
+    ]
+  },
+  "client-change": {
+    "options": ["Ambos dependen de un solo servicio","Ambos leen el mismo archivo de reglas","Ambos abren la misma rama","Ambos ejecutan el mismo comando de prueba"],
+    "questions": [
+      {"prompt":"Durante el mantenimiento del proveedor, ¿por qué podría fallar una interfaz de agente diferente exactamente de la misma manera?","answers":[0],"explanation":"Diferentes clientes pueden compartir un proveedor de modelos. Su interrupción afecta a ambas rutas.","revision":2},
+      {"prompt":"El reemplazo se ejecuta en otro lugar y ve la rama, pero no el nuevo archivo de prueba. ¿Qué se debe establecer antes de reanudar?","answers":[1],"explanation":"Solo puede existir un nuevo archivo en el directorio de trabajo original. Compruebe qué copia puede ver el sucesor.","options":["Ajustes de formato de salida","Ediciones locales en la copia del repositorio","Duración media del ensayo","Nombre de rama predeterminado"],"revision":2}
+    ]
+  },
+  "journal-detail": {
+    "options": ["Un archivo Markdown con marca de tiempo en md_protocols/","La revisión y los cambios no comprometidos","El resultado del comando observado y el siguiente paso","Una cuenta reconstruida basada solo en las intenciones de chat","Credenciales necesarias para reproducir el acceso a la producción"],
+    "questions": [
+      {"prompt":"¿Qué artefacto es el registro de desarrollo de la sesión?","answers":[0],"explanation":"Un registro de sesión registra versiones, acciones, resultados y el siguiente paso.","options":["Registro de fecha en md_protocols/","Especificación acordada en md_specs/","Informe de revisión en md_reviews/","Guía del operador en docs"],"revision":2},
+      {"prompt":"Un archivo Markdown con marca de tiempo ya existe en md_protocols/. ¿Qué dos entradas pertenecen dentro de él para que otro agente pueda verificar el estado de la obra y reanudarla?","answers":[1,2],"explanation":"La revisión y las ediciones locales identifican el código bajo prueba. El comando, su resultado observado y el siguiente paso muestran dónde reanudar. El nombre de archivo por sí solo no puede decirle eso."}
+    ]
+  },
+  "resource-auth": {
+    "options": ["Identidad de llamada verificada","Permiso para la tienda solicitada","Orden de la tienda en los resultados","Nombre del operador en texto libre"],
+    "questions": [
+      {"prompt":"¿Qué debe combinar el servicio antes de revelar el pedido de la tienda seleccionada?","answers":[0,1],"explanation":"La autenticación identifica al llamante. La autorización conecta a esa persona que llama con la tienda solicitada.","revision":2},
+      {"prompt":"La persona que llama es autenticada pero selecciona una tienda diferente. ¿Qué decisión es necesaria?","answers":[1],"explanation":"La identidad establece quién llamó. El acceso a la tienda seleccionada requiere una decisión por separado.","options":["Formato de la operación ID","Acceso a la tienda seleccionada","Guardar orden en la lista","Nombre de usuario en el texto de la solicitud"],"revision":2}
+    ]
+  },
+  "mutation": {
+    "options": ["Deshabilitar el recorte en una copia","Reemplazar el estado esperado en la prueba","Eliminar espacios de todas las entradas","Cambiar los datos y el programa juntos"],
+    "questions": [
+      {"prompt":"Todas las pruebas de búsqueda pasan. Sospecha que se perderían un error en el manejo de los espacios. ¿Cómo debe preparar una versión de control del programa para probar el propio conjunto de pruebas?","answers":[0],"explanation":"Deshabilitar el recorte en una copia separada. Una diferencia conocida le permite medir la sensibilidad de la prueba.","revision":2},
+      {"prompt":"Usted tiene una búsqueda de trabajo y una copia con un error conocido. ¿Qué resultado cuando se ejecuta un nuevo prueba de regresión en ambos muestra que detecta este error?","answers":[1],"explanation":"Una transmisión de buen código y un fallo después de una mutación aíslan el defecto.","options":["Ambos pasan","Solo pasa la versión correcta","Solo pasa la versión defectuosa","Ambos fallan"],"revision":2}
+    ]
+  },
+  "independent": {
+    "options": ["Mantener las referencias bajo control del revisor","Generar expectativas a partir de la producción actual","Lea las expectativas del parche candidato","Actualizar la referencia después de cada ejecución"],
+    "questions": [
+      {"prompt":"¿Qué opción impide que el proceso que se está probando redefina su propio objetivo de aceptación?","answers":[0],"explanation":"Si el implementador controla la referencia, se puede hacer que un resultado incorrecto pase cambiando las expectativas.","revision":2},
+      {"prompt":"Una solución usa un índice y otra escanea filas. ¿Qué debe hacer el verificador cuando ambos cumplen con el contrato de búsqueda?","answers":[1],"explanation":"Un índice y una exploración pueden producir el mismo comportamiento. El contrato deja abierto el algoritmo de búsqueda.","options":["Requerir recuentos de comparación iguales","Aceptar ambos por contrato","Haga coincidir una estructura de índice de ejemplo","Requerir el mismo orden transversal"],"revision":2}
+    ]
+  },
+  "signals": {
+    "options": ["Deriva de reglas a través de módulos","Una colisión de orden dentro de una tienda","Un cambio en el tamaño del conjunto de pruebas","Más solicitudes de almacén"],
+    "questions": [
+      {"prompt":"El soporte normaliza los espacios, pero el almacén ya no lo hace. ¿Qué señal de entropía está presente?","answers":[0],"explanation":"El mismo requisito ahora produce diferentes resultados dependiendo de la persona que llama.","revision":2},
+      {"prompt":"¿Qué costo de mantenimiento sugiere que varias copias de la póliza necesitan un propietario compartido?","answers":[1],"explanation":"Repetir una solución entre las personas que llaman aumenta el costo y la posibilidad de perder una copia.","options":["Los módulos usan diferentes nombres de función","Cada copia requiere una solución separada","Las funciones toman diferentes recuentos de argumentos","Las pruebas residen en directorios vecinos"],"revision":2}
+    ]
+  },
+  "sketch": {
+    "options": ["Un escenario de trabajo en la forma","Nuevos campos de base de datos sin visualización","Declaraciones para todos los futuros manipuladores","Un borrador de formato de mensaje interno"],
+    "questions": [
+      {"prompt":"¿Qué tipo de hito le permite al operador dar comentarios significativos antes de que se complete toda la función?","answers":[0],"explanation":"Un escenario de usuario completo puede ser demostrado y probado antes de que los otros sean implementados.","revision":2},
+      {"prompt":"¿Qué debe acompañar a una rebanada completa antes de que un ingeniero entregue la siguiente rebanada?","answers":[1],"explanation":"Una comprobación repetible y el estado registrado dan al siguiente contribuyente un punto de partida.","options":["Estimación de las líneas restantes","Estado verificado y pasos de reproducción","Nombre de la sucursal sin cambios locales","Lista de comandos planificados"],"revision":2}
+    ]
+  },
+  "instruction-files": {
+    "options": ["Raíz AGENTS.md y anulación anidada, gana la regla anidada","Raíz AGENTS.md y anulación anidada, gana la regla raíz","Ambos archivos anidados, AGENTS.md regular gana","Raíz y AGENTS.md anidado sin la anulación"],
+    "questions": [
+      {"prompt":"Codex se inicia en services/import. Hay una raíz AGENTS.md y dos archivos no vacíos en services/import, AGENTS.md y AGENTS.override.md (anular). ¿Qué archivos se leen y qué regla gana si los comandos entran en conflicto?","answers":[0],"explanation":"Las reglas de raíz se cargan primero. El directorio de inicio contribuye con su archivo de anulación, y la instrucción más cercana resuelve el conflicto.","revision":2}
+    ]
+  },
+  "skill-loading": {
+    "options": ["Descriptions → selected SKILL.md → needed recursos","Todo instructions → all examples → selection","Todas las instrucciones attachments → names → seleccionadas","Todo scripts → all instructions → descriptions"],
+    "questions": [
+      {"prompt":"Un cliente tiene docenas de habilidades. Con la carga progresiva, ¿cómo encuentra las instrucciones de verificación de pedidos mientras conserva el contexto?","answers":[0],"explanation":"Selección de la guía de descripciones. Cargue las instrucciones seleccionadas y luego soporte de archivos según sea necesario.","revision":2}
+    ]
+  },
+  "tool-run-cost": {
+    "options": ["Coste total y tiempo por tarea aceptada","Número promedio de páginas durante el intento final","Tamaño de la última respuesta de servicio por llamada","Tiempo del primer intento de casos exitosos"],
+    "questions": [
+      {"prompt":"La búsqueda directa lee menos páginas, pero el agente hace más reintentos. ¿Cómo se compara el costo por resultado aceptado con la herramienta anterior en el mismo conjunto de pedidos?","answers":[0],"explanation":"Los reintentos consumen tokens y tiempo. Relacionar los costos totales de cada método con sus resultados aceptados.","revision":3}
+    ]
+  },
+  "instruction-fallback": {
+    "options": ["Agregar agente.md a project_doc_fallback_filenames e iniciar una nueva sesión del proyecto","Coloque agente.md al lado de un AGENTS.md no vacío y espere que Codex lea ambos","Enumera agente.md en .gitignore para que Codex lo descubra al inicio","Enlace a agente.md desde el README y esperar la importación automática de instrucciones","Iniciar una nueva sesión con la configuración predeterminada, basándose en los nombres de archivo similares"],
+    "questions": [
+      {"prompt":"En otro proyecto, el único archivo de instrucciones se llama agente.md. ¿Cómo puede configurar Codex para que lo lea automáticamente mientras mantiene ese nombre de archivo?","answers":[0],"explanation":"Configure el nombre del archivo de reserva. Una nueva sesión recoge las instrucciones del proyecto de nuevo."}
+    ]
+  },
+  "project-instruction-content": {
+    "options": ["Directorio de trabajo, comando y resultado esperado","Comando, fecha y tiempo de ejecución de la comprobación anterior","Versión del cliente y el resultado de la revisión más reciente","Lista de archivos y número de comprobaciones en la última ejecución"],
+    "questions": [
+      {"prompt":"Estás escribiendo la raíz AGENTS.md para un proyecto búsqueda de pedidos. ¿Qué debe contener para que un agente en una nueva sesión pueda verificar el próximo cambio?","answers":[0],"explanation":"Una sesión nueva necesita un criterio de directorio, comando y paso de trabajo para evaluar el resultado de forma independiente.","revision":3}
+    ]
+  },
+  "store-fixture-design": {
+    "options": ["Depot: K-8 Enviado. Passage: K-9 Enviado","Depot: K-8 listo. Depot: K-9 Enviado","Depot: K-8 listo. Passage: K-8 Enviado","Depot: K-8 listo. Passage: K-8 listo","Passage: K-8 listo. Passage: K-9 listo"],
+    "questions": [
+      {"prompt":"Lookup toma el primer número coincidente e ignora la tienda. Solicitamos K-8 en cada tienda. La búsqueda correcta debe salir con el código 0 ambas veces. ¿Qué par de registros expone el error en el estado mostrado?","answers":[2],"explanation":"Dos búsquedas exitosas requieren K-8 en ambas tiendas. Diferentes estados exponen la confusión. Diferentes números pueden probar un fallo separado, devolviendo el pedido de otra tienda en un error.","revision":2}
+    ]
+  },
+  "store-first-match": {
+    "options": ["“Packed”, luego “Delivered”","“Entregado” en ambas ocasiones","“Empaquetado”, luego “Pedido no encontrado”","“Empaquetado” en ambas ocasiones","Ambas solicitudes fallan con un error duplicado"],
+    "questions": [
+      {"prompt":"En una copia de prueba, la primera fila del R-6 dice “Depot, embalado” y la segunda dice “Passage, entregado”. Quita el control de la tienda. ¿Qué devolverá una búsqueda en Depot seguida de una en Passage si cada uno toma la primera fila que coincida con R-6?","answers":[3],"explanation":"Sin la comprobación de la tienda, ambas solicitudes se detienen en la primera fila correspondiente."}
+    ]
+  },
+  "store-miss-exit": {
+    "options": ["El comando imprimió el estado Depot y salió con 0.","El comando imprimió “Pedido no encontrado” y salió con 1","El comando imprimió “Pedido no encontrado” y salió con 0","El comando salió con 1 después de una excepción Python","El comando se omitió porque el pedido está ausente de esa tienda"],
+    "questions": [
+      {"prompt":"El datos de prueba contiene orden M-8 solo en Depot. Una prueba ejecuta el comando para M-8 en Passage. En un error, el contrato dice que imprima \"Pedido no encontrado\" y salga con el código 1. ¿Qué observación significa que esta prueba pasó?","answers":[1],"explanation":"La prueba comprueba tanto el mensaje orientado al operador como el código de salida. La esperada falta de búsqueda hace que la prueba pase."}
+    ]
+  },
+  "store-acceptance-evidence": {
+    "options": ["El estado del formulario cambió de Cancelado a Entregado","La respuesta API cambió de cancelada a entregada","El encabezado de la forma cambió de Depot a Passage","El registro de búsqueda muestra un código de tienda diferente para P-9"],
+    "questions": [
+      {"prompt":"El P-9 se cancela en el Depot y se entrega en el Passage. ¿Qué observación después de cambiar de tienda verifica el estado en la pantalla del operador?","answers":[0],"explanation":"Ambos estados esperados deben aparecer en el formulario. Un almacén cambiado y una respuesta API correcta por sí sola no prueban que la tarjeta esté actualizada.","revision":2}
+    ]
+  },
+  "agent-observed-command": {
+    "options": ["Tarea, insumos y estado esperado","Comandos planificados y códigos de salida permitidos","Archivos cambiados y hora de finalización de la sesión","Comando con args, salida y código de salida"],
+    "questions": [
+      {"prompt":"El agente escribe: \"Voy a comprobar la búsqueda desde la línea de comandos.\" ¿Qué le permitiría saber desde el registro de trabajo si se ejecutó la comprobación y lo que se devuelve?","answers":[3],"explanation":"El comando ejecutado y su resultado hacen que la comprobación sea reproducible. La tarea y el plan describen el trabajo aún por hacer.","revision":3}
+    ]
+  },
+  "method-unknown-case": {
+    "options": ["Prepare un caso distintivo para el propietario","Generalizar la convención del primer registro","Tira ceros antes de resolver la regla","Elija la opción que requiere menos ediciones"],
+    "questions": [
+      {"prompt":"El soporte no ha decidido si 0017 y 17 identifican el mismo orden. ¿Qué se puede pedir al agente que haga antes de la implementación?","answers":[0],"explanation":"Un caso concreto expone la decisión no resuelta. El ingeniero puede acordar el comportamiento esperado con el propietario de los datos.","revision":2}
+    ]
+  },
+  "spec-acceptance-case": {
+    "options": ["Solo Depot tiene K-8. Consulta Passage y espera un error","Solo Depot tiene K-8. Consultar Depot y esperar su estado","Ninguna de las tiendas tiene K-8. Consultar Passage y esperar un error","Ambas tiendas tienen K-8. Consultar Passage y esperar su estado"],
+    "questions": [
+      {"prompt":"La especificación ya cubre dos búsquedas exitosas de un número compartido. ¿Qué estuche adicional atrapa una devolución al pedido de otra tienda con el mismo número en una pérdida?","answers":[0],"explanation":"Passage debe devolver “Pedido no encontrado” y salir del código 1. Un retroceso defectuoso devuelve el estado Depot y sale con el código 0.","revision":3}
+    ]
+  },
+  "harness-fresh-run": {
+    "options": ["Configure la ruta y vuelva a ejecutarla en una sesión limpia","Vuelva a ejecutar el control en el terminal original","Copiar la salida del entorno anterior","Cambiar el resultado esperado para un conjunto de datos vacío"],
+    "questions": [
+      {"prompt":"Un control pasa en su terminal. Una nueva sesión de agente no puede repetirla porque la ruta de datos de prueba solo existía en el terminal antiguo. ¿Qué debe cambiar en el entorno del proyecto?","answers":[0],"explanation":"Una nueva ejecución comprueba si los archivos del proyecto y las instrucciones son suficientes para reproducir la comprobación.","revision":2}
+    ]
+  },
+  "cli-regression-case": {
+    "options": ["“Pedido no encontrado” con código 0","El estado del pedido Depot con el código 1","No hay salida del comando con el código 1","“Número de pedido no válido” con el código 1"],
+    "questions": [
+      {"prompt":"Una verificación manual CLI que se espera “Pedido no encontrado” y un código de salida 1. Su prueba de reemplazo verifica solo el texto. ¿Qué regresión se perderá?","answers":[0],"explanation":"El código de salida es parte del resultado de un script que llama a la CLI. Compruébelo por separado.","revision":2}
+    ]
+  },
+  "store-miss-case": {
+    "options": ["“Pedido no encontrado”, código de salida 1","El estado Depot, código de salida 0","Un estado vacío, código de salida 0","El último estado mostrado, código de salida 1"],
+    "questions": [
+      {"prompt":"B-04 sólo existe en Depot. Bajo la regla de solo tienda seleccionada acordada, ¿qué debería obtener el operador al buscar B-04 en Passage?","answers":[0],"explanation":"Una falta en la tienda seleccionada finaliza la búsqueda. El registro de la otra tienda está fuera de su alcance."}
+    ]
+  },
+  "context-first-read": {
+    "options": ["La ruta, el comando y el estado esperado","El archivo completo antes de la primera ejecución","Mensajes recientes sin el comando ni el estado","La salida completa de todas las pruebas anteriores"],
+    "questions": [
+      {"prompt":"Una sesión nueva debe reproducir un error de búsqueda. Tiene la ruta a orders.py, el comando del operador, el estado esperado y 300 páginas de chat de soporte. ¿Qué debe entrar en contexto primero?","answers":[0],"explanation":"Estos tres hechos definen una comprobación reproducible. Obtenga más historia cuando una pregunta específica lo requiera.","revision":2}
+    ]
+  },
+  "parallel-contract-case": {
+    "options": ["Un formato compartido para hits y fallos","Formatos separados para la misma función","Una respuesta de muestra solo para un hit","Combine el pedido sin un formato compartido"],
+    "questions": [
+      {"prompt":"Un agente modifica la CLI y otro el formulario. Ambos llaman a la misma función de búsqueda y proponen formatos de respuesta diferentes. ¿Qué deben acordar primero?","answers":[0],"explanation":"Los ejemplos de la interfaz compartida permiten que cada consumidor se implemente y verifique de forma independiente.","revision":2}
+    ]
+  },
+  "independent-counterexample": {
+    "options": ["Ambas consultas encuentran una coincidencia local antes del fallback","Diferentes estados ocultan una búsqueda en primera fila para A-17","El código de salida 0 también prueba que la ruta perdida fue marcada","Dos consultas para un número cubren todas las rutas de búsqueda"],
+    "questions": [
+      {"prompt":"Después de un error, la búsqueda comprueba incorrectamente otras tiendas. ¿Por qué podría pasar una prueba con A-17, presente en ambas tiendas con diferentes estados?","answers":[0],"explanation":"Para ejercer la rama defectuosa, solicite un número que falta en la tienda seleccionada pero presente en otra.","revision":3}
+    ]
+  },
+  "skill-procedure-case": {
+    "options": ["Disparador, comando y qué registrar","Número de pedido y resultado de la ejecución anterior","Clientes disponibles y sus versiones","Nombres de archivo y fecha de la última revisión"],
+    "questions": [
+      {"prompt":"Varios agentes necesitaban las mismas instrucciones para ejecutar las verificaciones de orden y registrar los resultados. ¿Qué es una habilidad para la siguiente tarea?","answers":[0],"explanation":"Una habilidad conlleva un procedimiento repetible. El siguiente agente puede ejecutarlo en una nueva revisión y dejar un resultado verificable.","revision":3}
+    ]
+  },
+  "lost-receipt-case": {
+    "options": ["Asociar op-42 con el confirmado incidencia T17","Crear otra incidencia bajo una nueva clave","Marcar la operación original como incorrecta porque el campo local estaba vacío","Guarda el número de pedido en lugar del número incidencia"],
+    "questions": [
+      {"prompt":"Después de una desconexión, la base de datos local contiene la clave op-42 con un número incidencia vacío. El servicio devuelve T17 para esa clave. ¿Qué debe persistir la recuperación?","answers":[0],"explanation":"El servicio confirma el resultado de la primera operación. Persistir en el recibo lo hace disponible después de otro reinicio."}
+    ]
+  },
+  "journal-observation": {
+    "options": ["Ejecutar el comando y su resultado real","El resultado esperado antes de volver a correr","Un pase basado en el plan anterior","Un fallo inferido de la sesión perdida"],
+    "questions": [
+      {"prompt":"Un agente escribió “ejecutar pruebas a continuación” en el registro Markdown de la sesión en md_protocols/ y luego se desconectó. No se registró ninguna salida de prueba. ¿Qué debería hacer el agente que se hace cargo del registro?","answers":[0],"explanation":"Una acción planeada aún no tiene un resultado observado. La nueva entrada vincula la observación a una carrera en particular.","revision":3}
+    ]
+  },
+  "form-boundary": {
+    "options": ["Selección de tienda","Solicitud de formulario","Visualización del resultado","Respuesta del servicio"],
+    "questions": [
+      {"prompt":"Passage está seleccionado. El formulario envía el pasaje, el servicio devuelve “Enviado”, y la pantalla muestra “Listo para recoger”. ¿Dónde aparece primero el estado incorrecto?","answers":[2],"explanation":"Los datos son correctos a través de la respuesta del servicio. Inspeccione la ruta desde el estado devuelto a la pantalla."}
+    ]
+  },
+  "spike-outcome": {
+    "options": ["Repita la exportación del registro en la misma revisión","Pruebe un número acolchado antes y después de la corrección","Compruebe el código de recorte contra el plan propuesto","Pruebe un número sin relleno antes y después de la corrección"],
+    "questions": [
+      {"prompt":"Una investigación encontró números de pedido acolchados. El propietario confirmó que los espacios circundantes deben ser recortados. ¿Cómo puedes verificar una solución?","answers":[1],"explanation":"Una vez que se conoce la regla, el ejemplo rellenado se convierte en una comprobación de regresión del comportamiento observable.","revision":2}
+    ]
+  },
+  "spec-key": {
+    "options": ["depot · K-8","passage · K-8","passage · K8","passage · K-08"],
+    "questions": [
+      {"prompt":"La especificación exige comparar la tienda y el número tras quitar los espacios de los extremos y normalizar las mayúsculas. ¿Qué registro coincide con passage y “ k-8 ”?","answers":[1],"explanation":"El espacio en blanco y la caja se normalizan, pero el script y los dígitos siguen siendo significativos. La tienda también debe coincidir."}
+    ]
+  },
+  "grow-harness": {
+    "options": ["Establecer un tiempo de espera compartido para la lista en el catálogo","Combinar todas las tiendas en una sola prueba con un solo resultado","Extraer la selección de almacén en una acción UI compartida","Preseleccionar la tienda a través de la API antes de abrir el formulario"],
+    "questions": [
+      {"prompt":"Después de un rediseño de formulario, cinco escenarios ya no pueden seleccionar una tienda. Cada uno tiene una copia del código para la lista de la tienda. ¿Cómo puede eliminar la duplicación mientras mantiene una verificación de formulario independiente en cada escenario?","answers":[2],"explanation":"Los cinco escenarios aún necesitan ejercer la selección de la tienda en el formulario. Una acción compartida le permite cambiar cómo funciona en un solo lugar."},
+      {"prompt":"Un nuevo agente debe elegir un control de cambio de tienda antes de iniciar sesión. ¿Dónde puede encontrar el escenario adecuado y sus requisitos previos?","answers":[1],"explanation":"El catálogo describe lo que cada escenario prueba y lo que necesita. Los resultados anteriores ayudan a diagnosticar las comprobaciones que ya se han ejecutado.","options":["En un resumen de las duraciones de ejecución recientes","En el catálogo de escenarios con requisitos previos","En el registro de red de la última ejecución exitosa","En la lista de controles en el formulario de selección de tienda"],"revision":2}
+    ]
+  },
+  "script-reuse": {
+    "options": ["Texto esperado y código de salida esperado","Texto esperado y código de salida de la última ejecución","El resultado de find_status y la hora de inicio","Nombre de script y código de salida real"],
+    "questions": [
+      {"prompt":"Dos scripts invocan la búsqueda de la misma manera. Uno encuentra una orden, el otro espera una falta. ¿Qué debe pasar cada uno al control compartido además de la tienda y el número?","answers":[0],"explanation":"Una coincidencia y un fallo difieren tanto en el texto como en el código de salida. El escenario proporciona ambas expectativas por adelantado."},
+      {"prompt":"Después de eliminar la condición de almacenamiento, la única prueba Passage A-17 falla. ¿Qué problema adicional revelará el conjunto completo de cuatro pruebas?","answers":[3],"explanation":"El programa compara solo el número. Para B-04 devuelve el registro de la otra tienda en lugar de un error. El manejo de la caja y el espacio en blanco no cambia.","options":["Depot no encuentra a-17 escrito en minúsculas","Depot falla B-04 ingresado sin relleno","Passage devuelve el código de salida 1 para A-17","Passage devuelve el B-04 de Depot"],"revision":2}
+    ]
+  },
+  "harness-surfaces": {
+    "options": ["Cómo el servidor busca una orden de paso","Cómo pasa el formulario a la tienda seleccionada","Cómo se traduce la tarjeta Enviado para su visualización","Cómo se crea la notificación de envío"],
+    "questions": [
+      {"prompt":"El operador seleccionó Passage. La solicitud del navegador aún dice depot y el servidor devolvió el estado de Depot. ¿Qué comprobarías primero?","answers":[1],"explanation":"La primera discrepancia está en la solicitud del navegador. El servidor recibió la tienda anterior y le devolvió el estado."},
+      {"prompt":"La tienda envió varias notificaciones para dos pedidos de A-17 hoy. ¿Cómo puedes verificar quién recibió el mensaje del trabajo de fondo para un evento en particular?","answers":[2],"explanation":"Dos tiendas comparten este número de pedido. El evento ID identifica el mensaje correcto en la bandeja de entrada de prueba. Su destinatario le dice si llegó al cliente previsto.","options":["Consulta la tienda y el cliente en el evento original","Encontrar el último mensaje A-17 y verificar su destinatario","Encuentre el mensaje por evento ID y verifique su destinatario","Compara el número de mensajes enviados con el recuento de eventos"]}
+    ]
+  },
+  "harness-savings": {
+    "options": ["Tres","Cuatro","Dos","Cinco"],
+    "questions": [
+      {"prompt":"La construcción de operaciones compartidas tomó tokens 1,500. Cada tarea aceptada ahora toma 500 en lugar de 1,100. Después de cuántas tareas el nuevo total primero caerá por debajo del viejo?","answers":[0],"explanation":"Cada tarea guarda 600 tokens. Dos ahorran 1,200, menos que el costo de configuración. Tres guardan 1,800, dejando un ahorro neto de 300 tokens después de la configuración."},
+      {"prompt":"La tarjeta vieja se quedó en la pantalla después de cambiar de tienda. ¿Qué salida ayuda a distinguir un error de solicitud de un error de visualización mientras se mantiene pequeña la entrada del modelo?","answers":[3],"explanation":"Usted necesita el almacén en la solicitud, la respuesta del servidor y el estado de la pantalla para ese mismo paso. Los detalles de otros pasos pueden permanecer en el registro.","options":["Códigos de estado HTTP y tiempos en todos los escenarios","Capturas de pantalla antes y después sin datos de red","Solicitudes y respuestas para todos los pasos sin estado de pantalla","Paso fallido con enlaces a petición, respuesta e imagen UI"],"revision":2}
+    ]
+  },
+  "script-parity": {
+    "options": ["Ambos pasan","Solo falla el Passage","Solo falla el Depot","Ambos fallan"],
+    "questions": [
+      {"prompt":"Ambos scripts transmiten la buena versión. Con el filtrado de la tienda eliminado, solo falla el script Passage. ¿Qué deberían hacer los mismos dos casos de prueba unitaria en la copia defectuosa?","answers":[1],"explanation":"La migración debe preservar la detección del defecto. El primer estado de coincidencia todavía satisface Depot."}
+    ]
+  },
+  "stdout-spaces": {
+    "options": ["strip()","lstrip()","rstrip(\"n\")","split()[0]"],
+    "questions": [
+      {"prompt":"Espacios circundantes en el asunto del estatus. El comando añade dos espacios principales. ¿Qué manejo de stdout elimina la nueva línea posterior pero preserva este defecto?","answers":[2],"explanation":"rstrip(\"n\") elimina solo las nuevas líneas que se arrastran. Los espacios principales permanecen visibles para la comparación."}
+    ]
+  },
+  "retry-spend": {
+    "options": ["1400","2100","2400","1100"],
+    "questions": [
+      {"prompt":"La primera llamada utilizó 900 tokens de entrada y 100 de salida. Un reintento utiliza 1,200 de entrada y 200 de salida. ¿Cuántos tokens se procesaron en total?","answers":[2],"explanation":"El primer intento consumió tokens 1,000 y el segundo 1,400. Ambos cuentan, incluyendo el fallido."}
+    ]
+  },
+  "window-fit": {
+    "options": ["1000","1500","2500","4000"],
+    "questions": [
+      {"prompt":"Una ventana de token 8,000 ya contiene tokens 5,500. Reserva 1,500 para la respuesta. ¿Cuánto texto de registro cabe sin cambios u otros gastos generales?","answers":[0],"explanation":"De las tragamonedas gratuitas 2,500, 1,500 está reservado para la respuesta. El registro obtiene 1,000."}
+    ]
+  },
+  "checkpoint-ui": {
+    "options": ["Tarjeta verificada","API verificado, muestra aún pendiente","Fallo en la visualización de datos incorrectos","La historia está lista para su aceptación"],
+    "questions": [
+      {"prompt":"El API devuelve el historial, pero la pantalla del operador no está conectada. La especificación requiere mostrar eventos en la tarjeta de pedido. ¿Qué hay en el registro?","answers":[1],"explanation":"Las pruebas cubren la API. La aceptación de la tarjeta requiere la observación de eventos en la pantalla."}
+    ]
+  },
+  "milestone-replay": {
+    "options": ["Ordene con un evento","Ordenar con fechas en orden inverso","Pedido existente sin eventos","Número de orden faltante"],
+    "questions": [
+      {"prompt":"Después de que se introdujo la clasificación, un historial vacío dejó de abrirse. Ya se ha comprobado una tarjeta completa. ¿Qué aporte se debe agregar para la aceptación?","answers":[2],"explanation":"Una orden faltante ejerce un fallo de búsqueda. El objetivo es una tarjeta existente con una lista de eventos vacía."}
+    ]
+  },
+  "skill-explicit": {
+    "options": ["Vuelva a intentar el comando no reconocido","Nombre del cliente anterior","Dar la ruta del archivo y pedir seguir sus pasos","Utilice el último informe de ejecución como procedimiento completo"],
+    "questions": [
+      {"prompt":"Un nuevo cliente no lista/comprueba-ordenes. SKILL.md es accesible y necesita un control. ¿Cómo puede proporcionar el procedimiento ahora?","answers":[2],"explanation":"Una ruta explícita permite la lectura sin descubrimiento automático. La ejecución todavía requiere herramientas y permisos.","revision":2}
+    ]
+  },
+  "page-calls": {
+    "options": ["2","3","4","5"],
+    "questions": [
+      {"prompt":"Una tienda tiene cinco discos. La lista devuelve dos por llamada y marca la última página. El número está ausente. ¿Cuántas llamadas de lista confirman el error?","answers":[1],"explanation":"Las tres páginas contienen 2, 2 y 1 registros. El marcador final hace innecesaria una llamada extra."}
+    ]
+  },
+  "increment-review": {
+    "options": ["Añadir clasificación y comparar la velocidad de ambas pantallas","Restaurar la búsqueda en el servicio y probar el UI","Mantenga la segunda búsqueda si un pedido más coincide","Mover ambas búsquedas desde el servicio a la pantalla de historial"],
+    "questions": [
+      {"prompt":"Las reglas del proyecto asignan la selección de orden al servicio. Una nueva pantalla de historial busca la tabla en sí y pasa el ejemplo A-17. ¿Qué debería pasar antes de agregar la clasificación?","answers":[1],"explanation":"Un resultado correcto es compatible con dos implementaciones. Rastrea la llamada, restaura el límite y revisa ambas tiendas.","revision":2},
+      {"prompt":"El incremento actual debe mostrar el historial de pedidos en la interfaz del operador. ¿Qué resultado apoya el paso a los eventos de clasificación?","answers":[3],"explanation":"El escenario funciona a través de la pantalla, los escenarios existentes aún pasan y el límite de búsqueda está intacto. Puede comenzar el siguiente incremento.","options":["El API devolvió ambas historias, pero solo se abrió una carta.","Ambas tarjetas son correctas con los controles de la otra tienda desactivados.","Ambas tarjetas son correctas, pero el UI duplica las reglas del servicio","Tarjetas correctas, búsqueda en el servicio, controles de regresión aprobados"],"revision":2},
+      {"prompt":"La misma prueba se ejecuta antes y después de la revisión. ¿De dónde debe venir el estado esperado de A-17 en Passage para detectar un filtro de tienda que falta?","answers":[0],"explanation":"La referencia debe incluir el almacén y ser independiente de la función bajo prueba. Dos llamadas pueden devolver el mismo estado incorrecto.","options":["La fila Passage en los datos de prueba acordados","Una segunda llamada a la función de búsqueda bajo prueba","La primera fila para A-17 independientemente de la tienda","Una captura de pantalla que reproduce el error reportado"],"revision":2}
+    ]
+  },
+  "order-acceptance-case": {
+    "options": ["Vuelva a ejecutar el viejo y el nuevo prompts en diferentes conjuntos de órdenes","Pruebe ambos pedidos con el mismo ejemplo en entradas emparejadas","Eliminar el ejemplo solo del orden de bloques original","Comparar el cumplimiento del esquema en las dos ejecuciones originales"],
+    "questions": [
+      {"prompt":"Un agente reordenó los bloques prompt y agregó un ejemplo de tienda. Los errores en A-17 se hicieron menos frecuentes. ¿Cómo se puede aislar el efecto del orden de bloques?","answers":[1],"explanation":"Mantenga el ejemplo, el modelo y la configuración fijos. Varíe solo el orden de bloques en los mismos órdenes y compare la corrección."},
+      {"prompt":"Después de una solución, ambas tiendas muestran los estados correctos. Un revisor encuentra una copia de la regla de selección de pedidos en el formulario. La especificación asigna esa regla al servicio. ¿Qué debe pasar antes del siguiente incremento?","answers":[2],"explanation":"Dos estados correctos no establecen el cumplimiento del diseño. Mantener la selección en el servicio y verificar la revisión final, incluyendo un fallo.","options":["Registre los resultados coincidentes y comience la siguiente función","Mantenga ambas implementaciones y pruebe que sus resultados estén de acuerdo","Quitar la copia UI y volver a ejecutar la aceptación para ambas tiendas","Mueva la selección de pedidos al formulario y pruebe solo el UI"]}
+    ]
+  }
+}

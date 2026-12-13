@@ -37,6 +37,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy both editions
+      - name: Deploy textbook editions
         id: deployment
         uses: actions/deploy-pages@v5

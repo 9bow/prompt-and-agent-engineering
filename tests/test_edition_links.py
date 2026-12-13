@@ -1,4 +1,4 @@
-"""Check language navigation in the two distributed offline books."""
+"""Check language navigation across all distributed offline books."""
 
 from html.parser import HTMLParser
 import json
@@ -6,6 +6,7 @@ from pathlib import Path
 import unittest
 
 
+LANGUAGES = ("ru", "en", "es", "zh")
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
 
@@ -58,7 +59,7 @@ class BookPage(HTMLParser):
 
 class EditionLinks(unittest.TestCase):
     def test_only_external_links_open_new_tabs_without_javascript(self):
-        for language in ("ru", "en"):
+        for language in LANGUAGES:
             page = BookPage(DIST / language / "book.html")
             self.assertIn("https://aclanthology.org/2024.tacl-1.9/", [a["href"] for a in page.links])
             for link in page.links:
@@ -72,7 +73,7 @@ class EditionLinks(unittest.TestCase):
 
     def test_quizzes_cover_headings_and_preserve_answers_across_languages(self):
         banks = {}
-        for language in ("ru", "en"):
+        for language in LANGUAGES:
             page = BookPage(DIST / language / "book.html")
             bank = banks[language] = json.loads(page.quiz_data)
             self.assertEqual(page.headings, set(bank["sections"]))
@@ -97,25 +98,31 @@ class EditionLinks(unittest.TestCase):
                         with self.subTest(lang=language, ref=ref):
                             self.assertEqual(bank["questions"][ref]["options"],
                                              item.get("options", group["options"]))
-        self.assertEqual(banks["ru"]["sections"], banks["en"]["sections"])
-        for ref, ru in banks["ru"]["questions"].items():
-            with self.subTest(ref=ref):
-                en = banks["en"]["questions"][ref]
-                self.assertEqual(len(ru["options"]), len(en["options"]))
-                self.assertEqual(sorted(ru["answers"]), sorted(en["answers"]))
-                for item in (ru, en):
+        for language, bank in banks.items():
+            self.assertEqual(bank["sections"], banks["ru"]["sections"])
+            self.assertEqual(bank["previousKeys"], banks["ru"]["previousKeys"])
+            for ref, item in bank["questions"].items():
+                with self.subTest(lang=language, ref=ref):
+                    original = banks["ru"]["questions"][ref]
+                    self.assertEqual(len(item["options"]), len(original["options"]))
+                    self.assertEqual(sorted(item["answers"]), sorted(original["answers"]))
                     self.assertTrue(item["explanation"].strip())
                     self.assertNotIn(item["explanation"], item["options"])
 
     def test_offline_switch_and_shared_sections(self):
-        paths = {code: DIST / code / "book.html" for code in ("ru", "en")}
+        paths = {code: DIST / code / "book.html" for code in LANGUAGES}
         pages = {code: BookPage(path) for code, path in paths.items()}
-        for code, other in (("ru", "en"), ("en", "ru")):
+        targets = {
+            code: [a["href"] for a in page.links if a.get("rel") != "alternate"]
+            for code, page in pages.items()
+        }
+        for code, page in pages.items():
             with self.subTest(language=code):
-                page = pages[code]
                 self.assertEqual(page.language, code)
                 self.assertEqual(page.current, [code])
-                self.assertNotIn(code, page.alternates)
-                self.assertEqual((paths[code].parent / page.alternates[other]).resolve(), paths[other])
-        self.assertEqual(pages["ru"].chapters, pages["en"].chapters)
-        self.assertEqual(pages["ru"].anchors, pages["en"].anchors)
+                self.assertEqual(page.alternates.keys(), paths.keys() - {code})
+                for other, href in page.alternates.items():
+                    self.assertEqual((paths[code].parent / href).resolve(), paths[other])
+                self.assertEqual(page.chapters, pages["ru"].chapters)
+                self.assertEqual(page.anchors, pages["ru"].anchors)
+                self.assertCountEqual(targets[code], targets["ru"])

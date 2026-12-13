@@ -48,7 +48,8 @@ class KnowledgeChecks(unittest.TestCase):
         suffix = "?from=bookmark#agent-practice-checklist"
         browser = self.page.context.browser
         for locale, edition in (("ru", "ru"), ("ru-RU", "ru"), ("ru-KZ", "ru"),
-                                ("en-US", "en"), ("de-DE", "en"), ("uk-UA", "en")):
+                                ("es-ES", "es"), ("es-MX", "es"), ("zh-CN", "zh"),
+                                ("zh-Hans-SG", "zh"), ("en-US", "en"), ("de-DE", "en"), ("uk-UA", "en")):
             with self.subTest(locale=locale):
                 page = browser.new_page(locale=locale)
                 try:
@@ -91,6 +92,21 @@ class KnowledgeChecks(unittest.TestCase):
         restored.goto(f"{self.base}/")
         expect(restored).to_have_url(f"{self.base}/ru/book.html")
 
+    def test_new_editions_keep_bookmark_preference_and_support_local_search(self):
+        page = self.page
+        anchor = "#2-token-subword"
+        page.goto(f"{self.base}/ru/book.html{anchor}")
+        for language, term in (("es", "token"), ("zh", "词元")):
+            page.locator(f'a.edition-link[hreflang="{language}"]').click()
+            expect(page).to_have_url(f"{self.base}/{language}/book.html{anchor}")
+            page.goto(f"{self.base}/{anchor}")
+            expect(page).to_have_url(f"{self.base}/{language}/book.html{anchor}")
+            search = page.locator("#documentationSearch")
+            search.fill(term)
+            expect(page.locator('[id="2-token-subword"] mark.search-highlight').first).to_be_visible()
+            search.clear()
+            expect(page.locator("body.search-active")).to_have_count(0)
+
     def test_language_fallback_with_invalid_or_blocked_storage(self):
         page = self.page
         page.add_init_script("Object.defineProperty(navigator, 'language', {value: 'de-DE'})")
@@ -120,7 +136,7 @@ class KnowledgeChecks(unittest.TestCase):
         page.evaluate("""() => localStorage.setItem(
             'prompt-and-agent-engineering:practice:agent-entropy-routine', 'regular')""")
         ids = None
-        for language, value in (("ru", ""), ("en", "next"), ("ru", "next")):
+        for language, value in (("ru", ""), ("en", "next"), ("es", "next"), ("zh", "next"), ("ru", "next")):
             page.goto(f"{self.base}/{language}/book.html#agent-practice-checklist")
             rows = page.locator("article:has(#agent-practice-checklist) tbody tr")
             keys = rows.evaluate_all("rs => rs.map(r => r.querySelector('[data-practice]').dataset.practice)")
@@ -135,7 +151,7 @@ class KnowledgeChecks(unittest.TestCase):
             if not value:
                 readiness.locator("select").select_option("next")
 
-    def test_technical_terms_are_searchable_in_both_editions(self):
+    def test_technical_terms_are_searchable_in_all_editions(self):
         terms = {
             "Retrieval-Augmented Generation": "40-rag-retrieval-augmented-generation",
             "nearest neighbor": "41a-vector-db",
@@ -144,7 +160,7 @@ class KnowledgeChecks(unittest.TestCase):
             "benchmark saturation": "29-benchmark-mmlu-humaneval-gsm8k",
             "beams": "19-beam-search",
         }
-        for language in ("ru", "en"):
+        for language in ("ru", "en", "es", "zh"):
             self.page.goto(f"{self.base}/{language}/book.html")
             for term, section in terms.items():
                 with self.subTest(language=language, term=term):
@@ -155,7 +171,7 @@ class KnowledgeChecks(unittest.TestCase):
     def test_research_link_leaves_book_open_at_the_original_section(self):
         article = "https://aclanthology.org/2024.tacl-1.9/"
         self.page.context.route(article, lambda route: route.fulfill(body="Test article"))
-        for language in ("ru", "en"):
+        for language in ("ru", "en", "es", "zh"):
             url = f"{self.base}/{language}/book.html#54-lost-in-middle"
             self.page.goto(url)
             with self.page.expect_popup() as popup:
@@ -166,7 +182,7 @@ class KnowledgeChecks(unittest.TestCase):
             popup.value.close()
 
     def test_adjacent_checks_have_distinct_questions_in_reading_order(self):
-        for language in ("ru", "en"):
+        for language in ("ru", "en", "es", "zh"):
             self.page.goto(f"{self.base}/{language}/book.html")
             # A parent section's quiz follows its children in the rendered book.
             checks = self.page.evaluate("""() => {
@@ -187,7 +203,7 @@ class KnowledgeChecks(unittest.TestCase):
                         self.assertFalse(set(first).intersection(second))
 
     def test_short_subsections_share_a_check_without_stacking_three_forms(self):
-        for language in ("ru", "en"):
+        for language in ("ru", "en", "es", "zh"):
             self.page.goto(f"{self.base}/{language}/book.html")
             issues = self.page.evaluate("""() => {
                 const issues = [];
@@ -235,7 +251,7 @@ class KnowledgeChecks(unittest.TestCase):
 
     def test_task_routes_match_and_reach_their_sections(self):
         editions = []
-        for language in ("ru", "en"):
+        for language in ("ru", "en", "es", "zh"):
             self.page.goto(f"{self.base}/{language}/book.html")
             table = self.page.locator("#app article").first.locator("table").first
             routes = table.evaluate("""table => [...table.tBodies[0].rows].map(row =>
@@ -255,12 +271,13 @@ class KnowledgeChecks(unittest.TestCase):
                 self.assertEqual(self.page.locator(f'#app .concept-group a[href="#{section}"]').count(), 1)
             self.assertIn(["agent-feature-milestones", "agent-order-criteria", "agent-entropy-routine"], routes)
             self.assertIn(["agent-review-input", "agent-review-example", "agent-review-decision"], routes)
-        self.assertEqual(*editions)
+        for edition in editions[1:]:
+            self.assertEqual(edition, editions[0])
 
     def test_diagrams_match_across_editions_and_fit_the_reading_column(self):
         self.page.set_viewport_size({"width": 1280, "height": 800})
         editions = []
-        for language in ("ru", "en"):
+        for language in ("ru", "en", "es", "zh"):
             self.page.goto(f"{self.base}/{language}/book.html")
             diagrams = self.page.locator("#app pre.ascii-diagram").evaluate_all("""blocks =>
                 blocks.map(pre => {
@@ -278,11 +295,12 @@ class KnowledgeChecks(unittest.TestCase):
                     self.assertTrue(diagram.get("description"))
                     self.assertTrue(diagram["fits"])
             editions.append([diagram["section"] for diagram in diagrams])
-        self.assertEqual(*editions)
+        for edition in editions[1:]:
+            self.assertEqual(edition, editions[0])
 
     def test_reading_paths_and_chapter_navigation(self):
         editions = []
-        for language in ("ru", "en"):
+        for language in ("ru", "en", "es", "zh"):
             page = self.page
             page.goto(f"{self.base}/{language}/book.html")
             headings = page.locator("#app h1, #app h2, #app h3").evaluate_all(
@@ -323,13 +341,15 @@ class KnowledgeChecks(unittest.TestCase):
             page.locator('#documentationSearch').fill("agent-development/01-agent-loop.md")
             expect(page.locator("#app article:visible")).to_have_count(1)
             expect(page.locator("#agent-development")).to_be_visible()
-        self.assertEqual(*editions)
+        for edition in editions[1:]:
+            self.assertEqual(edition, editions[0])
 
-    def test_leaderboards_dialog_in_both_editions(self):
+    def test_leaderboards_dialog_in_all_editions(self):
         page = self.page
         expected_urls = [line.split("]: ", 1)[1] for line in
                          (DIST.parent / "book" / "leaderboard-links.md").read_text().splitlines()]
-        for lang, width, label in (("ru", 360, "Лидерборды"), ("en", 1366, "Leaderboards")):
+        for lang, width, label in (("ru", 360, "Лидерборды"), ("en", 1366, "Leaderboards"),
+                                   ("es", 1366, "Clasificaciones"), ("zh", 1366, "排行榜")):
             with self.subTest(lang=lang):
                 page.set_viewport_size({"width": width, "height": 700})
                 page.goto((DIST / lang / "book.html").as_uri())
@@ -363,9 +383,10 @@ class KnowledgeChecks(unittest.TestCase):
                 dialog.locator(".dialog-close").click()
                 expect(dialog).to_be_hidden()
 
-    def test_trends_opens_monthly_language_links_in_both_editions(self):
+    def test_trends_opens_monthly_language_links_in_all_editions(self):
         languages = ["TypeScript", "Python", "JavaScript", "Java", "C#", "Shell", "PHP"]
-        for lang, label, width in (("ru", "Тренды", 320), ("en", "Trends", 1280)):
+        for lang, label, width in (("ru", "Тренды", 320), ("en", "Trends", 1280),
+                                   ("es", "Tendencias", 1366), ("zh", "热门项目", 1366)):
             with self.subTest(lang=lang):
                 page = self.page
                 page.set_viewport_size({"width": width, "height": 640})
@@ -389,7 +410,8 @@ class KnowledgeChecks(unittest.TestCase):
 
     def test_build_date_above_progress_and_localized_storage_hint(self):
         page = self.page
-        for language, width, phrase in (("ru", 360, "в этом браузере"), ("en", 1280, "in this browser")):
+        for language, width, phrase in (("ru", 360, "в этом браузере"), ("en", 1280, "in this browser"),
+                                        ("es", 1366, "en este navegador"), ("zh", 1366, "此浏览器")):
             with self.subTest(language=language):
                 page.set_viewport_size({"width": width, "height": 800})
                 page.mouse.move(0, 0)
@@ -516,11 +538,17 @@ class KnowledgeChecks(unittest.TestCase):
         page.reload()
         self.assertFalse(button.is_visible())
         self.assertIn(f"Тем изучено: 1 из {total}", progress.inner_text())
-        page.locator("a.edition-link").click()
+        page.locator('a.edition-link[hreflang="en"]').click()
         page.wait_for_url("**/en/book.html*")
         self.assertEqual(panel.locator("strong:visible").inner_text(), "Learned")
         self.assertIn(f"Topics completed: 1 of {total}", progress.inner_text())
         self.assertEqual(page.locator(".knowledge-panel > strong:visible").count(), 1)
+
+        for language, learned in (("es", "Completado"), ("zh", "已掌握")):
+            page.locator(f'a.edition-link[hreflang="{language}"]').click()
+            page.wait_for_url(f"**/{language}/book.html*")
+            expect(panel.locator("strong:visible")).to_have_text(learned)
+            expect(page.locator(".knowledge-panel > strong:visible")).to_have_count(1)
 
     def test_feedback_and_review_across_editions(self):
         page = self.page
