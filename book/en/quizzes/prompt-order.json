@@ -57,8 +57,7 @@
   "fields": {
     "options": ["UNKNOWN","NO","YES","Omit the field"],
     "questions": [
-      {"prompt":"A field accepts YES, NO or UNKNOWN. A report says “possibly present.” How should you explicitly preserve uncertainty?","answers":[0],"explanation":"“Possibly” establishes neither presence nor absence. UNKNOWN preserves that uncertainty.","revision":2},
-      {"prompt":"An inspection explicitly checked the feature and found it absent. Which value records that distinct result?","answers":[1],"explanation":"Inspection confirmed absence. NO distinguishes it from an unchecked case.","revision":2}
+      {"prompt":"A field accepts YES, NO or UNKNOWN. A report says “possibly present.” How should you explicitly preserve uncertainty?","answers":[0],"explanation":"“Possibly” establishes neither presence nor absence. UNKNOWN preserves that uncertainty.","revision":2}
     ]
   },
   "prefix-diag": {
@@ -100,15 +99,14 @@
     "options": ["Hide if uncertified","Prefer certified items","Lower priority if uncertified","Use certification to break rating ties"],
     "questions": [
       {"prompt":"A product must be hidden whenever certification is missing. How should the instruction express this?","answers":[0],"explanation":"“Hide if uncertified” defines a single action even for highly rated items.","revision":2},
-      {"prompt":"Which test most directly distinguishes a mandatory veto from a preference?","answers":[1],"explanation":"A strong candidate has one blocking condition. Approval would show that its merits overrode the rule.","options":["A record passing every check","A strong record with a single veto","A record with several reasons for rejection","A record with an unspecified rating"],"revision":2}
+      {"prompt":"Which test most directly distinguishes a mandatory veto from a preference?","answers":[1],"explanation":"A strong candidate has one blocking condition. Approval would show that its merits overrode the rule.","options":["A highly rated record with no violations","A highly rated record with one blocking condition","A low-rated record with two blocking conditions","An unrated record with no known violations"],"revision":3}
     ]
   },
   "decision-table": {
     "options": ["false","null","true","Omit the field","Return the string \"unknown\""],
     "questions": [
       {"prompt":"An image cannot be used if it shows a famous person. The record says Famous person=YES and Violence=UNKNOWN. Which value belongs in can_be_used?","answers":[0],"explanation":"A known block takes priority. Another unknown value cannot override false."},
-      {"prompt":"The contract uses true, false and null. No famous person is present, Violence is unchecked and all other conditions pass. What belongs in can_be_used?","answers":[1],"explanation":"Violence is required. With no known block and this check pending, null defers the decision."},
-      {"prompt":"All mandatory image checks are complete and none prohibits use. Which JSON value for can_be_used records approval?","answers":[2],"explanation":"All five checks passed. Boolean true signals approval."}
+      {"prompt":"The contract uses true, false and null. No famous person is present, Violence is unchecked and all other conditions pass. What belongs in can_be_used?","answers":[1],"explanation":"Violence is required. With no known block and this check pending, null defers the decision."}
     ]
   },
   "classification-error": {
@@ -159,9 +157,9 @@
     ]
   },
   "order-prefix-case": {
-    "options": ["Token positions and visible prefixes change","The second block gets a new message role","The first block pushes the second out of context","The model replies before input ends"],
+    "options": ["The model scored the labels differently in this run","The responsible attention head has been identified","Truncation removed one of the two blocks","The swap improved accuracy on unseen data"],
     "questions": [
-      {"prompt":"Two requests both fit the context window. One puts the rule before the product description and the other puts it after. The block texts match. Why can scores for the first output label still differ?","answers":[0],"explanation":"A causal decoder uses positions and the visible prefix to compute representations. Reordering the blocks changes both.","revision":2}
+      {"prompt":"Swapping two blocks changed the label log probabilities at the same output position. Both prompts fit in the window. Which conclusion does this observation support?","answers":[0],"explanation":"The measurements describe the scores for this input. Identifying a mechanism or estimating accuracy on other examples requires separate evidence.","revision":3}
     ]
   },
   "release-checklist-case": {
@@ -207,9 +205,9 @@
     ]
   },
   "order-filter-confound": {
-    "options": ["Match top_k across both orders","Use different top_k with the same seed","Raise top_k for B alone","Repeat A and B with their original top_k"],
+    "options": ["Use the same top_k in X and Y","Keep different top_k values with a shared seed","Raise top_k in Y alone","Repeat X and Y with their original top_k values"],
     "questions": [
-      {"prompt":"In run A the rules come first and top_k = 1. In run B they come last and top_k = 10. How do you test the effect of order itself?","answers":[0],"explanation":"Changing both the filter and block order leaves two possible explanations for different answers.","revision":2}
+      {"prompt":"In run X the rules come first and top_k = 1. In run Y they come last and top_k = 10. Everything else is identical. How can you isolate the effect of order?","answers":[0],"explanation":"Changing both the filter and block order leaves two possible explanations for different answers.","revision":3}
     ]
   },
   "conflicting-rules-case": {

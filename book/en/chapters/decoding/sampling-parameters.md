@@ -74,13 +74,13 @@ At top_p = 0.9, a leader with probability 0.95 clears the threshold on its own. 
 | --- | --- | --- | --- |
 | `min_p` | float (0–1) | 0.05 | 0.0 |
 
-Remove tokens with probability below `min_p × P(top_token)`, where `P(top_token)` is the probability of the leading token.
+Min-P considers the candidates left by earlier filters. It keeps tokens whose probability is at least `min_p` times the highest probability in that set.
 
 ### Formula {#_4}
 
 ```
-threshold = min_p * max(probabilities)
-tokens = [t for t in vocab if P(t) >= threshold]
+threshold = min_p * max(P(t) for t in candidates)
+candidates = [t for t in candidates if P(t) >= threshold]
 ```
 
 !!! analogy "Everyday analogy"

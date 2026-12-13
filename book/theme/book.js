@@ -15,6 +15,11 @@
   const date = document.getElementById('buildDate');
   const locale = document.documentElement.lang;
   const editions = document.querySelectorAll('a.edition-link');
+  for (const link of editions) {
+    link.addEventListener('click', () => {
+      try { localStorage.setItem('prompt-and-agent-engineering:language', link.hreflang); } catch {}
+    });
+  }
   function updateEditionLinks() {
     for (const link of editions) link.hash = location.hash;
   }

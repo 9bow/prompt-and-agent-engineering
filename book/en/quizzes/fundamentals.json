@@ -140,7 +140,7 @@
   "inference": {
     "options": ["Compute logits with a fixed-weight forward pass","Update weights using the prediction error","Append the chosen token for the next step","Draw all future tokens from the initial logits"],
     "questions": [
-      {"prompt":"Which computation does the neural network perform to obtain the next token’s logits with fixed weights?","answers":[0],"explanation":"The forward pass produces logits. Selecting and appending a token happen later in the generation loop.","revision":2},
+      {"prompt":"The prompt has been tokenized. Which step gives the decoder scores for possible continuations?","answers":[0],"explanation":"The forward pass produces logits. Selecting and appending a token happen later in the generation loop.","revision":3,"options":["A forward pass through the network","A gradient update of the weights","Appending the selected token","Drawing a token from the distribution"]},
       {"prompt":"Which actions occur in ordinary autoregressive generation?","answers":[0,2],"explanation":"A forward pass gives scores. Once a token is chosen, generation continues from the extended prefix.","revision":2}
     ]
   },
@@ -148,7 +148,7 @@
     "options": ["Processing input positions during prefill","Processing the first output token during decode","Reusing an existing prefix cache","Computing all future output tokens"],
     "questions": [
       {"prompt":"What consumes work before the first output token for a long uncached prompt?","answers":[0],"explanation":"Prefill processes the prompt. Its final position supplies scores for the first output token.","revision":2},
-      {"prompt":"The model processed the prompt and selected the first output token. With the prompt in the KV cache, what does the next decode step process?","answers":[1],"options":["The full prompt again with an empty cache","The new token with cached K and V","The last prompt token without the continuation","The entire ungenerated answer"],"explanation":"K and V for the prompt positions are cached. The model processes the new token to score the following one.","revision":2}
+      {"prompt":"The model has selected the first output token. The KV cache holds the prompt’s keys and values and has room for more. What does the next decode step process?","answers":[1],"options":["The full prompt again with an empty cache","The new token with cached K and V","The last prompt token without the continuation","The entire ungenerated answer"],"explanation":"K and V for the prompt positions are cached. The model processes the new token to score the following one.","revision":3}
     ]
   },
   "latency": {
@@ -208,9 +208,9 @@
     ]
   },
   "preference": {
-    "options": ["A chosen and a rejected response","Two responses in generation order","Log probabilities of the two responses","The token count of each response"],
+    "options": ["Both replies with the winner marked","Both replies in generation order","Both replies with log probabilities","Both replies with token counts"],
     "questions": [
-      {"prompt":"What annotation tells the learner which of two responses people prefer?","answers":[0],"explanation":"The chosen and rejected answers encode a relative preference between two responses.","revision":2},
+      {"prompt":"A reviewer compares two replies to the same request and picks the more helpful one. Which record captures the judgment?","answers":[0],"explanation":"The chosen and rejected answers encode a relative preference between two responses.","revision":3},
       {"prompt":"Which method can train directly on preference pairs without a separate reward-model training stage?","answers":[2],"explanation":"DPO uses the chosen and rejected answers directly in its objective.","options":["PPO","LoRA","DPO","BPE"],"revision":2},
       {"prompt":"People compared two answers per prompt. In classic RLHF, what learns from these comparisons to score new answers for the PPO update to the answering model?","answers":[1],"explanation":"The reward model learns from comparisons and scores new outputs for PPO.","options":["The original tokenizer","The reward model","The labeled preference dataset","The instruction template"],"revision":2}
     ]
@@ -311,7 +311,7 @@
   "act": {
     "options": ["Request a tool action","Receive the actual result","Estimate likely results before calling","Rephrase the search plan"],
     "questions": [
-      {"prompt":"The agent requested a lookup. What information should determine its next step?","answers":[1],"explanation":"The observation tells the agent what search returned, including an empty result or error.","revision":2},
+      {"prompt":"The agent has sent a search request. What should it do before revising its plan?","answers":[1],"explanation":"The observation tells the agent what search returned, including an empty result or error.","revision":3},
       {"prompt":"Which steps connect reasoning to the outside world in a ReAct loop?","answers":[0,1],"explanation":"An action sends a request out. An observation brings information back for the next decision.","revision":2}
     ]
   },
@@ -332,7 +332,7 @@
   "limits": {
     "options": ["Shorten or split the input","Delay the retry until the quota resets","Budget space for output tokens","Send more parallel calls"],
     "questions": [
-      {"prompt":"Which steps address a request that does not fit the context window?","answers":[0,2],"explanation":"The formatted input and continuation share a window. Waiting can restore a quota but cannot enlarge that window.","revision":2},
+      {"prompt":"The input exceeds the context window. Which two steps help fit both the next request and its answer into the window?","answers":[0,2],"explanation":"The formatted input and continuation share a window. Waiting can restore a quota but cannot enlarge that window.","revision":3},
       {"prompt":"The input fits, but the provider limits requests per minute. Which response addresses that cause?","answers":[1],"explanation":"This quota counts requests per interval. Delay the retry until capacity is available.","revision":2}
     ]
   },
@@ -400,9 +400,9 @@
     ]
   },
   "guards": {
-    "options": ["Check publication rules","Verify account ownership","Grant record editing rights","Validate JSON field types"],
+    "options": ["Precision","Recall","Accuracy","All three change"],
     "questions": [
-      {"prompt":"Which task belongs to a content moderation filter?","answers":[0],"explanation":"Moderation evaluates content against publication rules. Write access is checked separately.","revision":2},
+      {"prompt":"On the same 100 reviews, the filter still catches 8 of 10 violations. False positives rise from 4 to 6. Which of the three metrics stays the same?","answers":[1],"explanation":"Recall stays at 8/10. Precision drops from 8/12 to 8/14. The filter correctly allows 84 of the 90 valid reviews, so accuracy drops from 94/100 to 92/100.","revision":3},
       {"prompt":"A moderation filter is already in place. Which two measures help assess its mistakes and enforce access independently of the filter?","answers":[1,2],"explanation":"A filter can err in either direction. Code checks authorization separately from text classification.","options":["Measure the overall block rate","Check permissions in the app","Count misses and false blocks","Inspect blocked examples alone"],"revision":2}
     ]
   },
@@ -486,7 +486,7 @@
   "version": {
     "options": ["Save the prompt text and model revision","Link the release to data and settings","Record the mutable alias name","Record the best score and run time"],
     "questions": [
-      {"prompt":"The vendor alias now points to a different snapshot. What record helps reconstruct last month's behavior?","answers":[0],"explanation":"An alias can move. A pinned revision identifies the model that processed the prompt.","revision":2},
+      {"prompt":"The vendor alias now points to a different model. Which record identifies the model version that processed last month’s request?","answers":[0],"explanation":"Log the actual model revision at the time of the call. The same alias can refer to a different revision later.","revision":3,"options":["Prompt text and model revision","Dataset and generation settings","Alias name and request date","Response score and runtime"]},
       {"prompt":"Which records let another engineer independently repeat a release comparison?","answers":[0,1],"explanation":"Reproduction needs component versions, evaluation data and run settings. A score alone omits these conditions.","revision":2}
     ]
   },
@@ -508,14 +508,14 @@
     "options": ["MCP host","MCP client","MCP server","MCP transport"],
     "questions": [
       {"prompt":"Which participant advertises the tools it exposes through MCP?","answers":[2],"explanation":"The server exposes operations and the client requests their list.","revision":2},
-      {"prompt":"Which participant coordinates the overall user-facing experience and its MCP clients?","answers":[0],"explanation":"The host manages clients and user interaction, including approvals.","revision":2},
+      {"prompt":"The model proposes a calendar search. Who decides whether to pass this call to the MCP client?","answers":[0],"explanation":"The host manages application permissions. Once authorized, the request goes to the calendar client.","revision":3},
       {"prompt":"An editor connects to both a document server and a calendar server. Which host component exchanges messages specifically with the calendar server?","answers":[1],"explanation":"A dedicated client handles the calendar connection. The host can coordinate multiple clients.","revision":2}
     ]
   },
   "bootstrap": {
-    "options": ["Sample record indices with replacement","Keep each record’s A and B together","Draw separate indices for A and B","Use each index exactly once"],
+    "options": ["A record can be sampled more than once","A and B from one record stay paired","A and B are sampled independently","Each record is drawn exactly once"],
     "questions": [
-      {"prompt":"Each independent record contains one A/B pair. Which two operations does the Python example perform when drawing a bootstrap sample?","answers":[0,1],"explanation":"Sample a record index with replacement. Carry the corresponding A and B outcomes together.","revision":2},
+      {"prompt":"The list changes holds one difference between A and B per record. Which two properties of a paired bootstrap does rng.choices(changes, k=len(changes)) preserve?","answers":[0,1],"explanation":"Each value (−1, 0, or +1) already encodes both results for a record. Sampling these values with replacement keeps the pairs intact and allows repeated records.","revision":3},
       {"prompt":"One ticket contributes several dependent rows to the evaluation. What should the bootstrap draw to preserve this dependency?","answers":[2],"explanation":"Dependent rows form a cluster. Sampling entire tickets keeps related rows together.","options":["Individual rows independently","Only each ticket’s first row","Entire tickets with all their rows","Random row pairs across tickets"],"revision":2}
     ]
   },
@@ -585,7 +585,7 @@
   "rubric": {
     "options": ["Reject","Route to human review","Accept","Request a new generation"],
     "questions": [
-      {"prompt":"The reference proves the reply gives the neighboring store's status. What decision follows the rubric?","answers":[0],"explanation":"A confirmed store mismatch violates the record requirement even with valid formatting.","revision":2},
+      {"prompt":"The user asks about order A-17 at Passage. The reply says “Order A-17 at Depot is ready for pickup.” Which decision does the rubric require?","answers":[0],"explanation":"The reply explicitly names the wrong store. The first rule requires rejection even if both orders have the same status.","revision":3},
       {"prompt":"An operator asks about A-17 at Passage. The reply says “A-17 shipped”, but the record for this store and order is missing. Which decision does the rubric require?","answers":[1],"explanation":"The reply gives a status and the right order number, but the status cannot be verified. The first step would reject a reply with no status or the wrong order number.","revision":2},
       {"prompt":"An operator asks about A-17 at Passage. The reply names Passage and says “Shipped”. The current A-17 record confirms both. Which verdict does the rubric call for?","answers":[2],"explanation":"Store, order and status match the current record. All acceptance conditions hold.","revision":2}
     ]
@@ -615,7 +615,7 @@
     "options": ["From demonstrations in this request","From a newly trained adapter","From tokenizer segmentation rules","From updating weights on this review"],
     "questions": [
       {"prompt":"What supplies the pattern for in-context learning at inference time?","answers":[0],"explanation":"The model sees the example alongside the new task and can continue its pattern.","revision":2},
-      {"prompt":"A frozen model infers how to label a new case after two demonstrations. What changed observably?","answers":[2],"explanation":"Examples influence the prediction for this input. Removing them may remove the effect.","options":["The model vocabulary","Learned weight values","Output on this request","The maximum context length"],"revision":2}
+      {"prompt":"With greedy decoding, a frozen model labeled a review neutral without examples and mixed with two examples. Everything else was held fixed. What changed in this experiment?","answers":[2],"explanation":"The examples changed the context, and the model chose a different label for this review. A single case says little about other reviews.","options":["The tokenizer vocabulary","The model’s layer weights","The label for that review","The maximum window size"],"revision":3}
     ]
   },
   "vote": {
@@ -682,10 +682,10 @@
     ]
   },
   "model-tools": {
-    "options": ["Model architecture","RAG and data","Generation and inference","Quality and safety","Training and adaptation"],
+    "options": ["Passage selection during context assembly","Temperature during answer generation","Model call count on a retry","The judge’s score for the answer"],
     "questions": [
-      {"prompt":"Which group on the map links to an example of a document lost between retrieval and the model’s answer?","answers":[1],"explanation":"Trace retrieval and delivery of the document to the model.","revision":2},
-      {"prompt":"Which group on the map contains Sampling, where you can investigate how filtering affects diversity?","answers":[2],"explanation":"Changing the candidate set affects next-token selection during decoding.","revision":2}
+      {"prompt":"Retrieval found the right paragraph, but it is missing from the prompt. What should you check first?","answers":[0],"explanation":"Compare retrieved passages with the actual model input to locate the omission.","revision":3},
+      {"prompt":"The model scores several continuations, but only one survives filtering. Which stage should you inspect for the loss of diversity?","answers":[1],"explanation":"Drawing from a single candidate always returns it. Check which constraints removed the alternatives.","revision":3,"options":["Tokenizing the input text","Candidate selection during decoding","Passage retrieval for the prompt","Parsing the completed response"]}
     ]
   },
   "stage-model": {
@@ -727,8 +727,7 @@
     "options": ["Tool","Resource","Prompt","Transport"],
     "questions": [
       {"prompt":"Which MCP primitive describes an operation a client can invoke?","answers":[0],"explanation":"A tool describes a callable operation and its arguments.","revision":2},
-      {"prompt":"Which MCP primitive exposes data or content the client can read?","answers":[1],"explanation":"A resource exposes readable content, such as a document.","revision":2},
-      {"prompt":"The server offers a reusable “compare two reports” message template with arguments to fill in. Which primitive does the client retrieve?","answers":[2],"explanation":"Parameters fill a reusable message template, the MCP prompt primitive.","revision":2}
+      {"prompt":"Which MCP primitive exposes data or content the client can read?","answers":[1],"explanation":"A resource exposes readable content, such as a document.","revision":2}
     ]
   },
   "criteria": {
@@ -797,7 +796,7 @@
   "difference": {
     "options": ["+10 percentage points","+15 percentage points","−5 percentage points","+20 percentage points","0 percentage points"],
     "questions": [
-      {"prompt":"On the same 100 records the new version fixes 15 errors and introduces five. What is the change in accuracy?","answers":[0],"explanation":"There are 15 − 5 = 10 more correct answers. Over 100 records that is +10 percentage points."},
+      {"prompt":"On the same 100 records the new version fixes 15 errors and introduces five. By how many percentage points did accuracy change?","answers":[0],"explanation":"There are 15 − 5 = 10 more correct answers. Over 100 records that is +10 percentage points.","revision":2},
       {"prompt":"Two prompts are tested on the same 100 records. The new one fixes five errors but gets five previously correct records wrong. How does overall accuracy change?","answers":[4],"explanation":"Five fixes offset five new errors. Overall accuracy stays unchanged."}
     ]
   },
@@ -809,9 +808,9 @@
     ]
   },
   "business-order": {
-    "options": ["The matching store’s order record","A status example from documentation","Another reply from the same model","The same number at a different store"],
+    "options": ["How the form applies the API result to the card","How the service selects an order by store","How the form adds the store code to the request","How the test database sets the order status"],
     "questions": [
-      {"prompt":"The model gives a syntactically valid status five times. What is still needed to answer the customer about this order?","answers":[0],"explanation":"Consistency and valid syntax do not verify a fact. Check the record for this store and order number.","revision":2},
+      {"prompt":"For A-17 the form sent store=passage. The API returned shipped for that request, matching Passage’s record. The screen still says “Ready for pickup”. All five lookup tests pass. What should you inspect first before acceptance?","answers":[0],"explanation":"The first discrepancy appears between the API response and the screen. Trace the card update and repeat the store switch in the interface before accepting the change.","revision":3},
       {"prompt":"A parser accepts the reply, but the order status is false. Which property could still have been verified successfully?","answers":[1],"explanation":"The parser recognizes valid structure. Verifying status requires an independent order record.","options":["Status freshness","Response syntax","Order ownership by the store","Registry completeness"],"revision":2}
     ]
   },
@@ -987,9 +986,9 @@
     ]
   },
   "embedding-index-case": {
-    "options": ["Retrieval recall with compatible encoders","Whether both vector dimensions match","Mean vector norm for the new model","File sizes of both models"],
+    "options": ["Check encoder compatibility and measure Recall@k","Compare vector dimensions and mean vector norms","Compare search time and the size of the old index","Compare layer counts and memory use of the models"],
     "questions": [
-      {"prompt":"The index contains document vectors. Queries now use an independently trained model with the same vector dimension. What should you check before relying on retrieval?","answers":[0],"explanation":"Equal vector length does not guarantee that the two models’ coordinates mean the same thing.","revision":2}
+      {"prompt":"The index contains document vectors. Queries now use an independently trained model with the same vector dimension. What should you check before relying on retrieval?","answers":[0],"explanation":"If the spaces are incompatible, restore the original query encoder or re-encode documents with a compatible model and rebuild the index. Check recall on labeled queries.","revision":3}
     ]
   },
   "rerank-candidates": {
@@ -1104,12 +1103,6 @@
     "options": ["P1 + M2","P2 + M1","P2 + M2","P1 + M1"],
     "questions": [
       {"prompt":"Yesterday used P1 and M1, today P2 and M2. Which run should you compare with P1 + M1 on the same inputs to isolate the prompt change on the original model?","answers":[1],"explanation":"Keeping M1 fixed while moving from P1 to P2 changes just the instruction."}
-    ]
-  },
-  "mcp-links": {
-    "options": ["1","2","3","4"],
-    "questions": [
-      {"prompt":"A host keeps one client per server. It connects to an archive and calendar, then adds a catalog. With all connections open, how many clients are active?","answers":[2],"explanation":"Three servers need three clients under this rule. The shared host is separate."}
     ]
   },
   "nearest-pair": {

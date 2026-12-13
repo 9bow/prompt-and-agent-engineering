@@ -2,7 +2,7 @@
 
 ## 1. Transformer {#1-transformer}
 
-A language model can continue a text one [token](#2-token-subword) at a time. Imagine “Snow falls tonight” split into three tokens. Given the first two, the model scores possible continuations. During training the whole example is available. What keeps the position of “falls” from seeing “tonight”?
+A language model can continue a text one [token](#2-token-subword) at a time. Imagine “Snow falls tonight” split into three tokens. Given the first two, the model scores possible continuations. Each token has a position in the sequence. During training the whole example is available. What keeps the position of “falls” from seeing “tonight”?
 
 In an autoregressive Transformer a **causal mask** lets each position use itself and the positions to its left. Even when the server processes multiple positions in parallel, the second cannot use the third. Other architectures, such as Mamba, use state space models. [Transformer](https://arxiv.org/abs/1706.03762), [Mamba](https://arxiv.org/abs/2312.00752)
 
@@ -242,6 +242,8 @@ A has the higher arithmetic mean. Yet B gives the full continuation a higher pro
 What single probability could we assign to both tokens to get the same product? For A it’s `√0.0625 = 0.25`, and for B it’s `√0.09 = 0.30`. This is the **geometric mean**. For n tokens, take the nth root of the product.
 
 Perplexity is the reciprocal of that mean. A scores `1 / 0.25 = 4` and B scores `1 / 0.30 ≈ 3.33`. In the [training example](#pretraining-next-token) we’ll get the same 4 for A using the mean loss.
+
+To compare per-token perplexities directly, use the same text and tokenization. A different split can change both the number of factors and the degree of the root.
 
 **Connection to [Mirostat](#72-mirostat).** If the mean surprise of the observed tokens is H bits, perplexity is 2 raised to the power H. Factual accuracy requires its own evaluation.
 

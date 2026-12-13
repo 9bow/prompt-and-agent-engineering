@@ -82,9 +82,13 @@ function initKnowledgeChecks(scopes) {
     if (event.key === 'Escape' && progress.matches(':hover, :focus')) progress.classList.add('hint-dismissed');
   });
   bar.max = Object.values(sections).filter(refs => refs !== null).length;
+  let coreTotal = 0;
+  let coreCompleted = 0;
   function showProgress(completed) {
     bar.value = completed;
-    count.textContent = progress.dataset.summary.replace('{completed}', completed).replace('{total}', bar.max);
+    count.textContent = progress.dataset.summary
+      .replace('{completed}', completed).replace('{total}', bar.max)
+      .replace('{coreCompleted}', coreCompleted).replace('{coreTotal}', coreTotal);
   }
   const prefix = 'prompt-and-agent-engineering:knowledge:v1:';
   const trainerKey = 'prompt-and-agent-engineering:trainer-disabled';
@@ -188,7 +192,9 @@ function initKnowledgeChecks(scopes) {
     if (done !== title.classList.contains('topic-learned')) {
       setLearned(title, done);
       if (navTitle) setLearned(navTitle, done);
-      showProgress(bar.value + (done ? 1 : -1));
+      const change = done ? 1 : -1;
+      if (panel.core) coreCompleted += change;
+      showProgress(bar.value + change);
     }
     const remaining = (state.cooldownUntil || 0) - Date.now();
     const locked = remaining > 0;
@@ -295,7 +301,6 @@ function initKnowledgeChecks(scopes) {
     fields.scrollTop = 0;
   }
 
-  showProgress(0);
   for (const scope of scopes) {
     const {title, navTitle, element} = scope;
     const id = title.id;
@@ -324,8 +329,11 @@ function initKnowledgeChecks(scopes) {
     note.tabIndex = -1;
     panel.append(caption, button, status, review, note);
     element.append(panel);
-    panels.set(id, {element: panel, name, title, navTitle, button, review, status, note});
+    const core = element.closest('article').dataset.track === 'core';
+    if (core) coreTotal++;
+    panels.set(id, {element: panel, core, name, title, navTitle, button, review, status, note});
   }
+  showProgress(0);
 
   function refreshTrainer(disabled = isTrainerDisabled()) {
     trainerDisabled = disabled;

@@ -9,7 +9,7 @@ GBNF описывает допустимые строки. Декодер отс
 Выберите форму запроса по адресу, на который отправляете данные.
 
 - Для `/completion` передайте `json_schema` или `grammar`. [Два полных запроса](#103-classification-gbnf-json-schema) приведены в §10.
-- Для `/v1/chat/completions` добавьте к `messages` поле `response_format` из примера ниже.
+- Для `/v1/chat/completions` поместите поле `response_format` из примера ниже на одном уровне с `messages` в теле запроса.
 
 llama.cpp преобразует поддерживаемую часть JSON Schema в грамматику. Некоторые ограничения при этом могут потеряться. Проверьте готовый объект полным валидатором своей схемы. [Поддержка JSON Schema в llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/grammars/README.md#json-schemas--gbnf)
 

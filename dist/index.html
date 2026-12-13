@@ -6,8 +6,12 @@
   <meta name="color-scheme" content="dark light">
   <title>Prompt Engineering and Agentic Software Development</title>
   <script>
-    const language = navigator.language || navigator.languages?.[0] || '';
-    const edition = /^ru(?:[-_]|$)/i.test(language) ? 'ru' : 'en';
+    let edition;
+    try { edition = localStorage.getItem('prompt-and-agent-engineering:language'); } catch {}
+    if (edition !== 'ru' && edition !== 'en') {
+      const language = navigator.language || navigator.languages?.[0] || '';
+      edition = /^ru(?:[-_]|$)/i.test(language) ? 'ru' : 'en';
+    }
     location.replace(edition + '/book.html' + location.search + location.hash);
   </script>
   <noscript><meta http-equiv="refresh" content="0; url=en/book.html"></noscript>

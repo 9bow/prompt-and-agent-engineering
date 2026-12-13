@@ -120,7 +120,7 @@ When training on new data degrades capabilities learned earlier, the model exhib
 
 **What [LoRA](#23-fine-tuning-lora-qlora) changes.** The base weights stay fixed during adapter training. An active adapter changes the layer’s output, so earlier skills can deteriorate. If the adapter is separate and the base model is unchanged, disabling it restores the original model. [Experiments on forgetting with LoRA](https://arxiv.org/abs/2405.09673)
 
-Compare the model with and without the adapter on two held-out sets. For example, measure both a new task, classifying tickets, and an existing skill, extracting order numbers. If extraction gets worse, try mixing examples of earlier tasks into training and repeat the evaluation on the same held-out sets.
+Compare the model with and without the adapter on two validation sets. Use one for the new task of classifying tickets and the other for the earlier skill of extracting order numbers. If extraction gets worse, add other examples of that task to training and rerun the comparison on the same validation sets. Reserve separate examples of both tasks for the [final evaluation](#eval-paired-holdout).
 
 ---
 

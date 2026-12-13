@@ -127,13 +127,11 @@ A model can propose a call to an external function, such as a search, database q
 
 **How a call works**
 
-1. The prompt describes available functions, their names, and parameters.
-2. The model generates a function call with arguments as [structured output](#42-structured-output){.term-link}.
-3. The system executes a permitted function.
-4. The result goes back to the model.
+1. The application describes the available functions and their parameters.
+2. The model proposes a function and its arguments as [structured output](#42-structured-output){.term-link}. This example uses JSON.
+3. The application checks the arguments and the user’s permissions. If both checks pass, it calls the function.
+4. The application returns the result to the model in a [separate message](#35-multi-turn-single-turn){.term-link}.
 5. The model forms an answer for the user.
-
-**Connection to other concepts.** Tool use relies on a structured call and often a [multi-turn](#35-multi-turn-single-turn){.term-link} interaction: the function result arrives as another message.
 
 ---
 
@@ -174,7 +172,7 @@ The service must scope keys to the user and operation, check arguments and handl
 
 ## 44. Agentic Workflow {#44-agentic-workflow}
 
-In an agentic workflow, the model **plans and carries out a sequence of actions** through its host, choosing what to do next as results arrive.
+In an agentic workflow, the model **plans actions and proposes the next step** based on the results so far. The host checks and executes permitted tool calls.
 
 **Agent components**
 

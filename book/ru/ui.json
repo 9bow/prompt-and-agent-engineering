@@ -26,7 +26,7 @@
   "build_label": "Дата сборки",
   "progress_label": "Прогресс изучения",
   "progress_hint": "Результаты тестов сохраняются в этом браузере. Вы можете закрыть учебник и продолжить в любое время на этом устройстве.",
-  "progress_summary": "Тем изучено: {completed} из {total}",
+  "progress_summary": "Тем изучено: {completed} из {total} · Основной курс: {coreCompleted} из {coreTotal}",
   "mistakes_label": "Допущено ошибок",
   "trainer_disable": "Отключить тренажер",
   "trainer_enable": "Включить тренажер",

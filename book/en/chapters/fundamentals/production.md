@@ -138,7 +138,7 @@ To evaluate a model’s answer, you can give Chat GPT or Claude the original que
 1. **Collect labeled examples** with expected answers. Include common and borderline cases, empty input, and critical failure types. Choose the sample size according to the precision you need and the frequency of rare cases.
 2. **Define metrics.** What matters for this task: accuracy, recall, style, or speed?
 3. **Automate the run.** Write a script that processes the examples and calculates the metrics. Keep the results.
-4. **Evaluate each candidate change.** If the prompt or model changes, compare its results with the previous baseline before release.
+4. **Save the baseline results.** After changing the prompt or model, rerun the same cases and compare the answers in pairs.
 5. **Keep confirmed failures** in a regression set. After tuning a fix on a known case, check generalization on separate held-out examples.
 
 ## 54. Lost in the Middle {#54-lost-in-middle}
@@ -159,7 +159,7 @@ Prompt chaining breaks a complex task into **a sequence of simpler steps**, each
 What separate steps give you
 
 - **An intermediate result to check.** For example, compare extracted numbers with the source before writing a summary.
-- **A smaller unit to debug.** If step three of five fails, you can investigate it specifically.
+- **Check each step separately.** If step 3 produces the wrong result, check its input against the expected value. If the error came from upstream, work back to the first discrepancy. Fix it and rerun the entire chain.
 - **A choice of models.** Use a less expensive model for simple stages and a stronger one for difficult stages.
 - **Validation between steps.** Check format, quality, or safety before sending the result onward.
 
@@ -339,7 +339,7 @@ If the agent requested a support ticket during the canary, check that operation 
 
 ## 60. MCP (Model Context Protocol) {#60-mcp}
 
-MCP (Model Context Protocol) defines message exchange between an application and servers offering tools, resources, and prompt templates. One application can fetch documents from one server and call a search tool on another.
+MCP (Model Context Protocol) defines how an application exchanges messages with servers. A client can read a **resource** such as a document, supply arguments to a **prompt template**, or call a **tool** such as calendar search.
 
 ### MCP architecture {#60-mcp-architecture}
 

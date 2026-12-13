@@ -19,12 +19,12 @@ if token in recent_tokens:
 
 For example, with a factor of 1.2, a logit of 3 becomes 2.5 and −3 becomes −3.6. If another candidate has a logit of 2.8, the penalty can change the winner even at top_k = 1. [Penalty implementation](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp)
 
-| repeat_penalty | Effect |
+| repeat_penalty (p) | Effect |
 | --- | --- |
 | 1.0 | Disabled |
-| 1.0–1.1 | Mild repetition suppression |
-| 1.1–1.3 | Common tuning range |
-| &gt;1.3 | Aggressive suppression that can disrupt the output |
+| 1.0 &lt; p ≤ 1.1 | Mild repetition suppression |
+| 1.1 &lt; p ≤ 1.3 | Common tuning range |
+| p &gt; 1.3 | Aggressive suppression that can disrupt the output |
 
 > For structured output, start with `repeat_penalty = 1.0`. The penalty applies to token IDs. A colon on its own and a colon joined to a quotation mark in JSON can have different IDs. A large penalty can discourage a required key from appearing again.
 
@@ -85,7 +85,6 @@ logit[token] -= frequency_penalty * count(token)
 | Method | Scale according to the logit’s sign | Subtract from the logit | Subtract penalty × occurrence count |
 | Depends on count once the token has appeared? | No | No | Yes |
 | When discouraging repeats | Reduce the appeal of a dish ordered before | Mark it “ordered before” | Add a charge for each prior order of the dish |
-| Everyday analogy | Reduce the appeal of ordering a dish again | Mark it “ordered before” | Increase the charge each time the same dish is ordered |
 
 Start from neutral settings and vary one coefficient at a time. If several penalties are enabled, their effects combine according to the order of operations.
 

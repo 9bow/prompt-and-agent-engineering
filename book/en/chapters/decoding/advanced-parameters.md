@@ -54,7 +54,7 @@ For `mirostat = 1` or `2`, the common sampler builds a separate â€œtemperature â
 | `dry_base` | float | Base of the exponential penalty (1.75) |
 | `dry_allowed_length` | int | Repeat length below which no penalty applies |
 | `dry_penalty_last_n` | int | Lookback window |
-| `dry_sequence_breakers` | Array of strings | Separators for repeat tracking. A separator can span multiple tokens. |
+| `dry_sequence_breakers` | Array of strings | A separator such as a newline ends a match. A separator can span multiple tokens. |
 
 DRY detects **repeated sequences** (n-grams) and penalizes them exponentially. While [repeat_penalty](#51-repeat-penalty){.term-link} acts on individual tokens, DRY responds to **patterns of repetition**.
 

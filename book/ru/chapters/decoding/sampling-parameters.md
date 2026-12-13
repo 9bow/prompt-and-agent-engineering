@@ -74,13 +74,13 @@ logits[i] = logits[i] / temperature
 | --- | --- | --- | --- |
 | `min_p` | float (0–1) | 0.05 | 0.0 |
 
-Отфильтровывает токены, чья вероятность ниже `min_p × P(top_token)`, где `P(top_token)` — вероятность наиболее вероятного токена.
+Min-P работает с кандидатами, оставшимися после предыдущих фильтров. Сохраняются токены, чья вероятность не ниже `min_p` × вероятность лидера этого набора.
 
 ### Формула {#_4}
 
 ```
-threshold = min_p * max(probabilities)
-tokens = [t for t in vocab if P(t) >= threshold]
+threshold = min_p * max(P(t) for t in candidates)
+candidates = [t for t in candidates if P(t) >= threshold]
 ```
 
 !!! analogy "Бытовая аналогия"

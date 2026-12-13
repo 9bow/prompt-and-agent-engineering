@@ -27,7 +27,7 @@
   "build_label": "Built",
   "progress_label": "Learning progress",
   "progress_hint": "Your quiz results are saved in this browser. You can close the book and continue at any time on this device.",
-  "progress_summary": "Topics completed: {completed} of {total}",
+  "progress_summary": "Topics completed: {completed} of {total} · Core course: {coreCompleted} of {coreTotal}",
   "mistakes_label": "Total mistakes",
   "trainer_disable": "Turn off knowledge checks",
   "trainer_enable": "Turn on knowledge checks",

@@ -50,6 +50,17 @@ class RussianTextbookExamples(unittest.TestCase):
         (self.work / "orders.py").write_text(source, encoding="utf-8")
         return source
 
+    def test_check_orders_skill_matches_command_output_and_exit_codes(self):
+        self.write_orders()
+        skill, = listings(self.agents / "05-skills.md", "markdown")
+        commands = re.findall(r"^ +python3 orders\.py --store (\w+) --number ([\w-]+)$", skill, re.M)
+        self.assertEqual(commands, [("depot", "A-17"), ("passage", "A-17"), ("passage", "B-04")])
+        expected = re.findall(r'[«“]([^»”]+)[»”] \((\d+)\)', skill)
+        for (store, number), (status, code) in zip(commands, expected, strict=True):
+            result = self.run_example(sys.executable, "orders.py", "--store", store, "--number", number,
+                                      expected_code=int(code))
+            self.assertEqual(result.stdout, status + "\n")
+
     def test_decoding_quizzes_match_the_examples(self):
         quizzes = json.loads((self.chapters.parent / "quizzes/decoding.json").read_text(encoding="utf-8"))
         chapter = self.chapters / "decoding"

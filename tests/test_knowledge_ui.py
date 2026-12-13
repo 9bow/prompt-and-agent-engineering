@@ -69,6 +69,43 @@ class KnowledgeChecks(unittest.TestCase):
         self.page.goto(f"{self.base}/")
         expect(self.page).to_have_url(f"{self.base}/en/book.html")
 
+    def test_site_root_remembers_only_explicit_language_switches(self):
+        context = self.page.context.browser.new_context(locale="ru-RU")
+        page = context.new_page()
+        anchor = "#agent-practice-checklist"
+        page.goto(f"{self.base}/en/book.html{anchor}")
+        page.goto(f"{self.base}/{anchor}")
+        expect(page).to_have_url(f"{self.base}/ru/book.html{anchor}")
+        page.locator('a.edition-link[hreflang="en"]').click()
+        expect(page).to_have_url(f"{self.base}/en/book.html{anchor}")
+        page.close()
+
+        page = context.new_page()
+        page.goto(f"{self.base}/ru/book.html{anchor}")
+        expect(page.locator("html")).to_have_attribute("lang", "ru")
+        page.goto(f"{self.base}/?from=bookmark{anchor}")
+        expect(page).to_have_url(f"{self.base}/en/book.html?from=bookmark{anchor}")
+        page.locator('a.edition-link[hreflang="ru"]').click()
+        expect(page.locator("html")).to_have_attribute("lang", "ru")
+        restored = self.page.context.browser.new_page(locale="en-US", storage_state=context.storage_state())
+        restored.goto(f"{self.base}/")
+        expect(restored).to_have_url(f"{self.base}/ru/book.html")
+
+    def test_language_fallback_with_invalid_or_blocked_storage(self):
+        page = self.page
+        page.add_init_script("Object.defineProperty(navigator, 'language', {value: 'de-DE'})")
+        page.goto(f"{self.base}/ru/book.html")
+        page.evaluate("localStorage.setItem('prompt-and-agent-engineering:language', 'other')")
+        page.goto(f"{self.base}/")
+        expect(page).to_have_url(f"{self.base}/en/book.html")
+        page.add_init_script("""Object.defineProperty(window, 'localStorage', {
+            get() { throw new DOMException('Storage denied', 'SecurityError') }
+        })""")
+        page.goto(f"{self.base}/")
+        expect(page).to_have_url(f"{self.base}/en/book.html")
+        page.locator('a.edition-link[hreflang="ru"]').click()
+        expect(page).to_have_url(f"{self.base}/ru/book.html")
+
     def test_site_root_defaults_to_english_without_javascript(self):
         page = self.page.context.browser.new_page(locale="ru-RU", java_script_enabled=False)
         try:
@@ -148,6 +185,53 @@ class KnowledgeChecks(unittest.TestCase):
                 for (left, first), (right, second) in zip(route, route[1:]):
                     with self.subTest(lang=language, path=path, left=left, right=right):
                         self.assertFalse(set(first).intersection(second))
+
+    def test_short_subsections_share_a_check_without_stacking_three_forms(self):
+        for language in ("ru", "en"):
+            self.page.goto(f"{self.base}/{language}/book.html")
+            issues = self.page.evaluate("""() => {
+                const issues = [];
+                for (const article of document.querySelectorAll('#app article')) {
+                    if (article.firstElementChild.id === '-') continue;
+                    if (!article.querySelector(':scope > .knowledge-panel'))
+                        issues.push(article.firstElementChild.id);
+                    let consecutive = 0;
+                    for (const block of article.querySelectorAll('.doc-block, .knowledge-panel')) {
+                        if (block.matches('.knowledge-panel')) {
+                            if (++consecutive > 2) issues.push(block.parentElement.firstElementChild.id);
+                        } else if (block.innerText.trim()) consecutive = 0;
+                    }
+                }
+                return issues;
+            }""")
+            self.assertEqual(issues, [])
+            group = self.page.locator('[id="24-min-p"]').locator("..")
+            expect(group.locator(".knowledge-panel")).to_have_count(1)
+            group.locator(".knowledge-action").click()
+            expect(self.page.locator("#knowledgeDialog fieldset")).to_have_count(3)
+
+    def test_consolidated_checks_restore_previous_results_and_count_core_separately(self):
+        page = self.page
+        page.goto(f"{self.base}/ru/book.html")
+        page.evaluate("""() => {
+            const prefix = 'prompt-and-agent-engineering:knowledge:v1:';
+            const save = (id, answers) => localStorage.setItem(prefix + id,
+                JSON.stringify({passed: true, answers, totalMistakes: 1}));
+            save('_4', {'minp.1': [1], 'minp.2': [1, 2, 3]});
+            save('24-min-p', {'minp-cutoff.1': [0], 'minp-flat.1': [2], 'minp-tune.1': [3]});
+            save('eval-statistics', {'bootstrap.1-v2': [0, 1], 'bootstrap.2-v2': [2], 'difference.2': [4]});
+            localStorage.setItem(prefix + 'agent-spec', JSON.stringify({
+                answers: {'spec-acceptance-case.1-v2': [0]}, graded: ['spec-acceptance-case.1-v2']}));
+        }""")
+        for language, summary in (("ru", "Основной курс: 1 из"), ("en", "Core course: 1 of")):
+            page.goto(f"{self.base}/{language}/book.html")
+            core = page.locator('article[data-track="core"] .knowledge-panel').count()
+            expect(page.locator(".progress-count")).to_contain_text(f"{summary} {core}")
+            self.assertEqual(page.locator("#learningProgress progress").evaluate("bar => bar.value"), 2)
+            expect(page.locator("#mistakesTotal")).to_have_text("3")
+            page.locator('[id="agent-spec"]').locator("..").locator(":scope > .knowledge-panel .knowledge-action").click()
+            expect(page.locator("#knowledgeDialog input:checked")).to_have_count(0)
+            expect(page.locator("#knowledgeDialog .knowledge-result[data-result]")).to_have_count(0)
 
     def test_task_routes_match_and_reach_their_sections(self):
         editions = []

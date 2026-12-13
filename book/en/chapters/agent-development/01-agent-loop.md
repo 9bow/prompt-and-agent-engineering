@@ -40,7 +40,7 @@ Start with a **working version** so you know what the right result looks like. Y
 | `passage` (Passage) | `A-17` | Shipped |
 | `depot` (Depot) | `" B-04 "` | Being packed |
 
-Save the working example as `orders.py`. The command passes a store and an order number to `find_status`. The function scans the rows and returns the status of the first matching record. If nothing matches, the command prints “Order not found” and exits with code 1.
+Save the working example as `orders.py`. The command passes a store and an order number to `find_status`. The function scans the rows and returns the status of the first matching record. On a match, the command prints the status and exits with code 0. Otherwise it prints “Order not found” and exits with code 1.
 
 ```python
 import argparse

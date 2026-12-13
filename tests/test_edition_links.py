@@ -80,7 +80,7 @@ class EditionLinks(unittest.TestCase):
             used = set()
             for section, refs in bank["sections"].items():
                 with self.subTest(section=section, lang=language):
-                    if section == "-":  # The introductory reading guide has no quiz.
+                    if refs is None:  # Reading guide or a subsection assessed in its parent.
                         continue
                     self.assertGreaterEqual(len(set(refs)), 2)
                     self.assertLessEqual(len(refs), 5)

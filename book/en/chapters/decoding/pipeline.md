@@ -31,7 +31,7 @@ penalties → dry → top_n_sigma → top_k → typ_p → top_p → min_p → xt
 
 [Top-N-Sigma](#top-n-sigma) uses the spread of the logits. `typ_p` denotes typical sampling. Some stages have no effect at their default settings, for example DRY with a zero multiplier. The application can change the order, model settings can override values, and Mirostat uses a separate branch. [Default order and values](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/common.h#L235-L284)
 
-**Why does order matter?** Dividing by a positive temperature T preserves rank, so [top-K](#22-top-k) keeps the same candidates, all else equal. [Top-P](#23-top-p-nucleus-sampling) depends on cumulative probability.
+**Why does order matter?** Dividing by a positive temperature T preserves rank, so [top-K](#22-top-k) keeps the same candidates, all else equal. [Top-P](#23-top-p-nucleus-sampling) depends on cumulative probability. After candidates are removed, the remaining probabilities are normalized to sum to one.
 
 Suppose probabilities are 0.60 and 0.40 at T = 1. Set top-P to 0.70 and compare two orders.
 
@@ -39,5 +39,7 @@ Suppose probabilities are 0.60 and 0.40 at T = 1. Set top-P to 0.70 and compare 
 | --- | --- | --- |
 | T = 0.25 changes probabilities to about 0.835 and 0.165 | The leader alone reaches 0.70 | One token |
 | Top-P = 0.70 needs both tokens because 0.60 < 0.70 | T = 0.25 changes the probabilities of the selected tokens | Two tokens |
+
+Given the probabilities at T = 1, raise each to the power 1/T for the new temperature T > 0 and divide by the sum of those powers. At T = 0.25 the leader gets `0.6⁴ / (0.6⁴ + 0.4⁴) ≈ 0.835`.
 
 ---

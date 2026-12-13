@@ -20,7 +20,9 @@ description: Checks order lookup after changes to store filtering, number compar
    python3 orders.py --store passage --number A-17
    python3 orders.py --store passage --number B-04
 3. Record the test count and result in the Markdown session log in md_protocols/.
-   Include output and exit status for each command. The B-04 miss should exit with 1.
+   Record each command’s output and exit code. Compare them in order with the expected results
+   “Ready for pickup” (0), “Shipped” (0), “Order not found” (1).
+   Mark the check as failed if any output or exit code differs.
    If a different test failed, repeat the command using that test’s inputs as well.
 ```
 
@@ -61,7 +63,7 @@ available skill descriptions → does the task match?
 
 ## What to check before updating a skill {#agent-skill-provenance}
 
-Suppose the author of `check-orders` moves its commands from `SKILL.md` into `scripts/check_orders.py`. The name in the menu looks familiar, but selecting the skill now runs new code.
+Suppose the author of `check-orders` moves its commands from `SKILL.md` into `scripts/check_orders.py`. The menu name stays the same. The new code runs only if the client permits and executes the command that invokes the script.
 
 1. Identify the repository the installed copy came from and the revision that was reviewed. Compare the entire skill directory with the proposed revision, including the script and dependencies. Pinning a revision makes the choice reproducible. Compare any hash with a value from a trusted source.
 2. Read the changed command. If a simple lookup suddenly needs a networking library, a production credential, or permission to edit orders, determine which agreed task requires that access. Check the origin of a new package and what it installs. A name that matches a model suggestion is insufficient.

@@ -8,7 +8,7 @@
 4. [Follow one token choice](#greedy-sampling). Can the runner-up win?
 5. [Inspect an unfinished JSON object](#11-temperature00-top_k1-grammar). Why can a valid prefix still lead to an incomplete answer?
 
-**Core course** marks the required chapters for a complete first pass. After the five examples, start with [how a model works](#i). When optional chapters come next, follow “Continue core course” to skip to the next required chapter. Save **Further study** for a second pass. Use **Reference** chapters as needed. The progress counter includes topics in all chapters, including optional ones.
+**Core course** marks the required chapters for a complete first pass. After the five examples, start with [how a model works](#i). When optional chapters come next, follow “Continue core course” to skip to the next required chapter. Save **Further study** for a second pass. Use **Reference** chapters as needed. The progress line shows how many topics you have completed in the whole book and in the core course.
 
 **Planning your time.** Allow about 9–17 hours for the core course with knowledge checks, or 13–24 hours for the whole book including further study and references. Add 4–8 hours to run the examples. These estimates cover one edition and are based on the amount of material. Allow extra time for setup and model downloads.
 

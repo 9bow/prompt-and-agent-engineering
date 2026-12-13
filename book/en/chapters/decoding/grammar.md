@@ -9,7 +9,7 @@ GBNF describes valid strings. The decoder tracks the parse state of the generate
 Choose the request format for the endpoint you use.
 
 - For `/completion`, provide `json_schema` or `grammar`. See the [two complete requests](#103-classification-gbnf-json-schema) in §10.
-- For `/v1/chat/completions`, add the `response_format` field shown below alongside `messages`.
+- For `/v1/chat/completions`, put the `response_format` field shown below at the same level as `messages` in the request body.
 
 llama.cpp converts the supported subset of JSON Schema into a grammar. Some constraints may be omitted. Validate the completed object with a full validator for your schema. [JSON Schema support in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/grammars/README.md#json-schemas--gbnf)
 

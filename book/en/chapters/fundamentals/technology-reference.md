@@ -10,7 +10,7 @@ If an answer disagrees with a document, start by [checking the citation](#rag-ev
 
 A retrieval embedding model learns to place related queries and passages near one another in vector space. Many systems use a separate model for this step.
 
-These dense-vector dimensions come from specific model cards checked on December 10, 2026. When changing models, verify both dimensionality and compatibility of the vector spaces.
+The dimensions below come from model cards checked on December 10, 2026. Vectors with the same number of coordinates can still belong to incompatible spaces. When changing models, check that the query and document encoders are compatible and measure Recall@k on queries with known relevant passages.
 
 | Model | Dimensions | Details |
 | --- | ---: | --- |

@@ -1,6 +1,6 @@
 # Checklist for effective agentic software development {#agent-practice-checklist}
 
-Pick one task you recently finished. For each practice, look for something you can point to on that task: a command, a code change, or a record of what you checked. Choose one rating per row: <span data-rating="regular">Use regularly</span>, <span data-rating="sometimes">Use sometimes</span>, <span data-rating="next">Worth adopting</span>, or <span data-rating="unneeded">Not needed yet</span>.
+Start with the last task you completed. Look for evidence of each practice in a command, a code change, or a test record. Before choosing “Use regularly”, check several other recent tasks where the practice applied. The available ratings are <span data-rating="regular">Use regularly</span>, <span data-rating="sometimes">Use sometimes</span>, <span data-rating="next">Worth adopting</span>, or <span data-rating="unneeded">Not needed yet</span>.
 
 | What can I verify on my task? | Where to read more | My rating |
 | --- | --- | --- |
