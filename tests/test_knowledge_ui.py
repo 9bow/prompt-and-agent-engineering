@@ -561,7 +561,8 @@ class KnowledgeChecks(unittest.TestCase):
         for action in ("Отмена", "Закрыть", "Escape"):
             toggle.click()
             expect(confirmation).to_be_visible()
-            expect(confirmation).to_contain_text("в обеих версиях учебника")
+            expect(confirmation).to_contain_text("Проверки знаний скроются.")
+            expect(confirmation).to_contain_text("сохранённые ответы и статистика ошибок")
             expect(confirmation).to_contain_text("Восстановить прогресс будет нельзя")
             expect(cancel).to_be_focused()
             if action == "Escape":
