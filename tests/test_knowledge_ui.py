@@ -535,6 +535,96 @@ class KnowledgeChecks(unittest.TestCase):
         en.wait_for_function("document.querySelector('#learningProgress progress').value === 0")
         self.assertEqual(en.locator(".topic-learned").count(), 0)
 
+    def test_trainer_confirmation_reset_and_restore_across_editions(self):
+        page = self.page
+        page.set_viewport_size({"width": 1366, "height": 768})
+        page.goto(f"{self.base}/ru/book.html")
+        page.evaluate("""() => {
+            const prefix = 'prompt-and-agent-engineering:knowledge:v1:';
+            const {sections, questions} = JSON.parse(document.getElementById('knowledgeBank').textContent);
+            const answers = Object.fromEntries(sections.i.map(ref => [ref, questions[ref].answers]));
+            localStorage.setItem(prefix + 'i', JSON.stringify({passed: true, answers, totalMistakes: 2}));
+            localStorage.setItem(prefix + '-', JSON.stringify({mistakes: 1}));
+            localStorage.setItem(prefix + '2-token-subword', JSON.stringify({cooldownUntil: Date.now() + 60000}));
+            localStorage.setItem('theme', 'light');
+            localStorage.setItem('prompt-and-agent-engineering:practice:agent-entropy-routine', 'regular');
+        }""")
+        page.reload()
+        total = page.locator(".knowledge-panel").count()
+        progress = page.locator("#learningProgress")
+        toggle = page.get_by_role("button", name="Отключить тренажер")
+        self.assertGreater(toggle.bounding_box()["x"], progress.bounding_box()["x"])
+        self.assertLess(toggle.bounding_box()["y"], progress.bounding_box()["y"] + progress.bounding_box()["height"])
+        before = page.evaluate("({...localStorage})")
+        confirmation = page.get_by_role("dialog", name="Отключить тренажер?")
+        cancel = confirmation.get_by_role("button", name="Отмена")
+        for action in ("Отмена", "Закрыть", "Escape"):
+            toggle.click()
+            expect(confirmation).to_be_visible()
+            expect(confirmation).to_contain_text("в обеих версиях учебника")
+            expect(confirmation).to_contain_text("Восстановить прогресс будет нельзя")
+            expect(cancel).to_be_focused()
+            if action == "Escape":
+                page.keyboard.press("Escape")
+            else:
+                confirmation.get_by_role("button", name=action).click()
+            expect(confirmation).to_be_hidden()
+            expect(toggle).to_be_focused()
+            self.assertEqual(page.evaluate("({...localStorage})"), before)
+        expect(progress).to_contain_text(f"Тем изучено: 1 из {total}")
+        expect(page.locator("#mistakesTotal")).to_have_text("6")
+        expect(page.locator(".knowledge-panel:visible")).to_have_count(total)
+
+        en = page.context.new_page()
+        en.goto(f"{self.base}/en/book.html")
+        quiz = en.locator('section:has(> [id="1-transformer"]) > .knowledge-panel > button.knowledge-action')
+        quiz.click()
+        en.locator("#knowledgeDialog input").first.check()
+        page.wait_for_function("localStorage.getItem('prompt-and-agent-engineering:knowledge:v1:1-transformer')")
+        toggle.click()
+        confirmation.get_by_role("button", name="Отключить и сбросить прогресс").click()
+        expect(confirmation).to_be_hidden()
+        for tab, label in ((page, "Включить тренажер"), (en, "Turn on knowledge checks")):
+            expect(tab.get_by_role("button", name=label)).to_be_visible()
+            expect(tab.locator("#learningProgress")).to_be_hidden()
+            expect(tab.locator("#knowledgeDialog")).to_be_hidden()
+            expect(tab.locator(".knowledge-panel:visible, .topic-learned")).to_have_count(0)
+            expect(tab.locator("#mistakesTotal")).to_have_text("0")
+            tab.reload()
+            expect(tab.get_by_role("button", name=label)).to_be_visible()
+            expect(tab.locator(".knowledge-panel:visible")).to_have_count(0)
+
+        en.get_by_role("button", name="Turn on knowledge checks").click()
+        expect(toggle).to_be_visible()
+        self.assertEqual(page.evaluate("({...localStorage})"), {
+            "theme": "light", "prompt-and-agent-engineering:practice:agent-entropy-routine": "regular",
+        })
+        page.reload()
+        expect(progress).to_contain_text(f"Тем изучено: 0 из {total}")
+        expect(page.locator("#mistakesTotal")).to_have_text("0")
+        expect(page.locator(".knowledge-panel .knowledge-action:visible:enabled")).to_have_count(total)
+        quiz.click()
+        expect(en.locator("#knowledgeDialog input:checked")).to_have_count(0)
+
+    def test_trainer_works_for_current_page_without_storage(self):
+        page = self.page
+        page.add_init_script("""Object.defineProperty(window, 'localStorage', {
+            get() { throw new DOMException('Storage blocked', 'SecurityError'); }
+        })""")
+        page.goto(f"{self.base}/en/book.html")
+        quiz = page.locator(".knowledge-panel .knowledge-action").first
+        quiz.click()
+        page.locator("#knowledgeDialog input").first.check()
+        page.keyboard.press("Escape")
+        page.get_by_role("button", name="Turn off knowledge checks").click()
+        confirmation = page.get_by_role("dialog", name="Turn off knowledge checks?")
+        expect(confirmation.get_by_role("button", name="Cancel")).to_be_focused()
+        confirmation.get_by_role("button", name="Turn off and reset progress").click()
+        expect(quiz).to_be_hidden()
+        page.get_by_role("button", name="Turn on knowledge checks").click()
+        quiz.click()
+        expect(page.locator("#knowledgeDialog input:checked")).to_have_count(0)
+
     def test_three_errors_lock_only_that_quiz_for_one_minute(self):
         page = self.page
         page.clock.install(time=1_800_000_000_000)

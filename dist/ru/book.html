@@ -595,12 +595,14 @@ html[data-theme="light"] {
 }
 .header-metadata { display: grid; justify-items: start; gap: .3rem; margin: 10px 0 7px; }
 .header-metadata .build-date { margin: 0; }
-.learning-progress {
-  position: relative;
+.trainer-controls, .learning-progress {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: .25rem .55rem;
+}
+.learning-progress {
+  position: relative;
   font-size: 13px;
   cursor: help;
 }
@@ -688,7 +690,7 @@ html:has(.book-dialog[open]) {
   font-variant-numeric: tabular-nums;
   cursor: default;
 }
-.knowledge-action, .dialog-close, .resource-trigger {
+.knowledge-action, .dialog-close, .resource-trigger, .trainer-toggle {
   padding: .5rem .85rem;
   border: 1px solid var(--line-strong);
   border-radius: 5px;
@@ -733,6 +735,66 @@ html:has(.book-dialog[open]) {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
+.trainer-dialog {
+  width: min(31rem, calc(100% - 2rem));
+  overflow: auto;
+  box-shadow: 0 16px 52px var(--shadow);
+}
+.trainer-dialog header, .trainer-dialog footer {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 1.25rem 1.5rem 0;
+}
+.trainer-dialog svg {
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.trainer-alert {
+  width: 2.5rem;
+  padding: .55rem;
+  border-radius: 50%;
+  color: var(--accent-fg);
+  background: var(--accent-soft);
+}
+.trainer-dialog h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+.trainer-close {
+  display: grid;
+  margin-inline-start: auto;
+  padding: .35rem;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.trainer-close:hover { background: var(--panel-soft); color: var(--text); }
+.trainer-dialog p { margin: 1rem 1.5rem 0; color: var(--muted); }
+#trainerWarning { margin-top: .5rem; color: var(--text); font-weight: 600; }
+.trainer-dialog footer {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  background: var(--panel-soft);
+  padding-block: 1rem;
+}
+.trainer-dialog footer button {
+  padding: .55rem 1rem;
+  font-size: .9rem;
+  font-weight: 600;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+}
+.trainer-dialog footer button:hover { background: var(--button-hover-bg); }
+.trainer-dialog button[value="disable"] { background: #b52e42; border-color: transparent; color: #fff; }
+.trainer-dialog button[value="disable"]:hover { background: #9c2235; }
 .knowledge-dialog button[type="submit"] { display: block; margin-inline: auto; }
 .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; padding-bottom: .5rem; }
 .dialog-header h2 { font-size: 1.2rem; margin: .2rem 0; overflow-wrap: anywhere; }
@@ -785,7 +847,8 @@ html:has(.book-dialog[open]) {
 .header-controls { display: grid; grid-template-columns: auto auto; align-items: center; justify-items: end; gap: 8px 12px; margin-inline-start: auto; }
 .header-resources { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .resource-trigger { padding: 5px 10px; font-size: 13px; font-weight: 700; }
-.resource-trigger:is(:hover, :focus-visible) { color: var(--accent-contrast); background: var(--accent); }
+.trainer-toggle { padding: 3px 9px; font-size: 12px; font-weight: 700; }
+:is(.resource-trigger, .trainer-toggle):is(:hover, :focus-visible) { color: var(--accent-contrast); background: var(--accent); }
 .resource-dialog[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -819,7 +882,7 @@ html:has(.book-dialog[open]) {
 .edition-switch a { background: var(--accent); color: var(--accent-contrast); text-decoration: none; }
 .edition-switch a:hover { text-decoration: underline; }
 .edition-switch button:disabled { background: transparent; color: var(--header-muted); opacity: .7; }
-@media print { .header-controls, .knowledge-panel, .book-dialog[open] { display: none; } }
+@media print { .header-controls, .trainer-toggle, .knowledge-panel, .book-dialog[open] { display: none; } }
 .navigation ul { list-style: none; margin: 0; padding: 0; }
 .navigation a { display: block; text-decoration: none; }
 .navigation ul ul ul { padding-inline-start: 10px; }
@@ -967,14 +1030,18 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
         </div>
         <h1 id="pageTitle" tabindex="-1">Промпт-инженерия и агентная разработка</h1>
         <div class="header-metadata">
-          <p class="build-date">Дата сборки: <time id="buildDate" datetime="2026-12-13T00:31:08+00:00">2026-12-13T00:31:08+00:00</time></p>
-          <div class="learning-progress" id="learningProgress" role="group" tabindex="0"
-               aria-labelledby="progressLabel" aria-describedby="progressHint" data-summary="Тем изучено: {completed} из {total}" hidden>
-            <strong id="progressLabel">Прогресс изучения</strong>
-            <progress value="0" aria-hidden="true"></progress>
-            <span class="progress-count" role="status" aria-atomic="true"></span>
-            <span class="mistakes-total" role="status" aria-atomic="true">Допущено ошибок: <span id="mistakesTotal">0</span></span>
-            <span id="progressHint" role="tooltip">Результаты тестов сохраняются в этом браузере. Вы можете закрыть учебник и продолжить в любое время на этом устройстве.</span>
+          <p class="build-date">Дата сборки: <time id="buildDate" datetime="2026-12-13T10:30:06+00:00">2026-12-13T10:30:06+00:00</time></p>
+          <div class="trainer-controls" hidden>
+            <div class="learning-progress" id="learningProgress" role="group" tabindex="0"
+                 aria-labelledby="progressLabel" aria-describedby="progressHint" data-summary="Тем изучено: {completed} из {total}">
+              <strong id="progressLabel">Прогресс изучения</strong>
+              <progress value="0" aria-hidden="true"></progress>
+              <span class="progress-count" role="status" aria-atomic="true"></span>
+              <span class="mistakes-total" role="status" aria-atomic="true">Допущено ошибок: <span id="mistakesTotal">0</span></span>
+              <span id="progressHint" role="tooltip">Результаты тестов сохраняются в этом браузере. Вы можете закрыть учебник и продолжить в любое время на этом устройстве.</span>
+            </div>
+            <button type="button" class="trainer-toggle" id="trainerToggle" data-disable="Отключить тренажер"
+                    data-enable="Включить тренажер"></button>
           </div>
         </div>
         <nav class="project-links" aria-label="Ссылки проекта">
@@ -7606,6 +7673,29 @@ print(&quot;Сервис подтвердил обращение&quot;, receipt[
 </details>
     </div>
   </dialog>
+  <dialog id="trainerDialog" class="book-dialog trainer-dialog" aria-labelledby="trainerTitle"
+          aria-describedby="trainerDescription trainerWarning" closedby="any">
+    <form method="dialog">
+      <header>
+        <svg class="trainer-alert" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z"/>
+          <path d="M12 9v5m0 3v.1"/>
+        </svg>
+        <h2 id="trainerTitle">Отключить тренажер?</h2>
+        <button class="trainer-close" aria-label="Закрыть">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </header>
+      <p id="trainerDescription">Проверки знаний скроются в обеих версиях учебника. Из этого браузера будут удалены все сохранённые ответы и статистика ошибок.</p>
+      <p id="trainerWarning">Восстановить прогресс будет нельзя.</p>
+      <footer>
+        <button autofocus>Отмена</button>
+        <button value="disable">Отключить и сбросить прогресс</button>
+      </footer>
+    </form>
+  </dialog>
   <dialog id="knowledgeDialog" class="book-dialog knowledge-dialog" aria-labelledby="knowledgeTitle"
           data-start="Подтвердить знания" data-done="Изучено" data-single="Выберите один ответ."
           data-multiple="Выберите все верные ответы." data-correct="Верно" data-incorrect="Неверно"
@@ -8975,6 +9065,8 @@ function initKnowledgeChecks(scopes) {
   const footer = form.querySelector('.knowledge-footer');
   const labels = dialog.dataset;
   const progress = document.getElementById('learningProgress');
+  const trainerToggle = document.getElementById('trainerToggle');
+  const trainerDialog = document.getElementById('trainerDialog');
   const bar = progress.querySelector('progress');
   const count = progress.querySelector('.progress-count');
   const mistakesTotal = document.getElementById('mistakesTotal');
@@ -8993,6 +9085,7 @@ function initKnowledgeChecks(scopes) {
     count.textContent = progress.dataset.summary.replace('{completed}', completed).replace('{total}', bar.max);
   }
   const prefix = 'prompt-and-agent-engineering:knowledge:v1:';
+  const trainerKey = 'prompt-and-agent-engineering:trainer-disabled';
   const mistakeLimit = 3;
   const cooldownMs = 60_000;
   const panels = new Map();
@@ -9000,6 +9093,20 @@ function initKnowledgeChecks(scopes) {
   let active = '';
   let reviewing = false;
   let storageAvailable = true;
+  let trainerDisabled = false;
+
+  function storageUnavailable() {
+    storageAvailable = false;
+    progressHint.textContent = labels.unsaved;
+  }
+
+  function isTrainerDisabled() {
+    if (storageAvailable) {
+      try { return localStorage.getItem(trainerKey) === '1'; }
+      catch { storageUnavailable(); }
+    }
+    return trainerDisabled;
+  }
 
   function read(id) {
     if (storageAvailable) {
@@ -9009,10 +9116,7 @@ function initKnowledgeChecks(scopes) {
         memory.set(id, state);
         return state;
       } catch (error) {
-        if (error.name === 'SecurityError') {
-          storageAvailable = false;
-          progressHint.textContent = labels.unsaved;
-        }
+        if (error.name === 'SecurityError') storageUnavailable();
         // Keep the current session usable if the browser blocks storage or the record is damaged.
       }
     }
@@ -9039,32 +9143,33 @@ function initKnowledgeChecks(scopes) {
     return draft + (state.cooldownUntil > 0 ? mistakeLimit : 0);
   }
 
-  function updateAttempt(id, change) {
-    function commit() {
-      const current = read(id);
-      const locked = current.cooldownUntil > Date.now();
-      if (!locked && !passed(id, current)) {
-        const next = change(current);
-        memory.set(id, next);
-        try { localStorage.setItem(prefix + id, JSON.stringify(next)); }
-        catch {
-          storageAvailable = false;
-          progressHint.textContent = labels.unsaved;
-        }
-      }
-      updatePanel(id);
-    }
-    // Serialize a section's read/modify/write across tabs, including draft writes.
+  // Serialize resets with attempts from every section, including drafts in other tabs.
+  function withKnowledgeLock(commit) {
     if (storageAvailable && navigator.locks) {
-      navigator.locks.request(prefix + id, commit).catch(error => {
+      navigator.locks.request(prefix, commit).catch(error => {
         if (error.name === 'SecurityError') commit();
         else throw error;
       });
     } else commit();
   }
 
+  function updateAttempt(id, change) {
+    withKnowledgeLock(() => {
+      if (trainerDisabled || isTrainerDisabled()) return;
+      const current = read(id);
+      const locked = current.cooldownUntil > Date.now();
+      if (!locked && !passed(id, current)) {
+        const next = change(current);
+        memory.set(id, next);
+        try { localStorage.setItem(prefix + id, JSON.stringify(next)); }
+        catch { storageUnavailable(); }
+      }
+      updatePanel(id);
+    });
+  }
+
   function updatePanel(id) {
-    const state = read(id);
+    const state = trainerDisabled ? {} : read(id);
     const total = lifetimeMistakes(state);
     const previous = mistakesBySection.get(id) || 0;
     if (total !== previous) {
@@ -9074,6 +9179,7 @@ function initKnowledgeChecks(scopes) {
     }
     const panel = panels.get(id);
     if (!panel) return;
+    panel.element.hidden = trainerDisabled;
     const {name, title, navTitle, button, review, status, note} = panel;
     clearTimeout(panel.timer);
     const done = passed(id, state);
@@ -9123,6 +9229,7 @@ function initKnowledgeChecks(scopes) {
   }
 
   function openQuiz(scope, review = false) {
+    if (trainerDisabled) return;
     const id = scope.title.id;
     const title = scope.title.textContent;
     const state = read(id);
@@ -9190,11 +9297,7 @@ function initKnowledgeChecks(scopes) {
   for (const scope of scopes) {
     const {title, navTitle, element} = scope;
     const id = title.id;
-    if (sections[id] === null) {
-      // Retired quizzes still contribute to the reader's lifetime mistake count.
-      updatePanel(id);
-      continue;
-    }
+    if (sections[id] === null) continue;
     const panel = document.createElement('div');
     panel.className = 'knowledge-panel';
     const caption = document.createElement('span');
@@ -9219,10 +9322,49 @@ function initKnowledgeChecks(scopes) {
     note.tabIndex = -1;
     panel.append(caption, button, status, review, note);
     element.append(panel);
-    panels.set(id, {name, title, navTitle, button, review, status, note});
-    updatePanel(id);
+    panels.set(id, {element: panel, name, title, navTitle, button, review, status, note});
   }
-  progress.hidden = false;
+
+  function refreshTrainer(disabled = isTrainerDisabled()) {
+    trainerDisabled = disabled;
+    progress.hidden = disabled;
+    trainerToggle.textContent = disabled ? trainerToggle.dataset.enable : trainerToggle.dataset.disable;
+    trainerToggle.setAttribute('aria-haspopup', disabled ? 'false' : 'dialog');
+    if (disabled) {
+      trainerDialog.close();
+      dialog.close();
+      fields.replaceChildren();
+      feedback.textContent = '';
+      active = '';
+      memory.clear();
+    }
+    // Include retired quizzes, whose mistakes also contribute to the total.
+    Object.keys(sections).forEach(updatePanel);
+  }
+
+  function setTrainerDisabled(disable) {
+    withKnowledgeLock(() => {
+      try {
+        if (disable) {
+          for (const key of Object.keys(localStorage)) {
+            if (key.startsWith(prefix)) localStorage.removeItem(key);
+          }
+          localStorage.setItem(trainerKey, '1');
+        } else localStorage.removeItem(trainerKey);
+      } catch { storageUnavailable(); }
+      refreshTrainer(disable);
+    });
+  }
+
+  trainerToggle.addEventListener('click', () => {
+    if (trainerDisabled) setTrainerDisabled(false);
+    else trainerDialog.showModal();
+  });
+  trainerDialog.addEventListener('submit', event => {
+    if (event.submitter?.value === 'disable') setTrainerDisabled(true);
+  });
+  refreshTrainer();
+  trainerToggle.closest('.trainer-controls').hidden = false;
 
   function selectedAnswers() {
     return Object.fromEntries(Array.from(fields.children, field => [
@@ -9322,14 +9464,14 @@ function initKnowledgeChecks(scopes) {
   });
   dialog.querySelector('.knowledge-close').addEventListener('click', () => dialog.close());
   window.addEventListener('storage', event => {
-    if (event.key === null) Object.keys(sections).forEach(updatePanel);
-    else if (event.key.startsWith(prefix)) {
+    if (event.key === null || event.key === trainerKey) refreshTrainer();
+    else if (!trainerDisabled && event.key.startsWith(prefix)) {
       const id = event.key.slice(prefix.length);
       if (Object.hasOwn(sections, id)) updatePanel(id);
     }
   });
   window.addEventListener('pageshow', event => {
-    if (event.persisted) Object.keys(sections).forEach(updatePanel);
+    if (event.persisted) refreshTrainer();
   });
 }
 

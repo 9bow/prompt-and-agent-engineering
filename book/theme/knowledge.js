@@ -67,6 +67,8 @@ function initKnowledgeChecks(scopes) {
   const footer = form.querySelector('.knowledge-footer');
   const labels = dialog.dataset;
   const progress = document.getElementById('learningProgress');
+  const trainerToggle = document.getElementById('trainerToggle');
+  const trainerDialog = document.getElementById('trainerDialog');
   const bar = progress.querySelector('progress');
   const count = progress.querySelector('.progress-count');
   const mistakesTotal = document.getElementById('mistakesTotal');
@@ -85,6 +87,7 @@ function initKnowledgeChecks(scopes) {
     count.textContent = progress.dataset.summary.replace('{completed}', completed).replace('{total}', bar.max);
   }
   const prefix = 'prompt-and-agent-engineering:knowledge:v1:';
+  const trainerKey = 'prompt-and-agent-engineering:trainer-disabled';
   const mistakeLimit = 3;
   const cooldownMs = 60_000;
   const panels = new Map();
@@ -92,6 +95,20 @@ function initKnowledgeChecks(scopes) {
   let active = '';
   let reviewing = false;
   let storageAvailable = true;
+  let trainerDisabled = false;
+
+  function storageUnavailable() {
+    storageAvailable = false;
+    progressHint.textContent = labels.unsaved;
+  }
+
+  function isTrainerDisabled() {
+    if (storageAvailable) {
+      try { return localStorage.getItem(trainerKey) === '1'; }
+      catch { storageUnavailable(); }
+    }
+    return trainerDisabled;
+  }
 
   function read(id) {
     if (storageAvailable) {
@@ -101,10 +118,7 @@ function initKnowledgeChecks(scopes) {
         memory.set(id, state);
         return state;
       } catch (error) {
-        if (error.name === 'SecurityError') {
-          storageAvailable = false;
-          progressHint.textContent = labels.unsaved;
-        }
+        if (error.name === 'SecurityError') storageUnavailable();
         // Keep the current session usable if the browser blocks storage or the record is damaged.
       }
     }
@@ -131,32 +145,33 @@ function initKnowledgeChecks(scopes) {
     return draft + (state.cooldownUntil > 0 ? mistakeLimit : 0);
   }
 
-  function updateAttempt(id, change) {
-    function commit() {
-      const current = read(id);
-      const locked = current.cooldownUntil > Date.now();
-      if (!locked && !passed(id, current)) {
-        const next = change(current);
-        memory.set(id, next);
-        try { localStorage.setItem(prefix + id, JSON.stringify(next)); }
-        catch {
-          storageAvailable = false;
-          progressHint.textContent = labels.unsaved;
-        }
-      }
-      updatePanel(id);
-    }
-    // Serialize a section's read/modify/write across tabs, including draft writes.
+  // Serialize resets with attempts from every section, including drafts in other tabs.
+  function withKnowledgeLock(commit) {
     if (storageAvailable && navigator.locks) {
-      navigator.locks.request(prefix + id, commit).catch(error => {
+      navigator.locks.request(prefix, commit).catch(error => {
         if (error.name === 'SecurityError') commit();
         else throw error;
       });
     } else commit();
   }
 
+  function updateAttempt(id, change) {
+    withKnowledgeLock(() => {
+      if (trainerDisabled || isTrainerDisabled()) return;
+      const current = read(id);
+      const locked = current.cooldownUntil > Date.now();
+      if (!locked && !passed(id, current)) {
+        const next = change(current);
+        memory.set(id, next);
+        try { localStorage.setItem(prefix + id, JSON.stringify(next)); }
+        catch { storageUnavailable(); }
+      }
+      updatePanel(id);
+    });
+  }
+
   function updatePanel(id) {
-    const state = read(id);
+    const state = trainerDisabled ? {} : read(id);
     const total = lifetimeMistakes(state);
     const previous = mistakesBySection.get(id) || 0;
     if (total !== previous) {
@@ -166,6 +181,7 @@ function initKnowledgeChecks(scopes) {
     }
     const panel = panels.get(id);
     if (!panel) return;
+    panel.element.hidden = trainerDisabled;
     const {name, title, navTitle, button, review, status, note} = panel;
     clearTimeout(panel.timer);
     const done = passed(id, state);
@@ -215,6 +231,7 @@ function initKnowledgeChecks(scopes) {
   }
 
   function openQuiz(scope, review = false) {
+    if (trainerDisabled) return;
     const id = scope.title.id;
     const title = scope.title.textContent;
     const state = read(id);
@@ -282,11 +299,7 @@ function initKnowledgeChecks(scopes) {
   for (const scope of scopes) {
     const {title, navTitle, element} = scope;
     const id = title.id;
-    if (sections[id] === null) {
-      // Retired quizzes still contribute to the reader's lifetime mistake count.
-      updatePanel(id);
-      continue;
-    }
+    if (sections[id] === null) continue;
     const panel = document.createElement('div');
     panel.className = 'knowledge-panel';
     const caption = document.createElement('span');
@@ -311,10 +324,49 @@ function initKnowledgeChecks(scopes) {
     note.tabIndex = -1;
     panel.append(caption, button, status, review, note);
     element.append(panel);
-    panels.set(id, {name, title, navTitle, button, review, status, note});
-    updatePanel(id);
+    panels.set(id, {element: panel, name, title, navTitle, button, review, status, note});
   }
-  progress.hidden = false;
+
+  function refreshTrainer(disabled = isTrainerDisabled()) {
+    trainerDisabled = disabled;
+    progress.hidden = disabled;
+    trainerToggle.textContent = disabled ? trainerToggle.dataset.enable : trainerToggle.dataset.disable;
+    trainerToggle.setAttribute('aria-haspopup', disabled ? 'false' : 'dialog');
+    if (disabled) {
+      trainerDialog.close();
+      dialog.close();
+      fields.replaceChildren();
+      feedback.textContent = '';
+      active = '';
+      memory.clear();
+    }
+    // Include retired quizzes, whose mistakes also contribute to the total.
+    Object.keys(sections).forEach(updatePanel);
+  }
+
+  function setTrainerDisabled(disable) {
+    withKnowledgeLock(() => {
+      try {
+        if (disable) {
+          for (const key of Object.keys(localStorage)) {
+            if (key.startsWith(prefix)) localStorage.removeItem(key);
+          }
+          localStorage.setItem(trainerKey, '1');
+        } else localStorage.removeItem(trainerKey);
+      } catch { storageUnavailable(); }
+      refreshTrainer(disable);
+    });
+  }
+
+  trainerToggle.addEventListener('click', () => {
+    if (trainerDisabled) setTrainerDisabled(false);
+    else trainerDialog.showModal();
+  });
+  trainerDialog.addEventListener('submit', event => {
+    if (event.submitter?.value === 'disable') setTrainerDisabled(true);
+  });
+  refreshTrainer();
+  trainerToggle.closest('.trainer-controls').hidden = false;
 
   function selectedAnswers() {
     return Object.fromEntries(Array.from(fields.children, field => [
@@ -414,13 +466,13 @@ function initKnowledgeChecks(scopes) {
   });
   dialog.querySelector('.knowledge-close').addEventListener('click', () => dialog.close());
   window.addEventListener('storage', event => {
-    if (event.key === null) Object.keys(sections).forEach(updatePanel);
-    else if (event.key.startsWith(prefix)) {
+    if (event.key === null || event.key === trainerKey) refreshTrainer();
+    else if (!trainerDisabled && event.key.startsWith(prefix)) {
       const id = event.key.slice(prefix.length);
       if (Object.hasOwn(sections, id)) updatePanel(id);
     }
   });
   window.addEventListener('pageshow', event => {
-    if (event.persisted) Object.keys(sections).forEach(updatePanel);
+    if (event.persisted) refreshTrainer();
   });
 }

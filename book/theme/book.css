@@ -10,12 +10,14 @@ html[data-theme="light"] {
 }
 .header-metadata { display: grid; justify-items: start; gap: .3rem; margin: 10px 0 7px; }
 .header-metadata .build-date { margin: 0; }
-.learning-progress {
-  position: relative;
+.trainer-controls, .learning-progress {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: .25rem .55rem;
+}
+.learning-progress {
+  position: relative;
   font-size: 13px;
   cursor: help;
 }
@@ -103,7 +105,7 @@ html:has(.book-dialog[open]) {
   font-variant-numeric: tabular-nums;
   cursor: default;
 }
-.knowledge-action, .dialog-close, .resource-trigger {
+.knowledge-action, .dialog-close, .resource-trigger, .trainer-toggle {
   padding: .5rem .85rem;
   border: 1px solid var(--line-strong);
   border-radius: 5px;
@@ -148,6 +150,66 @@ html:has(.book-dialog[open]) {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
+.trainer-dialog {
+  width: min(31rem, calc(100% - 2rem));
+  overflow: auto;
+  box-shadow: 0 16px 52px var(--shadow);
+}
+.trainer-dialog header, .trainer-dialog footer {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 1.25rem 1.5rem 0;
+}
+.trainer-dialog svg {
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.trainer-alert {
+  width: 2.5rem;
+  padding: .55rem;
+  border-radius: 50%;
+  color: var(--accent-fg);
+  background: var(--accent-soft);
+}
+.trainer-dialog h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+.trainer-close {
+  display: grid;
+  margin-inline-start: auto;
+  padding: .35rem;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.trainer-close:hover { background: var(--panel-soft); color: var(--text); }
+.trainer-dialog p { margin: 1rem 1.5rem 0; color: var(--muted); }
+#trainerWarning { margin-top: .5rem; color: var(--text); font-weight: 600; }
+.trainer-dialog footer {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  background: var(--panel-soft);
+  padding-block: 1rem;
+}
+.trainer-dialog footer button {
+  padding: .55rem 1rem;
+  font-size: .9rem;
+  font-weight: 600;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+}
+.trainer-dialog footer button:hover { background: var(--button-hover-bg); }
+.trainer-dialog button[value="disable"] { background: #b52e42; border-color: transparent; color: #fff; }
+.trainer-dialog button[value="disable"]:hover { background: #9c2235; }
 .knowledge-dialog button[type="submit"] { display: block; margin-inline: auto; }
 .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; padding-bottom: .5rem; }
 .dialog-header h2 { font-size: 1.2rem; margin: .2rem 0; overflow-wrap: anywhere; }
@@ -200,7 +262,8 @@ html:has(.book-dialog[open]) {
 .header-controls { display: grid; grid-template-columns: auto auto; align-items: center; justify-items: end; gap: 8px 12px; margin-inline-start: auto; }
 .header-resources { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .resource-trigger { padding: 5px 10px; font-size: 13px; font-weight: 700; }
-.resource-trigger:is(:hover, :focus-visible) { color: var(--accent-contrast); background: var(--accent); }
+.trainer-toggle { padding: 3px 9px; font-size: 12px; font-weight: 700; }
+:is(.resource-trigger, .trainer-toggle):is(:hover, :focus-visible) { color: var(--accent-contrast); background: var(--accent); }
 .resource-dialog[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -234,7 +297,7 @@ html:has(.book-dialog[open]) {
 .edition-switch a { background: var(--accent); color: var(--accent-contrast); text-decoration: none; }
 .edition-switch a:hover { text-decoration: underline; }
 .edition-switch button:disabled { background: transparent; color: var(--header-muted); opacity: .7; }
-@media print { .header-controls, .knowledge-panel, .book-dialog[open] { display: none; } }
+@media print { .header-controls, .trainer-toggle, .knowledge-panel, .book-dialog[open] { display: none; } }
 .navigation ul { list-style: none; margin: 0; padding: 0; }
 .navigation a { display: block; text-decoration: none; }
 .navigation ul ul ul { padding-inline-start: 10px; }
