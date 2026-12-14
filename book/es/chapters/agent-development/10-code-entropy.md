@@ -1,5 +1,8 @@
 # Cómo controlar la entropía del código {#agent-code-entropy}
 
+!!! principle "Principio de ingeniería"
+    Una misma regla de negocio exige cambios en varios sitios. **Localiza cada punto donde se toma la decisión y compara los requisitos de quienes lo usan.** Las copias parciales pueden discrepar en casos límite aunque coincidan en los habituales.
+
 Un mes después de la reparación, el almacén pide una pantalla de estado de pedido como la que usa el soporte. Usted le da la tarea a un agente en una sesión nueva. Encuentra el módulo de almacén y agrega una función de búsqueda allí. Ambas pantallas se ven bien para `A-17`. Pero para `a-17` en Passage, el soporte ve “Enviado” mientras que el almacén ve “Pedido no encontrado”. El proyecto ahora tiene dos funciones de búsqueda, y solo una maneja las diferencias de caso. ¿A dónde mirarías en el cambio para atrapar eso antes de su lanzamiento?
 
 ## Cómo un pequeño atajo encarece el siguiente cambio {#agent-entropy-signals}
@@ -28,7 +31,13 @@ Después:
     +-> Etiqueta: A-17
 ```
 
+!!! result-check "Cómo verificar el resultado"
+    Prueba la misma entrada límite por dos rutas. Para cada diferencia, identifica el requisito que la explica o registra un posible defecto.
+
 ## Cuándo empezar el siguiente incremento y cuándo detenerse {#agent-entropy-routine}
+
+!!! principle "Principio de ingeniería"
+    La función nueva cumple su objetivo, pero hay lógica duplicada o las pruebas dejan pasar un fallo conocido. **Pausa el desarrollo, reproduce el problema y pide una revisión independiente de los límites afectados.** Otra función podría depender del atajo y encarecer la corrección.
 
 **Seguir adelante** cuando el nuevo [incremento funcional](#agent-spec-to-change) ha pasado una comprobación de extremo a extremo, los escenarios anteriores aún pasan, y la regla permanece en el módulo acordado. Por ejemplo, ambas tarjetas A-17 ahora muestran solo los eventos de su propia tienda. Puede iniciar [eventos de clasificación](#agent-feature-milestones).
 
@@ -62,11 +71,20 @@ Después:
 
 Si otro agente revisa el cambio, pídele que guarde un informe Markdown como `md_reviews/20261211T120000Z-order-lookup-entropy.md`. Un hallazgo después de la verificación repetida podría decir: “Antes de la corrección, el soporte y el almacén tenían una regla de comparación. Para `passage / " a-17 "`, solo el soporte mostró el estado. Después de la corrección, ambas pantallas usan una regla y devuelven ‘Enviado.’ El recibo aún imprime el número original.” Un revisor dentro de un mes tiene una entrada y resultados esperados con los que verificar esa conclusión.
 
+!!! result-check "Cómo verificar el resultado"
+    Ejecuta el escenario nuevo y las pruebas anteriores en la versión final. Identifica el módulo responsable de la regla común. En una copia aparte, vuelve a introducir un defecto conocido y comprueba que la prueba falla por ese motivo.
+
 ## Simplificar el código sin cambiar el comportamiento {#agent-entropy-refactor}
+
+!!! principle "Principio de ingeniería"
+    Dos funciones pueden compartir un cálculo y presentar los resultados de forma distinta. **Extrae solo la regla común y conserva los requisitos de cada consumidor.** Así un cambio en un sitio puede respetar el formato que necesita otro cliente.
 
 **Antes de empezar.** Copiar los [orders.py](#agent-order-example) y [cinco pruebas](#agent-regression-suite) de trabajo. Necesitas Python 3 y la utilidad `patch`. Trabajar en el directorio que contiene los archivos. Aplicar `case.patch` primero y `warehouse.patch` segundo para que pueda comparar los resultados después de cada cambio.
 
 ¿Qué operaciones deberían cambiar juntas? El soporte y el almacén pueden usar la misma clave de comparación de `number_key(text)`. La etiqueta necesita el número almacenado en el registro, incluidos sus espacios originales y la caja. Una búsqueda de `b-04` debería imprimir `' B-04 '`. Escriba la cadena esperada literalmente en la prueba. Computarlo con la misma función puede poner el mismo error en ambos lados de la comparación. [Sandi Metz sobre la abstracción prematura](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)
+
+!!! analogy "Analogía cotidiana"
+    Un catálogo de biblioteca puede tratar «McDonald» y «mcdonald» como la misma búsqueda. El cartel de una exposición debe conservar las mayúsculas de la portada. Si el catálogo guarda solo la clave de búsqueda, puede perderse la grafía original.
 
 Guardar `warehouse.py` junto a `orders.py`. El almacén busca un registro para imprimir una etiqueta, por lo que necesita el número original y el estado. El soporte solo necesita el estado.
 
@@ -123,18 +141,25 @@ Compara los resultados antes y después del segundo cambio. Passage y `' a-17 '`
 2. Si el comportamiento existente es incorrecto, captura el defecto y arréglalo. A continuación, mueva la regla acordada a una ubicación compartida en un paso separado y vuelva a ejecutar las comprobaciones. Esto distingue un cambio de comportamiento deliberado de una consecuencia accidental de mover código. [Definición de refactoring](https://martinfowler.com/bliki/DefinitionOfRefactoring.html)
 3. Repita el escenario original de cada llamante. Registre el ejemplo, los resultados y la decisión en su [Registro de sesión Markdown](#agent-work-journal) en `md_protocols/`. Si compartir el código requiere muchas excepciones específicas del cliente, reconsidere si los clientes realmente tienen la misma responsabilidad.
 
-!!! analogy "Analogía cotidiana"
-    Un bibliotecario busca los nombres de los autores independientemente del caso, pero copia cada nombre exactamente de la portada para una etiqueta de visualización. La reducción tanto del índice como de la etiqueta simplificaría el proceso a un costo. Los pedidos también tienen dos representaciones: `a-17` y `A-17` deben coincidir durante la búsqueda, y el recibo debe conservar el `A-17` original.
+!!! result-check "Cómo verificar el resultado"
+    Registra las respuestas de cada consumidor antes de refactorizar y repite las mismas consultas después. Verifica los datos seleccionados y su representación original.
 
 ## Cómo verificar que el código está en desuso antes de borrarlo {#agent-dead-code}
 
+!!! principle "Principio de ingeniería"
+    La búsqueda por nombre no encuentra llamadas a una función. **Antes de eliminarla, revisa los registros por nombre, la detección automática y los consumidores externos.** Un framework, un planificador u otro proyecto podrían invocarla.
+
 *Código muerto* a menudo significa una rama inalcanzable, o un cálculo libre de efectos secundarios cuyo resultado nadie usa. No encontrar ninguna llamada directa en una búsqueda de texto es un punto de partida para la investigación. Por ejemplo, el [archivo de prueba](#agent-script-parity) no contiene ninguna línea que llame a `test_same_number_in_passage()`. Sin embargo, `unittest` descubre métodos con el prefijo `test` por su cuenta. [¿Cómo unittest cargas métodos de prueba](https://docs.python.org/3/library/unittest.html#unittest.TestLoader.testMethodPrefix)
+
+!!! analogy "Analogía cotidiana"
+    Nadie en casa recuerda haber usado la llave del recibidor. Resulta que una vez al año el técnico la necesita para abrir el armario de los contadores. Antes de tirar la llave, conviene preguntar también a quienes vienen en fechas concretas.
 
 Prueba esto en una copia separada de los dos archivos. Ejecutar `python3 -m unittest -v test_orders`. Las cinco pruebas en el [suite después de la aceptación](#agent-regression-suite) deberían pasar. Cambia el nombre de `test_spaces_in_passage_input` a `example_spaces_in_passage_input` y repite el comando. Las cuatro pruebas restantes pasan. Busque `test_same_number_in_passage` en la salida: A-17 sin espacios todavía está cubierto, mientras que la entrada acolchada en Passage ahora no está marcada. Restaurar el prefijo `test_` y confirmar que las cinco pruebas se ejecutan.
 
 Para el código de la aplicación, compruebe los registros del controlador, los complementos, las importaciones públicas, los trabajos programados y los formatos más antiguos que aún admite. Busque una entrada que distinga el comportamiento antes y después de la eliminación. Si existe un cliente externo, registre quién conoce su contrato. Una vez que establezca lo que hace el código y por qué es redundante, retírelo en un pequeño cambio y vuelva a ejecutar las comprobaciones a través de los puntos de entrada habituales.
 
-!!! analogy "Analogía cotidiana"
-    Nadie en casa usa una llave en particular todos los días, pero una vez al año un técnico la usa para abrir el panel eléctrico. Una búsqueda de una llamada de prueba directa puede pasar por alto de manera similar a un usuario real. En este ejemplo, la biblioteca `unittest` encuentra el método cuando se ejecuta la suite.
+!!! result-check "Cómo verificar el resultado"
+    En una copia aparte, compara las pruebas que realmente se ejecutaron y el comportamiento de los consumidores antes y después de eliminarla. Si puede haber un consumidor externo, averigua su contrato.
+
 
 [Cómo revisar un cambio de forma independiente](#agent-cross-review)

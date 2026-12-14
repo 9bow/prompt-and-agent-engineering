@@ -133,6 +133,9 @@ Para evaluar la respuesta de un modelo, puede dar Chat GPT o Claude la pregunta 
 - **Sesgo de posición.** Un juez puede favorecer la primera o segunda respuesta independientemente de la calidad. A través de un conjunto de pares, aleatorizar cuya respuesta aparece primero. Si la liberación depende de una comparación particular, presente ese par en ambos órdenes. Pida a una persona que lo revise si el ganador cambia.
 - **Autopreferencia.** Un juez puede favorecer las respuestas generadas por un modelo de su propia familia.
 
+!!! analogy "Analogía cotidiana"
+    Un catador prefiere el primero de dos tés. Intercambias las tazas y vuelve a elegir la primera. Ahora ha ganado el otro té. Antes de cambiar de proveedor, conviene comprobar cuánto influye el orden de presentación.
+
 ### Cómo construir un proceso de evaluación {#53-eval-practice}
 
 1. **Recoger ejemplos etiquetados** con las respuestas esperadas. Incluya casos comunes y límite, entradas vacías y tipos de fallas críticas. Elija el tamaño de la muestra de acuerdo con la precisión que necesita y la frecuencia de casos raros.

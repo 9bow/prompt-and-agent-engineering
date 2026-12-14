@@ -43,6 +43,9 @@ Estos parámetros son útiles cuando se reproduce una configuración existente o
 
 En el primer caso ya sabemos cuál será el siguiente token. En el segundo, un bit basta para indicar cuál de los dos sigue. Incluso con entropía cero, la respuesta puede ser errónea. Por ejemplo, una gramática podría haber dejado un solo token válido.
 
+!!! analogy "Analogía cotidiana"
+    Sacas una bola al azar de una bolsa. Si todas son blancas, ya sabes el color. Si hay tantas blancas como azules, basta una respuesta de sí o no a «¿Es blanca?» para saberlo. Son los casos de 0 y 1 bit de la tabla.
+
 ### Temperatura dinámica {#dynamic-temperature}
 
 En `llama.cpp`, la temperatura dinámica se adapta a la entropía de la distribución de corriente.
@@ -82,6 +85,9 @@ Un positivo mayor n baja el límite. Con cinco iguales logits, σ = 0 y `top_n_s
 | `typical_p` | flotar (0-1) | 1.0 | 1.0 |
 
 Compare el **surprisal** de cada candidato con el [Entropía de la distribución](#additional-samplers). Una diferencia absoluta más pequeña pone el token más temprano en la lista. El muestreador acumula masa de probabilidad en ese orden, usando `typical_p` como umbral. En el ejemplo con dos tokens igualmente probables, la supervivencia de cada token es igual a la entropía, por lo que ambos son igualmente típicos en esta medida. [Implementation in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L1917-L1965)
+
+!!! analogy "Analogía cotidiana"
+    En 10 días, el trayecto al trabajo duró 20 minutos en 5 ocasiones, 30 en 3 y 55 en 2. La duración más frecuente fue de 20 minutos y la media de todos los trayectos fue de 30. El muestreo típico da prioridad a los tokens cuya sorpresa está más cerca de la media ponderada por las probabilidades.
 
 | typical_p | Efecto |
 | --- | --- |

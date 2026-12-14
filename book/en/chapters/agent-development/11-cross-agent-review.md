@@ -1,5 +1,8 @@
 # Independent review based on what can go wrong {#agent-cross-review}
 
+!!! principle "Engineering principle"
+    An implementer and their tests may share a faulty assumption. **Give an independent reviewer the requirement, exact revision and run instructions. Ask for a counterexample.** A fresh review helps when the reviewer can derive the expected outcome independently.
+
 Your agent proposes simplifying the lookup. The implementer’s log in `md_protocols/` shows that A-17 at Depot is still ready for pickup. What will an operator at Passage see when only Depot has the order number? Open a separate session for an independent check. You can use your usual client or, for example, Kimi Code CLI, provided it can access the revision under review and run Python locally. [Kimi Code CLI](https://github.com/MoonshotAI/kimi-code)
 
 ## What to give a reviewer {#agent-review-input}
@@ -10,7 +13,13 @@ Give the agent the original revision, the proposed revision, the diff, the agree
 
 You can repeat the query that exposed a discrepancy. If the form changed, also ask the reviewer to trace a request from store selection to the on-screen message. If an external tool changed, check whose permissions it uses and what it writes to the log.
 
+!!! result-check "How to verify the result"
+    Use the report to repeat the check on the same revision. For any discrepancy, verify the input, expected result and actual response. If none was found, identify which scenarios were checked and which remain untested.
+
 ## Combining findings and deciding whether to merge {#agent-review-decision}
+
+!!! principle "Engineering principle"
+    Several findings can describe a single defect. **Group findings by cause and impact while keeping each reproduction case.** A shared fix may resolve one symptom and leave another.
 
 You can give an agent the revision under review and this assignment:
 
@@ -38,6 +47,9 @@ The CLI was checked. The web form was not run on this revision.
 
 Group the findings by cause and consequence. If two agents find that the lookup ignores the store, you have two observations of one defect. A whitespace discrepancy has its own input and fix. If the agents disagree on whether you can index orders by number alone, ask them to retrieve both A-17 statuses in turn. Resolve questions about what the operator should see with the requirement owner.
 
+!!! analogy "Everyday analogy"
+    A shopper spots two loaves on the receipt after buying one. The cashier finds two scans of that loaf in the log. Those are two observations of one defect. A wrong price for milk on the same receipt will still be wrong after the extra loaf is removed.
+
 | Review outcome | Action before merge |
 | --- | --- |
 | A criterion is demonstrably violated | Give the implementing agent the input and observed failure. After the fix, ask the reviewer to repeat that input and check the other store. |
@@ -56,7 +68,13 @@ and [follow-up review](../md_reviews/20261210T114500Z-order-status-recheck.md).
 
 The first link gives the engineer the command and observed result. The second identifies the verified revision and links back to the original finding.
 
+!!! result-check "How to verify the result"
+    For a fixed defect, find the revision and the rerun result for each case. Document why a finding was dismissed or, if deferred, who will revisit it and what will trigger that review.
+
 ## A single implementer, an independent reviewer, or parallel work {#agent-work-patterns}
+
+!!! principle "Engineering principle"
+    Two agents can finish their parts successfully and produce incompatible interfaces. **Agree on the contract, examples and editing boundaries before parallel work begins.** Both implementers can then test the same behavior at the module boundary.
 
 | Arrangement | When to use it | What to provide |
 | --- | --- | --- |
@@ -66,7 +84,13 @@ The first link gives the engineer the command and observed result. The second id
 
 If a lookup returns `None` for a miss while its caller expects an exception, their integration might display a literal `None` in place of “Order not found.” Each part could pass isolated tests written around incompatible expectations. Agree on one miss example before splitting the work. Separate Git worktrees let each agent edit files and run checks independently. After merging, repeat the shared scenario. [Agent workflow patterns](https://www.anthropic.com/research/building-effective-agents) · [Git worktrees](https://git-scm.com/docs/git-worktree)
 
+!!! result-check "How to verify the result"
+    After integration, run a success and a failure through both modules. For each case, compare the service response and the caller’s handling of it with the agreed contract.
+
 ## Delegating one research question to a subagent {#agent-delegate-research}
+
+!!! principle "Engineering principle"
+    Tracing dependencies can distract from the main task. **Delegate one bounded question to a subagent and request references to supporting evidence.** You can verify a short answer with code locations without importing the entire investigation.
 
 The warehouse wants the lookup command to return JSON. You are managing the change in your main session. Before changing the output, you need to know who reads its current format. If tracing callers will take time, the main agent can delegate that question to a **subagent**, a separate agent that investigates a limited question and brings its findings back to the main session. If you already know the one script involved, it is quicker to open it yourself.
 
@@ -74,7 +98,13 @@ The warehouse wants the lookup command to return JSON. You are managing the chan
 
 You can check the answer against the [support scripts](#agent-script-inventory). For example, `check-passage.sh` compares the entire line with “Shipped.” For A-17, `{"status":"Shipped"}` would fail that comparison even if the command exited with code 0. The main agent opens the script and checks the condition. You now have a reason to keep text as the default and propose a separate JSON mode for the warehouse. The subagent reports back in the chat, the main agent records the finding in its Markdown log in `md_protocols/` and updates the plan, and you decide what compatibility to preserve. [Delegating focused investigations](https://www.anthropic.com/research/building-effective-agents)
 
+!!! result-check "How to verify the result"
+    Open the cited call site. Reproduce at least one consequence and note which consumers the investigation did not cover.
+
 ## When a change crosses several boundaries {#agent-review-example}
+
+!!! principle "Engineering principle"
+    Several reviewers can repeat one check and miss the same risk. **Give each reviewer a distinct question about the same revision.** One can trace module boundaries, another can test behavior and a third can check whether the tests catch regressions.
 
 One reviewer can cover several questions for a local change. When a shared service and its callers change together, give agents the same revision and different assignments. Have each investigate their risk independently before you [compare findings](#agent-review-decision).
 
@@ -131,3 +161,6 @@ First write down your own observation from each viewpoint, then compare it with 
 | Store comparison restored as well | Being packed — correct | Order not found — correct |
 
 After the review, restore the working function and run all five tests. Take stock with the [agentic development checklist](#agent-practice-checklist). On a second pass, [turn the check into a skill](#agent-skills).
+
+!!! result-check "How to verify the result"
+    For each material risk, find an observation or an explicit open question. Check which revision each conclusion covers.

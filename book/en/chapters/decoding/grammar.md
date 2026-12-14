@@ -4,6 +4,9 @@
 
 GBNF describes valid strings. The decoder tracks the parse state of the generated prefix, including nested structures. It admits a token only if its text is compatible with that state. An output completed according to the grammar follows its syntax. An external stop can leave the client with only a prefix.
 
+!!! analogy "Everyday analogy"
+    A flight number field accepts two letters followed by three digits. After `AB`, you can paste `12`, but `1X` would break the format. The complete number `AB123` fits the format. You still need the timetable to see whether that flight runs today.
+
 ## 4.2 JSON Schema and structured output {#42-json-schema}
 
 Choose the request format for the endpoint you use.

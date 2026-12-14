@@ -1,5 +1,8 @@
 # Lista de verificación para el desarrollo eficaz con agentes {#agent-practice-checklist}
 
+!!! principle "Principio de ingeniería"
+    Un archivo de reglas apenas dice si el equipo las aplica. **Evalúa cada práctica con evidencias del trabajo reciente.** Un comando, su resultado o un hallazgo reproducible permiten ver cuándo se aplicó.
+
 Empieza por la última tarea terminada. Busca pruebas de cada práctica en un comando, un cambio de código o un registro de pruebas. Antes de elegir «Lo uso habitualmente», comprueba otras tareas recientes en las que podías aplicarla. Las opciones son <span data-rating="regular">Lo uso habitualmente</span>, <span data-rating="sometimes">Lo uso a veces</span>, <span data-rating="next">Vale la pena adoptarlo</span>, <span data-rating="unneeded">Aún no lo necesito</span>.
 
 | ¿Qué puedo verificar en mi tarea? | Para profundizar | Mi valoración |
@@ -16,3 +19,6 @@ Empieza por la última tarea terminada. Busca pruebas de cada práctica en un co
 | **Procedimientos repetibles.**{data-practice="agent-skill-authoring"} Para una comprobación que tenía que explicar desde cero en cada ocasión, escribí una habilidad en `SKILL.md`. En una sesión nueva, el agente encontró las instrucciones, ejecutó la comprobación y obtuvo el resultado esperado. | [Cómo escribir una habilidad](#agent-skill-authoring) · [Cómo evaluar su utilidad](#agent-workflow-eval) | |
 
 En la próxima tarea, elige una práctica que habría evitado un retraso o un error concreto. Si Codex agotó su cuota y tardaste media hora en reconstruir la investigación con Claude Code, empieza por documentar el traspaso. La próxima vez comprueba si el agente que toma el relevo puede repetir la última prueba a la primera con esa información.
+
+!!! result-check "Cómo verificar el resultado"
+    Repite la evaluación en la siguiente tarea pertinente. Compara cuántas veces tuviste que intervenir y qué errores detectaste antes de la aceptación.

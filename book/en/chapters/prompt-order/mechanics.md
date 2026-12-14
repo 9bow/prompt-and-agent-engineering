@@ -53,6 +53,9 @@ If final labels don’t explain an error, compare the scores at the first point 
 
 Suppose the application requests an object with just the field `can_be_used`. In both variants, compare continuation scores after exactly the same response prefix, such as `{"can_be_used":`.
 
+!!! analogy "Everyday analogy"
+    Two navigation apps take you down the same street to a junction. One suggests turning and the other says to go straight. Compare their choices at that junction. Three turns later they are already planning routes from different places.
+
 ### Step 1. Data before the rule {#_12}
 
 Record the exact input and output. If the runtime returns log probabilities, locate the first token where the valid continuations `true` and `false` differ. Account for the space after the colon and the tokenizer used by this model.

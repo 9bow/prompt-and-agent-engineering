@@ -1,5 +1,8 @@
 # When execution stops before the response arrives {#agent-recovery}
 
+!!! principle "Engineering principle"
+    A lost reply leaves the outcome uncertain. **Persist the operation key and parameters before sending. After a failure, look up the result by the original key if the service supports it.** Without an idempotency guarantee, a retry can duplicate the action.
+
 In the [task log](#agent-work-journal) you found the command and repeated the order lookup. Now consider a different request. A customer wants their parcel held longer, and the operator authorizes creating one ticket. Your agent sends the request and loses the connection. The log shows it was sent but contains no ticket number. Asking another agent to “finish the job” could create a second ticket. How do you find out what happened to the first one?
 
 The model context holds what the agent saw on the current step. The Markdown log tells you and a new agent why the operator requested an extension. To check the outcome with the service, the program needs **durable operation state**: the key, parameters, and last confirmation. Save the key before sending and keep it somewhere accessible after a restart. The example uses a database file. If the working directory can disappear along with the process, keep the state outside it. [How idempotency keys work](#tool-idempotency)
@@ -77,7 +80,16 @@ print("Service confirmed ticket", receipt[0])
 3. From a fresh, empty directory, start directly with `resume`, pointing to the same script. Expect “No such operation in the log.” The program reports only a request for which it has a saved key. If the key exists but the service cannot confirm the outcome, leave the operation pending reconciliation.
 4. In another empty directory, copy the script and insert `raise SystemExit(75)` immediately before `service = sqlite3.connect("service.db")` at the top level. Run `send`, remove the inserted line, and run `resume`. Expect “Creation has not yet been confirmed,” exit 1. The log already holds the key, but the service has no ticket. The key alone cannot establish success.
 
+After `resume`, inspect the tickets table. Run this command in the directory from step 2 and again in the directory from step 4.
+
+```sh
+python3 -c "import sqlite3; print(list(sqlite3.connect('service.db').execute('SELECT operation, ticket FROM tickets')))"
+```
+
 Once you have confirmation, append “The system of record returned T17 for op-42” to the Markdown recovery log in `md_protocols/`. You can now give the operator the ticket number. If the customer later asks for the order’s current status as well, look it up again using the operator’s permissions. It may have changed since the ticket was created.
 
 !!! analogy "Everyday analogy"
     A register runs out of paper immediately after payment. The cashier still has the transaction number, and the payment system has the result. The next cashier uses the number to verify the payment and print confirmation. A note saying “the customer came in to pay” explains the circumstances but establishes neither that payment succeeded nor that it is safe to charge again.
+
+!!! result-check "How to verify the result"
+    In step 1 the service created the ticket, but the reply was lost. In step 2 running `resume` again should confirm the same ticket ID. The table should contain just one row, `[('op-42', 'T17')]`. In step 4 the interruption came before the write. The table is empty (`[]`) and the client cannot confirm creation.

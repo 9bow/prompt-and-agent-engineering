@@ -4,6 +4,9 @@
 
 “Damn delicious! I’ll be back tomorrow.” («¡Está buenísimo, carajo! Mañana vuelvo»). El dueño del café quiere saber si al cliente le gustó la comida. El moderador debe decidir si la reseña puede publicarse de inmediato. En este ejemplo, el editor ha incluido la palabra inglesa “damn” en la lista de términos que requieren revisión.
 
+!!! analogy "Analogía cotidiana"
+    Un periódico tiene su propia norma. Si una carta contiene un teléfono personal, se aplaza la publicación hasta que se retire el número. Un lector agradece a la redacción su trabajo y deja su teléfono. Al quitar el número, la carta ya se puede publicar y el tono sigue siendo positivo.
+
 ```text
 ## RULES
 Label author_sentiment as POSITIVE, NEGATIVE or NEUTRAL.

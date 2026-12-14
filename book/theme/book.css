@@ -369,6 +369,31 @@ html:lang(zh) .markdown-body pre code {
   }
   [data-path="chapters/fundamentals/introduction.md"] td + td { padding-top: 2px; }
 }
+.markdown-body :is(.principle, .result-check) {
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel);
+  break-inside: avoid;
+}
+.markdown-body :is(.principle, .result-check) > p { margin: 0; }
+.markdown-body .principle > .admonition-title {
+  color: var(--accent-fg);
+  font-size: .85rem;
+  letter-spacing: .04em;
+  margin-bottom: .35rem;
+  text-transform: uppercase;
+}
+.markdown-body .result-check {
+  border: 0;
+  border-inline-start: 3px solid var(--quiz-correct);
+  border-radius: 0;
+  padding-block: 4px;
+  background: transparent;
+}
+.markdown-body .result-check > .admonition-title { color: var(--quiz-correct); }
 .markdown-body .analogy {
   margin: 14px 0;
   padding: 9px 13px;

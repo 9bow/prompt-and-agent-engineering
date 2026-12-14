@@ -1,5 +1,8 @@
 # Checking a change from the user’s point of view {#agent-acceptance}
 
+!!! principle "Engineering principle"
+    The tests passed. Can a user complete the task? **Follow the user’s actual path with the right permissions and an outcome you know in advance.** Calling an internal function can miss errors in input handling, data selection or presentation.
+
 **Before you start.** Copy `orders.py` and [test_orders.py](#agent-script-parity) into a separate folder. Start with `python3 -m unittest -v test_orders`. All four tests should pass. In the diff, replace the line marked `-` with the one marked `+`. End with the working implementation and keep all five tests.
 
 Your agent reports that four automated tests pass. Support wants to know whether the fix can ship. Go back to the ticket. The customer gave the number A-17 and the operator selected Passage. Which status will the operator see on the version you are about to release?
@@ -17,7 +20,13 @@ Use the corrected [order service](#agent-order-example). The operator has select
 
 Read the last two rows together. The first confirms that B-04 exists at Depot and that spaces in the stored number did not prevent a match. “Order not found” at Passage now tests the boundary between the stores. If B-04 were absent from the data altogether, the same response would tell you very little about that boundary.
 
+!!! result-check "How to verify the result"
+    Try a normal case and a case that should return no result. Check both the visible response and the success or failure signal against the requirements.
+
 ## Evidence for acceptance {#agent-acceptance-evidence}
+
+!!! principle "Engineering principle"
+    A read can return the right answer while changing stored data. **Take an independent snapshot before the call and compare it with the state afterwards.** A response and a row count can both miss a change to one field.
 
 Save a Markdown acceptance log, for example `md_protocols/20261210T111000Z-order-status-acceptance.md`. For each command, record the program revision, input, expected and actual output, and exit code. You can also present the four scenarios as an [automated run](#agent-script-parity). The [specification](#agent-spec-example) makes another promise: viewing a status preserves the order data. A program could print the right answer while changing a different record. Also, each CLI invocation in our prototype starts with a fresh list.
 
@@ -44,10 +53,13 @@ Repeat with `python3 -O check_readonly.py`. Under optimization [Python removes `
 
 You have checked four requests through the CLI and verified that two function calls preserve the records. If the release also includes a web form, open it in a test environment using an operator account. Select Passage, enter A-17, inspect the store code that was sent, and read the status **on the screen**. The local prototype covers the lookup and command line. The form and user permissions need their own scenario.
 
-!!! analogy "Everyday analogy"
-    After repairing a faucet, a plumber tries both handles. Hot and cold water flow correctly. Then a dry tissue held under the joint picks up a drop. The order lookup also has two observable results: what the operator sees and what happens to the data during the request.
+!!! result-check "How to verify the result"
+    In a test copy, change one field between the snapshot and the comparison, keeping the row count constant. Verify that the preservation check reports the difference.
 
 ## Testing the acceptance checks themselves {#agent-independent-verification}
+
+!!! principle "Engineering principle"
+    A test and the program can make the same mistake. **Derive the expected result from the requirement and source data independently of the code under test.** A bug in the implementation then leaves the reference answer intact.
 
 An operator at Passage copies an order number from a receipt. The search field contains `' a-17 '` (the quotes mark the boundaries). The order exists. The [lookup specification](#agent-spec-example) calls for the same comparison rules in both stores. Would our checks catch a bug in this particular combination?
 
@@ -93,7 +105,13 @@ Add this method at the end of the `OrderLookupTests` class in the [original four
 
 Run `python3 -m unittest -v test_orders`. Only the new test fails: the lookup command exited with code 1 instead of 0. Restore `key = number_key(number)` and run the suite again. All five now pass. Copy the updated `test_orders.py` from the experiment back into your project alongside the working `orders.py` and rerun the tests there. Use this suite to check subsequent changes.
 
+!!! result-check "How to verify the result"
+    Confirm that the test fails specifically because the rule is violated and passes after the fix. A setup failure proves nothing about that rule.
+
 ### Who checks the verifier? {#agent-verifier-audit}
+
+!!! principle "Engineering principle"
+    An overly strict test can reject a valid solution. **Test the promised behavior while leaving room for valid implementation choices.** An internal algorithm change can then preserve the acceptance criteria.
 
 Give the implementer the specification and regular tests. Before acceptance, select an additional input and work out the expected answer from the source records. You can delegate this to an agent in a separate session. Check the expectation against the operator’s agreement.
 
@@ -112,3 +130,6 @@ A valid extra case follows from an agreement with the user. If the specification
     After a suitcase repair, someone lifts the empty case by its handle, then rolls the loaded case on its wheels. Both checks pass, yet the handle comes off when they lift the loaded case. A customer reasonably expects to lift it with their belongings inside. That combination belongs in the check. The color of the screws has no bearing on the handle’s strength.
 
 Append the revision and actual result to the acceptance log in `md_protocols/` and give support a short summary. The same short note will help if you need to open a fresh session. [What to keep in context](#agent-context) · [How to record verified results](#agent-work-journal)
+
+!!! result-check "How to verify the result"
+    Consider another implementation with the same behavior. If the check rejects it, identify the violated requirement or remove the unnecessary constraint.

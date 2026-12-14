@@ -4,6 +4,9 @@
 
 GBNF describe cadenas válidas. El descodificador rastrea el estado de análisis sintáctico del prefijo generado, incluyendo estructuras anidadas. Admite un token solo si su texto es compatible con ese estado. Una salida completada según la gramática sigue su sintaxis. Un stop externo puede dejar al cliente con solo un prefijo.
 
+!!! analogy "Analogía cotidiana"
+    El campo «Número de vuelo» admite dos letras seguidas de tres cifras. Después de `AB` puedes pegar `12`, pero `1X` incumpliría el formato. El número completo `AB123` cumple el formato. Para saber si ese vuelo opera hoy, hay que consultar el horario.
+
 ## 4.2 JSON Schema y salida estructurada {#42-json-schema}
 
 Elija el formato de solicitud para la endpoint que utilice.
@@ -44,12 +47,12 @@ Supongamos que `maybe` tiene la puntuación más alta después de `{"answer":`, 
 
 ### Qué comprobar después de la generación {#_9}
 
-Analizar el texto como JSON, a continuación, comprobar los tipos y las restricciones de esquema. Finalmente, compara los valores con la fuente. Un `true` incorrecto en lugar de `false` puede pasar ambos controles formales.
+Analiza el texto como JSON y comprueba los tipos y las restricciones del esquema. Por último, compara los valores con la fuente. Un `true` incorrecto en lugar de `false` puede pasar ambas comprobaciones formales.
 
 ## 4.4 Cómo diagnosticar problemas de gramática {#44-grammar}
 
 1. Para JSON truncado, inspeccione la razón de parada, `n_predict`, contexto disponible y cadenas `stop`. Confirme que la aplicación recopiló cada fragmento de una respuesta transmitida.
 2. Si la respuesta se completa pero los campos no son esperados, verifique el nombre del parámetro endpoint y el soporte para las palabras clave del esquema JSON que utilizó.
-3. Si los tipos son correctos pero un valor es incorrecto, pruebe el prompt y los datos en ejemplos con respuestas conocidas. Aumentar top-K solo no solucionará un error de clasificación.
+3. Si los tipos son correctos pero un valor es erróneo, prueba el prompt y los datos con ejemplos de respuesta conocida. Aumentar top-K por sí solo no corrige un error de clasificación.
 
 ---

@@ -73,6 +73,9 @@ Entrada x -+                               +--> (+) --> salida
                 matrices entrenables
 ```
 
+!!! analogy "Analogía cotidiana"
+    Sobre un plano de la ciudad colocas una lámina transparente con desvíos temporales. La ruta a la estación cambia aunque el plano siga intacto. Un desvío obsoleto puede incluso alargar el trayecto. Un adaptador LoRA también puede empeorar el resultado de una tarea conocida sin modificar los pesos de base.
+
 Primero defina las respuestas y comprobaciones esperadas. Proporcione una fuente actual si falta información. Si el modelo malinterpreta el formato, aclarar la instrucción y dar ejemplos. Cuando el mismo error persiste en casos representativos, considere probar ajuste fino. Las instrucciones y los ejemplos en contexto siguen siendo útiles después de la adaptación.
 
 ---
@@ -100,6 +103,9 @@ Compare las versiones originales y cuantificadas en entradas idénticas, especia
 ## 25. Destilación {#25-distillation}
 
 En la destilación, un estudiante aprende a reproducir el comportamiento de un modelo de maestro. La destilación clásica utiliza la distribución de probabilidad del profesor. En la destilación a nivel de secuencia, el estudiante entrena en respuestas completas generadas por el maestro. Este último requiere solo pares prompt - respuestas. [Kim y Rush, destilación de conocimiento a nivel de secuencia](https://aclanthology.org/D16-1139/)
+
+!!! analogy "Analogía cotidiana"
+    El profesor elige la respuesta A. Con esa letra, el alumno no sabe cuánto dudó el profesor entre A y B. Tanto un reparto del 51% y el 49% como uno del 99% y el 1% sitúan a A en primer lugar, pero valoran de forma muy distinta la alternativa B.
 
 ---
 

@@ -4,6 +4,9 @@ Utilice esta referencia para cuantificar la incertidumbre en una comparación, s
 
 **¿Qué tan estable es esa estimación?** En un bootstrap pareado, dibuje una muestra del mismo tamaño que el conjunto de prueba, con reemplazo. Mantenga los resultados de ambas versiones juntos para cada registro seleccionado. Esto preserva qué errores específicos corrigió la nueva versión. El siguiente código reproduce un intervalo de percentil 95% aproximado para la tabla de ejemplo.
 
+!!! analogy "Analogía cotidiana"
+    Cada una de 100 fichas contiene dos notas del mismo trabajo, una por cada sistema de evaluación. Saca una ficha, copia las dos notas y devuélvela a la caja. Haz 100 extracciones en total. Algunos trabajos pueden aparecer varias veces y otros ninguna, pero cada par sigue correspondiendo al mismo trabajo.
+
 **Antes de empezar.** Mira el [100 casos emparejados](#eval-paired-holdout). Las dos versiones acordaron la corrección en 80 casos, por lo que esos pares contribuyen con cero a la diferencia. Guarde el código como `bootstrap.py` y ejecute `python3 bootstrap.py`. Los datos están incluidos. La biblioteca estándar Python 3.12 es suficiente.
 
 ```python
@@ -74,6 +77,9 @@ accept
 ```
 
 **Si falta el registro**, compare tres respuestas a la misma pregunta. “I’ll check later” obtiene `reject` por omitir el estado. “A-71 Enviado” obtiene `reject` por nombrar otro orden. “A-17 Enviado” obtiene `human_review` y `accuracy: null` porque el estado aún no se puede verificar.
+
+!!! analogy "Analogía cotidiana"
+    El paquete indica el número 8 y el albarán el 6. Por impecable que sea el embalaje, las direcciones no coinciden. Si la lluvia ha borrado el número del albarán, el repartidor tendrá que verificarlo. En el primer caso se conoce la discrepancia. En el segundo faltan datos.
 
 Verifique el acuerdo sobre los ejemplos anotados de forma independiente por dos personas, especialmente cerca del umbral de decisión.
 

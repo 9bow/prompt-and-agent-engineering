@@ -24,6 +24,9 @@
 
 Whichever filter goes first, A and B together retain 0.80 of the original mass. Divide both probabilities by 0.80 so they sum to 1 again. We get `P(A) = 0.625` and `P(B) = 0.375`. Which filter comes next?
 
+!!! analogy "Everyday analogy"
+    Four dishes get 50, 30, 15 and 5 votes. Drop the last two dishes and their votes. The leader now has 50 of the remaining 80 votes, clearing 60% on its own. The runner-up still has 30 votes to the leader’s 50. The share of the total used by top-P changes, while the ratio to the leader used by min-P stays the same.
+
 In the [standard order](#12-sampler-chain), min-P goes second. Its cutoff is `0.40 × 0.625 = 0.25`. In reverse order, top-P goes second with a threshold of 0.60.
 
 ```{.text .ascii-diagram role="img" aria-label="Starting from A, B, C and D, either first filter retains A and B. After top-P, B clears min-P because 0.375 exceeds 0.25. After min-P, A alone reaches the top-P threshold with 0.625."}

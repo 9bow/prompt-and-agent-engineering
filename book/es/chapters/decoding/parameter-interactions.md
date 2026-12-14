@@ -24,6 +24,9 @@
 
 Con cualquiera de los dos filtros, A y B conservan entre los dos 0.80 de la masa original tras la primera etapa. Divide las dos probabilidades por 0.80 para que vuelvan a sumar 1. Se obtiene `P(A) = 0.625` y `P(B) = 0.375`. ¿Qué filtro viene ahora?
 
+!!! analogy "Analogía cotidiana"
+    Cuatro platos reciben 50, 30, 15 y 5 votos. Retira los dos últimos platos y sus votos. El primero reúne ahora 50 de los 80 votos restantes y supera por sí solo el 60%. El segundo sigue teniendo 30 votos frente a los 50 del primero. Cambia la proporción del total que usa top-P y se mantiene la proporción respecto al líder que usa min-P.
+
 En el [orden estándar](#12-sampler-chain), min-P va en segundo lugar y su umbral es `0.40 × 0.625 = 0.25`. En el orden inverso, top-P va en segundo lugar con un umbral de 0.60.
 
 ```{.text .ascii-diagram role="img" aria-label="Ambos filtros conservan A y B al aplicarse primero. Tras top-P, B pasa min-P porque 0.375 supera 0.25. Tras min-P, A alcanza por sí solo el umbral de top-P con 0.625."}

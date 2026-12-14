@@ -331,6 +331,8 @@ print(len(first), offset, len(last), last[0][0], end)
             self.assertEqual(output.stdout.strip(), self.confirmed)
         with sqlite3.connect(self.work / "service.db") as db:
             self.assertEqual(db.execute("SELECT * FROM tickets").fetchall(), [("op-42", "T17")])
+        inspect, = listings(self.agents / "operation-recovery.md", "sh")
+        self.assertEqual(self.run_example("sh", "-c", inspect).stdout.strip(), "[('op-42', 'T17')]")
         with sqlite3.connect(self.work / "session.db") as db:
             self.assertEqual(db.execute("SELECT ticket FROM operations").fetchall(), [("T17",)])
 
@@ -345,6 +347,8 @@ print(len(first), offset, len(last), last[0][0], end)
         self.assertIn(self.unconfirmed, result.stderr)
         with sqlite3.connect(self.work / "service.db") as db:
             self.assertEqual(db.execute("SELECT * FROM tickets").fetchall(), [])
+        inspect, = listings(self.agents / "operation-recovery.md", "sh")
+        self.assertEqual(self.run_example("sh", "-c", inspect).stdout.strip(), "[]")
 
     def test_paired_bootstrap(self):
         source, = listings(self.chapters / "fundamentals" / "evaluation-reference.md", "python")

@@ -1,5 +1,8 @@
 # Cómo retomar el trabajo si el agente deja de estar disponible {#agent-execution}
 
+!!! principle "Principio de ingeniería"
+    La sesión puede interrumpirse justo después de un hallazgo importante. **Registra sobre la marcha la versión comprobada, el comando, el resultado real y el paso siguiente.** Quien retome la tarea podrá distinguir lo ejecutado de lo pendiente sin consultar el chat.
+
 Para este traspaso de tareas, tome el proyecto como estaba antes de la aceptación. El directorio ya contiene `orders.py` con el error de búsqueda A-17 y `test_orders.py` con el [Las cuatro primeras pruebas](#agent-script-parity). Has reproducido el bug. Le pediste a Claude Code que arreglara la búsqueda. Mientras respondía al soporte, el cliente informó que había alcanzado su límite de uso. El último mensaje del agente fue “Verificaré la condición en `find_status`”. ¿Salvó un cambio? ¿Ha realizado las pruebas? La conversación deja abiertas ambas preguntas.
 
 ## Qué guardar mientras el agente está disponible {#agent-handoff}
@@ -8,7 +11,13 @@ Para este traspaso de tareas, tome el proyecto como estaba antes de la aceptaci�
 
 Para una pequeña solución, tiene sentido permanecer en la misma sesión mientras está disponible y ya tiene la evidencia que necesita. Tan pronto como el agente reproduzca el fallo, pídale que registre el comando y el resultado real en su registro de sesión Markdown en `md_protocols/`. Agregue otra entrada cuando un archivo cambie, cuando termine un control o cuando el agente llegue a una pregunta que solo usted pueda responder. Unas pocas líneas en cada uno de estos puntos le permiten recoger el trabajo después de una interrupción inesperada.
 
+!!! result-check "Cómo verificar el resultado"
+    Imagina que la sesión termina ahora. ¿Bastan los archivos y las notas guardados para repetir la última comprobación?
+
 ## Un registro en Markdown por sesión {#agent-work-journal}
+
+!!! principle "Principio de ingeniería"
+    En un registro se puede confundir una intención con un resultado. **Separa las observaciones de los pasos pendientes.** Así queda claro qué hipótesis falta por comprobar.
 
 Esto es lo que encuentras en `md_protocols/20261210T101500Z-order-status-claude.md` después de la interrupción. Los nombres de archivo, las horas y las revisiones en estos ejemplos son ilustrativos. Busque `order-status` en los nombres de archivo para encontrar todos los registros de esta tarea. [Convenciones de directorios y nombres](#agent-project-records)
 
@@ -26,7 +35,13 @@ python3 orders.py --store depot --number A-17 → «Listo para recoger», salida
 Siguiente paso: comprobar si find_status compara la tienda al seleccionar la fila.
 ```
 
+!!! result-check "Cómo verificar el resultado"
+    Entrega a otra persona la copia de trabajo y solo el registro. ¿Puede identificar el último resultado confirmado y la pregunta que sigue abierta?
+
 ## Cómo retomar el trabajo {#agent-resume-journal}
+
+!!! principle "Principio de ingeniería"
+    Tras una interrupción puede haber cambios guardados y un proceso que aún escribe archivos. **Antes del relevo, confirma que la escritura ha terminado y contrasta los archivos actuales con el registro.** Así evitas cambios incompatibles y corregir dos veces el mismo defecto.
 
 Si tu asignación se renueva pronto y la corrección puede esperar, puedes volver a la misma sesión. Si la corrección vence hoy, elija un cliente disponible aprobado para el código del proyecto. Durante el mantenimiento del proveedor, verifique qué servicio utiliza la alternativa. Una interfaz diferente puede seguir dependiendo del mismo servicio no disponible o de la misma cuenta con una cuota agotada.
 
@@ -48,7 +63,8 @@ Repetí ambos comandos de las 10:15. Passage → «Enviado», Depot → «Listo 
 python3 -m unittest -v test_orders — cuatro pruebas superadas. Listo para revisión.
 ```
 
-!!! analogy "Analogía cotidiana"
-    Por la mañana, encontraste un charco debajo del fregadero de la cocina, anotaste “fugas en la trampa de drenaje” y apretaste el porro antes de que te llamaran. Esa noche se seca la trampa y corre agua a través de ella. Si no aparecen nuevas gotas, puede dejar la articulación sola. La nota te dice dónde empezaste. El agua corriente te dice lo lejos que has llegado. Después de que se caiga una sesión, inspeccionar el archivo actual y buscar A-17 nuevamente hace el mismo trabajo.
+!!! result-check "Cómo verificar el resultado"
+    Repite la última comprobación que sea seguro ejecutar de nuevo. Si el resultado difiere del registro, compara primero versiones, cambios locales y entradas.
+
 
 Puede repetir con seguridad una búsqueda de pedidos. Si la sesión se cayó después de enviar una solicitud a **Crear una incidencia**, primero averigua si el servicio la aceptó. [Recuperación después de una respuesta perdida](#agent-recovery) · [Entregar un cambio más grande en varias sesiones](#agent-multi-session)

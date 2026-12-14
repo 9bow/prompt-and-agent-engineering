@@ -43,6 +43,9 @@ These parameters are handy when reproducing an existing configuration or running
 
 In the first case, we already know the next token. In the second, one bit is enough to specify which of two tokens comes next. Even at zero entropy the answer can be wrong. For instance, a grammar may have left only one valid token.
 
+!!! analogy "Everyday analogy"
+    Draw a ball at random from a bag. If every ball is white, you already know its color. With equal numbers of white and blue balls, one yes-or-no answer to “Is it white?” tells you the color. Those are the 0-bit and 1-bit cases in the table.
+
 ### Dynamic temperature {#dynamic-temperature}
 
 In `llama.cpp`, dynamic temperature adapts to the entropy of the current distribution.
@@ -82,6 +85,9 @@ A larger positive n lowers the cutoff. With five equal logits, σ = 0 and `top_n
 | `typical_p` | float (0–1) | 1.0 | 1.0 |
 
 Compare each candidate’s **surprisal** with the [entropy of the distribution](#additional-samplers). A smaller absolute difference puts the token earlier in the list. The sampler accumulates probability mass in that order, using `typical_p` as the threshold. In the example with two equally likely tokens, each token’s surprisal equals the entropy, so both are equally typical by this measure. [Implementation in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L1917-L1965)
+
+!!! analogy "Everyday analogy"
+    Over 10 days, your commute took 20 minutes on 5 days, 30 on 3 days and 55 on 2 days. The most common time was 20 minutes, but the average across all trips was 30. Typical sampling ranks tokens first when their surprise is closest to the probability-weighted average.
 
 | typical_p | Effect |
 | --- | --- |

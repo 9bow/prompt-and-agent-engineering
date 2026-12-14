@@ -4,6 +4,9 @@ Use this reference to quantify uncertainty in a comparison, select a code-genera
 
 **How stable is that estimate?** In a paired bootstrap, draw a sample of the same size as the test set, with replacement. Keep both versions’ outcomes together for each selected record. This preserves which specific mistakes the new version fixed. The code below reproduces an approximate 95% percentile interval for the example table.
 
+!!! analogy "Everyday analogy"
+    Each of 100 cards holds two grades for the same assignment, one under each grading system. Draw a card, copy both grades and put it back. Make 100 draws in total. Some assignments may appear several times and others never, but each pair still refers to the same piece of work.
+
 **Before you start.** Look at the [100 paired cases](#eval-paired-holdout). The two versions agreed on correctness in 80 cases, so those pairs contribute zero to the difference. Save the code as `bootstrap.py` and run `python3 bootstrap.py`. The data are included. The Python 3.12 standard library is sufficient.
 
 ```python
@@ -74,6 +77,9 @@ accept
 ```
 
 **If the record is missing**, compare three replies to the same question. “I’ll check later” gets `reject` for omitting the status. “A-71 shipped” gets `reject` for naming another order. “A-17 shipped” gets `human_review` and `accuracy: null` because the status cannot yet be verified.
+
+!!! analogy "Everyday analogy"
+    The parcel says house 8 and the delivery slip says house 6. Even perfect wrapping cannot make the addresses match. If rain has washed the number off the slip, the courier needs to verify the address. In one case the mismatch is known. In the other, the evidence is missing.
 
 Check agreement on examples independently scored by two people, especially near the decision threshold.
 

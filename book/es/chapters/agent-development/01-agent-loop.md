@@ -1,5 +1,8 @@
 # Parte 4. Desarrollo de software con agentes {#agent-development}
 
+!!! principle "Principio de ingeniería"
+    El agente describe una solución. ¿Qué ha hecho ya? **Pídele que muestre la acción realizada y el resultado que observó.** La salida del comando permite distinguir los hechos de las hipótesis y elegir el siguiente paso.
+
 **Entorno de trabajo para la cuarta parte.** Crea una carpeta vacía. Necesitarás un editor, una terminal y Python 3 con su biblioteca estándar. Comprueba la versión con `python3 --version`. Basta con saber leer una función de Python y ejecutar un comando desde la carpeta que contiene el archivo. Guarda primero [orders.py](#agent-order-example) y luego añade [las pruebas](#agent-script-parity). También puedes comprobar la búsqueda a mano.
 
 Mantienes la función de búsqueda de pedidos de dos tiendas de una misma cadena, Depot y Passage. Un operador de Passage abre una incidencia. «He consultado A-17. La pantalla indica “Listo para recoger”, pero el cliente ha recibido una notificación de envío». El equipo de soporte ha comprobado los datos. El A-17 de Passage ya se ha enviado. Depot tiene **otro pedido con el mismo número**, listo para recoger. Dispones de la reclamación y de dos resultados conocidos. ¿Qué comprobarías primero?
@@ -26,7 +29,13 @@ El cliente valida los permisos               |
   +--> Comando permitido --> salida ---------+
 ```
 
+!!! result-check "Cómo verificar el resultado"
+    Empieza con `python3 --version`. La salida y el código de salida permiten comprobar si Python se ejecuta y qué versión está disponible. Para evaluar la búsqueda hace falta otra prueba con un número de pedido.
+
 ## Haz la primera comprobación por tu cuenta {#agent-first-observation}
+
+!!! principle "Principio de ingeniería"
+    Un algoritmo defectuoso puede acertar en un caso. **Elige dos entradas que difieran en un dato relevante y exijan respuestas distintas.** Así puedes saber si el programa tiene en cuenta ese dato.
 
 ### Los pedidos y una versión funcional de orders.py {#agent-order-example}
 
@@ -40,7 +49,7 @@ Empieza con una **versión que funciona** para conocer el resultado correcto. Ca
 | `passage` (Passage) | `A-17` | Enviado |
 | `depot` (Depot) | `" B-04 "` | En preparación |
 
-Guarda el ejemplo en `orders.py`. El comando pasa la tienda y el número de pedido a `find_status`. La función recorre las filas y devuelve el estado del primer registro coincidente. Si encuentra el pedido, el comando imprime su estado y termina con código 0. En caso contrario, imprime «Pedido no encontrado» y termina con código 1.
+Guarda el ejemplo en `orders.py`. El comando pasa la tienda y el número de pedido a `find_status`. La función devuelve el estado de la primera fila que coincide en tienda y número normalizado. Para comparar los números, `number_key` elimina los espacios de los extremos y unifica las mayúsculas y minúsculas tanto en la consulta como en el registro. Si encuentra el pedido, el comando imprime su estado y termina con código 0. En caso contrario, imprime «Pedido no encontrado» y termina con código 1.
 
 ```python
 import argparse
@@ -81,7 +90,13 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
+!!! result-check "Cómo verificar el resultado"
+    Usa la tabla para predecir los dos estados de A-17. En la versión que funciona, ejecuta `python3 orders.py --store depot --number A-17`. Sustituye `depot` por `passage` y repite el comando. Compara cada respuesta con el registro de su tienda.
+
 ### Localiza el error y verifica la corrección {#agent-first-run}
+
+!!! principle "Principio de ingeniería"
+    Es difícil evaluar una corrección si no puedes reproducir el fallo. **Guarda un caso mínimo que falle antes de modificar el código.** Al repetir ese caso podrás observar el efecto del cambio.
 
 En su copia de trabajo de `orders.py`, elimine solo `order_store == store and` de la condición de búsqueda. Darle al agente la petición del operador:
 
@@ -94,14 +109,26 @@ python3 orders.py --store depot --number A-17
 python3 orders.py --store passage --number A-17
 ```
 
-Antes de la corrección, el número coincide con la primera fila para ambas consultas. Ambos comandos imprimen “Listo para recoger” y salen con el código 0. La corrección debe coincidir con la tienda y el número en el mismo registro. Compare el cambio con la versión de trabajo anterior. Depot debería mostrar “Listo para recoger”, y Passage debería mostrar ahora “Enviado”. Repita ambos comandos y verifique los resultados del agente contra la tabla. En Bash, `echo $?` muestra el código de salida del último comando.
+Antes de la corrección, ambas consultas encuentran el primer registro con el número A-17. Los dos comandos muestran “Listo para recoger” y terminan con el código 0. Compara el cambio con el ejemplo que funciona. La tienda y el número deben coincidir en el mismo registro. Repite los dos comandos. En Bash, ejecuta `echo $?` justo después de cada uno para ver su código de salida.
+
+!!! result-check "Cómo verificar el resultado"
+    Compara los resultados antes y después del cambio. Tras la corrección, `depot` debe seguir mostrando “Listo para recoger” y `passage` debe mostrar “Enviado”. Ambos comandos deben terminar con el código 0.
 
 ## Cuando el agente sigue editando y el fallo persiste {#agent-debug-hypotheses}
 
+!!! principle "Principio de ingeniería"
+    El fallo persiste tras varios cambios en el mismo módulo. **Detén los cambios y sigue una petición a través de los módulos.** La primera diferencia respecto a los datos esperados indica qué hipótesis conviene comprobar.
+
 Imagina que el servicio ahora tiene un formulario web. La línea de comandos dice "Enviado" para A-17 en Passage, pero el operador todavía ve "Listo para recoger" en la pantalla. El agente propone volver a escribir `find_status`. Ya tienes dos explicaciones plausibles. El formulario puede enviar el código de tienda equivocado, o puede mostrar un resultado obsoleto. Otra edición de búsqueda no te dirá lo que sucedió.
+
+!!! analogy "Analogía cotidiana"
+    Pediste té y te trajeron café. En la comanda figura «té» y el barista dejó una taza de té en la barra. Ya puedes centrarte en el paso siguiente. ¿Qué taza recogió el camarero y a qué mesa la llevó?
 
 > Pausa las ediciones. Seleccione Passage en el formulario de prueba e introduzca A-17. Para esa misma solicitud, registre el código de tienda del formulario enviado, el estado que devolvió la API y el estado en pantalla en su registro de sesión Markdown en `md_protocols/`.
 
 Suponga que la solicitud contiene `passage` y la respuesta dice “Enviado”. Si el formulario muestra “Listo para recoger”, pida al agente que trace lo que el formulario hace con esa respuesta. Si la solicitud ya contiene `depot`, primero compruebe cómo el almacén seleccionado entra en la solicitud. Si el agente solo tiene acceso al terminal, puede capturar la solicitud y la respuesta en su navegador de prueba. Hasta entonces la causa está abierta. Después de la corrección, repita los pasos del operador a través del formulario.
+
+!!! result-check "Cómo verificar el resultado"
+    Localiza el último valor correcto y el primero incorrecto de la misma petición. Si falta un paso, observa los datos en ese punto.
 
 Aquí, el soporte ya sabe lo que el operador debería ver. ¿Por dónde empezar si falta un pedido en la tienda seleccionada y nadie ha decidido qué debería decir la pantalla? [Elegir un enfoque](#agent-methods)

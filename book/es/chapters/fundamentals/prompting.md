@@ -243,6 +243,9 @@ El servidor guarda los resultados del procesamiento de un prefijo prompt sin cam
 
 Ponga instrucciones comunes y ejemplos estables primero, datos variables después. Las solicitudes que coinciden hasta un punto pueden reutilizar el prefijo compartido. La disponibilidad, la duración mínima, los incrementos contables, la retención y los precios dependen del servicio. Los tokens almacenados en caché todavía ocupan espacio de contexto.
 
+!!! analogy "Analogía cotidiana"
+    Una cajera anota el subtotal después de cada línea del recibo. Si añades leche al final, puede partir del último subtotal. Si cambia el precio de la tercera línea, el último subtotal fiable es el de la segunda. Así se reutiliza el prefijo común de un prompt.
+
 ```text
 petición 1: [instrucciones comunes][ejemplos][registro A]
 petición 2: [instrucciones comunes][ejemplos][registro B]

@@ -298,6 +298,43 @@ class KnowledgeChecks(unittest.TestCase):
         for edition in editions[1:]:
             self.assertEqual(edition, editions[0])
 
+    def test_agent_principles_lead_to_practice_and_checks_in_all_editions(self):
+        baseline = None
+        for language in ("ru", "en", "es", "zh"):
+            self.page.goto(f"{self.base}/{language}/book.html")
+            chapters = self.page.locator('article[data-path^="chapters/agent-development/"]')
+            self.assertGreater(chapters.count(), 0)
+            # A chapter can introduce its first exercise. Each leaf section
+            # still needs its own result check, even if all editions omit it.
+            uncovered = chapters.locator('.doc-section').evaluate_all("""sections => sections
+                .filter(s => !s.querySelector(':scope > .doc-section, :scope > .result-check'))
+                .map(s => s.firstElementChild.id)""")
+            self.assertEqual(uncovered, [], language)
+            layout = chapters.evaluate_all("""articles => articles.map(article => {
+                const steps = [...article.querySelectorAll('.principle, .result-check, .knowledge-panel')];
+                return steps.flatMap((step, index) => {
+                    if (step.matches('.knowledge-panel')) return [];
+                    const next = steps[index + 1];
+                    const section = step.parentElement.firstElementChild.id;
+                    if (step.matches('.result-check')) {
+                        return [[section, 'check', next?.matches('.knowledge-panel')]];
+                    }
+                    const hasExample = next && [...article.querySelectorAll('.doc-block')].some(block =>
+                        (step.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+                        (block.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING));
+                    return [[section, 'principle', !!step.querySelector('strong') &&
+                        !!next?.matches('.result-check') && hasExample]];
+                });
+            })""")
+            for chapter in layout:
+                self.assertTrue(chapter, language)
+                self.assertEqual([kind for _, kind, _ in chapter], ["principle", "check"] * (len(chapter) // 2))
+                for section, _, valid in chapter:
+                    self.assertTrue(valid, (language, section))
+            if baseline is None:
+                baseline = layout
+            self.assertEqual(layout, baseline, language)
+
     def test_reading_paths_and_chapter_navigation(self):
         editions = []
         for language in ("ru", "en", "es", "zh"):

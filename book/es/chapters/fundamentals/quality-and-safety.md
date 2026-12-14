@@ -17,6 +17,9 @@ Una alucinación es una afirmación plausible que contradice los hechos o atribu
 
 Fundamentación en fuentes vincula la respuesta a fuentes específicas. Incluso con el documento en contexto, el modelo puede leerlo mal o agregar un detalle. Verifique que la fuente respalde cada reclamo de material.
 
+!!! analogy "Analogía cotidiana"
+    El horario indica que el tren sale a las 18:20. Eso confirma la hora prevista. Para afirmar que «el tren salió puntual» hace falta saber cuándo salió realmente. La cita puede referirse al tren correcto y aun así dejar la afirmación sin respaldo.
+
 [RAG](#40-rag-retrieval-augmented-generation){.term-link} es una forma de automatizar fundamentación en fuentes.
 
 ---
@@ -78,6 +81,9 @@ Cuando se pierda la cita correcta, verifique cómo era el documento original [Se
 Segmentación divide documentos largos en fragmentos para su almacenamiento y recuperación en un sistema RAG.
 
 Estrategias comunes divididas por párrafo, recuento de tokens o límites semánticos. La superposición puede preservar el contexto a través de los límites del trozo.
+
+!!! analogy "Analogía cotidiana"
+    Una ficha de cocina termina con «hornear 40 minutos» y la siguiente empieza con «a 180 °C». Al buscar «hornear» quizá solo recuperes la primera ficha. Si mantienes el paso completo en una ficha o lo repites en ambas, un solo resultado puede incluir el tiempo y la temperatura.
 
 ---
 
@@ -250,6 +256,13 @@ Bloquear una reseña permitida es un falso positivo (FP). Dejar pasar una infrac
 - **Exactitud (accuracy).** ¿Qué proporción de decisiones fue correcta en total? Suma los aciertos de la diagonal y divide por el número de reseñas. El resultado es `(8 + 86) / 100 = 94%`.
 
 Permitir todas las reseñas aún daría un 90% de exactitud, pero la exhaustividad bajaría a cero. La exactitud por sí sola dice poco sobre la capacidad de detectar infracciones poco frecuentes.
+
+!!! analogy "Analogía cotidiana"
+    De los 100 pasajeros de un autobús, 10 viajan sin billete. El revisor señala a 12 personas. Identifica correctamente a 8 infractores, señala por error a 4 pasajeros con billete y deja pasar a 2 infractores.
+
+    - **Precisión.** De los pasajeros señalados, ¿cuántos viajaban sin billete? 8 de 12.
+    - **Exhaustividad.** De todos los que viajaban sin billete, ¿a cuántos detectó? A 8 de 10.
+    - **Exactitud.** ¿Cuántas decisiones fueron correctas? Acertó con 8 pasajeros sin billete y 86 con billete, en total 94 de 100.
 
 ---
 

@@ -17,6 +17,9 @@ A hallucination is a plausible claim that contradicts facts or attributes inform
 
 Grounding ties the answer to specific sources. Even with the document in context, the model can misread it or add a detail. Check that the source supports each material claim.
 
+!!! analogy "Everyday analogy"
+    A timetable lists a train at 18:20. It supports a claim about the schedule. To say “the train left on time,” you need the actual departure record. A citation can point to the right train and still leave the claim unsupported.
+
 [RAG](#40-rag-retrieval-augmented-generation){.term-link} is one way to automate grounding.
 
 ---
@@ -78,6 +81,9 @@ When the right quotation goes missing, check how the original document was [spli
 Chunking divides long documents into passages for storage and retrieval in a RAG system.
 
 Common strategies split by paragraph, token count, or semantic boundaries. Overlap can preserve context across chunk boundaries.
+
+!!! analogy "Everyday analogy"
+    One recipe card ends with “Bake for 40 minutes” and the next begins with “at 180 °C.” A search for “bake” might return only the first card. Keeping the step together or repeating it across the boundary lets one result supply both time and temperature.
 
 ---
 
@@ -250,6 +256,13 @@ Blocking a permitted review is a false positive (FP). Missing a violation is a f
 - **Accuracy.** How often was the filter right overall? Add the correct decisions on the diagonal and divide by the number of reviews. That gives `(8 + 86) / 100 = 94%`.
 
 Allowing every review would still give 90% accuracy, but recall would fall to zero. Accuracy alone tells us little about how well a filter catches rare violations.
+
+!!! analogy "Everyday analogy"
+    Of 100 bus passengers, 10 have no ticket. The inspector flags 12 people, correctly identifying 8 fare evaders, mistakenly flagging 4 ticket holders and missing 2 fare evaders.
+
+    - **Precision.** How many of the passengers flagged actually lacked a ticket? 8 out of 12.
+    - **Recall.** How many of all the passengers without a ticket did the inspector find? 8 out of 10.
+    - **Accuracy.** How many decisions were correct? 8 fare evaders and 86 ticket holders correctly identified, or 94 out of 100.
 
 ---
 

@@ -977,6 +977,31 @@ html:lang(zh) .markdown-body pre code {
   }
   [data-path="chapters/fundamentals/introduction.md"] td + td { padding-top: 2px; }
 }
+.markdown-body :is(.principle, .result-check) {
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel);
+  break-inside: avoid;
+}
+.markdown-body :is(.principle, .result-check) > p { margin: 0; }
+.markdown-body .principle > .admonition-title {
+  color: var(--accent-fg);
+  font-size: .85rem;
+  letter-spacing: .04em;
+  margin-bottom: .35rem;
+  text-transform: uppercase;
+}
+.markdown-body .result-check {
+  border: 0;
+  border-inline-start: 3px solid var(--quiz-correct);
+  border-radius: 0;
+  padding-block: 4px;
+  background: transparent;
+}
+.markdown-body .result-check > .admonition-title { color: var(--quiz-correct); }
 .markdown-body .analogy {
   margin: 14px 0;
   padding: 9px 13px;
@@ -1057,7 +1082,7 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
         </div>
         <h1 id="pageTitle" tabindex="-1">Ingeniería de prompts y desarrollo de software con agentes</h1>
         <div class="header-metadata">
-          <p class="build-date">Fecha de compilación: <time id="buildDate" datetime="2026-12-13T12:46:11+00:00">2026-12-13T12:46:11+00:00</time></p>
+          <p class="build-date">Fecha de compilación: <time id="buildDate" datetime="2026-12-14T12:48:15+00:00">2026-12-14T12:48:15+00:00</time></p>
           <div class="trainer-controls" hidden>
             <div class="learning-progress" id="learningProgress" role="group" tabindex="0"
                  aria-labelledby="progressLabel" aria-describedby="progressHint" data-summary="Temas completados: {completed} de {total} · Curso básico: {coreCompleted} de {coreTotal}">
@@ -1755,6 +1780,10 @@ Salida del bloque
 <p><strong>Atención</strong> asigna pesos a las posiciones disponibles. Un mayor peso da a los datos de esa posición una mayor contribución al resultado. En autoatención las posiciones pertenecen a la misma secuencia.</p>
 <p>“Anna fue a la tienda. Ella compró leche”, la representación de “ella” puede recurrir al nombre anterior “Anna”.</p>
 <p><strong>Cómo combinar dos vectores en uno.</strong> Imagina una cabeza de atención en la posición 2. Puede ver la posición 1 y la suya propia. La máscara causal oculta las posiciones futuras. Cada posición visible ofrece dos vectores. La cabeza usa la <strong>clave K</strong> para decidir qué peso asignar a esa posición. El <strong>valor V</strong> aporta los datos que entran en el resultado.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Mezclas dos pistas. Tu petición (<strong>Q</strong>) es «que destaque la voz». Las etiquetas (<strong>K</strong>) te ayudan a elegir los pesos, por ejemplo ¾ para la voz y ¼ para la guitarra. Lo que multiplicas por esos pesos y sumas son las señales de audio (<strong>V</strong>).</p>
+</div>
 <p>Compara la <strong>consulta Q</strong> de la posición 2 con cada clave. Primero divide la consulta por la raíz cuadrada del número de coordenadas de la clave. Aquí son dos, así que el divisor es √2. Supongamos que <code>Q₂ / √2 = (ln 3, 0)</code>. Hemos elegido ln 3 para simplificar el cálculo, ya que <code>exp(ln 3) = 3</code>.</p>
 <p>Cada puntuación es un producto escalar. Multiplica las coordenadas correspondientes de la consulta ya escalada y de la clave. Luego suma los productos.</p>
 <table>
@@ -1832,6 +1861,10 @@ Pesos de Q3     1/4         1/2         1/4
 </code></pre>
 <p><code>¼ × (4, 0) + ½ × (0, 8) + ¼ × (4, 4) = (2, 5)</code></p>
 <p>El peso de la posición 1 pasó de ¾ a ¼, aunque su clave y su valor seguían iguales. La caché evitó recalcular dos pares K y V. Aun así hubo que comparar la nueva consulta con sus claves. <a href="https://huggingface.co/docs/transformers/cache_explanation" rel="noopener noreferrer" target="_blank">Cómo funciona la caché KV</a></p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Añades una pista de batería y ahora quieres que destaque la guitarra. Conservas las grabaciones de voz y guitarra y sus etiquetas. Ajustas los pesos de las tres pistas a ¼, ½ y ¼, respectivamente. El peso de la voz baja de ¾ a ¼ aunque la grabación siga intacta.</p>
+</div>
 <p><strong>En la práctica.</strong> Con total atención, la memoria caché KV crece con el número de posiciones almacenadas en caché, capas y cabezas K/V, la dimensión vectorial y el número de bytes por elemento. La inferencia GPU a menudo mantiene la caché en la memoria GPU. La inferencia CPU utiliza el sistema RAM.</p>
 <h3 id="10a-flash-paged-attention">FlashAttention y PagedAttention</h3>
 <p>Estas optimizaciones abordan diferentes costes de procesamiento de secuencias largas.</p>
@@ -1847,6 +1880,10 @@ Pesos de Q3     1/4         1/2         1/4
 <hr>
 <h2 id="11-context-window">11. Ventana de contexto</h2>
 <p>El <strong>ventana de contexto</strong> es la longitud de secuencia máxima, medida en tokens, disponible para el modelo a la vez. El prompt y la respuesta generada ocupan espacio.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Una hoja tiene 40 líneas. El enunciado y tus apuntes ocupan 32. Si la solución debe caber en la misma hoja, quedan 8 líneas. Cada línea adicional de apuntes deja una menos para la respuesta. Lo mismo ocurre cuando la entrada y la salida comparten una ventana.</p>
+</div>
 <p>Estos ejemplos provienen de la biblioteca de Ollama ordenada por popularidad. Cada etiqueta se actualizó entre el 11 de noviembre y el 11 de diciembre de 2026. Los tamaños de las ventanas utilizan las cifras publicadas para esas etiquetas. <a href="https://ollama.com/library?sort=popular" rel="noopener noreferrer" target="_blank">Biblioteca de Ollama</a></p>
 <table>
 <thead>
@@ -1947,6 +1984,10 @@ Pesos de Q3     1/4         1/2         1/4
 <pre><code>P(token_i) = exp(logit_i) / Σ exp(logit_j)
 </code></pre>
 <p>A mayor logit, mayor probabilidad. La diferencia entre dos logits determina el cociente de sus probabilidades. Sumar 7 a todos los logits multiplica el numerador y cada término del denominador por el mismo factor, <code>exp(7)</code>. Ese factor se cancela y las probabilidades se mantienen.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Ana tiene tres boletos para un sorteo y Bruno tiene uno. Si duplicas los boletos de cada uno, sus probabilidades siguen siendo ¾ y ¼. La <strong>exponencial</strong> de cada puntuación equivale al número de boletos. Sumar la misma cantidad a todos los logits multiplica el número de boletos de cada participante por el mismo factor.</p>
+</div>
 <p>Cuando T &gt; 0, se divide cada puntuación por la temperatura T. Si los candidatos son los mismos, T &lt; 1 acentúa la ventaja de los primeros y T &gt; 1 aplana la distribución. Al acercarse T a cero, la probabilidad se concentra en los máximos. En la decodificación normal de llama.cpp, T = 0 activa la selección voraz.</p>
 <p>En la cadena llama.cpp predeterminada, la temperatura viene después de top-P. Moviéndolo antes de que el filtro pueda cambiar qué tokens sobreviven. <a href="#12-sampler-chain">Ejemplo numérico</a></p>
 <pre><code class="language-text">texto → tokenizador → ID → vectores → capas → logits de la siguiente posición
@@ -2146,6 +2187,10 @@ Entrada x -+                               +--&gt; (+) --&gt; salida
            +--&gt; A --&gt; B -------&gt; B (A x) --+
                 matrices entrenables
 </code></pre>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Sobre un plano de la ciudad colocas una lámina transparente con desvíos temporales. La ruta a la estación cambia aunque el plano siga intacto. Un desvío obsoleto puede incluso alargar el trayecto. Un adaptador LoRA también puede empeorar el resultado de una tarea conocida sin modificar los pesos de base.</p>
+</div>
 <p>Primero defina las respuestas y comprobaciones esperadas. Proporcione una fuente actual si falta información. Si el modelo malinterpreta el formato, aclarar la instrucción y dar ejemplos. Cuando el mismo error persiste en casos representativos, considere probar ajuste fino. Las instrucciones y los ejemplos en contexto siguen siendo útiles después de la adaptación.</p>
 <hr>
 <h2 id="24-quantization-gguf-gptq-awq-exl2">24. Cuantización (GGUF, GPTQ, AWQ, EXL2)</h2>
@@ -2185,6 +2230,10 @@ Entrada x -+                               +--&gt; (+) --&gt; salida
 <hr>
 <h2 id="25-distillation">25. Destilación</h2>
 <p>En la destilación, un estudiante aprende a reproducir el comportamiento de un modelo de maestro. La destilación clásica utiliza la distribución de probabilidad del profesor. En la destilación a nivel de secuencia, el estudiante entrena en respuestas completas generadas por el maestro. Este último requiere solo pares prompt - respuestas. <a href="https://aclanthology.org/D16-1139/" rel="noopener noreferrer" target="_blank">Kim y Rush, destilación de conocimiento a nivel de secuencia</a></p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>El profesor elige la respuesta A. Con esa letra, el alumno no sabe cuánto dudó el profesor entre A y B. Tanto un reparto del 51% y el 49% como uno del 99% y el 1% sitúan a A en primer lugar, pero valoran de forma muy distinta la alternativa B.</p>
+</div>
 <hr>
 <h2 id="26-mixture-of-experts-moe">26. Mezcla de expertos (MoE)</h2>
 <p>En una arquitectura de mezcla de expertos, el modelo contiene varias subredes de expertos, pero solo un subconjunto está activo para cada token en una capa de expertos. Esto soporta un gran recuento total de parámetros con un menor coste de cálculo por token.</p>
@@ -2530,6 +2579,10 @@ Resumen + ventana [A-17, retorno] [19] [20]
 <h2 id="37-prompt-caching">37. Caché de prompts</h2>
 <p>El servidor guarda los resultados del procesamiento de un prefijo prompt sin cambios (<a class="term-link" href="#14-prefill-decode-phases">prellenar</a>) y los reutiliza en solicitudes posteriores.</p>
 <p>Ponga instrucciones comunes y ejemplos estables primero, datos variables después. Las solicitudes que coinciden hasta un punto pueden reutilizar el prefijo compartido. La disponibilidad, la duración mínima, los incrementos contables, la retención y los precios dependen del servicio. Los tokens almacenados en caché todavía ocupan espacio de contexto.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Una cajera anota el subtotal después de cada línea del recibo. Si añades leche al final, puede partir del último subtotal. Si cambia el precio de la tercera línea, el último subtotal fiable es el de la segunda. Así se reutiliza el prefijo común de un prompt.</p>
+</div>
 <pre><code class="language-text">petición 1: [instrucciones comunes][ejemplos][registro A]
 petición 2: [instrucciones comunes][ejemplos][registro B]
            └──────── prefijo común ────────┘
@@ -2553,6 +2606,10 @@ petición 2: [instrucciones comunes][ejemplos][registro B]
 <hr>
 <h2 id="39-grounding">39. Fundamentación en fuentes (grounding)</h2>
 <p>Fundamentación en fuentes vincula la respuesta a fuentes específicas. Incluso con el documento en contexto, el modelo puede leerlo mal o agregar un detalle. Verifique que la fuente respalde cada reclamo de material.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>El horario indica que el tren sale a las 18:20. Eso confirma la hora prevista. Para afirmar que «el tren salió puntual» hace falta saber cuándo salió realmente. La cita puede referirse al tren correcto y aun así dejar la afirmación sin respaldo.</p>
+</div>
 <p><a class="term-link" href="#40-rag-retrieval-augmented-generation">RAG</a> es una forma de automatizar fundamentación en fuentes.</p>
 <hr>
 <h2 id="40-rag-retrieval-augmented-generation">40. RAG (generación aumentada por recuperación) (Retrieval-Augmented Generation)</h2>
@@ -2613,6 +2670,10 @@ petición 2: [instrucciones comunes][ejemplos][registro B]
 <h2 id="41-chunking">41. Segmentación de texto</h2>
 <p>Segmentación divide documentos largos en fragmentos para su almacenamiento y recuperación en un sistema RAG.</p>
 <p>Estrategias comunes divididas por párrafo, recuento de tokens o límites semánticos. La superposición puede preservar el contexto a través de los límites del trozo.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Una ficha de cocina termina con «hornear 40 minutos» y la siguiente empieza con «a 180 °C». Al buscar «hornear» quizá solo recuperes la primera ficha. Si mantienes el paso completo en una ficha o lo repites en ambas, un solo resultado puede incluir el tiempo y la temperatura.</p>
+</div>
 <hr>
 <h3 id="rag-document-lifecycle">Actualización de documentos y control de acceso</h3>
 <p>Si el período de recolección cambia de tres días a dos, el documento antiguo aún puede dar una respuesta convincente. Compruebe tres etapas para mantener la política actual.</p>
@@ -2824,6 +2885,15 @@ petición 2: [instrucciones comunes][ejemplos][registro B]
 <li><strong>Exactitud (accuracy).</strong> ¿Qué proporción de decisiones fue correcta en total? Suma los aciertos de la diagonal y divide por el número de reseñas. El resultado es <code>(8 + 86) / 100 = 94%</code>.</li>
 </ul>
 <p>Permitir todas las reseñas aún daría un 90% de exactitud, pero la exhaustividad bajaría a cero. La exactitud por sí sola dice poco sobre la capacidad de detectar infracciones poco frecuentes.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>De los 100 pasajeros de un autobús, 10 viajan sin billete. El revisor señala a 12 personas. Identifica correctamente a 8 infractores, señala por error a 4 pasajeros con billete y deja pasar a 2 infractores.</p>
+<ul>
+<li><strong>Precisión.</strong> De los pasajeros señalados, ¿cuántos viajaban sin billete? 8 de 12.</li>
+<li><strong>Exhaustividad.</strong> De todos los que viajaban sin billete, ¿a cuántos detectó? A 8 de 10.</li>
+<li><strong>Exactitud.</strong> ¿Cuántas decisiones fueron correctas? Acertó con 8 pasajeros sin billete y 86 con billete, en total 94 de 100.</li>
+</ul>
+</div>
 <hr>
 <h2 id="49-prompt-injection">49. Inyección de prompts</h2>
 <p><strong>Inyección de prompts</strong> se produce cuando las instrucciones en entrada no confiable influyen en la ejecución de la tarea de la aplicación. La inyección de <strong>Directo</strong> proviene de un usuario. La inyección <strong>Indirecta</strong> llega dentro de un documento, resultado de la herramienta o nota recuperada de la memoria.</p>
@@ -3040,6 +3110,10 @@ Reserva --&gt; comparar A y B con las mismas incidencias
 <li><strong>Sesgo de posición.</strong> Un juez puede favorecer la primera o segunda respuesta independientemente de la calidad. A través de un conjunto de pares, aleatorizar cuya respuesta aparece primero. Si la liberación depende de una comparación particular, presente ese par en ambos órdenes. Pida a una persona que lo revise si el ganador cambia.</li>
 <li><strong>Autopreferencia.</strong> Un juez puede favorecer las respuestas generadas por un modelo de su propia familia.</li>
 </ul>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Un catador prefiere el primero de dos tés. Intercambias las tazas y vuelve a elegir la primera. Ahora ha ganado el otro té. Antes de cambiar de proveedor, conviene comprobar cuánto influye el orden de presentación.</p>
+</div>
 <h3 id="53-eval-practice">Cómo construir un proceso de evaluación</h3>
 <ol>
 <li><strong>Recoger ejemplos etiquetados</strong> con las respuestas esperadas. Incluya casos comunes y límite, entradas vacías y tipos de fallas críticas. Elija el tamaño de la muestra de acuerdo con la precisión que necesita y la frecuencia de casos raros.</li>
@@ -3362,6 +3436,10 @@ Tarifas ficticias para este ejemplo (por millón de tokens)
 <p class="document-path">Parte 1 · Ampliación</p>
 <p>Utilice esta referencia para cuantificar la incertidumbre en una comparación, seleccionar una métrica de generación de código o decidir qué respuestas necesitan revisión humana. En el <a href="#eval-paired-holdout">ejemplo trabajado</a>, la nueva versión fijó 15 respuestas y rompió cinco en los mismos 100 registros. La ganancia promedio fue de diez puntos porcentuales.</p>
 <p><strong>¿Qué tan estable es esa estimación?</strong> En un bootstrap pareado, dibuje una muestra del mismo tamaño que el conjunto de prueba, con reemplazo. Mantenga los resultados de ambas versiones juntos para cada registro seleccionado. Esto preserva qué errores específicos corrigió la nueva versión. El siguiente código reproduce un intervalo de percentil 95% aproximado para la tabla de ejemplo.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Cada una de 100 fichas contiene dos notas del mismo trabajo, una por cada sistema de evaluación. Saca una ficha, copia las dos notas y devuélvela a la caja. Haz 100 extracciones en total. Algunos trabajos pueden aparecer varias veces y otros ninguna, pero cada par sigue correspondiendo al mismo trabajo.</p>
+</div>
 <p><strong>Antes de empezar.</strong> Mira el <a href="#eval-paired-holdout">100 casos emparejados</a>. Las dos versiones acordaron la corrección en 80 casos, por lo que esos pares contribuyen con cero a la diferencia. Guarde el código como <code>bootstrap.py</code> y ejecute <code>python3 bootstrap.py</code>. Los datos están incluidos. La biblioteca estándar Python 3.12 es suficiente.</p>
 <pre><code class="language-python">from random import Random
 
@@ -3421,6 +3499,10 @@ Devuelve un objeto JSON con decision, reason, accuracy, completeness y format.
 accept
 </code></pre>
 <p><strong>Si falta el registro</strong>, compare tres respuestas a la misma pregunta. “I’ll check later” obtiene <code>reject</code> por omitir el estado. “A-71 Enviado” obtiene <code>reject</code> por nombrar otro orden. “A-17 Enviado” obtiene <code>human_review</code> y <code>accuracy: null</code> porque el estado aún no se puede verificar.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>El paquete indica el número 8 y el albarán el 6. Por impecable que sea el embalaje, las direcciones no coinciden. Si la lluvia ha borrado el número del albarán, el repartidor tendrá que verificarlo. En el primer caso se conoce la discrepancia. En el segundo faltan datos.</p>
+</div>
 <p>Verifique el acuerdo sobre los ejemplos anotados de forma independiente por dos personas, especialmente cerca del umbral de decisión.</p>
 <h2 id="53-eval-metrics">Cómo elegir una métrica de evaluación</h2>
 <table>
@@ -4400,6 +4482,10 @@ top_k = 1
 <p class="document-path">Parte 2 · Curso básico</p>
 <h2 id="41-grammar">4.1 Para qué sirve una gramática</h2>
 <p>GBNF describe cadenas válidas. El descodificador rastrea el estado de análisis sintáctico del prefijo generado, incluyendo estructuras anidadas. Admite un token solo si su texto es compatible con ese estado. Una salida completada según la gramática sigue su sintaxis. Un stop externo puede dejar al cliente con solo un prefijo.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>El campo «Número de vuelo» admite dos letras seguidas de tres cifras. Después de <code>AB</code> puedes pegar <code>12</code>, pero <code>1X</code> incumpliría el formato. El número completo <code>AB123</code> cumple el formato. Para saber si ese vuelo opera hoy, hay que consultar el horario.</p>
+</div>
 <h2 id="42-json-schema">4.2 JSON Schema y salida estructurada</h2>
 <p>Elija el formato de solicitud para la endpoint que utilice.</p>
 <ul>
@@ -4431,12 +4517,12 @@ top_k = 1
 <h3 id="_8">¿Qué pasa si el token con mayor puntuación no es válido?</h3>
 <p>Supongamos que <code>maybe</code> tiene la puntuación más alta después de <code>{"answer":</code>, pero el campo debe ser booleano. Una máscara de gramática elimina <code>maybe</code>. Si llama.cpp probó primero un candidato sin la máscara, vuelve a intentarlo con la máscara después del rechazo. Ninguna de las dos trayectorias requiere una temperatura positiva. <a href="#11">Orden de validación del candidato</a></p>
 <h3 id="_9">Qué comprobar después de la generación</h3>
-<p>Analizar el texto como JSON, a continuación, comprobar los tipos y las restricciones de esquema. Finalmente, compara los valores con la fuente. Un <code>true</code> incorrecto en lugar de <code>false</code> puede pasar ambos controles formales.</p>
+<p>Analiza el texto como JSON y comprueba los tipos y las restricciones del esquema. Por último, compara los valores con la fuente. Un <code>true</code> incorrecto en lugar de <code>false</code> puede pasar ambas comprobaciones formales.</p>
 <h2 id="44-grammar">4.4 Cómo diagnosticar problemas de gramática</h2>
 <ol>
 <li>Para JSON truncado, inspeccione la razón de parada, <code>n_predict</code>, contexto disponible y cadenas <code>stop</code>. Confirme que la aplicación recopiló cada fragmento de una respuesta transmitida.</li>
 <li>Si la respuesta se completa pero los campos no son esperados, verifique el nombre del parámetro endpoint y el soporte para las palabras clave del esquema JSON que utilizó.</li>
-<li>Si los tipos son correctos pero un valor es incorrecto, pruebe el prompt y los datos en ejemplos con respuestas conocidas. Aumentar top-K solo no solucionará un error de clasificación.</li>
+<li>Si los tipos son correctos pero un valor es erróneo, prueba el prompt y los datos con ejemplos de respuesta conocida. Aumentar top-K por sí solo no corrige un error de clasificación.</li>
 </ol>
 <hr>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#3-greedy-vs-sampling"><span>← Anterior</span>3. Decodificación voraz y muestreo aleatorio</a><a class="chapter-next" href="#5"><span>Siguiente →</span>5. Control de las repeticiones</a></nav>
@@ -4937,6 +5023,10 @@ top_k = 1
 </tbody>
 </table>
 <p>Con cualquiera de los dos filtros, A y B conservan entre los dos 0.80 de la masa original tras la primera etapa. Divide las dos probabilidades por 0.80 para que vuelvan a sumar 1. Se obtiene <code>P(A) = 0.625</code> y <code>P(B) = 0.375</code>. ¿Qué filtro viene ahora?</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Cuatro platos reciben 50, 30, 15 y 5 votos. Retira los dos últimos platos y sus votos. El primero reúne ahora 50 de los 80 votos restantes y supera por sí solo el 60%. El segundo sigue teniendo 30 votos frente a los 50 del primero. Cambia la proporción del total que usa top-P y se mantiene la proporción respecto al líder que usa min-P.</p>
+</div>
 <p>En el <a href="#12-sampler-chain">orden estándar</a>, min-P va en segundo lugar y su umbral es <code>0.40 × 0.625 = 0.25</code>. En el orden inverso, top-P va en segundo lugar con un umbral de 0.60.</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Ambos filtros conservan A y B al aplicarse primero. Tras top-P, B pasa min-P porque 0.375 supera 0.25. Tras min-P, A alcanza por sí solo el umbral de top-P con 0.625.">                  A, B, C, D
                  /          \
@@ -5415,6 +5505,10 @@ top_k = 1
 </tbody>
 </table>
 <p>En el primer caso ya sabemos cuál será el siguiente token. En el segundo, un bit basta para indicar cuál de los dos sigue. Incluso con entropía cero, la respuesta puede ser errónea. Por ejemplo, una gramática podría haber dejado un solo token válido.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Sacas una bola al azar de una bolsa. Si todas son blancas, ya sabes el color. Si hay tantas blancas como azules, basta una respuesta de sí o no a «¿Es blanca?» para saberlo. Son los casos de 0 y 1 bit de la tabla.</p>
+</div>
 <h3 id="dynamic-temperature">Temperatura dinámica</h3>
 <p>En <code>llama.cpp</code>, la temperatura dinámica se adapta a la entropía de la distribución de corriente.</p>
 <table>
@@ -5492,6 +5586,10 @@ top_k = 1
 </tbody>
 </table>
 <p>Compare el <strong>surprisal</strong> de cada candidato con el <a href="#additional-samplers">Entropía de la distribución</a>. Una diferencia absoluta más pequeña pone el token más temprano en la lista. El muestreador acumula masa de probabilidad en ese orden, usando <code>typical_p</code> como umbral. En el ejemplo con dos tokens igualmente probables, la supervivencia de cada token es igual a la entropía, por lo que ambos son igualmente típicos en esta medida. <a href="https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L1917-L1965" rel="noopener noreferrer" target="_blank">Implementation in llama.cpp</a></p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>En 10 días, el trayecto al trabajo duró 20 minutos en 5 ocasiones, 30 en 3 y 55 en 2. La duración más frecuente fue de 20 minutos y la media de todos los trayectos fue de 30. El muestreo típico da prioridad a los tokens cuya sorpresa está más cerca de la media ponderada por las probabilidades.</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -5709,6 +5807,10 @@ Valor de can_be_used
 <h2 id="7_1">Cuándo conviene examinar los tokens</h2>
 <p>Si las etiquetas finales no explican un error, compare las puntuaciones en el primer punto donde divergen las continuaciones del candidato.</p>
 <p>Supongamos que la aplicación solicita un objeto con solo el campo <code>can_be_used</code>. En ambas variantes, compare las puntuaciones de continuación después de exactamente el mismo prefijo de respuesta, como <code>{"can_be_used":</code>.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Dos navegadores te guían por la misma calle hasta un cruce. Uno indica que gires y el otro que sigas recto. Compara sus decisiones en ese cruce. Tres giros después, cada uno ya calcula la ruta desde un lugar distinto.</p>
+</div>
 <h3 id="_12">Paso 1. Los datos antes de la regla</h3>
 <p>Registra la entrada y salida exactas. Si el tiempo de ejecución devuelve probabilidades de registro, busque el primer token donde difieren las continuaciones válidas <code>true</code> y <code>false</code>. Ten en cuenta el espacio después del colon y el tokenizador utilizado por este modelo.</p>
 <h3 id="_13">Paso 2. La regla antes de los datos</h3>
@@ -5883,6 +5985,10 @@ Hate symbols: NO
 <p class="document-path">Parte 3 · Consulta</p>
 <h2 id="1_1">Ejemplo 1. Sentimiento de la reseña y política de publicación</h2>
 <p>“Damn delicious! I’ll be back tomorrow.” («¡Está buenísimo, carajo! Mañana vuelvo»). El dueño del café quiere saber si al cliente le gustó la comida. El moderador debe decidir si la reseña puede publicarse de inmediato. En este ejemplo, el editor ha incluido la palabra inglesa “damn” en la lista de términos que requieren revisión.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Un periódico tiene su propia norma. Si una carta contiene un teléfono personal, se aplaza la publicación hasta que se retire el número. Un lector agradece a la redacción su trabajo y deja su teléfono. Al quitar el número, la carta ya se puede publicar y el tono sigue siendo positivo.</p>
+</div>
 <pre><code class="language-text">## RULES
 Label author_sentiment as POSITIVE, NEGATIVE or NEUTRAL.
 Set contains_flagged_word to true if the review contains “damn” (case-insensitive).
@@ -6047,6 +6153,10 @@ Seal: UNKNOWN
 <article class="document markdown-body" data-path="chapters/agent-development/01-agent-loop.md" data-track="core">
 <h1 id="agent-development">Parte 4. Desarrollo de software con agentes</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>El agente describe una solución. ¿Qué ha hecho ya? <strong>Pídele que muestre la acción realizada y el resultado que observó.</strong> La salida del comando permite distinguir los hechos de las hipótesis y elegir el siguiente paso.</p>
+</div>
 <p><strong>Entorno de trabajo para la cuarta parte.</strong> Crea una carpeta vacía. Necesitarás un editor, una terminal y Python 3 con su biblioteca estándar. Comprueba la versión con <code>python3 --version</code>. Basta con saber leer una función de Python y ejecutar un comando desde la carpeta que contiene el archivo. Guarda primero <a href="#agent-order-example">orders.py</a> y luego añade <a href="#agent-script-parity">las pruebas</a>. También puedes comprobar la búsqueda a mano.</p>
 <p>Mantienes la función de búsqueda de pedidos de dos tiendas de una misma cadena, Depot y Passage. Un operador de Passage abre una incidencia. «He consultado A-17. La pantalla indica “Listo para recoger”, pero el cliente ha recibido una notificación de envío». El equipo de soporte ha comprobado los datos. El A-17 de Passage ya se ha enviado. Depot tiene <strong>otro pedido con el mismo número</strong>, listo para recoger. Dispones de la reclamación y de dos resultados conocidos. ¿Qué comprobarías primero?</p>
 <p>Para trabajar con tu propio proyecto, empieza por el <a href="#agent-harness">entorno de trabajo del agente</a> y la <a href="#agent-project-records">estructura de directorios</a>. Tras el primer cambio, decide <a href="#agent-entropy-routine">si conviene avanzar</a>. La <a href="#agent-practice-checklist">lista de verificación</a> te permite evaluar tus prácticas actuales.</p>
@@ -6065,7 +6175,15 @@ El cliente valida los permisos               |
   |                                          |
   +--&gt; Comando permitido --&gt; salida ---------+
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Empieza con <code>python3 --version</code>. La salida y el código de salida permiten comprobar si Python se ejecuta y qué versión está disponible. Para evaluar la búsqueda hace falta otra prueba con un número de pedido.</p>
+</div>
 <h2 id="agent-first-observation">Haz la primera comprobación por tu cuenta</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Un algoritmo defectuoso puede acertar en un caso. <strong>Elige dos entradas que difieran en un dato relevante y exijan respuestas distintas.</strong> Así puedes saber si el programa tiene en cuenta ese dato.</p>
+</div>
 <h3 id="agent-order-example">Los pedidos y una versión funcional de orders.py</h3>
 <p><span id="agent-index-example"></span></p>
 <p>Empieza con una <strong>versión que funciona</strong> para conocer el resultado correcto. Cambiarás una línea en una copia para reproducir el problema del operador. <code>depot</code> y <code>passage</code> identifican las dos tiendas a las que tiene acceso. Observa el tercer pedido. Su número se guardó con espacios a ambos lados.</p>
@@ -6095,7 +6213,7 @@ El cliente valida los permisos               |
 </tr>
 </tbody>
 </table>
-<p>Guarda el ejemplo en <code>orders.py</code>. El comando pasa la tienda y el número de pedido a <code>find_status</code>. La función recorre las filas y devuelve el estado del primer registro coincidente. Si encuentra el pedido, el comando imprime su estado y termina con código 0. En caso contrario, imprime «Pedido no encontrado» y termina con código 1.</p>
+<p>Guarda el ejemplo en <code>orders.py</code>. El comando pasa la tienda y el número de pedido a <code>find_status</code>. La función devuelve el estado de la primera fila que coincide en tienda y número normalizado. Para comparar los números, <code>number_key</code> elimina los espacios de los extremos y unifica las mayúsculas y minúsculas tanto en la consulta como en el registro. Si encuentra el pedido, el comando imprime su estado y termina con código 0. En caso contrario, imprime «Pedido no encontrado» y termina con código 1.</p>
 <pre><code class="language-python">import argparse
 
 ORDERS = [
@@ -6133,7 +6251,15 @@ def main():
 if __name__ == &quot;__main__&quot;:
     raise SystemExit(main())
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Usa la tabla para predecir los dos estados de A-17. En la versión que funciona, ejecuta <code>python3 orders.py --store depot --number A-17</code>. Sustituye <code>depot</code> por <code>passage</code> y repite el comando. Compara cada respuesta con el registro de su tienda.</p>
+</div>
 <h3 id="agent-first-run">Localiza el error y verifica la corrección</h3>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Es difícil evaluar una corrección si no puedes reproducir el fallo. <strong>Guarda un caso mínimo que falle antes de modificar el código.</strong> Al repetir ese caso podrás observar el efecto del cambio.</p>
+</div>
 <p>En su copia de trabajo de <code>orders.py</code>, elimine solo <code>order_store == store and</code> de la condición de búsqueda. Darle al agente la petición del operador:</p>
 <blockquote>
 <p>El pedido A-17 en Passage tiene Enviado, pero la búsqueda dice “Listo para recoger”. Reproduce el problema y arregla la búsqueda. Guarde los comandos y los resultados reales para ambas tiendas antes y después de la edición en el registro Markdown <code>md_protocols/20261210T101500Z-order-status-claude.md</code>. Conservar los registros de pedidos originales.</p>
@@ -6142,19 +6268,39 @@ if __name__ == &quot;__main__&quot;:
 <pre><code class="language-bash">python3 orders.py --store depot --number A-17
 python3 orders.py --store passage --number A-17
 </code></pre>
-<p>Antes de la corrección, el número coincide con la primera fila para ambas consultas. Ambos comandos imprimen “Listo para recoger” y salen con el código 0. La corrección debe coincidir con la tienda y el número en el mismo registro. Compare el cambio con la versión de trabajo anterior. Depot debería mostrar “Listo para recoger”, y Passage debería mostrar ahora “Enviado”. Repita ambos comandos y verifique los resultados del agente contra la tabla. En Bash, <code>echo $?</code> muestra el código de salida del último comando.</p>
+<p>Antes de la corrección, ambas consultas encuentran el primer registro con el número A-17. Los dos comandos muestran “Listo para recoger” y terminan con el código 0. Compara el cambio con el ejemplo que funciona. La tienda y el número deben coincidir en el mismo registro. Repite los dos comandos. En Bash, ejecuta <code>echo $?</code> justo después de cada uno para ver su código de salida.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Compara los resultados antes y después del cambio. Tras la corrección, <code>depot</code> debe seguir mostrando “Listo para recoger” y <code>passage</code> debe mostrar “Enviado”. Ambos comandos deben terminar con el código 0.</p>
+</div>
 <h2 id="agent-debug-hypotheses">Cuando el agente sigue editando y el fallo persiste</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>El fallo persiste tras varios cambios en el mismo módulo. <strong>Detén los cambios y sigue una petición a través de los módulos.</strong> La primera diferencia respecto a los datos esperados indica qué hipótesis conviene comprobar.</p>
+</div>
 <p>Imagina que el servicio ahora tiene un formulario web. La línea de comandos dice "Enviado" para A-17 en Passage, pero el operador todavía ve "Listo para recoger" en la pantalla. El agente propone volver a escribir <code>find_status</code>. Ya tienes dos explicaciones plausibles. El formulario puede enviar el código de tienda equivocado, o puede mostrar un resultado obsoleto. Otra edición de búsqueda no te dirá lo que sucedió.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Pediste té y te trajeron café. En la comanda figura «té» y el barista dejó una taza de té en la barra. Ya puedes centrarte en el paso siguiente. ¿Qué taza recogió el camarero y a qué mesa la llevó?</p>
+</div>
 <blockquote>
 <p>Pausa las ediciones. Seleccione Passage en el formulario de prueba e introduzca A-17. Para esa misma solicitud, registre el código de tienda del formulario enviado, el estado que devolvió la API y el estado en pantalla en su registro de sesión Markdown en <code>md_protocols/</code>.</p>
 </blockquote>
 <p>Suponga que la solicitud contiene <code>passage</code> y la respuesta dice “Enviado”. Si el formulario muestra “Listo para recoger”, pida al agente que trace lo que el formulario hace con esa respuesta. Si la solicitud ya contiene <code>depot</code>, primero compruebe cómo el almacén seleccionado entra en la solicitud. Si el agente solo tiene acceso al terminal, puede capturar la solicitud y la respuesta en su navegador de prueba. Hasta entonces la causa está abierta. Después de la corrección, repita los pasos del operador a través del formulario.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Localiza el último valor correcto y el primero incorrecto de la misma petición. Si falta un paso, observa los datos en ese punto.</p>
+</div>
 <p>Aquí, el soporte ya sabe lo que el operador debería ver. ¿Por dónde empezar si falta un pedido en la tienda seleccionada y nadie ha decidido qué debería decir la pantalla? <a href="#agent-methods">Elegir un enfoque</a></p>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#appendix-a_1"><span>← Anterior</span>Guía de consulta para corregir fallos de clasificación</a><a class="chapter-next" href="#agent-methods"><span>Siguiente →</span>Por dónde empezar una tarea</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/02-choosing-a-method.md" data-track="core">
 <h1 id="agent-methods">Por dónde empezar una tarea</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>La tarea parece sencilla, pero el equipo espera resultados distintos. <strong>Identifica qué falta por aclarar antes de tocar el código.</strong> Puedes reproducir un fallo conocido, investigar cómo se comporta el sistema o pedir una decisión a quien define el requisito.</p>
+</div>
 <p>Antes de asignar el trabajo a un agente, averigue lo que aún necesita aprender. Si ya ha reproducido la queja en OpenCode, puede solicitar una solución en la misma sesión. Pero si el soporte todavía está decidiendo si <code>0017</code> y <code>17</code> identifican el mismo orden, el siguiente paso es suyo. Pídale al agente un ejemplo que muestre la diferencia y discútalo con el propietario de los datos.</p>
 <h2 id="agent-method-fit">Tres situaciones en la búsqueda de pedidos</h2>
 <table>
@@ -6179,18 +6325,30 @@ python3 orders.py --store passage --number A-17
 </tr>
 </tbody>
 </table>
-<div class="admonition analogy">
-<p class="admonition-title">Analogía cotidiana</p>
-<p>Una manija de puerta suelta requiere apretar un tornillo y probar la manija. Si el tamaño del tornillo es desconocido, pruebe uno para el ajuste. Pedir una cocina equipada requiere acordar primero un dibujo: los gabinetes perfectamente construidos aún pueden dejar muy poco espacio para el lavavajillas. La misma opción aparece en el software. Arreglar un error tipográfico conocido directamente, inspeccionar una muestra para aprender un formato de datos y acordar la respuesta a una orden faltante con las personas que responden a los clientes.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Indica qué obtendrás del primer paso. Puede ser una prueba que falla, un hecho comprobado o una decisión sobre el requisito.</p>
 </div>
 <h2 id="agent-method-combine">Cómo elegir un enfoque de desarrollo</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Cada participante necesita detalles distintos de una función. <strong>Describe el comportamiento con un escenario, el intercambio entre módulos con un contrato y un fallo reproducible con una prueba.</strong> Estos métodos cubren aspectos complementarios del mismo requisito.</p>
+</div>
 <p>Un error tipográfico conocido requiere una edición directa y una repetición rápida. Si otro cambio podría reintroducir fácilmente un error, comience con una prueba fallida (desarrollo impulsado por pruebas o TDD). Si el comportamiento deseado necesita acuerdo, comience con un <a href="#agent-spec">Especificación con ejemplos</a>. Esta es la base de desarrollo guiado por especificaciones (SDD).</p>
 <p>Cuando los operadores y desarrolladores necesitan un vocabulario compartido, escriba un escenario “given-when-then” (desarrollo impulsado por el comportamiento, o BDD). Cuando los equipos separados construyan el formulario y el servicio, acuerde primero los campos de solicitud y las respuestas (desarrollo del contrato primero). Puede combinar los dos: el escenario describe lo que ve el operador y el contrato especifica lo que recibe el formulario. <a href="https://cucumber.io/docs/gherkin/reference/" rel="noopener noreferrer" target="_blank">Escenarios de ejemplo</a> · <a href="https://martinfowler.com/bliki/ContractTest.html" rel="noopener noreferrer" target="_blank">Pruebas de contrato</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Elige un caso de error. ¿Puede el desarrollador prever la respuesta del servicio a partir del contrato y el usuario saber qué verá leyendo el escenario?</p>
+</div>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-development"><span>← Anterior</span>Parte 4. Desarrollo de software con agentes</a><a class="chapter-next" href="#agent-spec"><span>Siguiente →</span>Desarrollo guiado por especificaciones</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/03-spec-driven.md" data-track="core">
 <h1 id="agent-spec">Desarrollo guiado por especificaciones</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Dos personas interpretan la misma petición de forma distinta. <strong>Anota para cada requisito una entrada, una acción y un resultado observable.</strong> El ejemplo permite evaluar distintas implementaciones y detectar lagunas antes de programar.</p>
+</div>
 <p>“Encontrar el orden por número” es suficiente para alguien que está detrás del mostrador. Ya saben en qué tienda se encuentran. Un agente que cambia el servicio de búsqueda necesita esa condición detallada. En <em>desarrollo guiado por especificaciones</em> (SDD), anote el acuerdo con el operador antes de la implementación y mantenga un ejemplo que pueda verificar junto con él. Si mañana abres el proyecto en otro cliente, dale el mismo archivo. <a href="https://github.com/github/spec-kit" rel="noopener noreferrer" target="_blank">A workflow from GitHub Spec Kit</a></p>
 <h2 id="agent-spec-example">Una especificación de una página</h2>
 <p>Pídale al agente que escriba la especificación de esta característica en Markdown en <code>md_specs/order-status.md</code>. El siguiente extracto da al implementador y al revisor independiente el mismo punto de partida.</p>
@@ -6221,13 +6379,21 @@ python3 orders.py --store passage --number A-17
 </tr>
 </tbody>
 </table>
-<p>Una vez que esté de acuerdo con la especificación, el agente la usa para cambiar <code>orders.py</code>, agregar controles a <code>test_orders.py</code> y actualizar la guía de búsqueda en <code>docs/order-status.md</code>. Un cambio en los límites o el formato de respuesta también requiere actualizaciones de las páginas de referencia y ejemplos de API afectados. Vincule la implementación, las guías, el registro de verificación y la revisión independiente de la especificación. <a href="#agent-project-records">Dónde conservar los resultados</a></p>
-<p>Distinguir la regla de la decisión de implementación. “La tienda es parte de la búsqueda” se aplica a una lista en memoria y a una consulta SQL. Tres órdenes en una lista son suficientes para el primer ejercicio. En producción, decidir qué tiendas puede seleccionar un operador es una pregunta de control de acceso. El <a href="#agent-order-example">ejemplo local</a> asume el acceso a ambas tiendas. <a href="#agent-acceptance-evidence">Comprobación de que los registros sobreviven sin cambios</a></p>
 <div class="admonition analogy">
 <p class="admonition-title">Analogía cotidiana</p>
-<p>Cuando pides un guardarropa, especificas que un abrigo largo debe caber debajo del riel. El carpintero elige cómo montar el riel. Del mismo modo, especifique el estado del pedido que recibirá el operador y deje el diseño de almacenamiento al desarrollador.</p>
+<p>Encargas un armario. Tu abrigo largo debe quedar colgado sin tocar el fondo. Al recibir el armario puedes comprobarlo colgando el abrigo. El carpintero tiene libertad para elegir cómo fijar la barra mientras cumpla ese requisito.</p>
+</div>
+<p>Una vez que esté de acuerdo con la especificación, el agente la usa para cambiar <code>orders.py</code>, agregar controles a <code>test_orders.py</code> y actualizar la guía de búsqueda en <code>docs/order-status.md</code>. Un cambio en los límites o el formato de respuesta también requiere actualizaciones de las páginas de referencia y ejemplos de API afectados. Vincule la implementación, las guías, el registro de verificación y la revisión independiente de la especificación. <a href="#agent-project-records">Dónde conservar los resultados</a></p>
+<p>Distinguir la regla de la decisión de implementación. “La tienda es parte de la búsqueda” se aplica a una lista en memoria y a una consulta SQL. Tres órdenes en una lista son suficientes para el primer ejercicio. En producción, decidir qué tiendas puede seleccionar un operador es una pregunta de control de acceso. El <a href="#agent-order-example">ejemplo local</a> asume el acceso a ambas tiendas. <a href="#agent-acceptance-evidence">Comprobación de que los registros sobreviven sin cambios</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Entrega a un compañero la especificación y un caso límite nuevo. Si caben dos respuestas incompatibles, consulta a quien define la regla.</p>
 </div>
 <h2 id="agent-spec-to-change">De la especificación al cambio</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>La prueba espera un comportamiento y la especificación promete otro. <strong>Averigua si cambió la regla acordada antes de hacer ajustes.</strong> De lo contrario, podrías consolidar un fallo en la prueba o recuperar un comportamiento obsoleto.</p>
+</div>
 <ol>
 <li>Elija un incremento funcional, un pequeño resultado que el usuario ya puede verificar. Siga una solicitud desde el comando del operador hasta el estado. Añade el mismo número en la otra tienda. Este segundo ejemplo expone un defecto que el primer ejemplo no detecta.</li>
 <li>Escriba quién proporciona el código de la tienda, qué función busca el pedido y cómo la persona que llama maneja un error. Estas tres preguntas le ayudan a ver si todos entienden la interfaz.</li>
@@ -6235,7 +6401,15 @@ python3 orders.py --store passage --number A-17
 <li>Si una prueba espera una búsqueda automática en la tienda vecina, vuelva a consultar el acuerdo con soporte. Si el propietario ha cambiado la regla, actualice la especificación, el ejemplo y compruébelos juntos. Si la regla sigue en pie, corrija cualquier prueba o línea de código que la contradiga.</li>
 </ol>
 <p>Cuando una regla permite dos resultados, mantenga el ejemplo bajo preguntas abiertas en <code>md_specs/order-status.md</code> y pídale al propietario de los datos que decida. Por ejemplo, <code>a-17</code> y <code>A-17</code> en el mismo almacén producen la misma clave normalizada. Hasta que el propietario decida cómo manejar duplicados, ninguna de las filas es una referencia confiable.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Sigue un caso en disputa desde el requisito hasta el resultado de la prueba. Si aún no hay acuerdo, anótalo como pregunta abierta.</p>
+</div>
 <h2 id="agent-research-plan">Cuándo pedir un plan antes de modificar el código</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Otra interfaz podría ofrecer ya la función que necesitas. <strong>Antes de un cambio amplio, pide al agente que siga los datos y localice las llamadas existentes.</strong> Reutilizar una operación puede evitar cambios en un módulo entero.</p>
+</div>
 <p>Después de <a href="#agent-session-warmup">Orientación del proyecto</a>, tienes una tarea específica. Un cliente da un número de seguimiento, pero el operador solo puede buscar por número de pedido. Usted acepta que el operador debe poder encontrar el pedido por su número de seguimiento en la tienda seleccionada. Los pedidos antiguos sin envíos aún deben poder buscarse por número de pedido. ¿Qué código hay que cambiar?</p>
 <p>Pídale al agente que investigue antes de editar.</p>
 <blockquote>
@@ -6243,12 +6417,20 @@ python3 orders.py --store passage --number A-17
 </blockquote>
 <p>Supongamos que el primer plan propone agregar un campo a la importación. Cuando revisas el cliente de envío juntos, encuentras una llamada existente que toma un número de tienda y seguimiento y devuelve el número de pedido. Puede eliminar el cambio de importación del plan.</p>
 <p>Revisa el plan revisado. El formulario envía el tipo de número introducido. Para un número de seguimiento, el servicio obtiene el número de pedido y ejecuta la búsqueda existente en la misma tienda. Una vez acordado, guarde el plan y los criterios de aceptación para esta función en <code>md_specs/tracking-lookup.md</code>. Incluya controles para ambas formas de encontrar una orden. Busque un envío conocido, luego use un número de pedido para encontrar un pedido anterior. Si no está claro si el servicio de envío abarca su respuesta a la tienda seleccionada, registre esa pregunta y verifique el contrato antes de la implementación. Para una solución local cuya causa ya ha reproducido, el <a href="#agent-first-run">bucle más corto</a> es suficiente. <a href="https://developers.openai.com/cookbook/articles/codex_exec_plans" rel="noopener noreferrer" target="_blank">An example execution plan in the OpenAI Cookbook</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Para cada cambio propuesto, pregunta qué escenario fallaría sin él. Identifica también uno anterior que deba seguir funcionando.</p>
+</div>
 <p>A continuación, <a href="#agent-harness">Preparar el ambiente de trabajo del agente</a>.</p>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-methods"><span>← Anterior</span>Por dónde empezar una tarea</a><a class="chapter-next" href="#agent-harness"><span>Siguiente →</span>Qué necesita el agente en su directorio de trabajo</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/06-project-harness.md" data-track="core">
 <h1 id="agent-harness">Qué necesita el agente en su directorio de trabajo</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>La comprobación solo funciona en la terminal de su autor. <strong>Guarda en el proyecto el comando, la preparación de los datos y el criterio de éxito.</strong> Otro agente podrá repetirla sin el historial del chat ni ajustes ocultos de la sesión.</p>
+</div>
 <p>El entorno de trabajo de un agente (su <em>harness</em>) conecta el modelo con archivos, comandos y resultados. Elige un escenario de uso de tu proyecto. ¿Puede un agente, en una copia limpia del repositorio, encontrar el módulo pertinente, ejecutar la comprobación con datos de prueba y verificar el resultado sin pistas de un chat anterior?</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="El modelo y el cliente usan la tarea, las reglas del proyecto y la habilidad elegida. El cliente comprueba los permisos antes de usar herramientas y devuelve los resultados.">Tarea      Reglas del proyecto Habilidad elegida
   |               |                  |
@@ -6267,7 +6449,15 @@ Modelo &lt;-----&gt; Cliente &lt;------ resultados
 <h2 id="agent-harness-design">Un entorno mínimo para el proyecto</h2>
 <p><strong>Antes de empezar.</strong> Usa la <a href="#agent-order-example">versión funcional de orders.py con datos de dos tiendas</a> y <a href="#agent-first-run">los dos comandos de A-17</a>. Si trabajas sin Git, guarda el archivo original en otra carpeta para poder compararlo.</p>
 <p>En un terminal nuevo, abra el directorio con el <code>orders.py</code> corregido y repita ambos comandos. Compruebe los estados y los códigos de salida. Si obtener los estados esperados depende de una configuración que recuerde de la sesión anterior, anótela junto con el código. En el <a href="#agent-script-parity">próximo capítulo</a> convertirá ambos comandos en una comprobación automatizada.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Empieza con una copia limpia. Si tienes que definir una variable o localizar un archivo a mano, añade ese paso a las instrucciones de preparación.</p>
+</div>
 <h2 id="agent-action-permissions">¿Qué acciones puede ejecutar el agente?</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Al depurar en local, un agente podría tener acceso a datos de producción. <strong>Limita las operaciones y los datos desde el entorno de ejecución según las necesidades de la tarea.</strong> Así el propio entorno puede bloquear un comando accidental que exceda esos límites.</p>
+</div>
 <p>Un operador en Passage preguntó por qué la búsqueda muestra un estado incorrecto para A-17. Una copia del proyecto, tres registros de muestra y un Python local son suficientes para reproducir el problema. El agente puede leer el código, reproducir la discrepancia, corregir la búsqueda en esta copia y ejecutar pruebas. Cambiar un pedido en el sistema de producción o notificar a un cliente está fuera de la tarea.</p>
 <table>
 <thead>
@@ -6300,7 +6490,15 @@ Modelo &lt;-----&gt; Cliente &lt;------ resultados
 </tbody>
 </table>
 <p>Para este ejercicio, el entorno debe admitir la lectura de archivos de origen, la edición de la copia local y la ejecución de comandos Python inspeccionados. Para un proyecto desconocido, monte solo el directorio de ejercicios en el contenedor. No necesita archivos de directorios domésticos ni secretos de producción. <a href="#messages-trust">Límites de confianza</a> · <a href="#tool-idempotency">Reintentar una operación con efectos secundarios</a> · <a href="#50a-data-privacy">Datos en registros</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Con datos ficticios, prueba una acción permitida y otra fuera de los permisos concedidos. Confirma que la segunda se rechaza y deja los datos intactos.</p>
+</div>
 <h2 id="agent-repo-instructions">Dónde colocar AGENTS.md y qué escribir en él</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>En cada sesión hay que volver a explicar los límites de los módulos. <strong>Anota las reglas estables en las instrucciones del proyecto e indica cómo verificar su cumplimiento.</strong> El agente podrá localizar el módulo y las pruebas pertinentes antes de escribir código.</p>
+</div>
 <p>Abre el repositorio en un cliente diferente. ¿Dónde se realizan las pruebas? ¿Puede la búsqueda buscar en todas las tiendas después de una falta? ¿Dónde grabas el trabajo inacabado? Este proyecto mantiene esas respuestas en su raíz <code>AGENTS.md</code>. Si el cliente no ha cargado el archivo, apúntalo en tu primera solicitud. Eso le da un conjunto de reglas para mantener junto con el código y el uso en todas las sesiones. <a href="https://agents.md/" rel="noopener noreferrer" target="_blank">El formato AGENTS.md</a></p>
 <p>El directorio de ejercicios contiene actualmente <code>orders.py</code>. El comando <code>python3 -m unittest -v test_orders</code> en el ejemplo <code>AGENTS.md</code> funciona una vez que se crea <a href="#agent-script-parity">test_orders.py en el siguiente capítulo</a>. Hasta entonces, repita el <a href="#agent-first-run">Comandos del operador</a>. Los nombres <code>S.MD</code>, <code>md_specs/</code>, <code>md_protocols/</code> y <code>md_reviews/</code> son convenciones para este proyecto. Usa las convenciones de tu equipo en tu propio proyecto.</p>
 <pre><code class="language-markdown"># Servicio de pedidos
@@ -6323,7 +6521,15 @@ Modelo &lt;-----&gt; Cliente &lt;------ resultados
 </code></pre>
 <p>Un archivo anidado puede contener solo la regla local, por ejemplo “mantener el número exactamente como está impreso en el recibo durante la importación”. Un procedimiento repetible puede convertirse en un <a href="#agent-skills">habilidad</a>. Si una comprobación debe ejecutarse antes de cada combinación, agréguela a CI. Escribir un comando en un documento no lo ejecuta.</p>
 <p>Si algunos directorios tienen reglas adicionales, di dónde encontrarlas. Cuando configure un cliente en particular, consulte la <a href="#agent-instruction-discovery">referencia de descubrimiento de archivo de instrucciones</a>.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Inicia otra sesión en el directorio habitual. Pide al agente la regla aplicable, su origen y el comando de comprobación. Contrasta la respuesta con los archivos.</p>
+</div>
 <h2 id="agent-project-records">Estructura del proyecto y registros del trabajo del agente</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>En un chat largo es fácil confundir lo acordado, lo ejecutado y las conclusiones de la revisión. <strong>Separa requisitos, registros de ejecución y revisiones. Vincúlalos por tarea y versión del código.</strong> Quien retome el trabajo podrá reconstruir por qué se aceptó el cambio.</p>
+</div>
 <p>Aquí hay un posible diseño después de la aceptación. Comience con el código, las reglas del proyecto y un comando de verificación. Agregue los otros archivos a medida que avanza el trabajo.</p>
 <pre><code class="language-text">order-lookup/
 ├── AGENTS.md
@@ -6366,6 +6572,10 @@ Modelo &lt;-----&gt; Cliente &lt;------ resultados
 </tbody>
 </table>
 <p>Aquí <code>order-status</code> identifica la misma tarea en los tres directorios. La marca de tiempo en el nombre del archivo de registro da el inicio de la sesión en UTC. Por ejemplo, <code>20261210T101500Z</code> significa 10 de diciembre de 2026 a las 10:15:00 UTC. Los revisores utilizan el tiempo de su revisión. Si dos sesiones con el mismo cliente comienzan juntas, dale etiquetas distintas como <code>codex-cli</code> y <code>codex-form</code> para que cada una escriba en su propio archivo.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>El plano de la cocina sitúa un enchufe sobre la encimera. El instalador anota en el registro que lo colocó el martes. El informe de inspección indica que un armario lo tapa. El número del encargo une los tres documentos. La palabra «instalado» por sí sola no indica si se puede usar el enchufe.</p>
+</div>
 <p>Enlace a la especificación de cada registro y revisión utilizando una ruta relativa. Cuando se corrige un hallazgo, vincúlelo a la nueva revisión y a la comprobación de repetición. Una vez que se acepta la característica, agregue enlaces de la especificación a la implementación y las guías actuales. Por ejemplo, las instrucciones de búsqueda del operador pertenecen a <code>docs/order-status.md</code>. Un cambio en la respuesta API también requiere una actualización de su referencia Markdown. Estas son las páginas que la gente consulta para ver qué pueden usar hoy. A medida que la colección crece, una verificación de enlace relativo en CI puede capturar una especificación que apunta a una guía que se ha movido.</p>
 <p>Siga un requisito a través de los tres directorios. Un revisor independiente puede comprobar el código en contra de la especificación, incluso si el registro del ejecutor omite el caso.</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="La especificación define el estado de A-17 en Passage. La implementación, las pruebas y el registro se contrastan con esa especificación en una revisión independiente del mismo código.">Especificación en md_specs/ --&gt;  passage / A-17: Enviado
@@ -6377,7 +6587,15 @@ orders.py  --&gt;  test_orders.py  --&gt;  md_protocols/
 Revisión según la especificación --&gt;  md_reviews/
 sobre la misma revisión               hallazgo y pasos para reproducirlo
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Elige un requisito y sigue los enlaces hasta la versión comprobada, el resultado observado y la resolución de cualquier incidencia detectada.</p>
+</div>
 <h2 id="agent-session-warmup">Un prompt inicial para familiarizarse con el proyecto</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Explorar un repositorio grande puede consumir toda la sesión. <strong>Propón una ruta de lectura breve y una pregunta que indique cuándo parar.</strong> Así obtienes un resultado verificable antes de la primera modificación.</p>
+</div>
 <p>Cuando abre por primera vez un repositorio en una agente de programación, le ayuda a darle tiempo al agente para orientarse antes de asignar cualquier trabajo. Puede mantener un <strong>maestro prompt</strong> en la raíz del proyecto para este propósito. Da a cada nueva sesión una breve ruta de lectura a través de la copia de trabajo. Por ejemplo, llame al archivo <code>S.MD</code> e inicie la sesión con “Abrir <code>S.MD</code> en la raíz del proyecto y siga su ruta de lectura”. Puede usar el mismo archivo cuando abra el proyecto en otro cliente.</p>
 <p>Esto es lo que el archivo podría parecer para el servicio de pedidos.</p>
 <pre><code class="language-markdown"># Conoce el servicio de pedidos
@@ -6405,7 +6623,15 @@ Responde en el chat con un breve resumen en Markdown. ¿Qué módulo realiza la 
 Señala cualquier discrepancia.
 </code></pre>
 <p><code>AGENTS.md</code> da las reglas permanentes. <code>S.MD</code> le dice al agente qué leer primero y cuándo ha visto suficiente. Después del resumen, puede asignar por separado una corrección, una investigación o una revisión. Al reanudar el trabajo interrumpido, incluya el <a href="#agent-work-journal">registro para esa tarea en particular</a> con la asignación.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Pide el recorrido de una petición desde la entrada hasta el resultado con referencias a archivos. Verifica un paso en el código e identifica qué falta por ejecutar.</p>
+</div>
 <h2 id="agent-harness-levels">Qué revisar cuando falla una comprobación</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Falló un comando. ¿El origen está en el programa, el entorno o las instrucciones? <strong>Busca el primer paso en el que la ejecución se apartó de lo previsto.</strong> Una dependencia ausente y un comando mal elegido requieren soluciones distintas.</p>
+</div>
 <p>Haz cuatro preguntas para localizar un fracaso. CI (integración continua) es el sistema que ejecuta automáticamente comprobaciones cuando cambia el proyecto.</p>
 <table>
 <thead>
@@ -6438,19 +6664,35 @@ Señala cualquier discrepancia.
 </tr>
 </tbody>
 </table>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Si es seguro repetir el paso, ejecútalo a mano en el mismo directorio y con los mismos permisos. Compara los argumentos, el entorno y los errores. Si el comando pudo modificar datos, comprueba primero qué cambios se aplicaron.</p>
+</div>
 <h2 id="agent-workflow-eval">¿Ha servido cambiar las instrucciones o la habilidad?</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Un acierto tras cambiar una instrucción puede deberse al azar. <strong>Compara ambas versiones con las mismas tareas y criterios de aceptación en sesiones independientes.</strong> Repetir las pruebas muestra la regularidad de los resultados y cuánta ayuda hizo falta.</p>
+</div>
 <p>Suponga que agrega la regla “Después de cambiar la búsqueda, consulte el mismo número en dos tiendas” a <code>AGENTS.md</code>. El agente corrige el error A-17 en su primer intento. ¿Cómo puede saber si la regla ayudó y si debe mantenerla para otras tareas?</p>
 <p>Elija algunas tareas pasadas con criterios de aceptación conocidos. En uno, la búsqueda confunde a las tiendas. En otro, pierde un número con los espacios circundantes. En un tercero, el servicio ya funciona y el texto de ayuda necesita una edición. Guarde la revisión inicial, los datos y la asignación para cada uno. Compruebe cada resultado de forma independiente, incluido el texto de ayuda real en la tercera tarea.</p>
 <p>Ejecute cada tarea varias veces con el <code>AGENTS.md</code> antiguo y el nuevo. Inicie cada intento en una nueva sesión con su propia copia de la revisión inicial. Mantenga el modelo, los permisos, las herramientas y los límites iguales. También puedes comparar dos versiones de una habilidad de esta manera. Si cambia el cliente y el modelo junto con la regla, el resultado se aplica a toda la configuración. Para aislar la regla, repita la comparación con el mismo cliente y modelo.</p>
 <p>Guarde la comparación como un registro de ejecución Markdown, por ejemplo, <code>md_protocols/20261210T140000Z-harness-eval-codex.md</code>. Para cada tarea, registre cuántos intentos pasaron la aceptación del total, con qué frecuencia tuvo que intervenir y el costo de todos los intentos, incluidos los fracasos. Si las correcciones de búsqueda se vuelven más confiables, pero una edición de ayuda ahora desencadena ejecuciones innecesarias, reduzca la redacción de la regla. Repita la comparación en una tarea que no utilizó para ajustarla. <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents" rel="noopener noreferrer" target="_blank">Evaluación de flujos de trabajo de agentes</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Por tarea, compara la tasa de aceptación, las intervenciones humanas y el coste de todos los intentos. Analiza los casos que empeoraron.</p>
+</div>
 <p>Continúe hasta el <a href="#agent-script-parity">Comprobación de búsqueda automatizada</a>, luego <a href="#agent-harness-growth">Convierte los scripts del agente en controles reutilizables</a>. Si su agente necesita un servicio externo, consulte <a href="#agent-tool-identity">Los permisos del operador</a>.</p>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-spec"><span>← Anterior</span>Desarrollo guiado por especificaciones</a><a class="chapter-next" href="#agent-script-workshop"><span>Siguiente →</span>Cómo convertir una comprobación manual en una prueba</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/07-consolidating-scripts.md" data-track="core">
 <h1 id="agent-script-workshop">Cómo convertir una comprobación manual en una prueba</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Con cada cambio vuelves a escribir comandos y comparar respuestas. <strong>Agrupa los pasos repetidos en una función común. Define la entrada y el resultado esperado de cada caso.</strong> Así puedes añadir otro escenario sin copiar toda la prueba.</p>
+</div>
 <p><strong>Antes de empezar.</strong> En la terminal, cambia al directorio donde guardaste la versión funcional de <code>orders.py</code>. Python 3 ya incluye <code>unittest</code>. Solo necesitas <code>sh</code> para la <a href="#agent-script-inventory">comparación con los scripts anteriores</a>.</p>
-<p>Ya has consultado el pedido A-17 en las dos tiendas. Tras el próximo cambio, necesitarás, al igual que un agente que inicie una sesión nueva, los mismos comandos y los estados esperados. Crea una prueba que se pueda ejecutar desde la raíz del proyecto.</p>
+<p>Convierte la consulta manual de A-17 en las dos tiendas en una serie de pruebas que puedas ejecutar desde la raíz del proyecto con un solo comando.</p>
 <h2 id="agent-script-parity">Cuatro casos en un archivo</h2>
 <p>Guarda el siguiente archivo <code>test_orders.py</code> junto a la versión funcional de <a href="#agent-order-example">orders.py</a> y ejecuta <code>python3 -m unittest -v test_orders</code> en ese directorio. Cada prueba ejecuta el mismo comando que usa el operador. Las cuatro usan <code>check_lookup</code> para verificar el resultado y cada una indica la tienda, el número de pedido y el resultado esperado. Si el pedido no existe, <code>orders.py</code> debe terminar con el código 1. La prueba pasa si el programa devuelve ese código y muestra “Pedido no encontrado”.</p>
 <pre><code class="language-python">from pathlib import Path
@@ -6482,14 +6724,22 @@ class OrderLookupTests(unittest.TestCase):
     def test_missing_in_selected_store(self):
         self.check_lookup(&quot;passage&quot;, &quot;B-04&quot;, &quot;Pedido no encontrado&quot;, 1)
 </code></pre>
-<p>Las cuatro pruebas pasan la versión de trabajo. Dos fallan con el error original: Passage obtiene el estado de la otra tienda para A-17, y B-04 se encuentra fuera de la tienda seleccionada. En el siguiente capítulo, <a href="#agent-harness-growth">hacer que estas comprobaciones formen parte del proyecto harness</a>.</p>
 <div class="admonition analogy">
 <p class="admonition-title">Analogía cotidiana</p>
-<p>Después de reemplazar la cerradura de un hotel, pruebe dos tarjetas con llave. La tarjeta del huésped debe abrir la puerta, y la tarjeta del huésped vecino debe dejarla cerrada. Intentar solo la primera carta perdería un bloqueo que se abre para todos. En las pruebas de búsqueda, B-04 debe encontrarse en Depot y producir “Pedido no encontrado” en Passage.</p>
+<p>Tras cambiar la cerradura de un hotel, la tarjeta del huésped abre la puerta. Hasta una cerradura que deja entrar a cualquiera pasaría esa prueba. Prueba también la tarjeta de la habitación contigua. La puerta debe seguir cerrada. Buscar un pedido en una tienda donde no existe cumple la misma función.</p>
+</div>
+<p>Si la búsqueda solo tiene en cuenta el número, Passage obtiene el estado de otra tienda para A-17 y encuentra B-04 fuera de la tienda seleccionada. En el siguiente capítulo <a href="#agent-harness-growth">incorporaremos estas pruebas al harness del proyecto</a>.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Usa las cuatro pruebas anteriores. En una copia de <code>orders.py</code>, quita <code>order_store == store and</code> de la condición y deja las pruebas intactas. Las dos de <code>passage</code> deben fallar y las dos de <code>depot</code> deben pasar. Restaura la condición y comprueba que pasan las cuatro.</p>
 </div>
 <h2 id="agent-script-inventory">Si el proyecto ya tiene scripts de un solo uso</h2>
-<p>En este ejemplo se utiliza un shell POSIX <code>sh</code>. Supongamos que el soporte escribió controles separados para Depot y Passage durante el mes pasado. Compárelos con las dos primeras pruebas anteriores.</p>
-<p>Aquí están los dos scripts del directorio de trabajo. Guardarlos al lado de <code>orders.py</code>. El primero, <code>check-depot.sh</code>, comprueba un número introducido en minúsculas con espacios a su alrededor.</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Al reunir scripts en una batería de pruebas puedes perder comprobaciones. <strong>Relaciona cada escenario antiguo con una prueba nueva y detalla qué compara cada uno.</strong> Un cambio pequeño al tratar la salida puede ocultar una regresión.</p>
+</div>
+<p>Para este ejemplo necesitas un intérprete POSIX <code>sh</code>. Supón que el equipo de soporte escribió dos scripts, uno para Depot y otro para Passage. Compáralos con las dos primeras pruebas del ejemplo anterior.</p>
+<p>Guarda los dos scripts junto a <code>orders.py</code>. El primero, <code>check-depot.sh</code>, comprueba un número de pedido escrito en minúsculas y con espacios en los extremos.</p>
 <pre><code class="language-sh">#!/bin/sh
 status=$(python3 orders.py --store depot --number ' a-17 ') || exit 1
 [ &quot;$status&quot; = &quot;Listo para recoger&quot; ]
@@ -6500,15 +6750,22 @@ status=$(python3 orders.py --store passage --number 'A-17') || exit 1
 [ &quot;$status&quot; = &quot;Enviado&quot; ]
 </code></pre>
 <p>Ejecutar <code>sh check-depot.sh</code> e inmediatamente comprobar <code>echo $?</code>. Repetir para <code>check-passage.sh</code>. En la versión de trabajo, ambas comprobaciones son silenciosas y salen con el código 0. Si la búsqueda compara solo el número de pedido, el control Depot aún pasa y el control Passage devuelve 1.</p>
-<p>Los scripts antiguos ejecutan el mismo comando con datos diferentes. En <code>test_orders.py</code>, <code>check_lookup</code> maneja la invocación compartida. Dos pruebas separadas mantienen las expectativas originales. Dos espacios en blanco de cubierta más en los datos almacenados y una falta en el almacén seleccionado.</p>
-<p><strong>Comprobación de espacios adicionales.</strong> La sustitución <code>$(...)</code> en <code>sh</code> elimina las nuevas líneas y conserva los espacios. Para esta salida, el <code>rstrip("\n")</code> de Python hace lo mismo. En una copia de <code>orders.py</code>, sustituya <code>print(status)</code> por <code>print("  " + status + "  ")</code>. El script Depot sale con 1 y tres comprobaciones de estado fallan en la suite combinada. El uso de <code>strip()</code> ocultaría el defecto. Vuelva a la versión de trabajo para los siguientes pasos.</p>
-<p>Antes de reemplazar los scripts, ejecute las comprobaciones antiguas y nuevas contra los mismos datos, incluida una versión con un defecto conocido. Si un script antiguo ejerció un servicio real, también mantenga esa verificación de integración. Cambie CI y otras llamadas al comando común después de comparar los resultados.</p>
+<p>Ambos scripts ejecutan el mismo comando con datos distintos. En <code>test_orders.py</code>, <code>check_lookup</code> se encarga de ejecutarlo. Dos pruebas conservan los resultados esperados originales. Las otras dos cubren los espacios en los datos almacenados y la ausencia del pedido en la tienda seleccionada.</p>
+<p><strong>Comprobación de espacios adicionales.</strong> En <code>sh</code>, la sustitución <code>$(...)</code> elimina los saltos de línea finales y conserva los espacios. Para esta salida, <code>rstrip("\n")</code> de Python hace lo mismo. En una copia de <code>orders.py</code>, sustituye <code>print(status)</code> por <code>print("  " + status + "  ")</code>. El script de Depot termina con código 1 y fallan tres pruebas de estado. Con <code>strip()</code> pasarían por alto el defecto. Vuelve a la versión que funciona para los siguientes pasos.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Compara las pruebas anteriores y las nuevas para cada escenario común, tanto en una versión correcta como en otra con un defecto conocido. Explica las diferencias y recupera la cobertura perdida antes de cambiar el comando de CI. Conserva las pruebas de integración con el servicio real.</p>
+</div>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-harness"><span>← Anterior</span>Qué necesita el agente en su directorio de trabajo</a><a class="chapter-next" href="#agent-harness-growth"><span>Siguiente →</span>De los scripts temporales del agente al harness del proyecto</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/growing-the-harness.md" data-track="core">
 <h1 id="agent-harness-growth">De los scripts temporales del agente al harness del proyecto</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
-<p>Al investigar A-17, un agente escribió un script para comparar las dos tiendas y volvió a ejecutarlo después de la corrección. Una semana después, otro agente investiga B-04 y escribe casi el mismo código. ¿Cómo conseguir que al siguiente agente le baste con indicar los nuevos datos de entrada y el resultado esperado?</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>En otra sesión el agente vuelve a escribir casi el mismo script. <strong>Extrae las operaciones repetidas en comandos comunes e indica dónde encontrar los escenarios existentes.</strong> El agente podrá combinar acciones conocidas y dedicar menos tiempo a preparar la siguiente prueba.</p>
+</div>
+<p>Un agente escribió un script para comparar dos tiendas con A-17. Una semana después hay que investigar B-04. ¿Qué debería encontrar el siguiente agente para que le baste con indicar las entradas y el resultado esperado?</p>
 <p>El <a href="#agent-harness">entorno de trabajo del agente (harness)</a> incluye reglas, herramientas y permisos. Empieza por las comprobaciones. Extrae una operación común para ejecutar la consulta y comparar los resultados. Mantén las entradas y las expectativas en cada escenario.</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Dos scripts comparten la ejecución y verificación de consultas. En Passage, A-17 debe dar Enviado y código 0. B-04 debe dar Pedido no encontrado y código 1.">Script de A-17                  Script de B-04
       |                                |
@@ -6522,21 +6779,33 @@ status=$(python3 orders.py --store passage --number 'A-17') || exit 1
   A-17: Enviado          B-04: Pedido no encontrado
   salida 0               salida 1
 </code></pre>
-<p>Al agregar operaciones a las órdenes iniciales, cambiar de almacén y verificar la tarjeta de pedido, el agente puede combinarlas en nuevos escenarios. Juntos forman un <strong>Marco específico de la aplicación</strong>.</p>
+<p>Si a la búsqueda añades acciones para preparar pedidos de prueba, cambiar de tienda y comprobar la tarjeta de un pedido, el agente podrá combinarlas en nuevos escenarios. Juntas forman un <strong>framework específico del proyecto</strong>.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Un carpintero marca el primer estante con una regla. Para los siguientes prepara una plantilla con agujeros y anota para qué soportes sirve. Otro carpintero puede usarla sin repetir los cálculos. La altura de cada estante se sigue comprobando con su propio plano.</p>
+</div>
 <h2 id="agent-harness-reuse">Qué conservar después de resolver una tarea</h2>
 <ol>
-<li><strong>Revisa los scripts temporales.</strong> Para cada uno, identifique la pregunta que el agente estaba tratando de responder, los datos que preparó, el comando que ejecutó y cómo verificó el resultado. El volcado de cada campo ayudó al agente a entender un formato una vez. La comparación de dos tiendas será útil cada vez que cambie la búsqueda.</li>
-<li><strong>Extraer operaciones compartidas.</strong> En el <a href="#agent-script-parity">cuatro pruebas</a>, <code>check_lookup</code> ya ejecuta el programa y comprueba el resultado. El caso B-04 en Passage toma sólo una llamada a <code>self.check_lookup("passage", "B-04", "Pedido no encontrado", 1)</code>. El autor del escenario establece la expectativa de los registros conocidos. Usando la función bajo prueba, <code>find_status</code>, para calcularla podría poner el mismo error en ambos lados de la comparación.</li>
-<li><strong>Compara los controles antiguos y los nuevos</strong> <a href="#agent-script-inventory">en versiones de trabajo y rotas</a>. Mantenga el escenario útil con el código. En <code>AGENTS.md</code>, documente dónde encontrar escenarios, cómo ejecutar uno y cuándo ejecutar la suite.</li>
+<li><strong>Revisa los scripts temporales.</strong> Anota el objetivo de cada uno, los datos iniciales, los comandos y la forma de comprobar el resultado. Mostrar todos los campos sirvió una vez para entender el formato. Comparar dos tiendas será útil cada vez que cambie la búsqueda.</li>
+<li><strong>Extrae las operaciones comunes.</strong> En las <a href="#agent-script-parity">cuatro pruebas</a>, <code>check_lookup</code> ya ejecuta el programa y comprueba el resultado. Para buscar B-04 en Passage basta con llamar a <code>self.check_lookup("passage", "B-04", "Pedido no encontrado", 1)</code>. Quien diseña el escenario fija el resultado esperado a partir de los datos conocidos. Si lo calcula con la propia función <code>find_status</code> que se está probando, el mismo error podría aparecer en ambos lados de la comparación.</li>
+<li><strong>Compara las comprobaciones antiguas y las nuevas</strong> <a href="#agent-script-inventory">en la versión correcta y en la defectuosa</a>. Guarda el escenario útil junto al código. En <code>AGENTS.md</code>, indica dónde encontrar los escenarios, cómo ejecutar uno y cuándo ejecutar el conjunto completo.</li>
 </ol>
-<p><strong>Pruébalo en una sesión nueva.</strong> Necesitas Python 3 y el directorio con copias de trabajo de <code>orders.py</code> y <code>test_orders.py</code> del capítulo anterior. Pídale al agente que encuentre y reproduzca el control Passage A-17 sin escribir otro script. Aquí, los nombres de las pruebas sirven como el catálogo. Ejecute los comandos en orden.</p>
+<p><strong>Pruébalo en una sesión nueva.</strong> Necesitas Python 3 y el directorio con las versiones correctas de <code>orders.py</code> y <code>test_orders.py</code> del capítulo anterior. Pide al agente que localice y repita la prueba de A-17 en Passage sin escribir otro script. Los nombres de las pruebas sirven de catálogo. Ejecuta los comandos en orden.</p>
 <pre><code class="language-sh">python3 -c &quot;import unittest, test_orders as t; print(unittest.defaultTestLoader.getTestCaseNames(t.OrderLookupTests))&quot;
 python3 -m unittest -q test_orders.OrderLookupTests.test_same_number_in_passage
 python3 -m unittest -q test_orders
 </code></pre>
-<p>El primer comando muestra cuatro nombres sin ejecutar las pruebas. El segundo corre una prueba y el tercero corre los cuatro. En una copia de <code>orders.py</code>, elimine <code>order_store == store and</code> de la condición de búsqueda. Repita los dos últimos comandos. La única prueba obtiene "Listo para recoger" en lugar de "Enviado". La suite tiene dos fallas porque la búsqueda también encuentra B-04 en la tienda equivocada. Restaurar la versión de trabajo.</p>
+<p>El primer comando muestra cuatro nombres sin ejecutar las pruebas. El segundo ejecuta una prueba y el tercero, las cuatro. En una copia de <code>orders.py</code>, quita <code>order_store == store and</code> de la condición de búsqueda. Repite los dos últimos comandos. La prueba individual obtiene «Listo para recoger» en lugar de «Enviado». En el conjunto completo fallan dos pruebas porque la búsqueda también devuelve el pedido B-04 de la otra tienda. Restaura la versión correcta.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Da otros datos de entrada a un agente en una sesión nueva. Comprueba si encuentra y reutiliza un escenario adecuado sin crear otro mecanismo de ejecución.</p>
+</div>
 <h2 id="agent-harness-interfaces">Harness de API, harness de UI y otras formas de probar una aplicación</h2>
-<p>Imagine que la tienda agrega una interfaz web y un trabajo de notificación en segundo plano. Este es un ejercicio de diseño. El directorio exercise contiene solo la aplicación de línea de comandos.</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>El servicio devuelve el dato correcto, pero el usuario ve un valor anterior. <strong>Verifica cada requisito donde se observa su resultado.</strong> La respuesta de la API permite comprobar los datos devueltos para esa petición. Para verificar la pantalla o la entrega de una notificación hay que seguir la misma petición hasta el final.</p>
+</div>
+<p>Imagina que la tienda añade una interfaz web y el envío de notificaciones en segundo plano. Estos escenarios se analizan sobre el papel. El ejemplo ejecutable solo incluye la aplicación de línea de comandos.</p>
 <table>
 <thead>
 <tr>
@@ -6547,23 +6816,23 @@ python3 -m unittest -q test_orders
 <tbody>
 <tr>
 <td>Línea de comandos (CLI)</td>
-<td>Ejecuta el programa con argumentos y lee su resultado. Para <code>passage</code>, espere “Enviado” y salga con el código 0.</td>
+<td>Ejecuta el programa con argumentos y lee su salida. Para <code>passage</code>, comprueba que muestra «Enviado» y termina con el código 0.</td>
 </tr>
 <tr>
 <td>Servicio (API harness)</td>
-<td>Configura los registros de prueba y solicita el pedido como operador. Compruebe la respuesta para <code>store=passage</code> y <code>status=shipped</code>. HTTP 200 solo es insuficiente.</td>
+<td>Prepara los datos de prueba y consulta el pedido A-17 de Passage con los permisos del operador. Comprueba que la respuesta contiene <code>store=passage</code> y <code>status=shipped</code>. Un HTTP 200 por sí solo no basta.</td>
 </tr>
 <tr>
 <td>Pantalla (UI harness)</td>
-<td>Encuentra los controles por identificadores estables, escribe el número y hace clic en el botón. Después de cambiar de Depot a Passage, espere a que la tarjeta A-17 muestre “Enviado”. Establezca un tiempo de espera.</td>
+<td>Localiza los controles mediante identificadores estables, introduce el número de pedido y pulsa el botón. Tras cambiar de Depot a Passage, espera a que la tarjeta de A-17 muestre «Enviado». Fija un tiempo máximo de espera.</td>
 </tr>
 <tr>
-<td>Trabajo de fondo</td>
-<td>Envía un evento y utiliza su ID para encontrar la notificación en una bandeja de entrada de prueba. Verifique que el destinatario sea el cliente de Passage.</td>
+<td>Tarea en segundo plano</td>
+<td>Envía un evento y usa su ID para localizar la notificación en el buzón de prueba. Comprueba que el destinatario sea el comprador de Passage.</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Combinando controles API y UI.</strong> Un agente puede comenzar con dos scripts temporales. Uno crea las órdenes a través de la API. El otro abre la página y repite las acciones del operador. Extraiga la configuración del primer script y las acciones del formulario y las comprobaciones de la tarjeta del segundo. El escenario del conmutador de tienda ahora cabe en cinco líneas de pseudocódigo.</p>
+<p><strong>Cómo combinar las comprobaciones de API e interfaz.</strong> El agente pudo empezar con dos scripts temporales. Uno creaba pedidos mediante la API y el otro abría la página y repetía las acciones del operador. Extrae del primero la preparación de los datos y del segundo las acciones del formulario y la comprobación de la tarjeta. El escenario de cambio de tienda cabe así en cinco líneas de pseudocódigo.</p>
 <pre><code class="language-text">api.seed_orders(two_stores)
 ui.lookup(&quot;depot&quot;, &quot;A-17&quot;)
 ui.expect_card(&quot;depot&quot;, &quot;A-17&quot;, &quot;Listo para recoger&quot;)
@@ -6586,26 +6855,42 @@ Harness de UI: cambiar de Depot a Passage y buscar A-17
 ¿La ficha indica Enviado?     -- no --&gt; revisar la actualización de la UI
 </code></pre>
 <p>Si el navegador envió <code>depot</code>, es posible que el servidor haya respondido correctamente a la solicitud incorrecta. Una llamada API directa en lugar del clic perdería tanto ese error como la falta de actualización de la tarjeta.</p>
-<p>En este ejemplo, mantenga las solicitudes en <code>checks/api.py</code>, forme acciones en <code>checks/ui.py</code> y el escenario en <code>checks/cases/switch_store.py</code>. Si un cuadro de búsqueda reemplaza la lista de almacenamiento, actualice el paso de selección en <code>ui.lookup</code>.</p>
-<p><strong>Extendiendo el harness.</strong> Primero busque un escenario existente. Si falta, intente combinar las operaciones disponibles. Para B-04, simplemente cambie las entradas y las expectativas. Para comprobar una exportación de pedidos, el agente puede tener que escribir un script para descargar el archivo. Cuando la exportación de retornos necesite el mismo paso, extraiga una acción de descarga compartida. Cada escenario mantiene sus propias comprobaciones sobre el contenido del archivo.</p>
-<p><strong>A medida que la suite crece</strong>, dan a cada escenario una entrada de catálogo con su nombre, propósito, rol, datos y dependencias. El agente puede navegar sin iniciar sesión. Un corredor compartido verifica los requisitos previos, aísla los datos de cada carrera y registra los resultados de los pasos. Si falta la cuenta del operador de prueba, marque el escenario como bloqueado. La búsqueda aún no está verificada. Después de cada ejecución, incluso una fallida, use el IDs grabado para limpiar solo los registros que se ejecutan creados.</p>
+<p>Guarda las peticiones en <code>checks/api.py</code>, las acciones del formulario en <code>checks/ui.py</code> y el escenario en <code>checks/cases/switch_store.py</code>. Si un campo de búsqueda sustituye a la lista de tiendas, actualiza el paso de selección en <code>ui.lookup</code>.</p>
+<p><strong>Cómo ampliar el harness.</strong> Busca primero un escenario existente. Si falta, intenta combinar las acciones disponibles. Para B-04 basta con cambiar la entrada y el resultado esperado. Para comprobar la exportación de pedidos, el agente quizá tenga que escribir un script que descargue el archivo. Cuando la exportación de devoluciones necesite el mismo paso, extrae la descarga como acción común. Cada escenario conserva sus propias comprobaciones del contenido.</p>
+<p><strong>Cuando aumente el número de escenarios</strong>, crea un catálogo con el nombre, el objetivo, el rol, los datos y las dependencias de cada uno. Así el agente podrá elegir una prueba sin entrar en la aplicación. Un comando común comprueba el entorno, aísla los datos de cada ejecución y registra los resultados de cada paso. Si falta la cuenta de prueba del operador, marca el escenario como bloqueado. La búsqueda sigue sin verificar. Tras cada ejecución, incluso si falla, usa los identificadores guardados para eliminar solo los registros que esa ejecución haya creado.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Al cambiar de tienda, compara la tienda y el número de pedido de la petición con la selección del operador. Para A-17 en <code>passage</code>, el estado <code>shipped</code> de la respuesta de la API debe aparecer como «Enviado» en pantalla. Para verificar una notificación, busca el mensaje por el ID del evento y comprueba el destinatario.</p>
+</div>
 <h2 id="agent-harness-cost">Cómo saber si el harness ahorra tokens</h2>
-<p>Llamar a un comando existente puede guardar los tokens que el agente gastaría escribiendo un script. Un resultado conciso con un enlace a los detalles también puede reducir la entrada del modelo. Por ejemplo, un interruptor de tienda fallido podría producir este resumen.</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Un comando reutilizable puede ahorrar tokens en cada ejecución. <strong>Incluye la preparación y el mantenimiento del harness en el coste de todas las ejecuciones.</strong> La reutilización compensa cuando el ahorro cubre esos costes y se mantiene la calidad de las pruebas.</p>
+</div>
+<p>Usar un comando existente puede ahorrar los tokens que el agente gastaría en escribir un script. Un resultado breve con un enlace a los detalles también puede reducir la entrada del modelo. Si falla el cambio de tienda, el agente podría ver este resumen.</p>
 <pre><code class="language-text">FAIL switch_store   passage / A-17
 API=shipped
 UI=&quot;Listo para recoger&quot;
 expected=&quot;Enviado&quot;
 logs/42/passage/
 </code></pre>
-<p>Al depurar, abra la evidencia de Passage y vuelva a ejecutar solo el interruptor de tienda en datos frescos. Ejecute la suite completa requerida antes de la aceptación. Un breve resumen ahorra poco si el agente todavía carga cada registro en contexto.</p>
-<p>Comparar <a href="#agent-workflow-eval">las mismas tareas en sesiones nuevas</a>. Sume los tokens de entrada y salida en todas las llamadas a través de la aceptación, incluidos los reintentos y los resultados de la herramienta enviados al modelo. Compruebe que la suite aún detecta defectos conocidos.</p>
-<p>Supongamos que la construcción de las operaciones compartidas tomó tokens 2,400. Cada tarea tomó tokens 1,400 con un script único y toma 600 con el escenario reutilizable. Los totales se igualan después de tres tareas. Para cuatro tareas, los scripts únicos usan 4 × 1,400 = 5,600 tokens. El escenario reutilizable toma 2,400 + 4 × 600 = 4,800 incluyendo la configuración, un ahorro de 800 tokens. Son cifras ilustrativas. Para su proyecto, incluya mantenimiento en el <a href="#agent-context-cost">total</a>, como actualizar las acciones cuando cambia un formulario.</p>
+<p>Al depurar, revisa los datos de diagnóstico de Passage y repite solo el escenario de cambio de tienda con datos nuevos. Antes de la aceptación, ejecuta todas las pruebas necesarias. Si el agente carga de todos modos cada registro en el contexto, el resumen ahorrará poco.</p>
+<p>Compara <a href="#agent-workflow-eval">las mismas tareas en sesiones nuevas</a>. Suma los tokens de entrada y salida de todas las llamadas hasta que se acepte el resultado o se deje de trabajar en la tarea. Incluye los reintentos y los resultados de las herramientas enviados al modelo.</p>
+<p>Supón que crear las acciones comunes costó 2 400 tokens. Cada tarea consume 1 400 tokens con un script de un solo uso y 600 con el escenario reutilizable. Tras tres tareas, los costes se igualan. Para cuatro tareas, los scripts de un solo uso consumen 4 × 1 400 = 5 600 tokens. Con el escenario reutilizable, incluida la preparación, se consumen 2 400 + 4 × 600 = 4 800 tokens. El ahorro es de 800 tokens. Son cifras ilustrativas. En tu proyecto incluye en el <a href="#agent-context-cost">consumo total</a> el mantenimiento, por ejemplo, la actualización de las acciones cuando cambie el formulario.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Usa las mismas tareas para ambos métodos. Compara la tasa de aceptación y el consumo total de tokens de todos los intentos, incluidos los fallidos. Cuenta una sola vez la preparación y el mantenimiento del harness. Confirma que las pruebas siguen detectando los defectos conocidos.</p>
+</div>
 <p>Ahora <a href="#agent-acceptance">Compruebe si cuatro pruebas son suficientes para la aceptación.</a>.</p>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-script-workshop"><span>← Anterior</span>Cómo convertir una comprobación manual en una prueba</a><a class="chapter-next" href="#agent-acceptance"><span>Siguiente →</span>Cómo verificar un cambio desde el punto de vista del usuario</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/09-acceptance.md" data-track="core">
 <h1 id="agent-acceptance">Cómo verificar un cambio desde el punto de vista del usuario</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Las pruebas pasan. ¿Puede el usuario completar la tarea? <strong>Recorre el flujo real del usuario con sus permisos y un resultado conocido de antemano.</strong> Una llamada interna puede pasar por alto errores en la entrada, la selección de datos o la presentación.</p>
+</div>
 <p><strong>Antes de empezar.</strong> Copie <code>orders.py</code> y <a href="#agent-script-parity">test_orders.py</a> en una carpeta separada. Empieza con <code>python3 -m unittest -v test_orders</code>. Las cuatro pruebas deben pasar. En el diff, reemplace la línea marcada <code>-</code> por la marcada <code>+</code>. Terminar con la implementación de trabajo y mantener las cinco pruebas.</p>
 <p>Su agente informa que pasan cuatro pruebas automatizadas. El soporte quiere saber si la solución puede enviarse. Vuelva a la incidencia. El cliente dio el número A-17 y el operador seleccionó Passage. ¿Qué estado verá el operador en la versión que está a punto de lanzar?</p>
 <h2 id="agent-order-criteria">Lo que ve el operador</h2>
@@ -6642,7 +6927,15 @@ logs/42/passage/
 </tbody>
 </table>
 <p>Lee las últimas dos filas juntas. El primero confirma que B-04 existe en Depot y que los espacios en el número almacenado no impidieron una coincidencia. “Pedido no encontrado” en Passage ahora prueba el límite entre las tiendas. Si B-04 estuviera ausente de los datos por completo, la misma respuesta le diría muy poco sobre ese límite.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Prueba un caso habitual y otro que deba quedar sin resultado. Contrasta la respuesta visible y la señal de éxito o fallo con los requisitos.</p>
+</div>
 <h2 id="agent-acceptance-evidence">Evidencias para la aceptación</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Una lectura puede devolver la respuesta correcta y alterar los datos. <strong>Guarda una copia independiente del estado antes de la llamada y compárala con el estado posterior.</strong> La respuesta y el número de registros pueden ocultar un cambio en un solo campo.</p>
+</div>
 <p>Guardar un registro de aceptación Markdown, por ejemplo <code>md_protocols/20261210T111000Z-order-status-acceptance.md</code>. Para cada comando, registre la revisión del programa, la entrada, la salida esperada y real, y el código de salida. También puede presentar los cuatro escenarios como un <a href="#agent-script-parity">funcionamiento automatizado</a>. El <a href="#agent-spec-example">especificación</a> hace otra promesa: ver un estado conserva los datos del pedido. Un programa podría imprimir la respuesta correcta mientras cambia un registro diferente. Además, cada invocación CLI en nuestro prototipo comienza con una nueva lista.</p>
 <p>Guarde este fragmento como <code>check_readonly.py</code> junto a <code>orders.py</code> y ejecute <code>python3 check_readonly.py</code>. La búsqueda y la comparación de datos ahora se ejecutan en el mismo proceso. Una instantánea tomada antes de la llamada le permite detectar un cambio incluso cuando la respuesta es correcta.</p>
 <pre><code class="language-python">from copy import deepcopy
@@ -6662,11 +6955,15 @@ print(&quot;Order records were preserved after both a hit and a miss&quot;)
 </code></pre>
 <p>Repita con <code>python3 -O check_readonly.py</code>. Bajo optimización <a href="https://docs.python.org/3/using/cmdline.html#cmdoption-O" rel="noopener noreferrer" target="_blank">Python elimina las declaraciones <code>assert</code></a>, incluyendo llamadas dentro de ellos. Aquí la búsqueda se ejecuta en su propia línea, y las condiciones <code>if</code> comprueban tanto el resultado como los registros en cualquier modo.</p>
 <p>Ha revisado cuatro solicitudes a través de la CLI y ha verificado que dos llamadas a la función conservan los registros. Si la versión también incluye un formulario web, ábralo en un entorno de prueba utilizando una cuenta de operador. Seleccione Passage, escriba A-17, inspeccione el código de la tienda que se envió y lea el estado <strong>en la pantalla</strong>. El prototipo local cubre la búsqueda y la línea de comandos. El formulario y los permisos de usuario necesitan su propio escenario.</p>
-<div class="admonition analogy">
-<p class="admonition-title">Analogía cotidiana</p>
-<p>Después de reparar un grifo, un fontanero prueba ambas manijas. El agua fría y caliente fluye correctamente. Luego, un tejido seco sostenido debajo de la articulación recoge una gota. El búsqueda de pedidos también tiene dos resultados observables: lo que el operador ve y lo que sucede con los datos durante la solicitud.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>En una copia de prueba, modifica un campo entre la captura y la comparación sin alterar el número de registros. Comprueba que se detecta la diferencia.</p>
 </div>
 <h2 id="agent-independent-verification">Cómo poner a prueba las propias comprobaciones de aceptación</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>La prueba y el programa pueden cometer el mismo error. <strong>Obtén el resultado esperado del requisito y de los datos originales sin usar el código que se comprueba.</strong> Así un fallo de implementación deja intacta la referencia.</p>
+</div>
 <p>Un operador en Passage copia un número de pedido de un recibo. El campo de búsqueda contiene <code>' a-17 '</code> (las comillas marcan los límites). El orden existe. El <a href="#agent-spec-example">Especificación de búsqueda</a> exige las mismas reglas de comparación en ambas tiendas. ¿Podrían nuestros controles atrapar un error en esta combinación en particular?</p>
 <p>En un directorio separado, coloque los <a href="#agent-order-example">orders.py</a>, <a href="#agent-script-parity">test_orders.py con cuatro pruebas</a> y <a href="#agent-acceptance-evidence">check_readonly.py</a> en funcionamiento. Encuentra <code>key = number_key(number)</code> <strong>dentro de <code>find_status</code></strong>. Para este experimento, reemplace solo esa línea:</p>
 <pre><code class="language-diff">-    key = number_key(number)
@@ -6716,7 +7013,15 @@ print(&quot;Order records were preserved after both a hit and a miss&quot;)
         self.check_lookup(&quot;passage&quot;, &quot; a-17 &quot;, &quot;Enviado&quot;, 0)
 </code></pre>
 <p>Ejecutar <code>python3 -m unittest -v test_orders</code>. Solo falla la nueva prueba: el comando de búsqueda salió con el código 1 en lugar de 0. Restaurar <code>key = number_key(number)</code> y ejecutar la suite de nuevo. Los cinco ya pasaron. Copie el <code>test_orders.py</code> actualizado del experimento en su proyecto junto con el <code>orders.py</code> en funcionamiento y vuelva a ejecutar las pruebas allí. Utilice esta suite para comprobar los cambios posteriores.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Comprueba que la prueba falla por la infracción de la regla y pasa tras la corrección. Un fallo de preparación del entorno no demuestra que la prueba detecte el defecto.</p>
+</div>
 <h3 id="agent-verifier-audit">¿Quién verifica al verificador?</h3>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Una prueba demasiado estricta puede rechazar una solución válida. <strong>Verifica el comportamiento acordado y deja margen para distintas implementaciones válidas.</strong> Así el algoritmo interno puede cambiar sin alterar los criterios de aceptación.</p>
+</div>
 <p>Dale al implementador la especificación y las pruebas regulares. Antes de la aceptación, seleccione una entrada adicional y elabore la respuesta esperada de los registros de origen. Puede delegar esto a un agente en una sesión separada. Verifique la expectativa contra el acuerdo del operador.</p>
 <p>Utilice una copia de trabajo limpia para probar <strong>la versión que pretendes lanzar</strong>. El verificador suministra entradas y lee el código de salida y salida. Mantenga las referencias y el informe bajo su control. El programa que se está probando puede escribir en su propio directorio de trabajo.</p>
 <p>Si un agente propone una respuesta esperada diferente, verifique con el propietario del requisito si la regla ha cambiado.</p>
@@ -6744,11 +7049,19 @@ print(&quot;Order records were preserved after both a hit and a miss&quot;)
 <p>Después de una reparación de maleta, alguien levanta la caja vacía por su mango, luego rueda la caja cargada sobre sus ruedas. Ambos controles pasan, sin embargo, el mango se desprende cuando levantan la caja cargada. Un cliente espera razonablemente levantarlo con sus pertenencias dentro. Esa combinación pertenece al control. El color de los tornillos no influye en la resistencia del mango.</p>
 </div>
 <p>Anexar la revisión y el resultado real al registro de aceptación en <code>md_protocols/</code> y dar soporte a un breve resumen. La misma nota corta te ayudará si necesitas abrir una sesión nueva. <a href="#agent-context">Qué mantener en contexto</a> · <a href="#agent-work-journal">Cómo registrar resultados verificados</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Considera otra implementación con el mismo comportamiento. Si la prueba la rechaza, identifica el requisito incumplido o elimina la restricción innecesaria.</p>
+</div>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-harness-growth"><span>← Anterior</span>De los scripts temporales del agente al harness del proyecto</a><a class="chapter-next" href="#agent-context"><span>Siguiente →</span>Presupuesto de tokens y espacio de contexto</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/04-context-budget.md" data-track="core">
 <h1 id="agent-context">Presupuesto de tokens y espacio de contexto</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Un registro muy largo puede dejar sin espacio al código y los requisitos. <strong>Incluye el comando, las líneas cercanas al primer fallo y la ruta al registro completo.</strong> El agente podrá iniciar el diagnóstico y consultar más líneas cuando haga falta.</p>
+</div>
 <p>Supongamos que abre una sesión nueva para reproducir la queja del operador en Passage. ¿Qué necesita el agente del trabajo anterior? Dale la ruta a <code>orders.py</code>, el comando del operador y el estado esperado. En ese archivo puede leer la función de búsqueda, su llamante y ambos registros numerados A-17. Abra el historial de soporte completo solo si tiene una pregunta que pueda responder.</p>
 <h2 id="agent-context-window">Presupuesto para una llamada</h2>
 <p>Las instrucciones, las descripciones de herramientas, el historial, el código y los resultados de las herramientas pueden ocupar espacio contextual. Deje espacio para la salida también. Suponga que nuestro modelo tiene una ventana de token 16,384 compartida y nuestra aplicación envía todo el historial acumulado sin acortarlo automáticamente.</p>
@@ -6783,7 +7096,15 @@ print(&quot;Order records were preserved after both a hit and a miss&quot;)
 </tbody>
 </table>
 <p>Un registro 9,000-token no cabe en el espacio restante. Puede mantener la salida de texto completo en <code>md_protocols/artifacts/20261210T101500Z-order-status-claude.log</code>. Ponga el comando, el código de salida, las líneas alrededor del primer error significativo y un enlace relativo al archivo <code>.log</code> en el registro de sesión Markdown. El agente puede encontrar el primer error en el archivo y leer solo el rango relevante de líneas. En la práctica, el <em>plantilla de chat</em> añade sus propios tokens. Utilice la longitud de entrada formateada y los límites de API elegidos. Un modelo puede tener un límite de salida separado, y los tokens de razonamiento pueden usar parte del presupuesto. <a href="#11-context-window">Ventana de contexto</a> · <a href="#51-thinking-budget">Presupuesto de razonamiento</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Comprueba que la entrada cabe y queda espacio para la respuesta. Busca el error original siguiendo la referencia del resumen.</p>
+</div>
 <h2 id="agent-context-cost">Presupuesto para la tarea completa</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Una respuesta breve puede haber requerido una docena de intentos costosos. <strong>Suma el consumo desde el encargo hasta la aceptación, incluidas las llamadas de otros agentes.</strong> Así puedes comparar dos métodos aunque necesiten distintas cantidades de reintentos.</p>
+</div>
 <p>La ventana de contexto limita una llamada. El uso total crece con cada llamada, incluyendo reintentos y agentes paralelos. Tres intentos de que cada uno use 1,900 y 300 tokens de salida consumen 6,600. Un intento preparado con 3,600 de entrada y 800 tokens de salida utiliza 4,400. Estos recuentos describen el trabajo. Calcule el costo monetario por separado utilizando las tasas de entrada, salida y entrada en caché. Un golpe de caché puede acelerar el procesamiento de un prefijo repetido, pero el prefijo aún ocupa espacio de contexto. <a href="#56-token-economics">Economía de tokens</a> · <a href="#37-prompt-caching">Caché de prompts</a></p>
 <p>Busca la función por nombre y léela junto a quien llama. En nuestro prototipo, vea qué tienda <code>main</code> pasa a <code>find_status</code>, luego verifique con qué lo compara la búsqueda. Durante el diagnóstico, antes de aplicar la corrección, distinguir los hechos establecidos de la pregunta abierta en el registro de sesión Markdown <code>md_protocols/20261210T101500Z-order-status-claude.md</code>.</p>
 <pre><code class="language-text">Datos: depot y passage tienen pedidos distintos con el mismo número A-17.
@@ -6792,16 +7113,32 @@ Fuente: orders.py, los datos de ejemplo y la llamada a find_status.
 Siguiente paso: comprobar si find_status compara el código de tienda.
 </code></pre>
 <p>Incluya la revisión de trabajo y la ruta a la salida completa en el registro de sesión. Al comparar formas de completar la misma tarea, cuente los tokens hasta un resultado aceptado, incluidos los reintentos. <a href="#agent-handoff">Entregar el trabajo con un tronco</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Suma todas las llamadas, aunque repitan el mismo texto. Si la entrada total ya incluye los tokens en caché, réstalos antes de calcular el coste de la entrada ordinaria. Aplica la tarifa del servicio a cada categoría de entrada y salida.</p>
+</div>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-acceptance"><span>← Anterior</span>Cómo verificar un cambio desde el punto de vista del usuario</a><a class="chapter-next" href="#agent-execution"><span>Siguiente →</span>Cómo retomar el trabajo si el agente deja de estar disponible</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/08-execution-patterns.md" data-track="core">
 <h1 id="agent-execution">Cómo retomar el trabajo si el agente deja de estar disponible</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>La sesión puede interrumpirse justo después de un hallazgo importante. <strong>Registra sobre la marcha la versión comprobada, el comando, el resultado real y el paso siguiente.</strong> Quien retome la tarea podrá distinguir lo ejecutado de lo pendiente sin consultar el chat.</p>
+</div>
 <p>Para este traspaso de tareas, tome el proyecto como estaba antes de la aceptación. El directorio ya contiene <code>orders.py</code> con el error de búsqueda A-17 y <code>test_orders.py</code> con el <a href="#agent-script-parity">Las cuatro primeras pruebas</a>. Has reproducido el bug. Le pediste a Claude Code que arreglara la búsqueda. Mientras respondía al soporte, el cliente informó que había alcanzado su límite de uso. El último mensaje del agente fue “Verificaré la condición en <code>find_status</code>”. ¿Salvó un cambio? ¿Ha realizado las pruebas? La conversación deja abiertas ambas preguntas.</p>
 <h2 id="agent-handoff">Qué guardar mientras el agente está disponible</h2>
 <p><strong>Antes de empezar.</strong> Use una copia separada con cuatro pruebas. Mantenga la versión de cinco pruebas para los próximos capítulos. La variante de Git necesita una confirmación de línea base. Para simular dos sesiones, utilice dos terminales y entregue solo los archivos y la entrada del diario.</p>
 <p>Para una pequeña solución, tiene sentido permanecer en la misma sesión mientras está disponible y ya tiene la evidencia que necesita. Tan pronto como el agente reproduzca el fallo, pídale que registre el comando y el resultado real en su registro de sesión Markdown en <code>md_protocols/</code>. Agregue otra entrada cuando un archivo cambie, cuando termine un control o cuando el agente llegue a una pregunta que solo usted pueda responder. Unas pocas líneas en cada uno de estos puntos le permiten recoger el trabajo después de una interrupción inesperada.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Imagina que la sesión termina ahora. ¿Bastan los archivos y las notas guardados para repetir la última comprobación?</p>
+</div>
 <h2 id="agent-work-journal">Un registro en Markdown por sesión</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>En un registro se puede confundir una intención con un resultado. <strong>Separa las observaciones de los pasos pendientes.</strong> Así queda claro qué hipótesis falta por comprobar.</p>
+</div>
 <p>Esto es lo que encuentras en <code>md_protocols/20261210T101500Z-order-status-claude.md</code> después de la interrupción. Los nombres de archivo, las horas y las revisiones en estos ejemplos son ilustrativos. Busque <code>order-status</code> en los nombres de archivo para encontrar todos los registros de esta tarea. <a href="#agent-project-records">Convenciones de directorios y nombres</a></p>
 <pre><code class="language-markdown"># Estado del pedido en la tienda seleccionada
 
@@ -6815,7 +7152,15 @@ El registro de Passage indica «Enviado».
 python3 orders.py --store depot --number A-17 → «Listo para recoger», salida 0, como se esperaba.
 Siguiente paso: comprobar si find_status compara la tienda al seleccionar la fila.
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Entrega a otra persona la copia de trabajo y solo el registro. ¿Puede identificar el último resultado confirmado y la pregunta que sigue abierta?</p>
+</div>
 <h2 id="agent-resume-journal">Cómo retomar el trabajo</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Tras una interrupción puede haber cambios guardados y un proceso que aún escribe archivos. <strong>Antes del relevo, confirma que la escritura ha terminado y contrasta los archivos actuales con el registro.</strong> Así evitas cambios incompatibles y corregir dos veces el mismo defecto.</p>
+</div>
 <p>Si tu asignación se renueva pronto y la corrección puede esperar, puedes volver a la misma sesión. Si la corrección vence hoy, elija un cliente disponible aprobado para el código del proyecto. Durante el mantenimiento del proveedor, verifique qué servicio utiliza la alternativa. Una interfaz diferente puede seguir dependiendo del mismo servicio no disponible o de la misma cuenta con una cuota agotada.</p>
 <p>Supongamos que Codex está disponible para usted. Si el agente anterior todavía tiene un comando ejecutándose, déjelo terminar o detenerlo antes de entregar el acceso de escritura. Abra el mismo directorio de trabajo. Si la nueva sesión se ejecuta en otro lugar, también necesita los cambios locales, incluidos los nuevos archivos y el registro en sí. Un nombre de rama solo le da solo lo que está en el repositorio al que puede llegar. Si el directorio original no está disponible, comience desde la última copia a la que pueda acceder y establezca qué funciona allí.</p>
 <p>Si el cliente es nuevo en el proyecto, comience con la <a href="#agent-session-warmup">Orientación del proyecto prompt</a>. Luego, dale la asignación para la tarea interrumpida:</p>
@@ -6830,9 +7175,9 @@ Rama order-status, HEAD 7a2c19b. El archivo local orders.py ya compara la tienda
 Repetí ambos comandos de las 10:15. Passage → «Enviado», Depot → «Listo para recoger», ambos con salida 0.
 python3 -m unittest -v test_orders — cuatro pruebas superadas. Listo para revisión.
 </code></pre>
-<div class="admonition analogy">
-<p class="admonition-title">Analogía cotidiana</p>
-<p>Por la mañana, encontraste un charco debajo del fregadero de la cocina, anotaste “fugas en la trampa de drenaje” y apretaste el porro antes de que te llamaran. Esa noche se seca la trampa y corre agua a través de ella. Si no aparecen nuevas gotas, puede dejar la articulación sola. La nota te dice dónde empezaste. El agua corriente te dice lo lejos que has llegado. Después de que se caiga una sesión, inspeccionar el archivo actual y buscar A-17 nuevamente hace el mismo trabajo.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Repite la última comprobación que sea seguro ejecutar de nuevo. Si el resultado difiere del registro, compara primero versiones, cambios locales y entradas.</p>
 </div>
 <p>Puede repetir con seguridad una búsqueda de pedidos. Si la sesión se cayó después de enviar una solicitud a <strong>Crear una incidencia</strong>, primero averigua si el servicio la aceptó. <a href="#agent-recovery">Recuperación después de una respuesta perdida</a> · <a href="#agent-multi-session">Entregar un cambio más grande en varias sesiones</a></p>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-context"><span>← Anterior</span>Presupuesto de tokens y espacio de contexto</a><a class="chapter-next" href="#agent-multi-session"><span>Siguiente →</span>Cómo entregar un cambio en varias sesiones</a><a class="chapter-core" href="#agent-code-entropy"><span>Continuar el curso básico →</span>Cómo controlar la entropía del código</a></nav>
@@ -6840,7 +7185,11 @@ python3 -m unittest -v test_orders — cuatro pruebas superadas. Listo para revi
 <article class="document markdown-body" data-path="chapters/agent-development/multi-session-changes.md" data-track="advanced">
 <h1 id="agent-multi-session">Cómo entregar un cambio en varias sesiones</h1>
 <p class="document-path">Parte 4 · Ampliación</p>
-<p>Un operador en Passage puede ver el estado actual de un pedido, pero un cliente quiere saber cuándo se entregó al transportista. Usted acepta agregar un historial de eventos a la pantalla de pedidos. Tienes una hora hoy y mañana recogerás el trabajo en un cliente diferente. ¿Cómo sabrá qué parte ya puede mostrar apoyo?</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Tras varias sesiones hay cambios en todos los módulos, pero aún no se puede mostrar nada al usuario. <strong>Divide la función en escenarios pequeños que vayan desde la entrada hasta un resultado visible.</strong> Al terminar cada etapa, el usuario podrá comprobar el comportamiento y precisar el paso siguiente.</p>
+</div>
+<p>El operador de Passage puede ver el estado actual del pedido, pero el cliente pregunta cuándo se entregó al transportista. El equipo acuerda añadir un historial de eventos a la ficha del pedido. Hoy tienes una hora y mañana continuarás con otro cliente de agentes. ¿Qué parte podrás mostrar al equipo de soporte al terminar la primera sesión?</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="La primera sesión verifica ambas fichas y registra la revisión, los datos y el resultado. La siguiente repite la prueba. Investiga las diferencias antes de abordar la ordenación.">Sesión 1: comprobar ambas fichas de A-17
   |
   v
@@ -6854,46 +7203,62 @@ Sesión 2: repetir la prueba con las dos tiendas
   +--&gt; Resultado confirmado: revisar el orden de los eventos
 </code></pre>
 <h2 id="agent-feature-milestones">Definir hitos que el operador pueda observar</h2>
-<p>Pídale al agente que escriba los escenarios y los criterios de aceptación en la especificación Markdown <code>md_specs/order-history.md</code>. Siga el estado de cada escenario junto a él. Así es como podría verse esa nota después de la primera sesión.</p>
+<p>Pide al agente que anote los escenarios, los criterios de aceptación y el estado de cada prueba en <code>md_specs/order-history.md</code>. Prepara datos independientes para cada fila. En el primer escenario cada pedido tiene un evento. En el segundo, el pedido de Passage tiene dos. Así queda la especificación tras la primera sesión.</p>
 <table>
 <thead>
 <tr>
 <th>Escenario</th>
-<th>Cómo lo comprobarás</th>
-<th>Dónde se encuentra</th>
+<th>Cómo comprobarlo</th>
+<th>Estado</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Los eventos pertenecen al orden seleccionado</td>
-<td>El A-17 de Depot tiene un evento “Listo para recoger”. El A-17 de Passage tiene un evento “Enviado”. Abra ambas pantallas de pedido. Cada uno debe mostrar solo su propio evento.</td>
-<td>Verificado en la compilación de prueba</td>
+<td>Los eventos pertenecen al pedido seleccionado</td>
+<td>El pedido A-17 de Depot tiene un evento “Listo para recoger” y el de Passage, uno “Enviado”. Abre las dos fichas. Cada una debe mostrar solo su propio evento.</td>
+<td>Verificado en la versión de prueba</td>
 </tr>
 <tr>
-<td>Los eventos aparecen desde el más temprano hasta el más reciente</td>
-<td>Suministre dos eventos para el pedido de Passage en orden inverso en el mismo día. La pantalla debe mostrar “Recibido” a las 09:00 antes de “Enviado” a las 11:00.</td>
-<td>Siguiente control</td>
+<td>Los eventos aparecen en orden cronológico</td>
+<td>Envía en orden inverso dos eventos del mismo día para el pedido de Passage. La pantalla debe mostrar primero “Recibido” (09:00) y después “Enviado” (11:00).</td>
+<td>Siguiente comprobación</td>
 </tr>
 <tr>
 <td>Un pedido existente aún no tiene eventos</td>
-<td>Abre ese orden. Su número y estado actual son visibles, con "Aún no hay eventos" debajo.</td>
-<td>Todavía por implementar</td>
+<td>Abre la ficha del pedido. Deben verse su número y estado actual y, debajo, “Aún no hay eventos”.</td>
+<td>Pendiente de implementación</td>
 </tr>
 </tbody>
 </table>
-<p>En la primera sesión, pídale al agente que lleve <strong>un escenario</strong> hasta la pantalla del operador. Pida ver el resultado de ambas tiendas. Si solo la respuesta API está lista, grabe eso y deje abierta la pantalla. Ponga la revisión, los datos de prueba y los pasos para repetir la comprobación en el registro de sesión Markdown <code>md_protocols/20261211T090000Z-order-history-claude.md</code>. Enlace a ese registro de la fila verificada en la especificación. La tabla te ayuda a elegir el siguiente escenario. El registro le indica qué evidencia le valió a la fila anterior su estado.</p>
+<p>En la primera sesión pide al agente que complete <strong>un escenario</strong> hasta la pantalla del operador. Comprueba el resultado de ambas tiendas. Si solo se verificó la respuesta de la API, anótalo y deja pendiente la comprobación en pantalla. Guarda la versión, los datos de prueba y los pasos para repetir la comprobación en <code>md_protocols/20261211T090000Z-order-history-claude.md</code>. Enlaza este registro Markdown desde la fila correspondiente de la especificación. La tabla indica qué escenario abordar a continuación y el registro explica por qué se aceptó el anterior.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Muestra un escenario completo con su entrada y el resultado observado. Si solo has comprobado una parte, indica hasta dónde llegaste y qué falta.</p>
+</div>
 <h2 id="agent-next-milestone">Inicio de la siguiente sesión</h2>
-<p>Supongamos que usaste Claude Code ayer y abres la misma copia de trabajo en Codex hoy. Incluya la tabla y la última entrada de registro con su solicitud.</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Al cambiar de sesión, una tarea marcada como terminada puede corresponder a otra versión. <strong>Antes de editar, repite el último escenario aceptado con los mismos datos.</strong> Así detectarás cualquier discrepancia antes de que los cambios nuevos dificulten localizar su origen.</p>
+</div>
+<p>Supón que ayer trabajaste en Claude Code y hoy abres la misma copia de trabajo en Codex. Adjunta la tabla y la última entrada del registro a tu petición.</p>
 <blockquote>
-<p>Compruebe la revisión y repita la comprobación de dos tiendas. Si cada pedido sigue mostrando solo su propio evento, trabaje en el pedido de eventos en Passage. Registra lo que sucede cuando el evento posterior llega primero en <code>md_protocols/20261212T090000Z-order-history-codex.md</code>. Devuelve la ruta a este archivo Markdown.</p>
+<p>Comprueba la versión y repite la prueba con las dos tiendas. Si cada ficha sigue mostrando solo su propio evento, verifica el orden de los eventos en Passage. Anota qué ocurre cuando llega primero el evento más reciente en <code>md_protocols/20261212T090000Z-order-history-codex.md</code>. Devuelve la ruta de ese archivo Markdown.</p>
 </blockquote>
-<p>Si la primera comprobación ya no está de acuerdo con el registro, averig. qué revisión y datos está viendo. Una vez que pase la comprobación de pedido, actualice la segunda fila y deje el caso de historial vacío para la siguiente sesión. Antes de la entrega, ejecute los tres escenarios en la misma revisión final y actualice la guía Markdown del operador en <code>docs/order-history.md</code>. Eso atrapará una regresión, como la pantalla de orden que no se abre una vez que intenta ordenar un historial vacío. <a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents" rel="noopener noreferrer" target="_blank">Trabajar de forma incremental en las sesiones de agente</a></p>
+<p>Si el primer resultado difiere del registro, averigua qué versión y qué datos estás usando. Tras verificar el orden cronológico, actualiza la segunda fila y deja para la sesión siguiente el caso del historial vacío. Antes de entregar el cambio, ejecuta los tres escenarios en la misma versión final y actualiza la guía del operador en <code>docs/order-history.md</code>. Así detectarás, por ejemplo, si la ficha de un pedido sin eventos deja de abrirse al añadir la ordenación. <a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents" rel="noopener noreferrer" target="_blank">Cómo avanzar por etapas entre sesiones del agente</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Compara el primer resultado de la nueva sesión con el registro anterior. Antes de entregar el cambio, ejecuta los tres escenarios en la misma versión del código, cada uno con sus propios datos iniciales.</p>
+</div>
 <p>Hasta ahora has trabajado en la pantalla de soporte. Supón que el almacén también necesita consultar pedidos. <a href="#agent-code-entropy">Cómo compartir una regla de búsqueda entre varios componentes</a></p>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-execution"><span>← Anterior</span>Cómo retomar el trabajo si el agente deja de estar disponible</a><a class="chapter-next" href="#agent-code-entropy"><span>Siguiente →</span>Cómo controlar la entropía del código</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/10-code-entropy.md" data-track="core">
 <h1 id="agent-code-entropy">Cómo controlar la entropía del código</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Una misma regla de negocio exige cambios en varios sitios. <strong>Localiza cada punto donde se toma la decisión y compara los requisitos de quienes lo usan.</strong> Las copias parciales pueden discrepar en casos límite aunque coincidan en los habituales.</p>
+</div>
 <p>Un mes después de la reparación, el almacén pide una pantalla de estado de pedido como la que usa el soporte. Usted le da la tarea a un agente en una sesión nueva. Encuentra el módulo de almacén y agrega una función de búsqueda allí. Ambas pantallas se ven bien para <code>A-17</code>. Pero para <code>a-17</code> en Passage, el soporte ve “Enviado” mientras que el almacén ve “Pedido no encontrado”. El proyecto ahora tiene dos funciones de búsqueda, y solo una maneja las diferencias de caso. ¿A dónde mirarías en el cambio para atrapar eso antes de su lanzamiento?</p>
 <h2 id="agent-entropy-signals">Cómo un pequeño atajo encarece el siguiente cambio</h2>
 <p><strong>Entropía de base de código</strong> es un nombre informal para las inconsistencias y dependencias innecesarias que se acumulan hasta que las consecuencias de un cambio se vuelven difíciles de predecir. Haga dos preguntas concretas aquí: ¿Cuántas implementaciones debe encontrar para cambiar una regla, y qué usuario obtiene la respuesta incorrecta si pierde una?</p>
@@ -6940,7 +7305,15 @@ Después:
     |
     +-&gt; Etiqueta: A-17
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Prueba la misma entrada límite por dos rutas. Para cada diferencia, identifica el requisito que la explica o registra un posible defecto.</p>
+</div>
 <h2 id="agent-entropy-routine">Cuándo empezar el siguiente incremento y cuándo detenerse</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>La función nueva cumple su objetivo, pero hay lógica duplicada o las pruebas dejan pasar un fallo conocido. <strong>Pausa el desarrollo, reproduce el problema y pide una revisión independiente de los límites afectados.</strong> Otra función podría depender del atajo y encarecer la corrección.</p>
+</div>
 <p><strong>Seguir adelante</strong> cuando el nuevo <a href="#agent-spec-to-change">incremento funcional</a> ha pasado una comprobación de extremo a extremo, los escenarios anteriores aún pasan, y la regla permanece en el módulo acordado. Por ejemplo, ambas tarjetas A-17 ahora muestran solo los eventos de su propia tienda. Puede iniciar <a href="#agent-feature-milestones">eventos de clasificación</a>.</p>
 <p><strong>Pausa característica de trabajo</strong> si la pantalla omite el servicio para buscar un pedido, un nuevo módulo duplica parte de una regla o pasa una prueba con un defecto conocido. Registrar la revisión y dar a los agentes <a href="#agent-review-example">Diferentes preguntas para una revisión independiente</a>.</p>
 <table>
@@ -6982,9 +7355,21 @@ Después:
 </code></pre>
 <p><strong>Amplía periódicamente el alcance de la revisión.</strong> Por ejemplo, después de tres cambios relacionados con los pedidos, identifica qué archivos cambiaron juntos, dónde hubo que corregir el mismo error dos veces y qué script de soporte, escrito para una sola ocasión, se ejecuta ahora en cada turno. Compara las métricas de versiones equivalentes y del mismo conjunto de módulos. Al contar las implementaciones propias, excluye el código generado y el de terceros. Las líneas parecidas ayudan a localizar posibles duplicados. Para saber si dos fragmentos cumplen la misma función, revisa el código que los llama y observa su comportamiento. <a href="#agent-harness-reuse">Qué scripts incluir en el harness</a> · <a href="#agent-dead-code">Cómo investigar el código aparentemente muerto</a></p>
 <p>Si otro agente revisa el cambio, pídele que guarde un informe Markdown como <code>md_reviews/20261211T120000Z-order-lookup-entropy.md</code>. Un hallazgo después de la verificación repetida podría decir: “Antes de la corrección, el soporte y el almacén tenían una regla de comparación. Para <code>passage / " a-17 "</code>, solo el soporte mostró el estado. Después de la corrección, ambas pantallas usan una regla y devuelven ‘Enviado.’ El recibo aún imprime el número original.” Un revisor dentro de un mes tiene una entrada y resultados esperados con los que verificar esa conclusión.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Ejecuta el escenario nuevo y las pruebas anteriores en la versión final. Identifica el módulo responsable de la regla común. En una copia aparte, vuelve a introducir un defecto conocido y comprueba que la prueba falla por ese motivo.</p>
+</div>
 <h2 id="agent-entropy-refactor">Simplificar el código sin cambiar el comportamiento</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Dos funciones pueden compartir un cálculo y presentar los resultados de forma distinta. <strong>Extrae solo la regla común y conserva los requisitos de cada consumidor.</strong> Así un cambio en un sitio puede respetar el formato que necesita otro cliente.</p>
+</div>
 <p><strong>Antes de empezar.</strong> Copiar los <a href="#agent-order-example">orders.py</a> y <a href="#agent-regression-suite">cinco pruebas</a> de trabajo. Necesitas Python 3 y la utilidad <code>patch</code>. Trabajar en el directorio que contiene los archivos. Aplicar <code>case.patch</code> primero y <code>warehouse.patch</code> segundo para que pueda comparar los resultados después de cada cambio.</p>
 <p>¿Qué operaciones deberían cambiar juntas? El soporte y el almacén pueden usar la misma clave de comparación de <code>number_key(text)</code>. La etiqueta necesita el número almacenado en el registro, incluidos sus espacios originales y la caja. Una búsqueda de <code>b-04</code> debería imprimir <code>' B-04 '</code>. Escriba la cadena esperada literalmente en la prueba. Computarlo con la misma función puede poner el mismo error en ambos lados de la comparación. <a href="https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction" rel="noopener noreferrer" target="_blank">Sandi Metz sobre la abstracción prematura</a></p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Un catálogo de biblioteca puede tratar «McDonald» y «mcdonald» como la misma búsqueda. El cartel de una exposición debe conservar las mayúsculas de la portada. Si el catálogo guarda solo la clave de búsqueda, puede perderse la grafía original.</p>
+</div>
 <p>Guardar <code>warehouse.py</code> junto a <code>orders.py</code>. El almacén busca un registro para imprimir una etiqueta, por lo que necesita el número original y el estado. El soporte solo necesita el estado.</p>
 <pre><code class="language-python">from orders import ORDERS
 
@@ -7029,17 +7414,25 @@ def warehouse_label(store, number):
 <li>Si el comportamiento existente es incorrecto, captura el defecto y arréglalo. A continuación, mueva la regla acordada a una ubicación compartida en un paso separado y vuelva a ejecutar las comprobaciones. Esto distingue un cambio de comportamiento deliberado de una consecuencia accidental de mover código. <a href="https://martinfowler.com/bliki/DefinitionOfRefactoring.html" rel="noopener noreferrer" target="_blank">Definición de refactoring</a></li>
 <li>Repita el escenario original de cada llamante. Registre el ejemplo, los resultados y la decisión en su <a href="#agent-work-journal">Registro de sesión Markdown</a> en <code>md_protocols/</code>. Si compartir el código requiere muchas excepciones específicas del cliente, reconsidere si los clientes realmente tienen la misma responsabilidad.</li>
 </ol>
-<div class="admonition analogy">
-<p class="admonition-title">Analogía cotidiana</p>
-<p>Un bibliotecario busca los nombres de los autores independientemente del caso, pero copia cada nombre exactamente de la portada para una etiqueta de visualización. La reducción tanto del índice como de la etiqueta simplificaría el proceso a un costo. Los pedidos también tienen dos representaciones: <code>a-17</code> y <code>A-17</code> deben coincidir durante la búsqueda, y el recibo debe conservar el <code>A-17</code> original.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Registra las respuestas de cada consumidor antes de refactorizar y repite las mismas consultas después. Verifica los datos seleccionados y su representación original.</p>
 </div>
 <h2 id="agent-dead-code">Cómo verificar que el código está en desuso antes de borrarlo</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>La búsqueda por nombre no encuentra llamadas a una función. <strong>Antes de eliminarla, revisa los registros por nombre, la detección automática y los consumidores externos.</strong> Un framework, un planificador u otro proyecto podrían invocarla.</p>
+</div>
 <p><em>Código muerto</em> a menudo significa una rama inalcanzable, o un cálculo libre de efectos secundarios cuyo resultado nadie usa. No encontrar ninguna llamada directa en una búsqueda de texto es un punto de partida para la investigación. Por ejemplo, el <a href="#agent-script-parity">archivo de prueba</a> no contiene ninguna línea que llame a <code>test_same_number_in_passage()</code>. Sin embargo, <code>unittest</code> descubre métodos con el prefijo <code>test</code> por su cuenta. <a href="https://docs.python.org/3/library/unittest.html#unittest.TestLoader.testMethodPrefix" rel="noopener noreferrer" target="_blank">¿Cómo unittest cargas métodos de prueba</a></p>
-<p>Prueba esto en una copia separada de los dos archivos. Ejecutar <code>python3 -m unittest -v test_orders</code>. Las cinco pruebas en el <a href="#agent-regression-suite">suite después de la aceptación</a> deberían pasar. Cambia el nombre de <code>test_spaces_in_passage_input</code> a <code>example_spaces_in_passage_input</code> y repite el comando. Las cuatro pruebas restantes pasan. Busque <code>test_same_number_in_passage</code> en la salida: A-17 sin espacios todavía está cubierto, mientras que la entrada acolchada en Passage ahora no está marcada. Restaurar el prefijo <code>test_</code> y confirmar que las cinco pruebas se ejecutan.</p>
-<p>Para el código de la aplicación, compruebe los registros del controlador, los complementos, las importaciones públicas, los trabajos programados y los formatos más antiguos que aún admite. Busque una entrada que distinga el comportamiento antes y después de la eliminación. Si existe un cliente externo, registre quién conoce su contrato. Una vez que establezca lo que hace el código y por qué es redundante, retírelo en un pequeño cambio y vuelva a ejecutar las comprobaciones a través de los puntos de entrada habituales.</p>
 <div class="admonition analogy">
 <p class="admonition-title">Analogía cotidiana</p>
-<p>Nadie en casa usa una llave en particular todos los días, pero una vez al año un técnico la usa para abrir el panel eléctrico. Una búsqueda de una llamada de prueba directa puede pasar por alto de manera similar a un usuario real. En este ejemplo, la biblioteca <code>unittest</code> encuentra el método cuando se ejecuta la suite.</p>
+<p>Nadie en casa recuerda haber usado la llave del recibidor. Resulta que una vez al año el técnico la necesita para abrir el armario de los contadores. Antes de tirar la llave, conviene preguntar también a quienes vienen en fechas concretas.</p>
+</div>
+<p>Prueba esto en una copia separada de los dos archivos. Ejecutar <code>python3 -m unittest -v test_orders</code>. Las cinco pruebas en el <a href="#agent-regression-suite">suite después de la aceptación</a> deberían pasar. Cambia el nombre de <code>test_spaces_in_passage_input</code> a <code>example_spaces_in_passage_input</code> y repite el comando. Las cuatro pruebas restantes pasan. Busque <code>test_same_number_in_passage</code> en la salida: A-17 sin espacios todavía está cubierto, mientras que la entrada acolchada en Passage ahora no está marcada. Restaurar el prefijo <code>test_</code> y confirmar que las cinco pruebas se ejecutan.</p>
+<p>Para el código de la aplicación, compruebe los registros del controlador, los complementos, las importaciones públicas, los trabajos programados y los formatos más antiguos que aún admite. Busque una entrada que distinga el comportamiento antes y después de la eliminación. Si existe un cliente externo, registre quién conoce su contrato. Una vez que establezca lo que hace el código y por qué es redundante, retírelo en un pequeño cambio y vuelva a ejecutar las comprobaciones a través de los puntos de entrada habituales.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>En una copia aparte, compara las pruebas que realmente se ejecutaron y el comportamiento de los consumidores antes y después de eliminarla. Si puede haber un consumidor externo, averigua su contrato.</p>
 </div>
 <p><a href="#agent-cross-review">Cómo revisar un cambio de forma independiente</a></p>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-multi-session"><span>← Anterior</span>Cómo entregar un cambio en varias sesiones</a><a class="chapter-next" href="#agent-cross-review"><span>Siguiente →</span>Revisión independiente basada en riesgos</a></nav>
@@ -7047,6 +7440,10 @@ def warehouse_label(store, number):
 <article class="document markdown-body" data-path="chapters/agent-development/11-cross-agent-review.md" data-track="core">
 <h1 id="agent-cross-review">Revisión independiente basada en riesgos</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>El autor del cambio y sus pruebas pueden compartir una suposición errónea. <strong>Entrega a un revisor independiente el requisito, la versión exacta y los pasos de ejecución. Pídele que busque un contraejemplo.</strong> La revisión aporta otra perspectiva cuando el revisor puede deducir por su cuenta el resultado esperado.</p>
+</div>
 <p>Su agente le propone simplificar la búsqueda. El registro del implementador en <code>md_protocols/</code> muestra que A-17 en Depot sigue siendo Listo para recoger. ¿Qué verá un operador en Passage cuando solo Depot tenga el número de pedido? Abra una sesión separada para una verificación independiente. Puede usar su cliente habitual o, por ejemplo, Kimi Code CLI, siempre que pueda acceder a la revisión en revisión y ejecutar Python localmente. <a href="https://github.com/MoonshotAI/kimi-code" rel="noopener noreferrer" target="_blank">Código Kimi CLI</a></p>
 <h2 id="agent-review-input">Qué entregar al revisor</h2>
 <p>Dele al agente la revisión original, la revisión propuesta, la diferencia, el acuerdo con el operador y el comando para ejecutar. Usted puede discutir la explicación del autor una vez que el revisor ha obtenido sus propios resultados. Comience con una solicitud:</p>
@@ -7054,7 +7451,15 @@ def warehouse_label(store, number):
 <p>Compruebe si un operador en Passage puede ver el estado del pedido de otra tienda. Solo Depot tiene B-04. Búscalo en ambas tiendas y compara los resultados con los registros en <code>orders.py</code>. Para cada almacén, informe el comando, el estado esperado, la respuesta real y el código de salida. Guarde un informe Markdown en <code>md_reviews/20261210T112000Z-order-status-kimi.md</code> y deje el código fuente sin cambios.</p>
 </blockquote>
 <p>Puede repetir la consulta que expuso una discrepancia. Si el formulario ha cambiado, también pida al revisor que trace una solicitud desde la selección de la tienda hasta el mensaje en pantalla. Si se cambia una herramienta externa, compruebe qué permisos utiliza y qué escribe en el registro.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Repite la comprobación en la misma versión siguiendo el informe. Si hay una discrepancia, verifica la entrada, el resultado esperado y la respuesta real. Si no la hay, identifica los escenarios comprobados y los que quedaron fuera de la revisión.</p>
+</div>
 <h2 id="agent-review-decision">Cómo reunir los hallazgos y decidir si integrar los cambios</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Varios hallazgos pueden describir un solo defecto. <strong>Agrúpalos por causa e impacto y conserva cada caso de reproducción.</strong> Una corrección común puede resolver un síntoma y dejar otro.</p>
+</div>
 <p>Puede darle a un agente la revisión bajo revisión y esta tarea:</p>
 <pre><code class="language-text">Revisa los límites de las interfaces. Sigue una solicitud desde la selección de tienda
 hasta el mensaje al operador. Para cada hallazgo indica ubicación, usuario afectado,
@@ -7076,6 +7481,10 @@ orders.py pasa store, pero find_status solo compara el número.
 Se comprobó la CLI. No se ejecutó el formulario web en esta revisión.
 </code></pre>
 <p>Agrupa los hallazgos por causa y consecuencia. Si dos agentes encuentran que la búsqueda ignora la tienda, usted tiene dos observaciones de un defecto. Una discrepancia de espacio en blanco tiene su propia entrada y solución. Si los agentes no están de acuerdo sobre si puede indexar órdenes solo por número, pídales que recuperen ambos estados A-17 a su vez. Resuelva las preguntas sobre lo que el operador debe ver con el propietario del requisito.</p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>Un cliente compró una barra de pan y ve dos en el recibo. El cajero comprueba que escaneó dos veces la misma barra. Son dos indicios de un solo error. Si también se cobró mal la leche, anular la segunda barra dejará pendiente ese problema.</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -7108,7 +7517,15 @@ Se comprobó la CLI. No se ejecutó el formulario web en esta revisión.
 y la [segunda revisión](../md_reviews/20261210T114500Z-order-status-recheck.md).
 </code></pre>
 <p>El primer enlace le da al ingeniero el comando y el resultado observado. El segundo identifica la revisión verificada y enlaza de nuevo con el hallazgo original.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Para un defecto corregido, localiza la versión y los resultados de repetir cada caso. Si se descartó una observación, explica el motivo. Si se aplazó, indica quién la retomará y en qué circunstancias.</p>
+</div>
 <h2 id="agent-work-patterns">Cuándo trabajar en solitario, con un revisor independiente o en paralelo</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Dos agentes pueden terminar sus tareas y producir interfaces incompatibles. <strong>Antes de trabajar en paralelo, acuerda el contrato, los ejemplos y qué puede modificar cada agente.</strong> Ambos podrán comprobar el mismo comportamiento en el punto de unión de los módulos.</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -7136,13 +7553,29 @@ y la [segunda revisión](../md_reviews/20261210T114500Z-order-status-recheck.md)
 </tbody>
 </table>
 <p>Si una búsqueda devuelve <code>None</code> para un error mientras su llamante espera una excepción, su integración podría mostrar un <code>None</code> literal en lugar de “Pedido no encontrado”. Cada parte podría pasar pruebas aisladas escritas alrededor de expectativas incompatibles. Acordar un ejemplo de error antes de dividir el trabajo. Árboles de trabajo Git separados permiten a cada agente editar archivos y ejecutar comprobaciones de forma independiente. Después de fusionar, repita el escenario compartido. <a href="https://www.anthropic.com/research/building-effective-agents" rel="noopener noreferrer" target="_blank">Patrones de flujo de trabajo del agente</a> · <a href="https://git-scm.com/docs/git-worktree" rel="noopener noreferrer" target="_blank">Árboles de trabajo Git</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Tras integrar los cambios, prueba los dos módulos juntos con un caso de éxito y otro de error. Contrasta la respuesta del servicio y la reacción del código que lo invoca con el contrato acordado.</p>
+</div>
 <h2 id="agent-delegate-research">Delegar una pregunta de investigación en un subagente</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Rastrear dependencias puede distraer de la tarea principal. <strong>Delega una pregunta acotada en un subagente y pide referencias a las pruebas que sustentan su respuesta.</strong> Podrás verificar un informe breve con ubicaciones del código sin incorporar todo el historial de la investigación.</p>
+</div>
 <p>El almacén quiere que el comando de consulta devuelva JSON. Coordinas el cambio desde tu sesión principal. Antes de modificar la salida, necesitas saber qué programas leen el formato actual. Si averiguarlo lleva tiempo, el agente principal puede delegar la investigación en un <strong>subagente</strong>, un agente independiente que responde a una pregunta concreta y devuelve sus hallazgos a la sesión principal. Si ya sabes qué script consume la salida, es más rápido abrirlo directamente.</p>
 <blockquote>
 <p>En la misma revisión, busque las personas que leen el texto impreso por <code>orders.py</code>. Para cada uno, identifique el archivo y la línea o condición que depende del formato. Da una entrada para la cual reemplazar el texto con un objeto JSON rompería la comprobación. Deja los archivos sin cambios. Devuelva sus hallazgos a la sesión principal en un mensaje corto de Markdown. Mencione cualquier consumidor externo que permanezca desconocido.</p>
 </blockquote>
 <p>Puede comprobar la respuesta contra el <a href="#agent-script-inventory">scripts de soporte</a>. Por ejemplo, <code>check-passage.sh</code> compara toda la línea con “Enviado”. Para A-17, <code>{"status":"Enviado"}</code> fallaría esa comparación incluso si el comando saliera con el código 0. El agente principal abre el script y comprueba la condición. Ahora tiene una razón para mantener el texto como predeterminado y proponer un modo JSON separado para el almacén. El subagente informa en el chat, el agente principal registra el hallazgo en su registro Markdown en <code>md_protocols/</code> y actualiza el plan, y usted decide qué compatibilidad preservar. <a href="https://www.anthropic.com/research/building-effective-agents" rel="noopener noreferrer" target="_blank">Delegar investigaciones enfocadas</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Abre el punto de llamada indicado. Reproduce al menos una consecuencia y señala qué consumidores quedaron fuera del análisis.</p>
+</div>
 <h2 id="agent-review-example">Cuando un cambio afecta a varios módulos</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Varios revisores pueden repetir la misma comprobación y pasar por alto el mismo riesgo. <strong>Asigna a cada revisor una pregunta distinta sobre la misma versión.</strong> Uno puede seguir los límites entre módulos, otro verificar el comportamiento y un tercero evaluar si las pruebas detectan regresiones.</p>
+</div>
 <p>Un revisor puede cubrir varias preguntas para un cambio local. Cuando un servicio compartido y sus llamantes cambian juntos, dele a los agentes la misma revisión y diferentes asignaciones. Haga que cada uno investigue su riesgo de forma independiente antes de <a href="#agent-review-decision">comparar hallazgos</a>.</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="Revisa por separado el comportamiento, las interfaces y la duplicación en la misma revisión. Reproduce los fallos antes de decidir cómo resolverlos.">Misma especificación y revisión del código
   |
@@ -7266,14 +7699,22 @@ Decidir cómo abordar cada hallazgo
 </tbody>
 </table>
 <p>Después de la revisión, restaure la función de trabajo y ejecute las cinco pruebas. Haz un balance con el <a href="#agent-practice-checklist">Lista de verificación del desarrollo con agentes</a>. En una segunda pasada, <a href="#agent-skills">convertir el control en una habilidad</a>.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Para cada riesgo importante, busca una observación o una pregunta pendiente explícita. Verifica a qué versión se refiere cada conclusión.</p>
+</div>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-code-entropy"><span>← Anterior</span>Cómo controlar la entropía del código</a><a class="chapter-next" href="#agent-skills"><span>Siguiente →</span>Cuándo convertir una comprobación en una habilidad</a><a class="chapter-core" href="#agent-practice-checklist"><span>Continuar el curso básico →</span>Lista de verificación para el desarrollo eficaz con agentes</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/05-skills.md" data-track="advanced">
 <h1 id="agent-skills">Cuándo convertir una comprobación en una habilidad</h1>
 <p class="document-path">Parte 4 · Ampliación</p>
-<p>Para una comprobación de una sola vez, un comando es suficiente. Cuando se repite el mismo procedimiento en todas las tareas, empaquételo como <strong>habilidad</strong>: describa cuándo usarlo y qué resultados proporcionar. Ya tenemos <a href="#agent-regression-suite">Cinco pruebas de búsqueda automatizadas</a>.</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Tienes que explicar el mismo procedimiento a cada agente nuevo. <strong>Conviértelo en una habilidad que indique cuándo usarla, qué pasos seguir y qué resultados comunicar.</strong> El agente podrá elegirla cuando corresponda y mostrar cómo terminó cada paso importante.</p>
+</div>
+<p>Para una comprobación puntual basta un comando. Vamos a reunir las <a href="#agent-regression-suite">cinco pruebas de búsqueda</a> y una comparación manual en una <strong>habilidad</strong> (<em>skill</em>).</p>
 <h2 id="agent-skill-authoring">Qué incluir en SKILL.md</h2>
-<p><strong>Antes de empezar.</strong> Ejecutar el <a href="#agent-regression-suite">cinco pruebas</a> primero con <code>python3 -m unittest -v test_orders</code>. Puede seguir el procedimiento manualmente. Para comprobar el descubrimiento automático, utilice un cliente que admita habilidades.</p>
+<p><strong>Antes de empezar.</strong> Ejecuta las <a href="#agent-regression-suite">cinco pruebas</a> con <code>python3 -m unittest -v test_orders</code>. Puedes seguir el procedimiento a mano. Para comprobar la detección automática, usa un cliente compatible con habilidades.</p>
 <p>Considere una habilidad llamada <code>check-orders</code>. En el formato Agent Skills, tiene un directorio, un archivo <code>SKILL.md</code> y un pequeño conjunto de metadatos. El valor <code>name</code> coincide con el nombre del directorio. El cliente agente utiliza el <code>description</code> para decidir qué tareas se ajustan a la habilidad. Ejemplos, referencias o scripts pueden estar a su lado. Pruebe el siguiente archivo con <code>orders.py</code> y <code>test_orders.py</code> del ejercicio principal.</p>
 <pre><code class="language-markdown">---
 name: check-orders
@@ -7291,7 +7732,11 @@ description: Comprueba la búsqueda de pedidos tras cambios en el filtro de tien
    Si difiere cualquier salida o código, marca la comprobación como fallida.
    Si falló otra prueba, repite el comando también con las entradas de esa prueba.
 </code></pre>
-<p>La regla “comprobar ambas tiendas después de un cambio” se aplica en todo el proyecto. La habilidad <code>check-orders</code> especifica cuándo ejecutar los comandos, en qué orden y cómo verificar el resultado. Una herramienta ejecuta los comandos. El Python es suficiente. Si necesita una herramienta externa, puede conectarla al cliente a través de MCP. <a href="#60-mcp">Cómo funciona MCP</a> · <a href="https://agentskills.io/specification" rel="noopener noreferrer" target="_blank">Especificación de habilidades del agente</a></p>
+<p>La regla «comprueba ambas tiendas después de un cambio» se aplica a todo el proyecto. La habilidad <code>check-orders</code> especifica cuándo ejecutar los comandos, en qué orden y cómo verificar el resultado. Una herramienta ejecuta los comandos. Aquí basta con una instalación local de Python. Si necesitas una herramienta externa, puedes conectarla al cliente mediante MCP. <a href="#60-mcp">Cómo funciona MCP</a> · <a href="https://agentskills.io/specification" rel="noopener noreferrer" target="_blank">Especificación de Agent Skills</a></p>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>En el índice del recetario encuentras el bizcocho de manzana. La receta indica cuándo encender el horno y cómo comprobar el centro con un palillo. La descripción te ayuda a elegir la habilidad, las instrucciones guían los pasos y la comprobación indica si has conseguido el resultado.</p>
+</div>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="En el harness, las reglas del proyecto y la habilidad orientan la elección entre un comando local y una herramienta externa conectada por MCP.">                  Harness del agente
 
    AGENTS.md                       SKILL.md
@@ -7305,9 +7750,17 @@ description: Comprueba la búsqueda de pedidos tras cambios en el filtro de tien
   Comando local                 Herramienta externa
   python3 -m unittest           por MCP si hace falta
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>En una sesión nueva, dale al agente la tarea y la ruta a <code>SKILL.md</code>. Compara los comandos ejecutados y el informe con el procedimiento. Más adelante comprobaremos si el agente puede elegir la habilidad por sí solo.</p>
+</div>
 <h2 id="agent-skill-discovery">Cómo usar una habilidad en Claude Code</h2>
-<p>Para probar <code>check-orders</code> en una sesión local de <strong>Claude Code</strong>, coloque el archivo en <code>.claude/skills/check-orders/SKILL.md</code> y abra el proyecto en el cliente. Después de cambiar la búsqueda, invoca la habilidad con <code>/check-orders</code>. Su descripción importa cuando el agente selecciona una habilidad por sí mismo. Suponga que usted recoge el trabajo mañana en un cliente diferente y <code>/check-orders</code> falta. Para esta tarea, dale al agente la ruta a <code>SKILL.md</code> y pídele que siga los pasos. Si espera usarlo regularmente, verifique dónde descubre ese cliente las habilidades del proyecto. <a href="https://code.claude.com/docs/en/skills" rel="noopener noreferrer" target="_blank">Habilidades en Claude Code</a></p>
-<p>Con la carga progresiva, el cliente expone inicialmente un catálogo de nombres y descripciones cortas. Cuando se selecciona una habilidad, proporciona las instrucciones principales. El agente lee los archivos de soporte según sea necesario, por lo que docenas de procedimientos largos no llenan la ventana de contexto en cada tarea. La ejecución depende de las herramientas disponibles, los permisos y el entorno instalado. Si los datos de la prueba no están disponibles, indique qué caso queda por verificar. <a href="#agent-regression-suite">Pruebas para el ejercicio</a> · <a href="https://agentskills.io/client-implementation/adding-skills-support" rel="noopener noreferrer" target="_blank">Agregar soporte de habilidades a un cliente</a></p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>El cliente muestra la habilidad, pero el agente la usa en tareas equivocadas. <strong>Describe los rasgos de la tarea que justifican activar la habilidad.</strong> Una descripción demasiado amplia provoca ejecuciones innecesarias y una demasiado precisa puede ocultar un procedimiento útil.</p>
+</div>
+<p>Para probar <code>check-orders</code> en una sesión local de <strong>Claude Code</strong>, guarda el archivo en <code>.claude/skills/check-orders/SKILL.md</code> y abre el proyecto en el cliente. Tras modificar la búsqueda, invoca la habilidad con <code>/check-orders</code>. La descripción importa cuando el agente elige la habilidad por sí mismo. Supón que mañana retomas el trabajo en otro cliente y allí no aparece <code>/check-orders</code>. Para esta tarea, dale al agente la ruta a <code>SKILL.md</code> y pídele que siga los pasos. Si vas a usar la habilidad a menudo, comprueba dónde busca ese cliente las habilidades del proyecto. <a href="https://code.claude.com/docs/en/skills" rel="noopener noreferrer" target="_blank">Habilidades en Claude Code</a></p>
+<p>Con la carga progresiva, el cliente muestra primero un catálogo de nombres y descripciones breves. Cuando se selecciona una habilidad, proporciona las instrucciones principales. El agente lee los archivos de apoyo según los necesita. Así, decenas de procedimientos largos no llenan la ventana de contexto en cada tarea. La ejecución depende de las herramientas disponibles, los permisos y el entorno instalado. Si faltan datos de prueba, indica qué caso queda por verificar. <a href="#agent-regression-suite">Pruebas del ejercicio</a> · <a href="https://agentskills.io/client-implementation/adding-skills-support" rel="noopener noreferrer" target="_blank">Cómo añadir soporte para habilidades a un cliente</a></p>
 <pre><code class="language-text">habilidades disponibles → ¿coincide la tarea con la descripción?
                               ├─ sí  → abrir SKILL.md → leer el recurso → verificar el resultado
                               └─ no  → seguir el proceso habitual
@@ -7334,21 +7787,45 @@ description: Comprueba la búsqueda de pedidos tras cambios en el filtro de tien
 </tr>
 </tbody>
 </table>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Prueba una petición adecuada y otra de vocabulario parecido con un objetivo distinto. Anota si el agente eligió la habilidad y qué ejecutó.</p>
+</div>
 <h2 id="agent-skill-provenance">Qué verificar antes de actualizar una habilidad</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Una habilidad puede conservar el nombre y cambiar los comandos que ejecuta. <strong>Confirma el origen y la versión, y examina los cambios en instrucciones, scripts y dependencias.</strong> Un comando nuevo podría requerir acceso que antes no hacía falta.</p>
+</div>
 <p>Supongamos que el autor de <code>check-orders</code> mueve sus comandos de <code>SKILL.md</code> a <code>scripts/check_orders.py</code>. El nombre del menú permanece igual. El nuevo código se ejecuta solo si el cliente permite y ejecuta el comando que invoca el script.</p>
 <ol>
 <li>Identifique el repositorio del que proviene la copia instalada y la revisión que se revisó. Compare todo el directorio de habilidades con la revisión propuesta, incluyendo el script y las dependencias. Fijar una revisión hace que la elección sea reproducible. Compara cualquier hash con un valor de una fuente confiable.</li>
 <li>Lea el comando cambiado. Si una simple búsqueda de repente necesita una biblioteca de redes, una credencial de producción o un permiso para editar pedidos, determine qué tarea acordada requiere ese acceso. Compruebe el origen de un nuevo paquete y lo que instala. Un nombre que coincida con una sugerencia de modelo es insuficiente.</li>
 <li>Pruebe la actualización de órdenes ficticias en el directorio de ejercicios sin credenciales de producción. Registre la revisión y las respuestas de las dos tiendas en un registro Markdown para la actualización de habilidades en <code>md_protocols/</code>. En el caso de un servidor MCP, compruebe también la fuente, la versión y el comando de inicio real. <a href="#agent-tool-identity">Dónde se comprueban los permisos</a> · <a href="https://agentskills.io/specification" rel="noopener noreferrer" target="_blank">Contenidos de un directorio de habilidades del agente</a></li>
 </ol>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Repite un escenario conocido en un entorno aislado con datos de prueba. Compara las acciones, los permisos solicitados y el resultado con la versión revisada.</p>
+</div>
 <h2 id="agent-instruction-discovery">Guía de archivos de instrucciones de Codex</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Al iniciar una sesión, el agente puede carecer de las reglas del módulo que vas a modificar. <strong>Comprueba cómo influye el directorio de trabajo en la selección de archivos de instrucciones y en la prioridad de las reglas.</strong> El cliente puede cargar instrucciones distintas desde la raíz y desde el directorio del módulo.</p>
+</div>
 <p><strong>Observe el S.</strong> Codex busca <code>AGENTS.md</code> por defecto. Para admitir un nombre <code>AGENT.md</code> existente, configure <code>project_doc_fallback_filenames = ["AGENT.md"]</code>. En el mismo directorio, el nombre estándar tiene prioridad sobre un fallback. Compruebe las reglas de descubrimiento por separado para otros clientes. <a href="https://learn.chatgpt.com/docs/agent-configuration/agents-md" rel="noopener noreferrer" target="_blank">Instrucciones de proyecto en Codex</a></p>
 <p>En un proyecto Git, Codex comienza con instrucciones personales desde el directorio Codex (generalmente <code>~/.codex</code>), luego lee archivos desde la raíz del proyecto hasta el directorio de trabajo. Los archivos más cercanos refinan las instrucciones generales. Se necesita como máximo un archivo por directorio, con <code>AGENTS.override.md</code> teniendo prioridad sobre <code>AGENTS.md</code>. En un proyecto más grande, las reglas específicas de importación pueden vivir en <code>services/import/AGENTS.md</code>. Comenzar desde la raíz no incluye automáticamente ese archivo anidado en la cadena de inicio. Inicie una nueva sesión en <code>services/import</code> y pídale que enumere las instrucciones que leyó y los comandos de prueba. <a href="https://learn.chatgpt.com/docs/agent-configuration/agents-md" rel="noopener noreferrer" target="_blank">Orden de descubrimiento de instrucciones</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Compara sesiones nuevas iniciadas en la raíz y en un subdirectorio. Localiza el archivo de cada regla activa y verifica su ámbito de aplicación.</p>
+</div>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-cross-review"><span>← Anterior</span>Revisión independiente basada en riesgos</a><a class="chapter-next" href="#agent-external-tools"><span>Siguiente →</span>Cuando el agente utiliza un servicio externo</a><a class="chapter-core" href="#agent-practice-checklist"><span>Continuar el curso básico →</span>Lista de verificación para el desarrollo eficaz con agentes</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/external-tools.md" data-track="advanced">
 <h1 id="agent-external-tools">Cuando el agente utiliza un servicio externo</h1>
 <p class="document-path">Parte 4 · Ampliación</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>El agente puede enviar un identificador válido de un recurso ajeno. <strong>Haz que el servicio compruebe los permisos del usuario autenticado sobre ese recurso y para esa acción.</strong> El formato correcto de los argumentos por sí solo no acredita el permiso.</p>
+</div>
 <p>Con <code>orders.py</code>, puede comprobar cualquiera de las tiendas ejecutando un comando local. Ahora suponga que el soporte le pide que conecte el agente a un servicio de pedidos donde cada operador tiene acceso solo a sus tiendas asignadas. Antes de darle al agente una herramienta de búsqueda, establezca cuáles órdenes puede devolver una llamada realizada en nombre de un operador en particular. Luego, usa las mismas órdenes ficticias para comparar dos formas de buscarlas. <a href="#agent-tool-identity">¿A qué tiendas puede acceder el operador?</a> · <a href="#agent-tool-evals">¿Qué herramienta de búsqueda se ajusta a la tarea?</a></p>
 <h2 id="agent-tool-identity">Cómo decide el servicio qué pedidos se pueden consultar</h2>
 <p>Extienda el ejemplo. Un operador inicia sesión y la aplicación recibe su lista de tiendas permitidas de un servicio de acceso. Un operador en Passage pregunta por A-17. El agente propone <code>find_order(store="passage", number="A-17")</code>. Si los argumentos dicen <code>depot</code> en su lugar, ¿qué autoridad gobernará la solicitud?</p>
@@ -7358,9 +7835,21 @@ modelo   → propone el nombre de la herramienta y sus argumentos
            ├─ permitida → consultar el servicio de pedidos en modo de lectura
            └─ denegada → rechazar sin revelar el pedido de la otra tienda
 </code></pre>
+<div class="admonition analogy">
+<p class="admonition-title">Analogía cotidiana</p>
+<p>En un punto de recogida, el número de seguimiento indica al empleado qué paquete debe buscar. Antes de entregarlo, comprueba los datos del destinatario. El número responde a «¿qué paquete?». Para saber quién puede recogerlo hace falta otra comprobación.</p>
+</div>
 <p>Un diseño pone a un corredor de confianza entre el entorno de trabajo y el servicio. Toma la identidad del usuario de una sesión autenticada, almacena u obtiene credenciales de servicio fuera del proceso que ejecuta los scripts sugeridos por el agente y permite la conexión con el servicio requerido. El servicio de recepción verifica la audiencia del token y permite las operaciones. Con OAuth en MCP, el token está vinculado al servidor receptor. Una llamada API descendente necesita credenciales válidas para esa API. El registro solo necesita una operación ID y la decisión de acceso. <a href="https://modelcontextprotocol.io/specification/latest/basic/authorization" rel="noopener noreferrer" target="_blank">MCP autorización</a></p>
 <p><strong>Comprobaciones de aceptación utilizando datos de prueba.</strong> Para un operador con acceso solo a Passage, pruebe tres solicitudes. <code>passage / A-17</code> debe devolver "Enviado". <code>depot / A-17</code> debe ser negado antes de que se devuelvan los detalles de esa orden. Intentar cambiar el estado con acceso de solo lectura también debe ser denegado, dejando el registro intacto. Estos controles cubren la integración de la cuenta. En nuestra <code>orders.py</code> local, el operador tiene acceso a ambas tiendas.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Desde una misma cuenta de prueba, solicita un objeto permitido y otro restringido. Comprueba que la denegación no revela datos ajenos.</p>
+</div>
 <h2 id="agent-tool-evals">Comparación de dos herramientas de búsqueda de pedidos</h2>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Dos herramientas dan la misma respuesta con distinto número de pasos. <strong>Compáralas en las mismas tareas, con los mismos datos y permisos.</strong> Así verás cuántas llamadas y cuántos datos adicionales exige cada interfaz para obtener una respuesta correcta.</p>
+</div>
 <p><strong>Antes de empezar.</strong> Utilice Python 3 y <a href="#agent-order-example">orders.py</a> con los tres pedidos originales. Cada par en la salida contiene un resultado y un recuento de llamadas. Todas las páginas se construyen localmente.</p>
 <p>Habiendo establecido qué filas se pueden leer, considere la facilidad con la que el agente puede usarlas. El operador necesita el estado de un número. Podrías ofrecer <code>list_orders</code>, que regresa una fila a la vez desde la tienda elegida y un puntero a la siguiente página. O ofrece <code>find_order</code>, que también toma un número de pedido. Ambos son de solo lectura y están restringidos a una tienda permitida. ¿Qué interfaz es mejor para esta tarea?</p>
 <p>Guardar <code>compare_tools.py</code> junto a la <code>orders.py</code> en funcionamiento. Simula las respuestas de la herramienta localmente. Con un tamaño de página de uno, la paginación es visible incluso en tres registros. El script muestra lo que recibiría un agente si escaneara páginas hasta encontrar una coincidencia o llegar a la última página.</p>
@@ -7437,18 +7926,22 @@ for shop, number in [(&quot;depot&quot;, &quot;b-04&quot;), (&quot;passage&quot;
 <li>En <code>md_protocols/20261211T130000Z-order-tools-eval.md</code>, registre la fracción de resultados correctos, llamadas y reintentos, tokens de entrada y salida reales de los informes de uso del modelo y el tiempo hasta una respuesta aceptada.</li>
 </ol>
 <p>Descripciones de prueba en solicitudes nuevas. Ambas rutas son aceptables si cada una da la respuesta correcta dentro de los permisos otorgados. <a href="https://www.anthropic.com/research/writing-tools-for-agents" rel="noopener noreferrer" target="_blank">Ejemplos de evaluación de herramientas</a></p>
-<div class="admonition analogy">
-<p class="admonition-title">Analogía cotidiana</p>
-<p>En un guardarropa, puede leer el inventario una página a la vez o preguntar qué gancho sostiene el abrigo para una reclamación particular incidencia. Para encontrar una capa, la incidencia es conveniente. Para un recuento completo de existencias, necesita el inventario. Puede comparar los métodos solo después de saber por qué vino el visitante.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Prueba una búsqueda con resultado y otra sin él. Compara precisión de las respuestas, volumen de datos y reintentos. Después mide el coste hasta la aceptación.</p>
 </div>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-skills"><span>← Anterior</span>Cuándo convertir una comprobación en una habilidad</a><a class="chapter-next" href="#agent-recovery"><span>Siguiente →</span>Cuando la ejecución se interrumpe antes de recibir la respuesta</a><a class="chapter-core" href="#agent-practice-checklist"><span>Continuar el curso básico →</span>Lista de verificación para el desarrollo eficaz con agentes</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/operation-recovery.md" data-track="advanced">
 <h1 id="agent-recovery">Cuando la ejecución se interrumpe antes de recibir la respuesta</h1>
 <p class="document-path">Parte 4 · Ampliación</p>
-<p>En la <a href="#agent-work-journal">registro de tareas</a> se encontró el comando y se repitió la búsqueda de pedidos. Ahora considere una petición diferente. Un cliente quiere que su paquete se mantenga por más tiempo, y el operador autoriza la creación de una incidencia. Su agente envía la solicitud y pierde la conexión. El registro muestra que fue enviado pero no contiene ningún número incidencia. Pedir a otro agente que “termine el trabajo” podría crear un segundo incidencia. ¿Cómo saber qué le pasó a la primera?</p>
-<p>El contexto del modelo contiene lo que el agente vio en el paso actual. El registro Markdown le dice a usted y a un nuevo agente por qué el operador solicitó una extensión. Para comprobar el resultado con el servicio, el programa necesita <strong>estado de operación duradero</strong>: la clave, los parámetros y la última confirmación. Guarde la clave antes de enviarla y manténgala accesible en algún lugar después de reiniciarla. El ejemplo utiliza un archivo de base de datos. Si el directorio de trabajo puede desaparecer junto con el proceso, mantenga el estado fuera de él. <a href="#tool-idempotency">Cómo funcionan las claves de idempotencia</a></p>
-<p>En el primer ejercicio, el servicio creó incidencia <code>T17</code>. El <code>X</code> marca la respuesta perdida. Si el servicio no puede confirmar la creación durante la búsqueda, el resultado sigue siendo desconocido.</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Si se pierde la respuesta, el resultado queda en duda. <strong>Guarda la clave y los parámetros de la operación antes del envío. Tras un fallo, consulta el resultado con la clave original si el servicio lo permite.</strong> Sin una garantía de idempotencia, un reintento puede duplicar la operación.</p>
+</div>
+<p>En el <a href="#agent-work-journal">registro de la tarea</a> encontraste el comando y repetiste la consulta de un pedido. Ahora un cliente pide ampliar el plazo de recogida y el operador autoriza crear una incidencia. El agente envía la solicitud y pierde la conexión. El registro confirma el envío, pero falta el número de incidencia. Otro agente podría crear una segunda al intentar terminar la tarea. ¿Cómo averiguar qué ocurrió con la primera?</p>
+<p>El contexto del modelo contiene lo que el agente ha visto en el paso actual. El registro Markdown explica por qué se pidió la prórroga. Para verificar el resultado con el servicio, el programa necesita conservar <strong>el estado de la operación</strong> con la clave, los parámetros y la última confirmación. Guarda la clave antes del envío para poder recuperarla tras reiniciar. En el ejemplo se usa un archivo de base de datos. Si el directorio de trabajo puede desaparecer al terminar el proceso, guarda el estado fuera de él. <a href="#tool-idempotency">Cómo funcionan las claves de idempotencia</a></p>
+<p>En el primer ejercicio, el servicio creó la incidencia <code>T17</code>. La <code>X</code> indica que la respuesta se perdió. Si el servicio no confirma la creación durante la consulta, el resultado sigue siendo desconocido.</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="El cliente guarda op-42 antes de enviar la solicitud. El servicio crea T17 y la respuesta se pierde. Tras reiniciarse, el cliente consulta la misma clave y guarda la confirmación.">Cliente               Servicio
   |                       |
   | guardar op-42         |
@@ -7462,9 +7955,9 @@ for shop, number in [(&quot;depot&quot;, &quot;b-04&quot;), (&quot;passage&quot;
   | guardar T17           |
 </code></pre>
 <h2 id="agent-recovery-exercise">Dos ejecuciones, una sola incidencia</h2>
-<p><strong>Antes de empezar.</strong> En un directorio nuevo, ejecute <code>python3 -c "import sqlite3; print(sqlite3.sqlite_version)"</code>. Un número de versión confirma que el módulo está disponible. Use un directorio separado para cada escenario para que comience con su propio diario.</p>
-<p>La familiaridad con las tablas y transacciones SQLite ayuda con este ejemplo opcional. Guardar <code>recover_ticket.py</code> en un directorio nuevo y vacío. Una base de datos SQLite representa el registro de la aplicación, la otra el servicio del contador de recogida. La sesión maneja la solicitud <code>request-7</code> para la orden <code>passage / A-17</code>, guardando <code>op-42</code> como la clave de operación externa. En un sistema real, las solicitudes distintas obtienen claves distintas.</p>
-<p>Este ejemplo corrige los IDs, <code>request-7</code>, <code>op-42</code> y <code>T17</code>. Ninguna de las bases de datos almacena los parámetros del pedido. <code>INSERT OR IGNORE</code> evita un inserto duplicado para una clave única, pero no comprueba si los parámetros coinciden. En un servicio, guárdelos con la clave y rechace la reutilización con diferentes parámetros.</p>
+<p><strong>Antes de empezar.</strong> En un directorio nuevo, ejecuta <code>python3 -c "import sqlite3; print(sqlite3.sqlite_version)"</code>. Si aparece el número de versión, el módulo está disponible. Usa un directorio distinto para cada escenario para que cada uno tenga su propio registro.</p>
+<p>Para este ejemplo opcional conviene conocer las tablas y las transacciones de SQLite. Guarda <code>recover_ticket.py</code> en un directorio vacío. Una base de datos SQLite representa el registro de la aplicación y otra simula el sistema del punto de recogida. La sesión gestiona la solicitud <code>request-7</code> del pedido <code>passage / A-17</code> y guarda <code>op-42</code> como clave de la operación externa. En un sistema real, cada solicitud distinta tiene su propia clave.</p>
+<p>El ejemplo usa identificadores fijos (<code>request-7</code>, <code>op-42</code> y <code>T17</code>). Ninguna de las bases de datos guarda los parámetros del pedido. <code>INSERT OR IGNORE</code> evita insertar dos filas con la misma clave única, pero no compara los parámetros. En un servicio real, guárdalos junto a la clave y rechaza su reutilización con parámetros distintos.</p>
 <pre><code class="language-python">import argparse
 import sqlite3
 
@@ -7508,21 +8001,32 @@ with session:
 print(&quot;El servicio confirmó la incidencia&quot;, receipt[0])
 </code></pre>
 <ol>
-<li>Ejecutar <code>python3 recover_ticket.py send</code>. El script confirma tanto las transacciones como las salidas con el código ilustrativo 75 donde se pierde la respuesta. Para esta solicitud, <code>session.db</code> contiene una clave de operación y un campo de resultado vacío. El incidencia ya existe en el <code>service.db</code>.</li>
-<li>Ejecute <code>python3 recover_ticket.py resume</code> en el mismo directorio. El nuevo proceso lee la clave, pide el resultado al servicio e informa “El servicio confirmó la incidencia T17”. Repita <code>resume</code>. El número incidencia sigue siendo el mismo y solo queda una incidencia.</li>
-<li>Desde un directorio nuevo y vacío, comience directamente con <code>resume</code>, apuntando al mismo script. Esperar “La operación no figura en el registro”. El programa reporta solo una solicitud para la cual tiene una clave guardada. Si la clave existe pero el servicio no puede confirmar el resultado, deje la operación pendiente de reconciliación.</li>
-<li>En otro directorio vacío, copie el script e inserte <code>raise SystemExit(75)</code> inmediatamente antes de <code>service = sqlite3.connect("service.db")</code> en el nivel superior. Ejecutar <code>send</code>, quitar la línea insertada, y ejecutar <code>resume</code>. Espere “La creación aún no se ha confirmado”, salida 1. El registro ya tiene la clave, pero el servicio no tiene incidencia. La clave por sí sola no puede establecer el éxito.</li>
+<li>Ejecuta <code>python3 recover_ticket.py send</code>. El script confirma las dos transacciones y termina con el código 75 para simular la pérdida de la respuesta. En <code>session.db</code> se conserva la clave de la operación y el campo del resultado está vacío. La incidencia ya existe en <code>service.db</code>.</li>
+<li>Ejecuta <code>python3 recover_ticket.py resume</code> en el mismo directorio. El nuevo proceso lee la clave y consulta el resultado al servicio. Debe mostrar “El servicio confirmó la incidencia T17”. Repite <code>resume</code>. El número debe seguir siendo el mismo y solo debe haber una incidencia.</li>
+<li>Desde otro directorio vacío, ejecuta directamente <code>resume</code> indicando la ruta al mismo script. Debe aparecer “La operación no figura en el registro”. El programa necesita la clave guardada para consultar el resultado. Si la clave existe pero el servicio no puede confirmar lo ocurrido, deja la operación pendiente de verificación.</li>
+<li>En otro directorio vacío, copia el script e inserta <code>raise SystemExit(75)</code> sin sangría justo antes de <code>service = sqlite3.connect("service.db")</code>. Ejecuta <code>send</code>, quita la línea añadida y ejecuta <code>resume</code>. Debe aparecer “La creación aún no se ha confirmado” con código de salida 1. La clave ya está en el registro, pero el servicio aún no ha creado la incidencia. La clave por sí sola no demuestra que la operación se haya completado.</li>
 </ol>
-<p>Una vez que tenga la confirmación, agregue “El sistema de registro devolvió T17 para op-42” al registro de recuperación Markdown en <code>md_protocols/</code>. Ahora puede darle al operador el número incidencia. Si el cliente también pide más tarde el estado actual del pedido, vuelva a buscarlo utilizando los permisos del operador. Puede haber cambiado desde que se creó la incidencia.</p>
+<p>Después de ejecutar <code>resume</code>, consulta la tabla de incidencias. Ejecuta este comando en el directorio del paso 2 y luego en el del paso 4.</p>
+<pre><code class="language-sh">python3 -c &quot;import sqlite3; print(list(sqlite3.connect('service.db').execute('SELECT operation, ticket FROM tickets')))&quot;
+</code></pre>
+<p>Cuando recibas la confirmación, añade “El servicio devolvió T17 para op-42” al registro Markdown de recuperación en <code>md_protocols/</code>. Ya puedes comunicar el número de incidencia al operador. Si más tarde el cliente pregunta por el estado actual del pedido, vuelve a consultarlo con los permisos del operador. Puede haber cambiado desde que se creó la incidencia.</p>
 <div class="admonition analogy">
 <p class="admonition-title">Analogía cotidiana</p>
-<p>Un registro se queda sin papel inmediatamente después del pago. El cajero todavía tiene el número de transacción, y el sistema de pago tiene el resultado. El siguiente cajero utiliza el número para verificar el pago e imprimir la confirmación. Una nota que dice "el cliente vino a pagar" explica las circunstancias, pero no establece que el pago haya tenido éxito ni que sea seguro volver a cobrar.</p>
+<p>La caja se queda sin papel justo después de un pago. El cajero conserva el número de la operación y el sistema de pagos guarda el resultado. Quien toma el relevo usa el número para verificar el pago e imprimir el recibo. Una nota que diga “el cliente vino a pagar” explica las circunstancias, pero no confirma el cobro ni justifica cobrar de nuevo.</p>
+</div>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>En el paso 1, el servicio creó la incidencia, pero se perdió la respuesta. En el paso 2, al repetir <code>resume</code> debe confirmarse el mismo número. En la tabla debe quedar una sola fila, <code>[('op-42', 'T17')]</code>. En el paso 4, la interrupción ocurrió antes de guardar la incidencia. La tabla está vacía (<code>[]</code>) y el cliente no puede confirmar la creación.</p>
 </div>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-external-tools"><span>← Anterior</span>Cuando el agente utiliza un servicio externo</a><a class="chapter-next" href="#agent-practice-checklist"><span>Siguiente →</span>Lista de verificación para el desarrollo eficaz con agentes</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/checklist.md" data-track="core">
 <h1 id="agent-practice-checklist">Lista de verificación para el desarrollo eficaz con agentes</h1>
 <p class="document-path">Parte 4 · Curso básico</p>
+<div class="admonition principle">
+<p class="admonition-title">Principio de ingeniería</p>
+<p>Un archivo de reglas apenas dice si el equipo las aplica. <strong>Evalúa cada práctica con evidencias del trabajo reciente.</strong> Un comando, su resultado o un hallazgo reproducible permiten ver cuándo se aplicó.</p>
+</div>
 <p>Empieza por la última tarea terminada. Busca pruebas de cada práctica en un comando, un cambio de código o un registro de pruebas. Antes de elegir «Lo uso habitualmente», comprueba otras tareas recientes en las que podías aplicarla. Las opciones son <span data-rating="regular">Lo uso habitualmente</span>, <span data-rating="sometimes">Lo uso a veces</span>, <span data-rating="next">Vale la pena adoptarlo</span>, <span data-rating="unneeded">Aún no lo necesito</span>.</p>
 <table>
 <thead>
@@ -7586,6 +8090,10 @@ print(&quot;El servicio confirmó la incidencia&quot;, receipt[0])
 </tbody>
 </table>
 <p>En la próxima tarea, elige una práctica que habría evitado un retraso o un error concreto. Si Codex agotó su cuota y tardaste media hora en reconstruir la investigación con Claude Code, empieza por documentar el traspaso. La próxima vez comprueba si el agente que toma el relevo puede repetir la última prueba a la primera con esa información.</p>
+<div class="admonition result-check">
+<p class="admonition-title">Cómo verificar el resultado</p>
+<p>Repite la evaluación en la siguiente tarea pertinente. Compara cuántas veces tuviste que intervenir y qué errores detectaste antes de la aceptación.</p>
+</div>
 <nav class="chapter-nav" aria-label="Navegación por capítulos"><a class="chapter-previous" href="#agent-recovery"><span>← Anterior</span>Cuando la ejecución se interrumpe antes de recibir la respuesta</a><a class="chapter-next" href="#book-conclusion"><span>Siguiente →</span>De una pregunta a un resultado verificado</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/conclusion.md" data-track="core">

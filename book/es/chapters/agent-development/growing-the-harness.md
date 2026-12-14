@@ -1,6 +1,9 @@
 # De los scripts temporales del agente al harness del proyecto {#agent-harness-growth}
 
-Al investigar A-17, un agente escribió un script para comparar las dos tiendas y volvió a ejecutarlo después de la corrección. Una semana después, otro agente investiga B-04 y escribe casi el mismo código. ¿Cómo conseguir que al siguiente agente le baste con indicar los nuevos datos de entrada y el resultado esperado?
+!!! principle "Principio de ingeniería"
+    En otra sesión el agente vuelve a escribir casi el mismo script. **Extrae las operaciones repetidas en comandos comunes e indica dónde encontrar los escenarios existentes.** El agente podrá combinar acciones conocidas y dedicar menos tiempo a preparar la siguiente prueba.
+
+Un agente escribió un script para comparar dos tiendas con A-17. Una semana después hay que investigar B-04. ¿Qué debería encontrar el siguiente agente para que le baste con indicar las entradas y el resultado esperado?
 
 El [entorno de trabajo del agente (harness)](#agent-harness) incluye reglas, herramientas y permisos. Empieza por las comprobaciones. Extrae una operación común para ejecutar la consulta y comparar los resultados. Mantén las entradas y las expectativas en cada escenario.
 
@@ -18,15 +21,18 @@ Script de A-17                  Script de B-04
   salida 0               salida 1
 ```
 
-Al agregar operaciones a las órdenes iniciales, cambiar de almacén y verificar la tarjeta de pedido, el agente puede combinarlas en nuevos escenarios. Juntos forman un **Marco específico de la aplicación**.
+Si a la búsqueda añades acciones para preparar pedidos de prueba, cambiar de tienda y comprobar la tarjeta de un pedido, el agente podrá combinarlas en nuevos escenarios. Juntas forman un **framework específico del proyecto**.
+
+!!! analogy "Analogía cotidiana"
+    Un carpintero marca el primer estante con una regla. Para los siguientes prepara una plantilla con agujeros y anota para qué soportes sirve. Otro carpintero puede usarla sin repetir los cálculos. La altura de cada estante se sigue comprobando con su propio plano.
 
 ## Qué conservar después de resolver una tarea {#agent-harness-reuse}
 
-1. **Revisa los scripts temporales.** Para cada uno, identifique la pregunta que el agente estaba tratando de responder, los datos que preparó, el comando que ejecutó y cómo verificó el resultado. El volcado de cada campo ayudó al agente a entender un formato una vez. La comparación de dos tiendas será útil cada vez que cambie la búsqueda.
-2. **Extraer operaciones compartidas.** En el [cuatro pruebas](#agent-script-parity), `check_lookup` ya ejecuta el programa y comprueba el resultado. El caso B-04 en Passage toma sólo una llamada a `self.check_lookup("passage", "B-04", "Pedido no encontrado", 1)`. El autor del escenario establece la expectativa de los registros conocidos. Usando la función bajo prueba, `find_status`, para calcularla podría poner el mismo error en ambos lados de la comparación.
-3. **Compara los controles antiguos y los nuevos** [en versiones de trabajo y rotas](#agent-script-inventory). Mantenga el escenario útil con el código. En `AGENTS.md`, documente dónde encontrar escenarios, cómo ejecutar uno y cuándo ejecutar la suite.
+1. **Revisa los scripts temporales.** Anota el objetivo de cada uno, los datos iniciales, los comandos y la forma de comprobar el resultado. Mostrar todos los campos sirvió una vez para entender el formato. Comparar dos tiendas será útil cada vez que cambie la búsqueda.
+2. **Extrae las operaciones comunes.** En las [cuatro pruebas](#agent-script-parity), `check_lookup` ya ejecuta el programa y comprueba el resultado. Para buscar B-04 en Passage basta con llamar a `self.check_lookup("passage", "B-04", "Pedido no encontrado", 1)`. Quien diseña el escenario fija el resultado esperado a partir de los datos conocidos. Si lo calcula con la propia función `find_status` que se está probando, el mismo error podría aparecer en ambos lados de la comparación.
+3. **Compara las comprobaciones antiguas y las nuevas** [en la versión correcta y en la defectuosa](#agent-script-inventory). Guarda el escenario útil junto al código. En `AGENTS.md`, indica dónde encontrar los escenarios, cómo ejecutar uno y cuándo ejecutar el conjunto completo.
 
-**Pruébalo en una sesión nueva.** Necesitas Python 3 y el directorio con copias de trabajo de `orders.py` y `test_orders.py` del capítulo anterior. Pídale al agente que encuentre y reproduzca el control Passage A-17 sin escribir otro script. Aquí, los nombres de las pruebas sirven como el catálogo. Ejecute los comandos en orden.
+**Pruébalo en una sesión nueva.** Necesitas Python 3 y el directorio con las versiones correctas de `orders.py` y `test_orders.py` del capítulo anterior. Pide al agente que localice y repita la prueba de A-17 en Passage sin escribir otro script. Los nombres de las pruebas sirven de catálogo. Ejecuta los comandos en orden.
 
 ```sh
 python3 -c "import unittest, test_orders as t; print(unittest.defaultTestLoader.getTestCaseNames(t.OrderLookupTests))"
@@ -34,20 +40,26 @@ python3 -m unittest -q test_orders.OrderLookupTests.test_same_number_in_passage
 python3 -m unittest -q test_orders
 ```
 
-El primer comando muestra cuatro nombres sin ejecutar las pruebas. El segundo corre una prueba y el tercero corre los cuatro. En una copia de `orders.py`, elimine `order_store == store and ` de la condición de búsqueda. Repita los dos últimos comandos. La única prueba obtiene "Listo para recoger" en lugar de "Enviado". La suite tiene dos fallas porque la búsqueda también encuentra B-04 en la tienda equivocada. Restaurar la versión de trabajo.
+El primer comando muestra cuatro nombres sin ejecutar las pruebas. El segundo ejecuta una prueba y el tercero, las cuatro. En una copia de `orders.py`, quita `order_store == store and ` de la condición de búsqueda. Repite los dos últimos comandos. La prueba individual obtiene «Listo para recoger» en lugar de «Enviado». En el conjunto completo fallan dos pruebas porque la búsqueda también devuelve el pedido B-04 de la otra tienda. Restaura la versión correcta.
+
+!!! result-check "Cómo verificar el resultado"
+    Da otros datos de entrada a un agente en una sesión nueva. Comprueba si encuentra y reutiliza un escenario adecuado sin crear otro mecanismo de ejecución.
 
 ## Harness de API, harness de UI y otras formas de probar una aplicación {#agent-harness-interfaces}
 
-Imagine que la tienda agrega una interfaz web y un trabajo de notificación en segundo plano. Este es un ejercicio de diseño. El directorio exercise contiene solo la aplicación de línea de comandos.
+!!! principle "Principio de ingeniería"
+    El servicio devuelve el dato correcto, pero el usuario ve un valor anterior. **Verifica cada requisito donde se observa su resultado.** La respuesta de la API permite comprobar los datos devueltos para esa petición. Para verificar la pantalla o la entrega de una notificación hay que seguir la misma petición hasta el final.
+
+Imagina que la tienda añade una interfaz web y el envío de notificaciones en segundo plano. Estos escenarios se analizan sobre el papel. El ejemplo ejecutable solo incluye la aplicación de línea de comandos.
 
 | Dónde comprobar | Qué hace el harness y qué verificar para el A-17 |
 | --- | --- |
-| Línea de comandos (CLI) | Ejecuta el programa con argumentos y lee su resultado. Para `passage`, espere “Enviado” y salga con el código 0. |
-| Servicio (API harness) | Configura los registros de prueba y solicita el pedido como operador. Compruebe la respuesta para `store=passage` y `status=shipped`. HTTP 200 solo es insuficiente. |
-| Pantalla (UI harness) | Encuentra los controles por identificadores estables, escribe el número y hace clic en el botón. Después de cambiar de Depot a Passage, espere a que la tarjeta A-17 muestre “Enviado”. Establezca un tiempo de espera. |
-| Trabajo de fondo | Envía un evento y utiliza su ID para encontrar la notificación en una bandeja de entrada de prueba. Verifique que el destinatario sea el cliente de Passage. |
+| Línea de comandos (CLI) | Ejecuta el programa con argumentos y lee su salida. Para `passage`, comprueba que muestra «Enviado» y termina con el código 0. |
+| Servicio (API harness) | Prepara los datos de prueba y consulta el pedido A-17 de Passage con los permisos del operador. Comprueba que la respuesta contiene `store=passage` y `status=shipped`. Un HTTP 200 por sí solo no basta. |
+| Pantalla (UI harness) | Localiza los controles mediante identificadores estables, introduce el número de pedido y pulsa el botón. Tras cambiar de Depot a Passage, espera a que la tarjeta de A-17 muestre «Enviado». Fija un tiempo máximo de espera. |
+| Tarea en segundo plano | Envía un evento y usa su ID para localizar la notificación en el buzón de prueba. Comprueba que el destinatario sea el comprador de Passage. |
 
-**Combinando controles API y UI.** Un agente puede comenzar con dos scripts temporales. Uno crea las órdenes a través de la API. El otro abre la página y repite las acciones del operador. Extraiga la configuración del primer script y las acciones del formulario y las comprobaciones de la tarjeta del segundo. El escenario del conmutador de tienda ahora cabe en cinco líneas de pseudocódigo.
+**Cómo combinar las comprobaciones de API e interfaz.** El agente pudo empezar con dos scripts temporales. Uno creaba pedidos mediante la API y el otro abría la página y repetía las acciones del operador. Extrae del primero la preparación de los datos y del segundo las acciones del formulario y la comprobación de la tarjeta. El escenario de cambio de tienda cabe así en cinco líneas de pseudocódigo.
 
 ```text
 api.seed_orders(two_stores)
@@ -77,15 +89,21 @@ Harness de UI: cambiar de Depot a Passage y buscar A-17
 
 Si el navegador envió `depot`, es posible que el servidor haya respondido correctamente a la solicitud incorrecta. Una llamada API directa en lugar del clic perdería tanto ese error como la falta de actualización de la tarjeta.
 
-En este ejemplo, mantenga las solicitudes en `checks/api.py`, forme acciones en `checks/ui.py` y el escenario en `checks/cases/switch_store.py`. Si un cuadro de búsqueda reemplaza la lista de almacenamiento, actualice el paso de selección en `ui.lookup`.
+Guarda las peticiones en `checks/api.py`, las acciones del formulario en `checks/ui.py` y el escenario en `checks/cases/switch_store.py`. Si un campo de búsqueda sustituye a la lista de tiendas, actualiza el paso de selección en `ui.lookup`.
 
-**Extendiendo el harness.** Primero busque un escenario existente. Si falta, intente combinar las operaciones disponibles. Para B-04, simplemente cambie las entradas y las expectativas. Para comprobar una exportación de pedidos, el agente puede tener que escribir un script para descargar el archivo. Cuando la exportación de retornos necesite el mismo paso, extraiga una acción de descarga compartida. Cada escenario mantiene sus propias comprobaciones sobre el contenido del archivo.
+**Cómo ampliar el harness.** Busca primero un escenario existente. Si falta, intenta combinar las acciones disponibles. Para B-04 basta con cambiar la entrada y el resultado esperado. Para comprobar la exportación de pedidos, el agente quizá tenga que escribir un script que descargue el archivo. Cuando la exportación de devoluciones necesite el mismo paso, extrae la descarga como acción común. Cada escenario conserva sus propias comprobaciones del contenido.
 
-**A medida que la suite crece**, dan a cada escenario una entrada de catálogo con su nombre, propósito, rol, datos y dependencias. El agente puede navegar sin iniciar sesión. Un corredor compartido verifica los requisitos previos, aísla los datos de cada carrera y registra los resultados de los pasos. Si falta la cuenta del operador de prueba, marque el escenario como bloqueado. La búsqueda aún no está verificada. Después de cada ejecución, incluso una fallida, use el IDs grabado para limpiar solo los registros que se ejecutan creados.
+**Cuando aumente el número de escenarios**, crea un catálogo con el nombre, el objetivo, el rol, los datos y las dependencias de cada uno. Así el agente podrá elegir una prueba sin entrar en la aplicación. Un comando común comprueba el entorno, aísla los datos de cada ejecución y registra los resultados de cada paso. Si falta la cuenta de prueba del operador, marca el escenario como bloqueado. La búsqueda sigue sin verificar. Tras cada ejecución, incluso si falla, usa los identificadores guardados para eliminar solo los registros que esa ejecución haya creado.
+
+!!! result-check "Cómo verificar el resultado"
+    Al cambiar de tienda, compara la tienda y el número de pedido de la petición con la selección del operador. Para A-17 en `passage`, el estado `shipped` de la respuesta de la API debe aparecer como «Enviado» en pantalla. Para verificar una notificación, busca el mensaje por el ID del evento y comprueba el destinatario.
 
 ## Cómo saber si el harness ahorra tokens {#agent-harness-cost}
 
-Llamar a un comando existente puede guardar los tokens que el agente gastaría escribiendo un script. Un resultado conciso con un enlace a los detalles también puede reducir la entrada del modelo. Por ejemplo, un interruptor de tienda fallido podría producir este resumen.
+!!! principle "Principio de ingeniería"
+    Un comando reutilizable puede ahorrar tokens en cada ejecución. **Incluye la preparación y el mantenimiento del harness en el coste de todas las ejecuciones.** La reutilización compensa cuando el ahorro cubre esos costes y se mantiene la calidad de las pruebas.
+
+Usar un comando existente puede ahorrar los tokens que el agente gastaría en escribir un script. Un resultado breve con un enlace a los detalles también puede reducir la entrada del modelo. Si falla el cambio de tienda, el agente podría ver este resumen.
 
 ```text
 FAIL switch_store   passage / A-17
@@ -95,10 +113,13 @@ expected="Enviado"
 logs/42/passage/
 ```
 
-Al depurar, abra la evidencia de Passage y vuelva a ejecutar solo el interruptor de tienda en datos frescos. Ejecute la suite completa requerida antes de la aceptación. Un breve resumen ahorra poco si el agente todavía carga cada registro en contexto.
+Al depurar, revisa los datos de diagnóstico de Passage y repite solo el escenario de cambio de tienda con datos nuevos. Antes de la aceptación, ejecuta todas las pruebas necesarias. Si el agente carga de todos modos cada registro en el contexto, el resumen ahorrará poco.
 
-Comparar [las mismas tareas en sesiones nuevas](#agent-workflow-eval). Sume los tokens de entrada y salida en todas las llamadas a través de la aceptación, incluidos los reintentos y los resultados de la herramienta enviados al modelo. Compruebe que la suite aún detecta defectos conocidos.
+Compara [las mismas tareas en sesiones nuevas](#agent-workflow-eval). Suma los tokens de entrada y salida de todas las llamadas hasta que se acepte el resultado o se deje de trabajar en la tarea. Incluye los reintentos y los resultados de las herramientas enviados al modelo.
 
-Supongamos que la construcción de las operaciones compartidas tomó tokens 2,400. Cada tarea tomó tokens 1,400 con un script único y toma 600 con el escenario reutilizable. Los totales se igualan después de tres tareas. Para cuatro tareas, los scripts únicos usan 4 × 1,400 = 5,600 tokens. El escenario reutilizable toma 2,400 + 4 × 600 = 4,800 incluyendo la configuración, un ahorro de 800 tokens. Son cifras ilustrativas. Para su proyecto, incluya mantenimiento en el [total](#agent-context-cost), como actualizar las acciones cuando cambia un formulario.
+Supón que crear las acciones comunes costó 2 400 tokens. Cada tarea consume 1 400 tokens con un script de un solo uso y 600 con el escenario reutilizable. Tras tres tareas, los costes se igualan. Para cuatro tareas, los scripts de un solo uso consumen 4 × 1 400 = 5 600 tokens. Con el escenario reutilizable, incluida la preparación, se consumen 2 400 + 4 × 600 = 4 800 tokens. El ahorro es de 800 tokens. Son cifras ilustrativas. En tu proyecto incluye en el [consumo total](#agent-context-cost) el mantenimiento, por ejemplo, la actualización de las acciones cuando cambie el formulario.
+
+!!! result-check "Cómo verificar el resultado"
+    Usa las mismas tareas para ambos métodos. Compara la tasa de aceptación y el consumo total de tokens de todos los intentos, incluidos los fallidos. Cuenta una sola vez la preparación y el mantenimiento del harness. Confirma que las pruebas siguen detectando los defectos conocidos.
 
 Ahora [Compruebe si cuatro pruebas son suficientes para la aceptación.](#agent-acceptance).

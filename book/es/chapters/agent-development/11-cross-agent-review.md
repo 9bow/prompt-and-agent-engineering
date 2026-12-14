@@ -1,5 +1,8 @@
 # Revisión independiente basada en riesgos {#agent-cross-review}
 
+!!! principle "Principio de ingeniería"
+    El autor del cambio y sus pruebas pueden compartir una suposición errónea. **Entrega a un revisor independiente el requisito, la versión exacta y los pasos de ejecución. Pídele que busque un contraejemplo.** La revisión aporta otra perspectiva cuando el revisor puede deducir por su cuenta el resultado esperado.
+
 Su agente le propone simplificar la búsqueda. El registro del implementador en `md_protocols/` muestra que A-17 en Depot sigue siendo Listo para recoger. ¿Qué verá un operador en Passage cuando solo Depot tenga el número de pedido? Abra una sesión separada para una verificación independiente. Puede usar su cliente habitual o, por ejemplo, Kimi Code CLI, siempre que pueda acceder a la revisión en revisión y ejecutar Python localmente. [Código Kimi CLI](https://github.com/MoonshotAI/kimi-code)
 
 ## Qué entregar al revisor {#agent-review-input}
@@ -10,7 +13,13 @@ Dele al agente la revisión original, la revisión propuesta, la diferencia, el 
 
 Puede repetir la consulta que expuso una discrepancia. Si el formulario ha cambiado, también pida al revisor que trace una solicitud desde la selección de la tienda hasta el mensaje en pantalla. Si se cambia una herramienta externa, compruebe qué permisos utiliza y qué escribe en el registro.
 
+!!! result-check "Cómo verificar el resultado"
+    Repite la comprobación en la misma versión siguiendo el informe. Si hay una discrepancia, verifica la entrada, el resultado esperado y la respuesta real. Si no la hay, identifica los escenarios comprobados y los que quedaron fuera de la revisión.
+
 ## Cómo reunir los hallazgos y decidir si integrar los cambios {#agent-review-decision}
+
+!!! principle "Principio de ingeniería"
+    Varios hallazgos pueden describir un solo defecto. **Agrúpalos por causa e impacto y conserva cada caso de reproducción.** Una corrección común puede resolver un síntoma y dejar otro.
 
 Puede darle a un agente la revisión bajo revisión y esta tarea:
 
@@ -40,6 +49,9 @@ Se comprobó la CLI. No se ejecutó el formulario web en esta revisión.
 
 Agrupa los hallazgos por causa y consecuencia. Si dos agentes encuentran que la búsqueda ignora la tienda, usted tiene dos observaciones de un defecto. Una discrepancia de espacio en blanco tiene su propia entrada y solución. Si los agentes no están de acuerdo sobre si puede indexar órdenes solo por número, pídales que recuperen ambos estados A-17 a su vez. Resuelva las preguntas sobre lo que el operador debe ver con el propietario del requisito.
 
+!!! analogy "Analogía cotidiana"
+    Un cliente compró una barra de pan y ve dos en el recibo. El cajero comprueba que escaneó dos veces la misma barra. Son dos indicios de un solo error. Si también se cobró mal la leche, anular la segunda barra dejará pendiente ese problema.
+
 | Resultado del examen | Acción antes de fusionar |
 | --- | --- |
 | Un criterio se viola demostrablemente | Dele al agente implementador la entrada y el fallo observado. Después de la corrección, pídale al revisor que repita esa entrada y revise la otra tienda. |
@@ -58,7 +70,13 @@ y la [segunda revisión](../md_reviews/20261210T114500Z-order-status-recheck.md)
 
 El primer enlace le da al ingeniero el comando y el resultado observado. El segundo identifica la revisión verificada y enlaza de nuevo con el hallazgo original.
 
+!!! result-check "Cómo verificar el resultado"
+    Para un defecto corregido, localiza la versión y los resultados de repetir cada caso. Si se descartó una observación, explica el motivo. Si se aplazó, indica quién la retomará y en qué circunstancias.
+
 ## Cuándo trabajar en solitario, con un revisor independiente o en paralelo {#agent-work-patterns}
+
+!!! principle "Principio de ingeniería"
+    Dos agentes pueden terminar sus tareas y producir interfaces incompatibles. **Antes de trabajar en paralelo, acuerda el contrato, los ejemplos y qué puede modificar cada agente.** Ambos podrán comprobar el mismo comportamiento en el punto de unión de los módulos.
 
 | Acuerdo | Cuándo usarlo | Qué proporcionar |
 | --- | --- | --- |
@@ -68,7 +86,13 @@ El primer enlace le da al ingeniero el comando y el resultado observado. El segu
 
 Si una búsqueda devuelve `None` para un error mientras su llamante espera una excepción, su integración podría mostrar un `None` literal en lugar de “Pedido no encontrado”. Cada parte podría pasar pruebas aisladas escritas alrededor de expectativas incompatibles. Acordar un ejemplo de error antes de dividir el trabajo. Árboles de trabajo Git separados permiten a cada agente editar archivos y ejecutar comprobaciones de forma independiente. Después de fusionar, repita el escenario compartido. [Patrones de flujo de trabajo del agente](https://www.anthropic.com/research/building-effective-agents) · [Árboles de trabajo Git](https://git-scm.com/docs/git-worktree)
 
+!!! result-check "Cómo verificar el resultado"
+    Tras integrar los cambios, prueba los dos módulos juntos con un caso de éxito y otro de error. Contrasta la respuesta del servicio y la reacción del código que lo invoca con el contrato acordado.
+
 ## Delegar una pregunta de investigación en un subagente {#agent-delegate-research}
+
+!!! principle "Principio de ingeniería"
+    Rastrear dependencias puede distraer de la tarea principal. **Delega una pregunta acotada en un subagente y pide referencias a las pruebas que sustentan su respuesta.** Podrás verificar un informe breve con ubicaciones del código sin incorporar todo el historial de la investigación.
 
 El almacén quiere que el comando de consulta devuelva JSON. Coordinas el cambio desde tu sesión principal. Antes de modificar la salida, necesitas saber qué programas leen el formato actual. Si averiguarlo lleva tiempo, el agente principal puede delegar la investigación en un **subagente**, un agente independiente que responde a una pregunta concreta y devuelve sus hallazgos a la sesión principal. Si ya sabes qué script consume la salida, es más rápido abrirlo directamente.
 
@@ -76,7 +100,13 @@ El almacén quiere que el comando de consulta devuelva JSON. Coordinas el cambio
 
 Puede comprobar la respuesta contra el [scripts de soporte](#agent-script-inventory). Por ejemplo, `check-passage.sh` compara toda la línea con “Enviado”. Para A-17, `{"status":"Enviado"}` fallaría esa comparación incluso si el comando saliera con el código 0. El agente principal abre el script y comprueba la condición. Ahora tiene una razón para mantener el texto como predeterminado y proponer un modo JSON separado para el almacén. El subagente informa en el chat, el agente principal registra el hallazgo en su registro Markdown en `md_protocols/` y actualiza el plan, y usted decide qué compatibilidad preservar. [Delegar investigaciones enfocadas](https://www.anthropic.com/research/building-effective-agents)
 
+!!! result-check "Cómo verificar el resultado"
+    Abre el punto de llamada indicado. Reproduce al menos una consecuencia y señala qué consumidores quedaron fuera del análisis.
+
 ## Cuando un cambio afecta a varios módulos {#agent-review-example}
+
+!!! principle "Principio de ingeniería"
+    Varios revisores pueden repetir la misma comprobación y pasar por alto el mismo riesgo. **Asigna a cada revisor una pregunta distinta sobre la misma versión.** Uno puede seguir los límites entre módulos, otro verificar el comportamiento y un tercero evaluar si las pruebas detectan regresiones.
 
 Un revisor puede cubrir varias preguntas para un cambio local. Cuando un servicio compartido y sus llamantes cambian juntos, dele a los agentes la misma revisión y diferentes asignaciones. Haga que cada uno investigue su riesgo de forma independiente antes de [comparar hallazgos](#agent-review-decision).
 
@@ -133,3 +163,6 @@ Primero escriba su propia observación desde cada punto de vista, luego compáre
 | La comparación de tiendas también se restauró | En preparación - Correcto | Pedido no encontrado - Correcto |
 
 Después de la revisión, restaure la función de trabajo y ejecute las cinco pruebas. Haz un balance con el [Lista de verificación del desarrollo con agentes](#agent-practice-checklist). En una segunda pasada, [convertir el control en una habilidad](#agent-skills).
+
+!!! result-check "Cómo verificar el resultado"
+    Para cada riesgo importante, busca una observación o una pregunta pendiente explícita. Verifica a qué versión se refiere cada conclusión.

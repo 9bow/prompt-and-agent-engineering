@@ -1,5 +1,8 @@
 # Keeping codebase entropy under control {#agent-code-entropy}
 
+!!! principle "Engineering principle"
+    A single business rule needs edits in several places. **Locate every place that makes the decision and compare what each caller requires.** Partial copies of a rule can disagree on edge cases even when common examples match.
+
 A month after the fix, the warehouse asks for an order-status screen like the one support uses. You give the task to an agent in a fresh session. It finds the warehouse module and adds a lookup function there. Both screens look fine for `A-17`. But for `a-17` at Passage, support sees “Shipped” while the warehouse sees “Order not found.” The project now has two lookup functions, and only one handles differences in case. Where would you look in the change to catch that before release?
 
 ## How a small convenience makes the next change expensive {#agent-entropy-signals}
@@ -28,7 +31,13 @@ After:
     +-> Label: A-17
 ```
 
+!!! result-check "How to verify the result"
+    Send one boundary input down two paths. For each difference, identify the requirement that explains it or record a potential defect.
+
 ## When to start the next increment and when to pause {#agent-entropy-routine}
+
+!!! principle "Engineering principle"
+    A new feature works, but logic is duplicated or tests miss a known failure. **Pause feature work, reproduce the problem and request an independent review of the affected boundaries.** Another feature may build on the shortcut and make repair more expensive.
 
 **Move on** when the new [functional increment](#agent-spec-to-change) has passed an end-to-end check, previous scenarios still pass, and the rule remains in the agreed module. For instance, both A-17 cards now show only their own store’s events. You can start [sorting events](#agent-feature-milestones).
 
@@ -62,11 +71,20 @@ After:
 
 If another agent reviews the change, ask it to save a Markdown report such as `md_reviews/20261211T120000Z-order-lookup-entropy.md`. A finding after the repeat check might read: “Before the fix, support and the warehouse each had a comparison rule. For `passage / " a-17 "`, only support showed the status. After the fix, both screens use one rule and return ‘Shipped.’ The receipt still prints the original number.” A reviewer a month from now has an input and expected results with which to check that conclusion.
 
+!!! result-check "How to verify the result"
+    Run the new scenario and the previous checks on the final revision. Identify the module that owns the shared rule. Reintroduce a known defect in a separate copy and confirm that the test fails for that reason.
+
 ## Simplifying code while preserving behavior {#agent-entropy-refactor}
+
+!!! principle "Engineering principle"
+    Similar functions may share a calculation but present results differently. **Extract only the shared rule and preserve each caller’s requirements.** A change in one place can then leave another client’s data format intact.
 
 **Before you start.** Copy the working [orders.py](#agent-order-example) and [five tests](#agent-regression-suite). You need Python 3 and the `patch` utility. Work in the directory containing the files. Apply `case.patch` first and `warehouse.patch` second so you can compare results after each change.
 
 Which operations should change together? Support and the warehouse can use the same comparison key from `number_key(text)`. The label needs the number stored at the register, including its original spaces and case. A lookup for `b-04` should print `' B-04 '`. Write the expected string literally in the test. Computing it with the same function can put the same error on both sides of the comparison. [Sandi Metz on premature abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)
+
+!!! analogy "Everyday analogy"
+    A library catalog can match “McDonald” and “mcdonald” in the same search. A display label should keep the capitals printed on the book cover. If the catalog stores only the lookup key, the original spelling may be lost.
 
 Save `warehouse.py` next to `orders.py`. The warehouse looks up a record to print a label, so it needs the original number and the status. Support needs only the status.
 
@@ -123,18 +141,25 @@ Compare the results before and after the second change. Passage and `' a-17 '` s
 2. If existing behavior is wrong, capture the defect and fix it. Then move the agreed rule to a shared location in a separate step and rerun the checks. This distinguishes a deliberate behavior change from an accidental consequence of moving code. [Definition of refactoring](https://martinfowler.com/bliki/DefinitionOfRefactoring.html)
 3. Repeat each caller’s original scenario. Record the example, results, and decision in your [Markdown session log](#agent-work-journal) in `md_protocols/`. If sharing the code requires many client-specific exceptions, reconsider whether the clients truly have the same responsibility.
 
-!!! analogy "Everyday analogy"
-    A librarian searches for authors’ names regardless of case, but copies each name exactly from the cover for a display label. Lowercasing both the index and the label would simplify the process at a cost. Orders also have two representations: `a-17` and `A-17` must match during lookup, and the receipt must preserve the original `A-17`.
+!!! result-check "How to verify the result"
+    Capture each caller’s output before refactoring and repeat the same requests afterwards. Check both the data selected and its original representation.
 
 ## Checking for dead code before deleting it {#agent-dead-code}
 
+!!! principle "Engineering principle"
+    A name search finds no calls to a function. **Check registration by name, automatic discovery and external consumers before deleting it.** A framework, scheduler or another project may invoke the function.
+
 *Dead code* often means an unreachable branch, or a side-effect-free computation whose result nobody uses. Finding no direct call in a text search is a starting point for investigation. For example, the [test file](#agent-script-parity) contains no line that calls `test_same_number_in_passage()`. Nevertheless, `unittest` discovers methods with the `test` prefix on its own. [How unittest loads test methods](https://docs.python.org/3/library/unittest.html#unittest.TestLoader.testMethodPrefix)
+
+!!! analogy "Everyday analogy"
+    Nobody at home remembers using the spare key in the hallway. It turns out the inspector needs it once a year to open the meter cupboard. Before discarding the key, check with the people who visit on a schedule too.
 
 Try this in a separate copy of the two files. Run `python3 -m unittest -v test_orders`. All five tests in the [suite after acceptance](#agent-regression-suite) should pass. Rename just `test_spaces_in_passage_input` to `example_spaces_in_passage_input` and repeat the command. The four remaining tests pass. Look for `test_same_number_in_passage` in the output: A-17 without spaces is still covered, while padded input at Passage now goes unchecked. Restore the `test_` prefix and confirm that all five tests run.
 
 For application code, check handler registrations, plugins, public imports, scheduled jobs, and older formats you still support. Look for an input that distinguishes behavior before and after deletion. If an external client may exist, record who knows its contract. Once you establish what the code does and why it is redundant, remove it in a small change and rerun the checks through the usual entry points.
 
-!!! analogy "Everyday analogy"
-    Nobody at home uses a particular key every day, but once a year a technician uses it to open the electrical panel. A search for a direct test call can similarly overlook a real user. In this example, the `unittest` library finds the method when the suite runs.
+!!! result-check "How to verify the result"
+    In a separate copy, compare which checks actually ran and how callers behaved before and after removal. If an external caller may exist, establish its contract.
+
 
 [How to review a change independently](#agent-cross-review)

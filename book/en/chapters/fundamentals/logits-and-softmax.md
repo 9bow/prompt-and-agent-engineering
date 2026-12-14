@@ -21,6 +21,9 @@ P(token_i) = exp(logit_i) / Σ exp(logit_j)
 
 A higher logit gives a higher probability. The difference between logits determines the ratio of probabilities. Adding 7 to every logit multiplies the numerator and every term in the denominator by the same factor, `exp(7)`. It cancels out, leaving the probabilities unchanged.
 
+!!! analogy "Everyday analogy"
+    Anna has three raffle tickets and Ben has one. Double everyone’s ticket count and their chances are still ¾ and ¼. The **exponential** of each score plays the role of the ticket count. Adding the same amount to every logit scales all the counts by the same factor.
+
 For T > 0, temperature scaling divides the scores by T. With a fixed set of candidates, T < 1 strengthens the leaders’ advantage and T > 1 flattens the distribution. As T approaches zero, mass concentrates on the maxima. In ordinary llama.cpp decoding, T = 0 switches to greedy selection.
 
 In the default llama.cpp chain, temperature comes after top-P. Moving it before the filter can change which tokens survive. [Numerical example](#12-sampler-chain)

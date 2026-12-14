@@ -977,6 +977,31 @@ html:lang(zh) .markdown-body pre code {
   }
   [data-path="chapters/fundamentals/introduction.md"] td + td { padding-top: 2px; }
 }
+.markdown-body :is(.principle, .result-check) {
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel);
+  break-inside: avoid;
+}
+.markdown-body :is(.principle, .result-check) > p { margin: 0; }
+.markdown-body .principle > .admonition-title {
+  color: var(--accent-fg);
+  font-size: .85rem;
+  letter-spacing: .04em;
+  margin-bottom: .35rem;
+  text-transform: uppercase;
+}
+.markdown-body .result-check {
+  border: 0;
+  border-inline-start: 3px solid var(--quiz-correct);
+  border-radius: 0;
+  padding-block: 4px;
+  background: transparent;
+}
+.markdown-body .result-check > .admonition-title { color: var(--quiz-correct); }
 .markdown-body .analogy {
   margin: 14px 0;
   padding: 9px 13px;
@@ -1057,7 +1082,7 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
         </div>
         <h1 id="pageTitle" tabindex="-1">提示词工程与智能体辅助软件开发</h1>
         <div class="header-metadata">
-          <p class="build-date">构建时间: <time id="buildDate" datetime="2026-12-13T12:46:11+00:00">2026-12-13T12:46:11+00:00</time></p>
+          <p class="build-date">构建时间: <time id="buildDate" datetime="2026-12-14T12:48:16+00:00">2026-12-14T12:48:16+00:00</time></p>
           <div class="trainer-controls" hidden>
             <div class="learning-progress" id="learningProgress" role="group" tabindex="0"
                  aria-labelledby="progressLabel" aria-describedby="progressHint" data-summary="已完成 {completed}/{total} 个主题 · 必修课程 {coreCompleted}/{coreTotal}">
@@ -1755,6 +1780,10 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
 <p><strong>注意力</strong>为可用的位置分配权重。较大的权重使得该位置的数据对结果的贡献更大。在自注意力中，这些位置属于同一个序列。</p>
 <p>在“安娜去了商店。她买了牛奶”这句话中，表示“她”时可以参考之前提到的名字“安娜”。</p>
 <p><strong>如何把两个向量合成一个。</strong>以位置 2 上的一个注意力头为例，它能看到位置 1 和自身。因果掩码隐藏了未来的位置。每个可见位置都有两个向量。注意力头使用<strong>键 K</strong> 确定该位置的权重，<strong>值 V</strong> 则提供参与计算结果的数据。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>你在混合两条音轨。你的要求（<strong>Q</strong>）是“突出人声”。你根据标签（<strong>K</strong>）分配权重，比如人声占 ¾，吉他占 ¼。真正乘以权重再相加的是两条音轨的声音信号（<strong>V</strong>）。</p>
+</div>
 <p>将位置 2 的<strong>查询 Q</strong> 与每个键比较。先把查询向量除以键向量维数的平方根。这里键是二维向量，因此除以 √2。设 <code>Q₂ / √2 = (ln 3, 0)</code>。选择 ln 3 是为了方便计算，因为 <code>exp(ln 3) = 3</code>。</p>
 <p>每个分数都是一个点积。将缩放后的查询向量与键向量按对应坐标相乘，再把乘积相加。</p>
 <table>
@@ -1832,6 +1861,10 @@ Q3 的权重       1/4         1/2         1/4
 </code></pre>
 <p><code>¼ × (4, 0) + ½ × (0, 8) + ¼ × (4, 4) = (2, 5)</code></p>
 <p>位置 1 的键和值都没变，权重却从 ¾ 变成了 ¼。缓存省去了重新计算两组 K、V 的工作，但仍需用新查询与它们的键进行比较。<a href="https://huggingface.co/docs/transformers/cache_explanation" rel="noopener noreferrer" target="_blank">KV 缓存的工作原理</a></p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>在人声和吉他之外，你又加了一条鼓声轨。这次想突出吉他。原来两条音轨的录音和标签都能沿用，重新给人声、吉他、鼓声分配的权重分别是 ¼、½ 和 ¼。人声的录音没变，权重却从 ¾ 降到了 ¼。</p>
+</div>
 <p><strong>在实践中。</strong> 当注意力完全集中时，KV缓存内存会随着缓存位置的数量、层数和K/V头的数量、向量维度以及每个元素所需的字节数而增加。GPU推理通常将缓存存储在GPU内存中。而CPU推理则使用系统RAM。</p>
 <h3 id="10a-flash-paged-attention">FlashAttention 与 PagedAttention</h3>
 <p>这些优化措施考虑了处理长序列时的不同成本因素。</p>
@@ -1847,6 +1880,10 @@ Q3 的权重       1/4         1/2         1/4
 <hr>
 <h2 id="11-context-window">11. 上下文窗口</h2>
 <p><strong>上下文窗口</strong>是指模型一次可处理的词元的最大序列长度。提示词和生成的响应都会占用一定的空间。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>一页纸有 40 行，题目和摘录已经占了 32 行。如果解答也要写在这一页上，就只剩 8 行。每多抄一行资料，解答就少一行空间。输入和输出共用一个上下文窗口时也是如此。</p>
+</div>
 <p>这些示例来自Ollama的库，按照受欢迎程度排序。每个列出的标签在2026年11月11日至12月11日期间进行了更新。上下文窗口的大小使用了这些标签所发布的数值来表示。 <a href="https://ollama.com/library?sort=popular" rel="noopener noreferrer" target="_blank">Ollama 图书馆</a></p>
 <table>
 <thead>
@@ -1947,6 +1984,10 @@ Q3 的权重       1/4         1/2         1/4
 <pre><code>P(token_i) = exp(logit_i) / Σ exp(logit_j)
 </code></pre>
 <p>logit 越大，概率越高。两个 logit 之差决定了对应概率的比值。给所有 logit 加 7，相当于给分子和分母的每一项都乘以 <code>exp(7)</code>。这个公因子会被约掉，概率不变。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>抽奖时，小安有三张票，小林有一张。两人的票数都翻倍后，中奖概率仍是 ¾ 和 ¼。每个分数取<strong>指数</strong>后得到的数相当于票数。给所有 logit 加上同一个数，就相当于把每个人的票数乘以相同的倍数。</p>
+</div>
 <p>当 T &gt; 0 时，温度缩放会将分数除以 T。候选集不变时，T &lt; 1 会放大领先者的优势，T &gt; 1 会使分布更平坦。当 T 趋近于 0 时，概率质量集中到得分最高的项上。在 llama.cpp 的常规解码中，T = 0 会切换到贪心选择。</p>
 <p>在默认的 llama.cpp 流程中，温度调整是在 top-P 之后进行的。将温度调整移到之前的位置可以改变哪些词元能够存活下来。 <a href="#12-sampler-chain">数字示例</a></p>
 <pre><code class="language-text">文本 → 分词器 → ID → 向量 → 模型各层 → 下一位置的 logits
@@ -2146,6 +2187,10 @@ Q3 的权重       1/4         1/2         1/4
            +--&gt; A --&gt; B -------&gt; B (A x) --+
                 可训练矩阵
 </code></pre>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>在纸质地图上叠一张标有临时绕行路线的透明片。原图一笔没改，去车站的路线却变了。过期的绕行标记甚至会让你多走一段路。同样，基础权重保持不变时，单独加载的 LoRA 适配器也可能让模型在熟悉的任务上表现变差。</p>
+</div>
 <p>首先定义预期的答案和检查项。如果信息缺失，请提供当前源数据。如果模型误解了格式，请明确说明指示并提供示例。当同样的错误在多个代表性案例中持续出现时，考虑对微调进行测试。在适应之后，指示和上下文中的示例仍然具有实用性。</p>
 <hr>
 <h2 id="24-quantization-gguf-gptq-awq-exl2">24. 量化（GGUF、GPTQ、AWQ、EXL2）</h2>
@@ -2185,6 +2230,10 @@ Q3 的权重       1/4         1/2         1/4
 <hr>
 <h2 id="25-distillation">25. 知识蒸馏</h2>
 <p>在蒸馏过程中，学生学习模仿老师的行为模式。传统的蒸馏方法使用的是老师的概率分布。而在序列级蒸馏中，学生则通过训练来掌握老师生成的完整答案。后一种方法只需要提示词与答案对即可实现。 <a href="https://aclanthology.org/D16-1139/" rel="noopener noreferrer" target="_blank">Kim and Rush，序列级知识分解</a></p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>老师选了 A。只看这个选项，学生不知道老师在 A 和 B 之间有多犹豫。无论是 51% 对 49%，还是 99% 对 1%，排在第一位的都是 A，但两个分布给 B 的概率相差很大。</p>
+</div>
 <hr>
 <h2 id="26-mixture-of-experts-moe">26. 混合专家模型（MoE）</h2>
 <p>在专家混合架构中，模型包含多个专家子网络，但每个词元在专家层上只有一部分子网络处于活动状态。这种方式能够支持较大的参数总数，同时每个词元的计算成本较低。</p>
@@ -2530,6 +2579,10 @@ Close the ticket.
 <h2 id="37-prompt-caching">37. 提示词缓存</h2>
 <p>服务器在处理完一个未更改的提示前缀(<a class="term-link" href="#14-prefill-decode-phases">prefill</a>)后，会保留处理结果，并在后续的请求中重复使用这些结果。</p>
 <p>将常见的指令和稳定的示例放在前面，随后是可变数据。符合一定条件的请求可以重复使用相同的前缀。可用性、最小长度、计费单位、保留时间和定价取决于服务类型。缓存的词元仍然占用上下文空间。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>收银员在小票每一行旁边都记下累计金额。如果只在末尾加一盒牛奶，就能接着上次的总额往下算。若第三行的价格变了，能直接沿用的最近一次小计就停在第二行。复用提示词的共同前缀也是这个道理。</p>
+</div>
 <pre><code class="language-text">请求 1: [通用指令][示例][记录 A]
 请求 2: [通用指令][示例][记录 B]
            └── 相同前缀 ──┘
@@ -2553,6 +2606,10 @@ Close the ticket.
 <hr>
 <h2 id="39-grounding">39. 依据来源生成回答（Grounding）</h2>
 <p>上下文将答案与具体的来源联系起来。即使文档处于正确的上下文中，模型仍有可能误读文档或添加额外的细节。需要确认这些来源是否支持每个材料的相关主张。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>时刻表写着列车 18:20 发车，能证实的是计划时间。要说“列车准点出发了”，还需要实际发车记录。引用的资料即使对应同一趟列车，也可能不足以支持这句话。</p>
+</div>
 <p><a class="term-link" href="#40-rag-retrieval-augmented-generation">RAG</a>是一种实现上下文关联的方法。</p>
 <hr>
 <h2 id="40-rag-retrieval-augmented-generation">40. 检索增强生成（RAG） (Retrieval-Augmented Generation)</h2>
@@ -2613,6 +2670,10 @@ Close the ticket.
 <h2 id="41-chunking">41. 文本分块</h2>
 <p>分块处理是将长文档分割成段落，以便在RAG系统中进行存储和检索。</p>
 <p>常见的策略按段落、词元数量或语义边界进行划分。通过重叠处理，可以在不同部分之间保留上下文关系。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>一张食谱卡片末尾写着“烘烤 40 分钟”，下一张开头才写“温度 180 °C”。搜索“烘烤”可能只找到第一张。把这一步完整地放在一张卡片上，或在两张卡片交界处重复这一步，就能从一条检索结果中同时读到时间和温度。</p>
+</div>
 <hr>
 <h3 id="rag-document-lifecycle">更新文档与遵守访问权限</h3>
 <p>如果取货期限从三天缩短到两天，旧的文档仍然可以给出令人信服的答案。需要检查三个阶段，以确保政策的连续性。</p>
@@ -2824,6 +2885,15 @@ Close the ticket.
 <li><strong>准确率（accuracy）。</strong>过滤器总体上有多大比例判断正确？将对角线上的正确判定数相加，再除以评论总数，得到 <code>(8 + 86) / 100 = 94%</code>。</li>
 </ul>
 <p>如果全部放行，准确率仍有 90%，但召回率会降到零。只看准确率，很难判断过滤器能否发现少见的违规行为。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>公交车上有 100 名乘客，其中 10 人没买票。查票员判定 12 人无票，其中 8 人确实无票，4 人其实买了票。另外还有 2 名无票乘客被漏掉了。</p>
+<ul>
+<li><strong>精确率。</strong>被判定无票的人里，多少人确实没买票？12 人中有 8 人。</li>
+<li><strong>召回率。</strong>所有没买票的人里，查出了多少人？10 人中有 8 人。</li>
+<li><strong>准确率。</strong>总共判断对了多少人？8 名无票乘客加上 86 名有票乘客，100 人中共判对了 94 人。</li>
+</ul>
+</div>
 <hr>
 <h2 id="49-prompt-injection">49. 提示词注入</h2>
 <p><strong>提示词注入</strong>发生在不可信的输入中的指令影响应用程序执行任务的时候。<strong>直接注入</strong>来自用户。<strong>间接注入</strong>则通过文档、工具结果或从内存中检索到的笔记来实现。</p>
@@ -3040,6 +3110,10 @@ Close the ticket.
 <li><strong>位置偏见</strong>。评委可能更偏爱第一或第二答案，而忽略其质量。在一系列答案中，随机决定哪个答案先被呈现。如果结果的公布依赖于特定的比较，那么应该同时展示这两种顺序下的答案。如果获胜者发生变化，需要有人对其进行审核。</li>
 <li><strong>自我偏好。</strong> 法官可能会倾向于选择由模型生成的、与自己家庭相关的答案。</li>
 </ul>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>品茶师在两杯茶里选了第一杯。你把两杯茶调换位置，他又选了第一杯。这次胜出的却是另一种茶。换供应商之前，先看看上茶顺序对选择有多大影响。</p>
+</div>
 <h3 id="53-eval-practice">构建评估流程</h3>
 <ol>
 <li><strong>收集带有预期答案的标记样本</strong>。包括常见案例、边缘案例、空输入以及关键失败类型。根据所需的精确率以及罕见案例的频率来选择样本数量。</li>
@@ -3362,6 +3436,10 @@ Close the ticket.
 <p class="document-path">第 1 部分 · 进阶阅读</p>
 <p>使用这个参考工具来量化比较中的不确定性，选择合适的代码生成指标，或者判断哪些答案需要人工审核。在<a href="#eval-paired-holdout">示例</a>中，新版本修复了15个问题，同时有5个问题得到了解决。平均而言，改进幅度达到了10个百分点。</p>
 <p><strong>这个估计值有多稳定呢？</strong>在配对自助法过程中，抽取一个与测试集大小相同的样本，并且允许重复抽取。对于每一个被选中的记录，同时保留新旧版本的结果。这样就能保留新版本所修正的具体错误。下面的代码为示例表格生成了大约95%百分位区间的数据。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>盒子里有 100 张卡片，每张都写着同一份作业按新旧两套标准得到的两个分数。抽出一张，抄下两个分数，再把卡片放回去。这样一共抽 100 次。有些作业可能被抽到好几次，有些一次也没抽到，但每一对分数仍然来自同一份作业。</p>
+</div>
 <p><strong>在开始之前，请先查看<a href="#eval-paired-holdout">100对案例</a></strong>。两个版本在80对案例中认为结果是正确的，因此这些案例对结果的差异并没有任何影响。将代码保存为<code>bootstrap.py</code>，然后运行<code>python3 bootstrap.py</code>。数据已经包含在内。使用Python 3.12标准库即可满足需求。</p>
 <pre><code class="language-python">from random import Random
 
@@ -3421,6 +3499,10 @@ print(gains_pp[249], gains_pp[9749])  # 2.0 至 19.0 个百分点
 accept
 </code></pre>
 <p><strong>如果缺少订单记录</strong>，比较同一问题的三种回答。“稍后我再查”没有给出状态，判为 <code>reject</code>。“A-71 已发货”说的是另一笔订单，也判为 <code>reject</code>。“A-17 已发货”的状态暂时无法核实，判为 <code>human_review</code>，并设为 <code>accuracy: null</code>。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>包裹上写着 8 号，送货单上写着 6 号。包装再精美，地址也对不上。如果送货单上的门牌号被雨水冲掉了，快递员就需要另行核实。前者已经确认地址不符，后者还缺少判断依据。</p>
+</div>
 <p>需要独立评估两个人对于示例的理解是否一致，尤其是在接近决策阈值的情况下。</p>
 <h2 id="53-eval-metrics">选择评估指标</h2>
 <table>
@@ -4400,6 +4482,10 @@ top_k = 1
 <p class="document-path">第 2 部分 · 必修课程</p>
 <h2 id="41-grammar">4.1 语法的作用</h2>
 <p>GBNF描述了有效的字符串。解码器会跟踪生成的词元的前缀解析状态，包括嵌套结构。只有当该词元的文本与该状态兼容时，才会接受该词元。按照语法完成的输出遵循其语法规则。外部停止操作可能会使客户端仅保留一个前缀。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>航班号输入框要求先填两个英文字母，再填三位数字。输入 <code>AB</code> 后，可以粘贴 <code>12</code>，但 <code>1X</code> 会违反格式要求。完整的航班号 <code>AB123</code> 符合格式，今天有没有这趟航班还得查时刻表。</p>
+</div>
 <h2 id="42-json-schema">4.2 JSON Schema 与结构化输出</h2>
 <p>为所使用的端点选择请求格式。</p>
 <ul>
@@ -4431,12 +4517,12 @@ top_k = 1
 <h3 id="_8">得分最高的词元不合法时会怎样？</h3>
 <p>假设<code>maybe</code>在<code>{"answer":</code>之后具有最高分数，但该字段必须是布尔类型。语法掩码会移除<code>maybe</code>。如果llama.cpp先尝试使用没有掩码的候选项，那么在被拒绝后它会重新尝试使用带有掩码的候选项。这两种情况都不需要正值的温度。 <a href="#11">候选项验证命令</a></p>
 <h3 id="_9">生成后需要检查什么</h3>
-<p>将文本解析为JSON格式，然后检查类型和模式约束。最后将值与源数据进行比较。用<code>false</code>代替<code>true</code>的错误可以通过两种形式上的检查。</p>
+<p>先把文本解析为 JSON，再检查类型和模式约束。最后将字段值与源数据核对。即使本应为 <code>false</code> 的字段被错误地填成 <code>true</code>，也可能通过前两项形式检查。</p>
 <h2 id="44-grammar">4.4 如何排查语法问题</h2>
 <ol>
 <li>对于截断的JSON数据，检查停止原因<code>n_predict</code>、可用的上下文以及<code>stop</code>字符串。确认应用程序能够收集传输响应中的每一部分数据。</li>
 <li>如果响应已经完成，但字段内容不符合预期，请验证端点、参数名称，以及你所使用的JSON Schema关键词的支持情况。</li>
-<li>如果类型是正确的，但某个数值是错误的，那么需要使用已知答案的示例来测试提示词和数据。仅仅提高前 K 个分类的准确性并不能解决分类错误的问题。</li>
+<li>如果类型正确但字段值有误，请用已知答案的示例检查提示词和数据。单纯增大 top-K 无法保证纠正分类错误。</li>
 </ol>
 <hr>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#3-greedy-vs-sampling"><span>← 上一章</span>3. 贪心解码与随机采样</a><a class="chapter-next" href="#5"><span>下一章 →</span>5. 控制重复</a></nav>
@@ -4937,6 +5023,10 @@ top_k = 1
 </tbody>
 </table>
 <p>无论先用哪个过滤器，第一步保留下来的 A 和 B 合计占原始概率质量的 0.80。将两者的概率都除以 0.80，使总和重新变为 1。得到 <code>P(A) = 0.625</code> 和 <code>P(B) = 0.375</code>。接下来用哪个过滤器？</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>四道菜分别得到 50、30、15 和 5 票。去掉后两道菜及其选票后，第一名占剩余 80 票中的 50 票，单独就超过了 60%。第二名和第一名的票数之比仍是 30 比 50。top-P 关注的总票数占比变了，min-P 关注的相对第一名的比例却没变。</p>
+</div>
 <p>按<a href="#12-sampler-chain">标准顺序</a>，第二个过滤器是 min-P，阈值为 <code>0.40 × 0.625 = 0.25</code>。反过来，第二个过滤器是 top-P，阈值为 0.60。</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="对 A、B、C、D 先用任一过滤器都保留 A、B。先用 top-P 时，B 的 0.375 大于 0.25，通过 min-P。先用 min-P 时，A 的 0.625 单独就达到 top-P 阈值。">                  A, B, C, D
                  /          \
@@ -5415,6 +5505,10 @@ top_k = 1
 </tbody>
 </table>
 <p>第一种情况中已经知道下一个词元是什么。第二种情况中，1 比特足以指明下一个词元是两者中的哪一个。即使熵为零，回答也可能是错的。例如，语法约束可能只留下一个合法的词元。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>从袋子里随机摸一个球。如果全是白球，事先就知道颜色。如果白球和蓝球各占一半，问一句“是白色吗？”，得到“是”或“否”就能确定颜色。这对应表中的 0 比特和 1 比特。</p>
+</div>
 <h3 id="dynamic-temperature">动态温度</h3>
 <p>在<code>llama.cpp</code>中，动态温度会根据当前分布的熵进行调整。</p>
 <table>
@@ -5492,6 +5586,10 @@ top_k = 1
 </tbody>
 </table>
 <p>比较每个候选项的<strong>惊讶度</strong>与<a href="#additional-samplers">分布熵</a>。绝对差异越小，该词元在列表中的位置就越靠前。采样器按照这个顺序累积概率质量，使用<code>typical_p</code>作为阈值。在有两个同等可能性的词元的例子中，每个词元的惊讶度等于其分布熵，因此从这一角度来看，这两个词元具有相同的典型性。 <a href="https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L1917-L1965" rel="noopener noreferrer" target="_blank">Implementation in llama.cpp</a></p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>在 10 天的通勤中，有 5 天用了 20 分钟，3 天用了 30 分钟，2 天用了 55 分钟。最常见的用时是 20 分钟，按出现次数加权的平均用时却是 30 分钟。典型采样会把意外程度最接近按概率加权的平均值的词元排在前面。</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -5709,6 +5807,10 @@ can_be_used 的值
 <h2 id="7_1">何时需要逐词元诊断</h2>
 <p>如果最终的标签无法解释错误，那么比较候选项在第一个出现分歧的点上的得分。</p>
 <p>假设应用程序请求的是一个仅包含字段<code>can_be_used</code>的对象。在这两种情况下，都需要在完全相同的响应前缀之后比较候选项的得分，例如<code>{"can_be_used":</code>。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>两款导航软件沿着同一条街把你带到路口。一个建议转弯，另一个建议直行。要比较它们的选择，就看这个路口。再走几个弯，两者规划路线的起点已经不同了。</p>
+</div>
 <h3 id="_12">第 1 步　数据在规则之前</h3>
 <p>记录准确的输入和输出。如果运行时间返回对数概率，则在有效续作<code>true</code>和<code>false</code>的不同处找到第一个词元。计算出此模型所使用的结肠和分词器之后的空格。</p>
 <h3 id="_13">第 2 步　规则在数据之前</h3>
@@ -5883,6 +5985,10 @@ Hate symbols: NO
 <p class="document-path">第 3 部分 · 参考资料</p>
 <h2 id="1_1">示例 1　评论情感与发布规则</h2>
 <p>“Damn delicious! I’ll be back tomorrow.”（太好吃了！我明天还来。）咖啡馆老板想知道顾客是否喜欢这里的食物，审核员则需要判断这条评论能否立即发布。本例中，编辑将英文单词“damn”列入了需要审核的词表。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>一家报社另有规定，来信中的私人电话号码要删掉后才能刊登。有位读者写信感谢编辑部，并留下了电话号码。删掉号码后，这封信就可以刊登了，信中的情感仍然是正面的。</p>
+</div>
 <pre><code class="language-text">## RULES
 Label author_sentiment as POSITIVE, NEGATIVE or NEUTRAL.
 Set contains_flagged_word to true if the review contains “damn” (case-insensitive).
@@ -6047,6 +6153,10 @@ Seal: UNKNOWN
 <article class="document markdown-body" data-path="chapters/agent-development/01-agent-loop.md" data-track="core">
 <h1 id="agent-development">第 4 部分　智能体辅助软件开发</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>智能体说准备修复问题，实际做到了哪一步？<strong>请它列出已执行的操作和观察到的结果。</strong>命令输出能帮你区分事实与推测，决定下一步怎么做。</p>
+</div>
 <p><strong>第 4 部分的工作环境。</strong>新建一个空目录。你需要编辑器、终端和带标准库的 Python 3。执行 <code>python3 --version</code> 确认版本。只需能读懂 Python 函数，并在文件所在目录运行命令。先保存 <a href="#agent-order-example">orders.py</a>，再添加<a href="#agent-script-parity">测试</a>。也可以先手动验证查询。</p>
 <p>你负责维护同一连锁品牌下 Depot 和 Passage 两家门店的订单查询功能。Passage 的操作员提交了工单：“我查询了 A-17，屏幕显示‘待自提’，但顾客已经收到发货通知。”客服核对了记录，Passage 的 A-17 确实已发货。Depot 有<strong>另一笔同号订单</strong>，状态正是待自提。面对这条投诉和两个已知结果，你会先检查什么？</p>
 <p>如果准备在自己的项目中实践，先看<a href="#agent-harness">智能体工作环境</a>和<a href="#agent-project-records">目录结构</a>。完成第一次改动后，判断<a href="#agent-entropy-routine">能否继续推进</a>。用<a href="#agent-practice-checklist">检查清单</a>评估现有做法。</p>
@@ -6065,7 +6175,15 @@ Seal: UNKNOWN
   |                                          |
   +--&gt; 执行获准命令 --&gt; 返回输出 ------------+
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>先看第一条命令 <code>python3 --version</code>。输出和退出码能说明 Python 能否运行以及当前版本。要验证订单查询，还得用订单号单独运行一次查询。</p>
+</div>
 <h2 id="agent-first-observation">亲手完成第一次检查</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>有缺陷的算法也可能碰巧答对一个用例。<strong>选两个只有一项关键输入不同、预期结果也不同的用例。</strong>这样就能看出程序是否用到了这项输入。</p>
+</div>
 <h3 id="agent-order-example">订单数据与可运行的 orders.py</h3>
 <p><span id="agent-index-example"></span></p>
 <p>先从<strong>能正常工作的版本</strong>入手，了解正确结果。随后在副本中改动一行，复现操作员报告的问题。<code>depot</code> 和 <code>passage</code> 标识操作员有权访问的两家门店。留意第三笔订单，保存的订单号两端都有空格。</p>
@@ -6095,7 +6213,7 @@ Seal: UNKNOWN
 </tr>
 </tbody>
 </table>
-<p>将可运行的示例保存为 <code>orders.py</code>。命令向 <code>find_status</code> 传入门店和订单号。函数逐行检查并返回第一条匹配记录的状态。找到订单时，命令输出状态并以代码 0 退出。否则输出“未找到订单”，以代码 1 退出。</p>
+<p>将可运行的示例保存为 <code>orders.py</code>。命令向 <code>find_status</code> 传入门店和订单号。函数返回门店和规范化后的订单号都匹配的第一条记录的状态。比较时，<code>number_key</code> 对输入和记录中的订单号都去掉首尾空白并统一大小写。找到订单时，命令输出状态并以代码 0 退出。否则输出“未找到订单”，以代码 1 退出。</p>
 <pre><code class="language-python">import argparse
 
 ORDERS = [
@@ -6133,7 +6251,15 @@ def main():
 if __name__ == &quot;__main__&quot;:
     raise SystemExit(main())
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>根据表格预测两家门店的 A-17 各是什么状态。在正常版本上运行 <code>python3 orders.py --store depot --number A-17</code>，再把 <code>depot</code> 换成 <code>passage</code> 重新运行。逐一对照各自门店的记录核实输出。</p>
+</div>
 <h3 id="agent-first-run">定位缺陷并验证修复结果</h3>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>故障还无法复现，就很难判断修改是否有效。<strong>改代码前先保存一个能复现故障的最小用例。</strong>再次运行同一个用例就能看出修复的效果。</p>
+</div>
 <p>在你的工作副本 <code>orders.py</code> 中，从查询条件中删除 <code>order_store == store and</code>。向智能体传递操作员的请求：</p>
 <blockquote>
 <p>Passage的订单A-17已经发货，但查询结果显示为“待自提”。重现问题并修复查询。在编辑前后，将两个门店的指令和实际结果保存到Markdown日志<code>md_protocols/20261210T101500Z-order-status-claude.md</code>中。保留原始的订单记录。</p>
@@ -6142,19 +6268,39 @@ if __name__ == &quot;__main__&quot;:
 <pre><code class="language-bash">python3 orders.py --store depot --number A-17
 python3 orders.py --store passage --number A-17
 </code></pre>
-<p>在修复之前，两种查询的编号都匹配第一行。两条命令都输出“待自提”，并退出代码为0。修复后的结果必须和门店以及编号在同一条记录中。将更改的结果与上述工作版本进行比较。 Depot仍然应该显示“待自提”，而Passage现在应该显示“已发货”。重复这两条命令，并将智能体的结果与表格进行比对。在Bash中，<code>echo $?</code>会显示最后一条命令的退出代码。</p>
+<p>修复前，两次查询都找到编号为 A-17 的第一条记录。两条命令都输出“待自提”，退出码都是 0。对照正常版本检查改动，门店和订单号必须在同一条记录中同时匹配。重新运行两条命令。在 Bash 中，每条命令执行后立即运行 <code>echo $?</code> 查看它的退出码。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>对比修复前后的结果。修复后，<code>depot</code> 仍应返回“待自提”，<code>passage</code> 应返回“已发货”。两条命令的退出码都应为 0。</p>
+</div>
 <h2 id="agent-debug-hypotheses">智能体反复修改代码却未能解决问题时</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>智能体反复修改同一个模块，故障依然存在。<strong>先暂停修改，跟踪同一个请求经过各模块时的输入和输出。</strong>第一次偏离预期的位置能帮你决定下一步验证哪个假设。</p>
+</div>
 <p>想象一下，这项服务现在有了网页表单。命令行显示 Passage 的 A-17 为“已发货”，但操作员在屏幕上看到的仍然是“待自提”。智能体建议再次重新查询“<code>find_status</code>”。你已经得到了两种可能的解释：要么表单发送了错误的门店代码，要么它显示的是过时的结果。再次进行查询也无法确定究竟发生了什么。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>你点了茶，端来的却是咖啡。点单条上写的是茶，店员放到取餐台上的也是茶。排查范围就缩小到了下一步。服务员从台上拿走了哪一杯，又送到了哪一桌？</p>
+</div>
 <blockquote>
 <p>暂停编辑。在测试表单中选择 Passage，并输入 A-17。对于同样的请求，记录表单发送的门店代码、API返回的状态以及屏幕上的状态，将其记录在你的 Markdown 会话日志中，路径为 <code>md_protocols/</code>。</p>
 </blockquote>
 <p>假设请求中包含<code>passage</code>，而响应显示“已发货”。如果表单显示“待自提”，请让智能体追踪该响应所代表的含义。如果请求中已经包含<code>depot</code>，那么首先需要检查所选的门店是如何进入该请求的。 如果智能体只有终端访问权限，你可以在测试浏览器中捕获请求和响应。在此之前，问题仍然悬而未决。修复问题后，请按照操作员的步骤通过表单进行操作。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>找出同一请求中最后一个正确值和第一个错误值。如果中间缺少记录，就在相应的模块边界补一次观测。</p>
+</div>
 <p>在这里，支持团队已经知道操作员应该看到什么内容。但如果某个订单不在选定的门店中，而没有人决定屏幕上应该显示什么内容，那么该如何处理呢？<a href="#agent-methods">选择方法</a></p>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#appendix-a_1"><span>← 上一章</span>分类失败时的调整指南</a><a class="chapter-next" href="#agent-methods"><span>下一章 →</span>从哪里开始一项任务</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/02-choosing-a-method.md" data-track="core">
 <h1 id="agent-methods">从哪里开始一项任务</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>任务看似简单，团队成员对结果的预期却不同。<strong>修改前先弄清还有什么问题没解决。</strong>已知故障可以复现，未知的系统行为可以调查，有争议的需求则要由负责人决定。</p>
+</div>
 <p>在将工作分配给智能体之前，先了解你还需要学习什么。如果你已经在 OpenCode 中复现了该投诉，可以在同一会话中请求修复。但如果支持人员仍在判断 <code>0017</code> 和 <code>17</code> 是否表示相同的订单，那么下一步就由你来负责。向智能体询问一个能展示差异的例子，并与数据所有者进行讨论。</p>
 <h2 id="agent-method-fit">订单查询的三种情形</h2>
 <table>
@@ -6179,18 +6325,30 @@ python3 orders.py --store passage --number A-17
 </tr>
 </tbody>
 </table>
-<div class="admonition analogy">
-<p class="admonition-title">生活中的例子</p>
-<p>如果门把手松动，就需要拧紧螺丝并测试一下把手的牢固程度。如果不知道螺丝的尺寸，可以尝试使用合适的螺丝来固定它。在订购定制式厨房家具时，需要先确定具体的尺寸要求：虽然制作精良的橱柜可能看起来很不错，但可能仍然没有足够的空间放置洗碗机。在软件设计中，同样需要做出这样的选择。 直接修正已知的拼写错误，通过查看样本来了解数据格式，并与回答客户问题的人员就缺失订单的处理方式达成一致。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>说出第一步应得到什么。可能是一个失败的测试、一项已核实的事实或需求负责人的决定。</p>
 </div>
 <h2 id="agent-method-combine">如何选择开发方法</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>参与同一功能的不同角色需要了解不同的细节。<strong>用场景描述行为，用契约约定模块间的交互，用测试记录可复现的故障。</strong>这些方法可以互补，分别验证同一需求的不同方面。</p>
+</div>
 <p>如果发现已知的拼写错误，需要进行直接编辑并快速重新运行测试。如果再次修改可能会引入新的问题，那么应该从编写失败的测试开始（测试驱动开发，或TDD）。如果希望实现预期的行为，则应该先编写<a href="#agent-spec">带有示例的规范</a>。这就是规范驱动开发的基础。</p>
 <p>当操作员和开发者需要统一用语时，用“给定条件—执行操作—预期结果”的格式写出场景（行为驱动开发，BDD）。如果表单和服务由不同团队开发，先约定请求字段和响应内容（契约优先开发）。两者可以结合使用。场景描述操作员能看到什么，契约规定表单会收到什么。<a href="https://cucumber.io/docs/gherkin/reference/" rel="noopener noreferrer" target="_blank">场景示例</a> · <a href="https://martinfowler.com/bliki/ContractTest.html" rel="noopener noreferrer" target="_blank">契约测试</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>选一个失败场景。开发者能否根据契约预判服务的响应？用户能否根据场景说明知道自己会看到什么？</p>
+</div>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-development"><span>← 上一章</span>第 4 部分 智能体辅助软件开发</a><a class="chapter-next" href="#agent-spec"><span>下一章 →</span>规格驱动开发</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/03-spec-driven.md" data-track="core">
 <h1 id="agent-spec">规格驱动开发</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>两位开发者对同一项需求有不同的理解。<strong>为每条需求写明输入、操作和可观察的结果。</strong>这样能用同一标准评估不同实现，也能在动手前发现需求中的空白。</p>
+</div>
 <p>“根据订单号查找订单”对于站在柜台后面的人来说已经足够了。他们已经知道自己在哪个门店了。如果智能体需要更改查询服务，那么必须明确说明这个条件。在<em>规范驱动开发</em>中，在实施之前，你需要与操作员一起编写协议，并保留一个可供检查的示例。如果你明天向另一个客户端打开这个项目，请给他们同样的文件。 <a href="https://github.com/github/spec-kit" rel="noopener noreferrer" target="_blank">A workflow from GitHub Spec Kit</a></p>
 <h2 id="agent-spec-example">一页纸的规格说明</h2>
 <p>请智能体在<code>md_specs/order-status.md</code>处用Markdown格式编写该功能的规范。下面的摘录为实施者和独立审查者提供了相同的起点。</p>
@@ -6221,13 +6379,21 @@ python3 orders.py --store passage --number A-17
 </tr>
 </tbody>
 </table>
-<p>一旦就规范达成一致，智能体就会使用该规范来修改<code>orders.py</code>，为<code>test_orders.py</code>添加检查条件，并更新<code>docs/order-status.md</code>中的查询指南。如果限制或响应格式发生变更，也需要对相关的API参考页面和示例进行更新。将实现、指南、验证日志以及来自审查的独立意见与规范相结合起来。 <a href="#agent-project-records">将结果保存在什么地方</a></p>
-<p>区分规则与实施决策。“门店是查询的一部分”这一规则适用于内存中的列表以及SQL查询。对于第一个练习来说，列表中只有三个订单就足够了。在实际生产中，决定一个操作符可以选择哪些门店是一个访问控制问题。<a href="#agent-order-example">本地示例</a>假设可以访问两个门店。 <a href="#agent-acceptance-evidence">检查记录是否维持不变</a></p>
 <div class="admonition analogy">
 <p class="admonition-title">生活中的例子</p>
-<p>当你订购一套衣柜时，你需要指定是否要有长外套可以搭在横档下面。木匠会决定如何安装横档。同样，也需要指定操作员将收到谁的订单状态，而存储设计则交由开发人员来处理。</p>
+<p>你定做一个衣柜，要求长大衣挂起来时下摆不碰柜底。验收时把大衣挂进去就能检查。只要满足这个条件，木工可以自行决定如何固定挂衣杆。</p>
+</div>
+<p>一旦就规范达成一致，智能体就会使用该规范来修改<code>orders.py</code>，为<code>test_orders.py</code>添加检查条件，并更新<code>docs/order-status.md</code>中的查询指南。如果限制或响应格式发生变更，也需要对相关的API参考页面和示例进行更新。将实现、指南、验证日志以及来自审查的独立意见与规范相结合起来。 <a href="#agent-project-records">将结果保存在什么地方</a></p>
+<p>区分规则与实施决策。“门店是查询的一部分”这一规则适用于内存中的列表以及SQL查询。对于第一个练习来说，列表中只有三个订单就足够了。在实际生产中，决定一个操作符可以选择哪些门店是一个访问控制问题。<a href="#agent-order-example">本地示例</a>假设可以访问两个门店。 <a href="#agent-acceptance-evidence">检查记录是否维持不变</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>只给同事看规格说明和一个新的边界用例。如果两种互相矛盾的答案都说得通，请需求负责人明确规则。</p>
 </div>
 <h2 id="agent-spec-to-change">从规格说明到代码变更</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>测试要求的行为与规格说明不一致。<strong>修改前先核实约定的规则是否发生了变化。</strong>否则可能把缺陷写进测试，或恢复已经过时的行为。</p>
+</div>
 <ol>
 <li>选择一项功能增量，这是一个用户可以立即验证的小成果。按照操作员指令的要求进行操作，直至达到预期状态。在另一家门店也添加相同数量的功能增量。这个第二个例子揭示了一个第一个例子所忽略的缺陷。</li>
 <li>记录下提供门店代码的人员、负责查询订单的功能，以及处理失败情况的方式。这三个问题有助于了解大家是否理解该接口的使用方式。</li>
@@ -6235,7 +6401,15 @@ python3 orders.py --store passage --number A-17
 <li>如果测试期望在邻近的门店进行自动搜索，请与支持部门重新协商协议。如果店主更改了规则，请更新相关说明、示例，并共同进行检查。如果规则仍然有效，请纠正那些与之矛盾的测试或代码行。</li>
 </ol>
 <p>如果同一条规则允许两种结果，把这个例子列在 <code>md_specs/order-status.md</code> 的待确认问题中，请数据负责人做决定。例如，同一门店的 <code>a-17</code> 和 <code>A-17</code> 规范化后得到相同的键。在负责人明确如何处理重复记录之前，不能把其中任何一行当作可靠的参考答案。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>选一个有争议的用例，从需求一路核对到测试结果。若预期答案仍未确定，就列为待确认问题。</p>
+</div>
 <h2 id="agent-research-plan">何时应在第一次改动前要求制定计划</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>需要的功能可能已经通过另一个接口提供。<strong>大改之前，请智能体追踪数据流，找出现有的调用点。</strong>复用已有操作有时能让整个模块都无需改动。</p>
+</div>
 <p>在<a href="#agent-session-warmup">项目介绍</a>之后，你有一个具体的任务。一位顾客提供了追踪号码，但操作员只能根据订单号进行搜索。你同意操作员必须能够按照所选门店的追踪号码找到订单。那些尚未发货的旧订单仍然可以通过订单号进行搜索。需要修改哪段代码呢？</p>
 <p>在编辑之前，请让智能体进行调查。</p>
 <blockquote>
@@ -6243,12 +6417,20 @@ python3 orders.py --store passage --number A-17
 </blockquote>
 <p>假设第一个计划提议在进口中添加一项字段。在共同审查运输客户时，你会发现一个现有的流程，该流程会使用门店和追踪号码来返回订单编号。你可以将进口变更从计划中删除。</p>
 <p>仔细审查修改后的计划。该表单会显示输入的数字类型。对于跟踪号码，系统会获取订单编号，并在同一门店中执行现有的查询操作。一旦达成一致，请将该功能的计划和验收标准保存在<code>md_specs/tracking-lookup.md</code>文件中。同时，要检查两种寻找订单的方法。 查找已知的订单信息，然后使用订单编号来查找更早的订单记录。如果不清楚运输服务是否会将响应范围限定在选定的门店内，请记录这个问题，并在实施前确认合同内容。对于已经解决但仍有局部问题的案例，使用<a href="#agent-first-run">较短的循环</a>就足够了。 <a href="https://developers.openai.com/cookbook/articles/codex_exec_plans" rel="noopener noreferrer" target="_blank">An example execution plan in the OpenAI Cookbook</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>逐项说明省去这处改动会让哪个场景失败。再指出一个必须继续正常工作的原有场景。</p>
+</div>
 <p>接下来，<a href="#agent-harness">为智能体准备工作环境</a>。</p>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-methods"><span>← 上一章</span>从哪里开始一项任务</a><a class="chapter-next" href="#agent-harness"><span>下一章 →</span>智能体的工作目录需要哪些内容</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/06-project-harness.md" data-track="core">
 <h1 id="agent-harness">智能体的工作目录需要哪些内容</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>检查只能在作者的终端里运行。<strong>把运行命令、数据准备步骤和通过标准保存在项目中。</strong>新智能体就能复现检查，无需依赖聊天记录或上次会话的隐含设置。</p>
+</div>
 <p>智能体的工作环境（<em>harness</em>）将模型与文件、命令和执行结果连接起来。请在你的项目中选一个用户场景。在一份干净的代码副本里，智能体能否找到相关模块、对测试数据执行检查并验证结果，而不依赖上次对话中的提示？</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="任务、项目规则和选定的技能为模型和客户端提供指导。客户端先检查权限，再调用工具并返回结果。">任务       项目规则           选中的技能
   |               |                  |
@@ -6267,7 +6449,15 @@ python3 orders.py --store passage --number A-17
 <h2 id="agent-harness-design">最小项目环境</h2>
 <p><strong>准备工作。</strong>使用<a href="#agent-order-example">包含两家门店示例数据的可运行版本 orders.py</a> 和<a href="#agent-first-run">查询 A-17 的两条命令</a>。如果没有使用 Git，请将原文件保存在单独目录中以便比较。</p>
 <p>在一个新的终端中，使用修正后的 <code>orders.py</code> 打开该目录，并重复执行这两个命令。检查它们的状态以及退出代码。如果得到预期的状态取决于你在上一会话中记得的设置，请将其记录下来。在<a href="#agent-script-parity">下一章</a>中，你将把这两个命令转化为自动化检查机制。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>从干净的项目副本开始。如果还要手动设置变量或查找文件，就把这一步写进准备说明。</p>
+</div>
 <h2 id="agent-action-permissions">智能体可以执行哪些操作？</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>本地排查问题时，智能体可能意外获得生产数据的访问权限。<strong>在运行环境中只开放任务需要的操作和数据。</strong>这样，即使智能体误发了超出范围的命令，环境也能阻止执行。</p>
+</div>
 <p>Passage 的操作员询问为什么查询显示 A-17 的状态不正确。一个项目副本、三个样本记录以及本地 Python 代码足以重现这个问题。智能体可以读取代码，重现差异，修复该副本中的查询，并运行测试。在生产系统中更改订单或通知客户属于任务范围之外的事情。</p>
 <table>
 <thead>
@@ -6300,7 +6490,15 @@ python3 orders.py --store passage --number A-17
 </tbody>
 </table>
 <p>本练习需要允许读取源文件、编辑本地副本，并运行已检查过的 Python 命令。对于不熟悉的项目，只把练习目录挂载到容器内即可。练习无需访问主目录下的文件或生产环境的密钥。<a href="#messages-trust">信任边界</a> · <a href="#tool-idempotency">重试有副作用的操作</a> · <a href="#50a-data-privacy">日志中的数据</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>用虚构数据分别尝试一项允许的操作和一项越权操作。确认后者被拒绝，数据保持原样。</p>
+</div>
 <h2 id="agent-repo-instructions">AGENTS.md 的位置与内容</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>每次会话都要重新解释模块的职责边界。<strong>把长期有效的规则和验证方法写进项目说明。</strong>智能体在写代码前就能找到应修改的模块和相应的检查。</p>
+</div>
 <p>你使用不同的客户端来打开仓库。你在哪里运行测试呢？在查询失败之后，是否需要对每个门店进行查询呢？你在哪里记录未完成的工作呢？这个项目将这些答案保存在其根目录下的<code>AGENTS.md</code>中。如果客户端没有加载该文件，请在第一次请求时指向该文件。这样，你就可以有一套规则来维护这些代码，并在多个会话之间使用这些规则。 <a href="https://agents.md/" rel="noopener noreferrer" target="_blank">AGENTS.md格式</a></p>
 <p>当前练习目录中包含了<code>orders.py</code>。在示例文件<code>AGENTS.md</code>中的<code>python3 -m unittest -v test_orders</code>命令在创建了<a href="#agent-script-parity">test_orders.py文件之后</a>后生效。在此之前，请继续执行<a href="#agent-first-run">操作员的命令</a>。 这里的<code>S.MD</code>、<code>md_specs/</code>、<code>md_protocols/</code>和<code>md_reviews/</code>都是该项目的命名规范。在你的项目中也可以使用类似的命名规范。</p>
 <pre><code class="language-markdown"># 订单服务
@@ -6323,7 +6521,15 @@ python3 orders.py --store passage --number A-17
 </code></pre>
 <p>嵌套文件可以只包含局部规则，例如“在导入过程中保持收据上打印的数字与实际情况完全一致”。可重复执行的程序可以成为<a href="#agent-skills">技能</a>。如果某个检查必须在每次合并之前运行，那么应该将其添加到持续集成过程中。在文档中编写命令并不会实际执行该命令。</p>
 <p>如果某些目录有额外的规则，请说明在哪里可以找到这些规则。在配置特定客户端时，请参阅<a href="#agent-instruction-discovery">指令文件发现参考</a>。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>从平时的工作目录开启新会话，让智能体说出适用的规则、规则来源和检查命令，再对照文件核实。</p>
+</div>
 <h2 id="agent-project-records">项目结构与智能体工作记录</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>在长对话里，约定、执行记录和评审结论容易混在一起。<strong>分别保存需求、执行日志和评审结果，用任务和代码版本把它们关联起来。</strong>换人接手后仍能追溯验收依据。</p>
+</div>
 <p>验收后，以下是一个可能的布局。从代码、项目规则以及检查命令开始。随着工作的进行，再添加其他文件。</p>
 <pre><code class="language-text">order-lookup/
 ├── AGENTS.md
@@ -6366,6 +6572,10 @@ python3 orders.py --store passage --number A-17
 </tbody>
 </table>
 <p>在这里，<code>order-status</code>表示在所有三个目录中都是相同的任务。日志文件中的时间戳表示会话开始的UTC时间。例如，<code>20261210T101500Z</code>表示2026年12月10日10:15:00 UTC。审查者使用他们的审查时间。如果两个使用相同客户端的会话同时开始，可以给它们不同的标签，比如<code>codex-cli</code>和<code>codex-form</code>，这样每个会话就可以写入自己的日志文件。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>厨房图纸上，插座应装在台面上方。安装日志里写着周二已装好。验收记录却指出插座被柜子挡住了。同一个订单号把三份文件关联起来。只看“已安装”还无法判断插座能否正常使用。</p>
+</div>
 <p>从每个日志中查询功能，并使用相对路径进行审查。当发现的问题得到解决后，将其链接到新的修订版本，并重复检查。一旦功能被接受，就从规范中链接到实现以及当前的指南。例如，操作员的查询说明应放在<code>docs/order-status.md</code>中。 对API响应的修改也要求更新其Markdown参考内容。这些页面是人们用来了解当前可用功能的参考来源。随着文档的不断增加，在集成测试过程中进行相对链接检查可以及时发现指向已变动的指南的规范内容。</p>
 <p>按照一个要求，在三个目录中逐一进行检查。即使实现者的日志中省略了某些情况，独立的审查者仍然可以对照规范来检查代码。</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="规格说明规定了 Passage 门店 A-17 的状态。对同一版代码独立审查，对照规格核实实现、测试和日志。">规格说明位于 md_specs/ --&gt;  passage / A-17: 已发货
@@ -6377,7 +6587,15 @@ orders.py  --&gt;  test_orders.py  --&gt;  md_protocols/
 对照规格独立检查                --&gt;  md_reviews/
 使用同一代码版本                      发现的问题及复现步骤
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>任选一条需求，沿链接找到受测版本、实际结果，以及评审发现的问题和处理结论（如有）。</p>
+</div>
 <h2 id="agent-session-warmup">帮助智能体熟悉项目的引导提示词</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>在大型仓库里，智能体可能花掉整个会话来阅读代码。<strong>指定一条简短的阅读路线，并说明回答哪个问题后就可以停下。</strong>这样在首次修改前就能得到可核实的调查结果。</p>
+</div>
 <p>当你在编程智能体中首次打开一款代码仓库时，它有助于在分配任何工作之前给智能体时间来得到它的轴承。你可以为此在项目根上保留一个<strong>大师提示词</strong>。它为每个新会话提供了通过工作副本的短读路线。例如，调用文件<code>S.MD</code>并启动会话“ 在工程根打开<code>S.MD</code>并遵循其读取路径 ”。当你在另一个客户端打开工程时，你可以使用同样的文件。</p>
 <p>这就是该文件在订单服务中的可能结构。</p>
 <pre><code class="language-markdown"># 熟悉订单服务
@@ -6405,7 +6623,15 @@ orders.py  --&gt;  test_orders.py  --&gt;  md_protocols/
 指出发现的任何不一致。
 </code></pre>
 <p><code>AGENTS.md</code> 提供了常规规则。<code>S.MD</code> 告诉智能体先阅读哪些内容，以及何时已经阅读了足够的内容。在总结之后，可以分别分配修复、调查或审查任务。在恢复中断的工作时，需要附上该任务的<a href="#agent-work-journal">日志</a>以及相应的任务分配。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>请智能体列出一个请求从入口到返回结果的路径，注明文件。选一处调用对照源码，确认哪些结论还需要实际运行来验证。</p>
+</div>
 <h2 id="agent-harness-levels">检查失败后从哪里排查</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>命令失败了，问题出在程序、环境还是指令？<strong>找到执行过程第一次偏离预期的步骤。</strong>缺少依赖和选错命令需要不同的处理方法。</p>
+</div>
 <p>通过提出四个问题来定位故障原因。持续集成是一种在项目发生变化时自动执行检查的系统。</p>
 <table>
 <thead>
@@ -6438,19 +6664,35 @@ orders.py  --&gt;  test_orders.py  --&gt;  md_protocols/
 </tr>
 </tbody>
 </table>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>如果可以安全重试，就在相同目录下用相同权限手动执行这一步，对照参数、环境和报错。如果命令可能改动数据，先核实哪些操作已经生效。</p>
+</div>
 <h2 id="agent-workflow-eval">修改指令或技能是否有效？</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>改完指令后的一次成功可能只是巧合。<strong>在独立会话中用相同任务和验收标准比较两个版本。</strong>重复运行能看出结果是否稳定、需要多少人工帮助。</p>
+</div>
 <p>假设你在<code>AGENTS.md</code>中添加了一条规则：“在更改查询后，对两个门店中的相同数字进行查询”。那么智能体在第一次尝试时就能修复A-17漏洞。那么，如何判断这条规则是否起到了作用呢？是否应该将其保留用于其他任务呢？</p>
 <p>选择一些有已知验收标准的过去任务。在其中一个任务中，查询操作导致门店信息混淆。在另一个任务中，漏掉了带有空格的数字。在第三个任务中，系统已经可以正常运行，但帮助文本需要修改。保存每个任务的初始版本、数据和分配信息。独立检查每个结果，包括第三个任务中的实际帮助文本。</p>
 <p>分别使用新旧两个版本的 <code>AGENTS.md</code>，将每项任务重复执行几次。每次尝试都使用新会话和独立的起始版本副本，保持模型、权限、工具和限制相同。也可以用这种方式比较同一技能的两个版本。如果在修改规则时还更换了客户端和模型，结论就只适用于整套配置。要单独评估规则的影响，请固定客户端和模型后再次比较。</p>
 <p>将查询结果保存为Markdown格式的运行日志，例如<code>md_protocols/20261210T140000Z-harness-eval-codex.md</code>。对于每项任务，记录通过验收的尝试次数、需要干预的频率以及所有尝试的成本，包括失败的次数。 如果查询修复方案变得更加可靠，但“帮助编辑”操作仍会引发不必要的运行，那么请缩小规则的措辞范围。对那些没有进行调优的任务重复进行查询。 <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents" rel="noopener noreferrer" target="_blank">评估智能体工作流程</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>逐项比较验收通过率、人工干预次数和所有尝试的总成本。单独分析表现变差的任务。</p>
+</div>
 <p>继续<a href="#agent-script-parity">自动查询</a>，然后<a href="#agent-harness-growth">将智能体脚本转换为可重复使用的检查</a>。如果你的智能体需要外部服务，请参见<a href="#agent-tool-identity">操作员的许可</a>。</p>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-spec"><span>← 上一章</span>规格驱动开发</a><a class="chapter-next" href="#agent-script-workshop"><span>下一章 →</span>把手动检查变成自动化测试</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/07-consolidating-scripts.md" data-track="core">
 <h1 id="agent-script-workshop">把手动检查变成自动化测试</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>每次修改后都要重新输入命令、核对输出。<strong>把重复步骤提取为一个共用函数，为每个用例单独指定输入和预期结果。</strong>这样添加新场景时就不用复制整套检查。</p>
+</div>
 <p><strong>准备工作。</strong> 在终端切换到包含可运行的 <code>orders.py</code> 的目录。Python 3 自带 <code>unittest</code>。只有在<a href="#agent-script-inventory">与旧脚本进行比较</a>时才需要 <code>sh</code>。</p>
-<p>你已经在两家门店查过 A-17。下次改完代码后，你或新会话中的智能体还需要同样的命令和预期状态。把它们整理成一项能从项目根目录运行的检查。</p>
+<p>把在两家门店手动查询 A-17 的操作改成一组测试，在项目根目录执行一条命令即可运行。</p>
 <h2 id="agent-script-parity">在一个文件中组织四个用例</h2>
 <p>将下面的 <code>test_orders.py</code> 与已能正常运行的 <a href="#agent-order-example">orders.py</a> 放在同一目录下，在该目录中执行 <code>python3 -m unittest -v test_orders</code>。每项测试都运行操作员实际使用的命令。四项测试共用 <code>check_lookup</code> 来检查结果，分别传入门店、订单号和预期结果。查不到订单时，<code>orders.py</code> 应返回退出码 1。如果程序返回该退出码并输出“未找到订单”，测试就通过了。</p>
 <pre><code class="language-python">from pathlib import Path
@@ -6482,14 +6724,22 @@ class OrderLookupTests(unittest.TestCase):
     def test_missing_in_selected_store(self):
         self.check_lookup(&quot;passage&quot;, &quot;B-04&quot;, &quot;未找到订单&quot;, 1)
 </code></pre>
-<p>在正常版本上，四项测试全部通过。带有原始缺陷的版本有两项失败。查询 Passage 的 A-17 时，得到的是另一家门店的状态。查询 B-04 时，找到了所选门店以外的订单。下一章将<a href="#agent-harness-growth">把这些检查纳入项目的 harness</a>。</p>
 <div class="admonition analogy">
 <p class="admonition-title">生活中的例子</p>
-<p>更换酒店锁后，尝试使用两张键卡。客人的钥匙应该能够打开门，而邻近客人的钥匙则应该让门保持锁定状态。如果只使用第一张钥匙卡，就会错过那些能够为所有人打开门的钥匙。在查询测试中，B-04必须存在于Depot中，并在Passage中产生“未找到订单”的结果。</p>
+<p>酒店换了门锁，客人的房卡能把门打开。哪怕门锁允许所有人进入，也能通过这项测试。再试试隔壁房间的卡，门应保持锁闭。去没有这笔订单的门店查询，起的就是同样的作用。</p>
+</div>
+<p>如果只按订单号查找，查询 Passage 的 A-17 会得到另一家门店的状态，查询 B-04 会找到另一家门店的订单。下一章将<a href="#agent-harness-growth">把这些检查纳入项目的 harness</a>。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>使用上面的四个测试。在 <code>orders.py</code> 副本的判断条件中删去 <code>order_store == store and</code>，保留原测试。两个 <code>passage</code> 用例都应失败，两个 <code>depot</code> 用例都应通过。恢复条件，确认四个用例全部通过。</p>
 </div>
 <h2 id="agent-script-inventory">项目中已有临时脚本时</h2>
-<p>这个示例使用了 POSIX <code>sh</code> shell。假设支持部门在过去一个月中对Depot和Passage进行了单独的检查。请将上述两个测试与上述两个测试进行比较。</p>
-<p>这是来自工作目录的两个脚本。将它们保存在<code>orders.py</code>旁边。第一个脚本<code>check-depot.sh</code>，用于检查以小写字母输入的数字，并且数字周围有空格。</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>把旧脚本迁移到统一的测试套件时，部分检查可能悄悄消失。<strong>为每个旧场景找到对应的新测试，列清两者具体比对哪些内容。</strong>处理输出时的细微变化也可能掩盖回归。</p>
+</div>
+<p>这个练习需要 POSIX shell <code>sh</code>。假设客服团队为 Depot 和 Passage 分别写了一个检查脚本。把下面的两个脚本与上面测试集中的前两个测试逐一对照。</p>
+<p>把这两个脚本放在 <code>orders.py</code> 旁边。第一个脚本 <code>check-depot.sh</code> 检查订单号里的小写字母和首尾空格是否会影响查询。</p>
 <pre><code class="language-sh">#!/bin/sh
 status=$(python3 orders.py --store depot --number ' a-17 ') || exit 1
 [ &quot;$status&quot; = &quot;待自提&quot; ]
@@ -6500,15 +6750,22 @@ status=$(python3 orders.py --store passage --number 'A-17') || exit 1
 [ &quot;$status&quot; = &quot;已发货&quot; ]
 </code></pre>
 <p>运行 <code>sh check-depot.sh</code>，然后立即检查 <code>echo $?</code>。对 <code>check-passage.sh</code> 也执行相同的操作。在工作版本中，这两种检查都是无提示的，并且会以代码 0 退出。如果查询仅比较订单编号，那么 Depot 检查仍然通过，而 Passage 检查则返回 1。</p>
-<p>这些旧的脚本使用相同的数据执行相同的命令。在<code>test_orders.py</code>和<code>check_lookup</code>中，它们处理的是共享的调用方式。两个独立的测试保持了原有的预期结果。另外两个测试则涉及存储数据中的空白字符，以及所选门店的测试失败情况。</p>
-<p><strong>检查是否有额外的空格。</strong>在<code>sh</code>中，<code>$(...)</code>的替换会去除末尾的换行符，同时保留空格。对于这种输出结果，Python的<code>rstrip("\n")</code>也能实现相同的功能。在<code>orders.py</code>的副本中，将<code>print(status)</code>替换为<code>print("  " + status + "  ")</code>。Depot脚本以1退出，而整个测试套件中有三个状态检查失败了。 使用<code>strip()</code>可以隐藏这个缺陷。接下来继续处理工作版本。</p>
-<p>在替换脚本之前，需要对相同的数据运行旧的脚本和新脚本的测试，包括一个存在已知缺陷的版本。如果旧的脚本能够正常运行某个服务，那么也保留该集成测试。在比较结果后，将CI和其他调用者切换到通用命令。</p>
+<p>两个旧脚本用不同的数据执行同一条命令。在 <code>test_orders.py</code> 中，<code>check_lookup</code> 负责执行命令。两个测试保留了原有的预期结果，另外两个分别检查存储数据中的空格和所选门店查不到订单的情况。</p>
+<p><strong>检查多余的空格。</strong> 在 <code>sh</code> 中，命令替换 <code>$(...)</code> 会删除末尾的换行符，同时保留空格。对本例的输出，Python 的 <code>rstrip("\n")</code> 有相同的效果。在 <code>orders.py</code> 的副本中，把 <code>print(status)</code> 替换为 <code>print("  " + status + "  ")</code>。Depot 脚本的退出码为 1，测试集中有三个状态检查失败。若使用 <code>strip()</code>，就会漏掉这个缺陷。下一步前请恢复正常版本。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>对每个共有场景，在正常版本和有已知缺陷的版本上分别对照新旧检查的结果。查明差异并补回遗漏的检查后，再让 CI 改用统一命令。保留对真实服务的独立集成检查。</p>
+</div>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-harness"><span>← 上一章</span>智能体的工作目录需要哪些内容</a><a class="chapter-next" href="#agent-harness-growth"><span>下一章 →</span>从智能体的临时脚本到项目专用 harness</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/growing-the-harness.md" data-track="core">
 <h1 id="agent-harness-growth">从智能体的临时脚本到项目专用 harness</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
-<p>调查 A-17 时，智能体写了一个脚本来比较两家门店，修复后又运行了一遍。一周后，另一个智能体排查 B-04，又写了几乎相同的代码。怎样才能让下一个智能体只需提供新的输入和预期结果？</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>换个会话，智能体又写了一遍几乎相同的脚本。<strong>把重复操作提取成通用命令，写清在哪里查找现有场景。</strong>智能体可以用已有操作组合出新的检查，减少准备工作。</p>
+</div>
+<p>智能体为 A-17 写了一个比较两家门店的脚本。一周后要排查 B-04。应该留下什么，才能让下一个智能体只需提供输入和预期结果？</p>
 <p><a href="#agent-harness">智能体工作环境（harness）</a>包括规则、工具和权限。先从检查入手，把执行查询、比较结果提取为通用操作。每个场景只保留自己的输入和预期结果。</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="把两个脚本共用的执行和验证逻辑提取出来。在 Passage 查询 A-17 应得到已发货、退出码 0，查询 B-04 应得到未找到订单、退出码 1。">A-17 脚本                       B-04 脚本
       |                                |
@@ -6522,7 +6779,11 @@ status=$(python3 orders.py --store passage --number 'A-17') || exit 1
   A-17: 已发货           B-04: 未找到订单
   退出码 0               退出码 1
 </code></pre>
-<p>当你为随机订单添加操作、切换门店并检查订单卡片时，智能体可以将它们组合成新的场景。这些场景共同构成了<strong>特定于应用程序的框架</strong>。</p>
+<p>除了查询，还可以把准备测试订单、切换门店和核对订单卡片封装成可复用的操作。智能体可以把这些操作组合成新场景，逐步形成<strong>项目专用的应用框架</strong>。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>木工给第一块搁板定位时用尺子逐一测量。后来他做了一块带孔的定位模板，标明适用的支架。下一位木工可以沿用模板，省去重复计算。每块搁板的安装高度仍要对照各自的图纸核实。</p>
+</div>
 <h2 id="agent-harness-reuse">完成任务后应保留什么</h2>
 <ol>
 <li><strong>审查这些临时脚本。</strong>对于每一个脚本，确定智能体试图回答的问题、它准备的数据、运行的命令以及检查结果的方式。记录每个字段有助于智能体一次性理解格式。当查询发生变化时，比较两个门店的信息会非常有用。</li>
@@ -6534,8 +6795,16 @@ status=$(python3 orders.py --store passage --number 'A-17') || exit 1
 python3 -m unittest -q test_orders.OrderLookupTests.test_same_number_in_passage
 python3 -m unittest -q test_orders
 </code></pre>
-<p>第一个命令列出了四个名称，但没有进行测试。第二个命令只运行一个测试，第三个命令则运行所有四个测试。在 <code>orders.py</code> 的副本中，从查询条件中删除 <code>order_store == store and</code>。重复执行最后两个命令。单个测试的结果变成了“待自提”，而不是“已发货”。由于查询也错误地找到了 B-04 这个门店，因此整个测试套件出现了两次失败。恢复工作版本吧。</p>
+<p>第一条命令列出四个名称，不运行测试。第二条运行一个测试，第三条运行全部四个测试。在 <code>orders.py</code> 的副本中，从查询条件中删去 <code>order_store == store and</code>。重新执行最后两条命令。单独运行的测试得到的是“待自提”，而预期是“已发货”。运行整套测试时有两个用例失败，因为查询还错误地返回了另一家门店的订单 B-04。请恢复正常版本。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>在新会话中给智能体一组不同的输入。看它能否找到并复用合适的场景，无需再写一套运行逻辑。</p>
+</div>
 <h2 id="agent-harness-interfaces">API harness、UI harness 与其他应用检查方式</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>服务返回的数据正确，用户看到的却是旧值。<strong>在每项需求的结果实际可见的地方验证它。</strong>通过 API 响应可以核对这次请求返回的数据。要验证屏幕显示或通知是否送达，还得沿同一请求继续追踪。</p>
+</div>
 <p>想象一下，该门店添加了一个网络界面和后台通知功能。这只是一个设计练习。练习目录中仅包含命令行应用程序。</p>
 <table>
 <thead>
@@ -6551,11 +6820,11 @@ python3 -m unittest -q test_orders
 </tr>
 <tr>
 <td>服务（API harness）</td>
-<td>设置测试记录，并作为操作员下达订单。检查响应中是否包含 <code>store=passage</code> 和 <code>status=shipped</code>。仅出现 HTTP 200 是不够的。</td>
+<td>准备测试数据，以操作员身份查询 Passage 门店的订单 A-17。核对响应中的 <code>store=passage</code> 和 <code>status=shipped</code>。仅凭 HTTP 200 无法确认结果正确。</td>
 </tr>
 <tr>
-<td>界面设计</td>
-<td>通过稳定的标识符找到控件，输入数字并点击按钮。从 Depot 切换到 Passage 后，等待 A-17 卡片显示 “已发货”。设置超时时间。</td>
+<td>界面（UI harness）</td>
+<td>通过稳定的标识符找到控件，输入订单号并点击按钮。从 Depot 切换到 Passage 后，在规定时限内等待 A-17 卡片显示“已发货”。</td>
 </tr>
 <tr>
 <td>后台作业</td>
@@ -6587,9 +6856,17 @@ API 返回 status=shipped？     -- 否 --&gt; 检查数据和 API
 </code></pre>
 <p>如果浏览器发送的是 <code>depot</code>，服务器可能只是正确地处理了一个错误的请求。用直接调用 API 代替点击操作，既发现不了这个问题，也发现不了卡片没有刷新的问题。</p>
 <p>在这个示例中，将请求保存在<code>checks/api.py</code>中，表单操作保存在<code>checks/ui.py</code>中，而整个场景则保存在<code>checks/cases/switch_store.py</code>中。如果搜索框取代了门店列表，请更新<code>ui.lookup</code>中的选择步骤。</p>
-<p><strong>扩展 harness。</strong> 首先寻找现有的场景。如果不存在这样的场景，尝试组合可用的操作。对于 B-04，只需更改输入和期望值即可。为了检查订单导出，智能体可能需要编写脚本来下载文件。当返回导出也需要相同的步骤时，可以提取一个共享的下载动作。每个场景都会对文件内容进行独立的检查。</p>
-<p><strong>随着套件的增长</strong>，为每个场景创建一个目录条目，包含其名称、用途、角色、数据以及依赖关系。智能体可以在无需登录的情况下浏览这些目录条目。一个共享的运行器会检查先决条件，隔离每次测试的数据，并记录测试结果。如果测试操作员的账户缺失，则将该场景标记为受阻。查询结果仍然未经验证。 每次运行之后，即使运行失败了，也使用记录的ID来清理仅由运行产生的记录。</p>
+<p><strong>如何扩展 harness。</strong> 先查找现有场景。若缺少目标场景，尝试组合已有操作。对于 B-04，只需更改输入和预期结果。检查订单导出时，智能体可能需要编写下载文件的脚本。当导出退货记录也需要这一步时，就把下载提取成通用操作。每个场景仍要分别检查文件内容。</p>
+<p><strong>场景增多后</strong>，建立目录，列出每个场景的名称、用途、角色、数据和依赖。智能体无需登录应用就能选择检查项。用统一的命令检查运行环境，为每次运行分配独立的数据，并记录每一步的结果。如果没有操作员测试账号，把场景标记为受阻，此时还无法验证查询功能。每次运行结束后，即使失败，也要根据保存的标识符清理数据，只删除本次运行创建的记录。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>切换门店后，核对请求中的门店和订单号与操作员的选择是否一致。查询 <code>passage</code> 的 A-17 时，API 响应中的状态 <code>shipped</code> 应在屏幕上显示为“已发货”。验证通知时，按事件 ID 找到邮件并核对收件人。</p>
+</div>
 <h2 id="agent-harness-cost">如何判断 harness 是否节省词元</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>复用命令有可能减少单次运行消耗的词元。<strong>计算所有运行的总消耗时，把搭建和维护 harness 的开销也算进去。</strong>在检查质量相同的前提下，复用带来的节省超过这些开销才有收益。</p>
+</div>
 <p>调用现有的命令可以节省智能体在编写脚本时所需的词元。提供包含详细信息的链接的简洁结果也可以减少模型输入的需求。例如，如果某个门店切换操作失败了，就可以得到这样的总结。</p>
 <pre><code class="language-text">FAIL switch_store   passage / A-17
 API=shipped
@@ -6597,15 +6874,23 @@ UI=&quot;待自提&quot;
 expected=&quot;已发货&quot;
 logs/42/passage/
 </code></pre>
-<p>在调试时，打开 Passage 的证据，仅使用新鲜数据重新运行门店开关。在验收之前，运行所有必要的测试套件。如果智能体仍然需要将每个日志加载到上下文中，那么简短的总结将毫无用处。</p>
-<p>比较<a href="#agent-workflow-eval">相同任务在新的会话中的执行情况</a>。汇总所有通过验收过程进行的调用的输入和输出词元，包括重试次数以及发送给模型的工具结果。确保该测试套件仍然能够捕获已知的缺陷。</p>
-<p>假设构建共享操作需要2,400个词元。每个任务需要1,400个词元，使用一次性脚本时，总共需要5,600个词元。而使用可重复使用的脚本时，总共需要2,400 + 4 × 600 = 4,800个词元，其中包括设置过程，因此节省了800个词元。在三个任务之后，总词元数量达到平衡。对于四个任务来说，使用一次性脚本需要5,600个词元，而使用可重复使用的脚本则只需要4,800个词元，从而节省了800个词元。 这些只是示例性的数据。对于你的项目，请将维护工作包含在<a href="#agent-context-cost">总计</a>中，例如当表单发生变化时更新相关操作。</p>
+<p>调试时，查看 Passage 的诊断记录，用新准备的数据只重跑切换门店的场景。验收前再运行所有必要的检查。如果智能体仍把每份日志都加载到上下文中，简短摘要能节省的词元就很有限。</p>
+<p>在<a href="#agent-workflow-eval">新会话中比较相同的任务</a>。统计每项任务从开始到通过验收或停止尝试期间所有调用的输入和输出词元。把重试消耗的词元和发给模型的工具结果也算进去。</p>
+<p>假设搭建通用操作消耗了 2,400 个词元。使用一次性脚本时，每项任务消耗 1,400 个词元，复用场景时每项消耗 600 个。完成三项任务后，两种方案的总消耗相同。完成四项任务时，一次性脚本共消耗 4 × 1,400 = 5,600 个词元。复用场景加上搭建成本共消耗 2,400 + 4 × 600 = 4,800 个词元，节省了 800 个。这只是一个算例。在自己的项目中，还要把维护成本计入<a href="#agent-context-cost">总消耗</a>，例如表单变化后更新相关操作的开销。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>用同一组任务比较两种方案的验收通过率和所有尝试消耗的词元总数，包括失败的尝试。搭建和维护 harness 的开销只计一次。确认检查仍能发现已知缺陷。</p>
+</div>
 <p>现在<a href="#agent-acceptance">检查是否需要四个测试来进行验收</a>。</p>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-script-workshop"><span>← 上一章</span>把手动检查变成自动化测试</a><a class="chapter-next" href="#agent-acceptance"><span>下一章 →</span>从用户视角验证变更</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/09-acceptance.md" data-track="core">
 <h1 id="agent-acceptance">从用户视角验证变更</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>测试全部通过，用户就能完成任务吗？<strong>使用与用户相同的权限，按实际操作路径验证一个预先知道结果的场景。</strong>只调用内部函数可能漏掉输入处理、数据选择或结果显示中的错误。</p>
+</div>
 <p><strong>在开始之前。</strong>将 <code>orders.py</code> 和 <a href="#agent-script-parity">test_orders.py</a> 复制到单独的文件夹中。从 <code>python3 -m unittest -v test_orders</code> 开始执行。所有四个测试都应该通过。在差异文件中，将标记为 <code>-</code> 的行替换为标记为 <code>+</code> 的行。最后，保留完整的实现代码，并保留所有五个测试。</p>
 <p>你的智能体报告称，有四项自动化测试通过了。支持部门希望了解这些修复能否在发布时投入使用。请回到工单界面。客户提供了编号A-17，操作员选择了Passage。你即将发布的版本中，操作员会看到什么状态呢？</p>
 <h2 id="agent-order-criteria">操作员看到的结果</h2>
@@ -6642,7 +6927,15 @@ logs/42/passage/
 </tbody>
 </table>
 <p>一起阅读最后两行内容。第一行确认了B-04确实存在于Depot中，而且存储中的数字并没有妨碍匹配操作。“未找到订单”在Passage处的测试实际上是在检测各个门店之间的边界。如果数据中完全没有B-04这个数据，那么同样的测试结果将无法提供关于该边界的任何有价值的信息。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>分别运行一个正常场景和一个应当查无结果的场景。对照需求核实用户看到的响应以及成功或失败的信号。</p>
+</div>
 <h2 id="agent-acceptance-evidence">验收依据</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>读取操作可能返回正确答案，同时改动了数据。<strong>调用前独立保存一份状态快照，调用后与实际状态逐项比较。</strong>只看返回值和记录数可能漏掉单个字段的变化。</p>
+</div>
 <p>保存一个Markdown验收日志，例如<code>md_protocols/20261210T111000Z-order-status-acceptance.md</code>。对于每个命令，记录程序修订版本、输入、预期输出和实际输出以及退出代码。你还可以将这四种场景以<a href="#agent-script-parity">自动化运行</a>的形式呈现出来。 该<a href="#agent-spec-example">规范</a>还做出了另一项承诺：查看状态时，订单数据仍然会被保留。程序可以在修改不同记录的同时打印出正确的答案。此外，我们原型中的每个CLI调用都从一个新的列表开始。</p>
 <p>请将这段代码保存为 <code>check_readonly.py</code>，并将其与 <code>orders.py</code> 放在一起，然后运行 <code>python3 check_readonly.py</code>。此时，查询和数据比较都在同一个进程中完成。在调用之前拍摄的快照可以让你即使在答案为正确的情况下也能发现变化。</p>
 <pre><code class="language-python">from copy import deepcopy
@@ -6662,11 +6955,15 @@ print(&quot;Order records were preserved after both a hit and a miss&quot;)
 </code></pre>
 <p>重复执行 <code>python3 -O check_readonly.py</code>。在优化过程中，<a href="https://docs.python.org/3/using/cmdline.html#cmdoption-O" rel="noopener noreferrer" target="_blank">Python会移除 <code>assert</code> 条语句</a>，包括其中的调用语句。在这里，查询是在单独的一行中进行的，而 <code>if</code> 个条件检查了结果以及以任意模式存储的记录。</p>
 <p>你已经通过CLI查询了四个请求，并确认了两个函数调用保留了记录。如果发布过程中包含网页表单，请使用操作员账户在测试环境中打开该表单。选择Passage，输入A-17，查看发送来的门店代码，并阅读<strong>屏幕上的</strong>状态信息。本地原型涵盖了查询和命令行功能。表单和用户权限则需要单独的场景来处理。</p>
-<div class="admonition analogy">
-<p class="admonition-title">生活中的例子</p>
-<p>在修理水龙头之后，水管工尝试了两个不同的把手。热水和冷水都正常流动。然后，用湿纸巾放在接口下方，竟然也沾到了一些水。查询操作也有两个可观察到的结果：操作员看到的结果，以及数据在请求过程中发生的变化。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>在测试副本中，保存快照后、比对前只改一个字段，保持记录数不变。确认检查能报告这处差异。</p>
 </div>
 <h2 id="agent-independent-verification">验证验收检查本身</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>测试与程序可能犯同一个错误。<strong>根据需求和原始数据独立推导预期结果，避免调用被测逻辑。</strong>这样实现中的错误就不会连带改变标准答案。</p>
+</div>
 <p>Passage的操作员从收据上复制了一个订单编号。查询字段中包含<code>' a-17 '</code>（引号标出了边界）。该订单确实存在。<a href="#agent-spec-example">查询规范</a>要求在两家门店都使用相同的比较规则。我们的检查能否发现这种特定组合中的错误呢？</p>
 <p>在单独的目录中放入可运行的 <a href="#agent-order-example">orders.py</a>、<a href="#agent-script-parity">含四项测试的 test_orders.py</a> 和 <a href="#agent-acceptance-evidence">check_readonly.py</a>。在 <strong><code>find_status</code> 函数内部</strong>找到 <code>key = number_key(number)</code>。本次实验只替换这一行。</p>
 <pre><code class="language-diff">-    key = number_key(number)
@@ -6716,7 +7013,15 @@ print(&quot;Order records were preserved after both a hit and a miss&quot;)
         self.check_lookup(&quot;passage&quot;, &quot; a-17 &quot;, &quot;已发货&quot;, 0)
 </code></pre>
 <p>运行 <code>python3 -m unittest -v test_orders</code>。只有新的测试失败了：查询命令的返回代码为 1，而不是 0。恢复 <code>key = number_key(number)</code> 并再次运行整个测试套件。现在所有五个测试都通过了。将更新后的 <code>test_orders.py</code> 从实验中复制回你的项目中，同时将有效的 <code>orders.py</code> 也复制回来，并在那里重新运行测试。使用这个测试套件来检查后续所做的更改。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>确认测试因违反目标规则而失败，修复后通过。环境准备失败无法证明测试能捕获这个缺陷。</p>
+</div>
 <h3 id="agent-verifier-audit">谁来检查验证程序？</h3>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>过于严格的测试可能拒绝正确的实现。<strong>验证约定的行为，允许采用不同的合规实现。</strong>这样更换内部算法时就可以沿用原有验收标准。</p>
+</div>
 <p>向实施者提供规格说明和常规测试。在验收之前，选择额外的输入，并根据源记录计算出预期的答案。可以将这项工作委托给另一个智能体来处理。将计算结果与操作员的约定进行比对。</p>
 <p>使用干净的工作副本来测试<strong>你打算发布的版本</strong>。验证器提供输入，并读取输出和退出代码。保留参考信息，并将其报告在它的控制之下。正在测试的程序可以写入自己的工作目录。</p>
 <p>如果智能体提出了不同的预期答案，需要与需求负责人确认规则是否发生了变化。</p>
@@ -6744,11 +7049,19 @@ print(&quot;Order records were preserved after both a hit and a miss&quot;)
 <p>在修理行李箱之后，有人试图通过把手来提起空行李箱，然后将其滚到轮子上。两次检查都通过了，但是当提起装有物品的行李箱时，把手还是掉了下来。顾客理所当然地期望能够带着里面的物品一起抬起行李箱。这种情况应该被记录在检查记录中。螺丝的颜色并不会影响把手的坚固性。</p>
 </div>
 <p>将版本号和实际结果追加到 <code>md_protocols/</code> 目录下的验收日志中，并给客服团队一份简短的摘要。需要开启新会话时，这份摘要也能派上用场。<a href="#agent-context">上下文中应保留什么</a> · <a href="#agent-work-journal">如何记录已验证的结果</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>设想另一种行为相同的实现。如果测试拒绝它，就找出违反的具体需求，或去掉测试中多余的限制。</p>
+</div>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-harness-growth"><span>← 上一章</span>从智能体的临时脚本到项目专用 harness</a><a class="chapter-next" href="#agent-context"><span>下一章 →</span>词元与上下文空间预算</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/04-context-budget.md" data-track="core">
 <h1 id="agent-context">词元与上下文空间预算</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>过长的日志会挤占代码和需求在上下文中的空间。<strong>提供命令、首次出错位置附近的片段以及完整日志的路径。</strong>智能体可以先开始排查，需要时再读取前后的内容。</p>
+</div>
 <p>假设你打开了一个新的会话，以重现 Passage 操作员的投诉。智能体需要从之前的工作中得到什么信息呢？需要得到通往 <code>orders.py</code> 的路径、操作员的命令以及预期的状态。在该文件中，它可以读取查询函数、其调用者以及编号为 A-17 的两条记录。只有在有它能够回答的问题时，才打开完整的支持历史记录。</p>
 <h2 id="agent-context-window">单次调用的预算</h2>
 <p>指令、工具描述、历史记录、代码以及工具结果都可能占用上下文空间。同时也要为输出留出空间。假设我们的模型拥有一个共享的16,384个词元窗口，而我们的应用程序在发送全部累积的历史数据时并未自动对其进行压缩。</p>
@@ -6783,7 +7096,15 @@ print(&quot;Order records were preserved after both a hit and a miss&quot;)
 </tbody>
 </table>
 <p>一块9000-词元的日志将无法在所剩空间内使用。你可以将全文输出保留在<code>md_protocols/artifacts/20261210T101500Z-order-status-claude.log</code>中。将命令，退出码，行绕起第一个有意义的错误，并相对链接到Markdown 会话日志中的<code>.log</code>文件。智能体可以在文件中找到第一个出错，只读出相关的行范围。在实际操作中，<em>对话模板</em>型机车会自发地加入词元型机车。使用格式化的输入长度和所选的API限制。一个模型可能有一个单独的产出限制，推理词元可能使用部分预算。<a href="#11-context-window">上下文窗口</a> · <a href="#51-thinking-budget">预算原因</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>确认输入能放进上下文窗口，并为回答留出空间。根据摘要里的路径找到原始报错。</p>
+</div>
 <h2 id="agent-context-cost">整个任务的预算</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>一条简短的回答背后可能有十几次昂贵的尝试。<strong>从分配任务到验收，统计所有调用的用量，包括其他智能体的调用。</strong>即使重试次数不同，也能比较两种做法的成本。</p>
+</div>
 <p>上下文窗口限制的是单次调用。总用量则随每次调用累加，重试和并行智能体的调用也要计入。尝试三次，每次输入 1,900 个词元、输出 300 个词元，共消耗 6,600 个词元。准备充分后只调用一次，输入 3,600 个词元、输出 800 个词元，共消耗 4,400 个词元。这些数字表示用量，费用还要按输入、输出和缓存输入的单价分别计算。缓存命中可以加快重复前缀的处理速度，但前缀仍占用上下文空间。<a href="#56-token-economics">词元成本</a> · <a href="#37-prompt-caching">提示词缓存</a></p>
 <p>按名称搜索函数，结合调用它的代码一起阅读。在原型中，先看 <code>main</code> 把哪个门店传给了 <code>find_status</code>，再看查询逻辑拿它与什么比较。在诊断阶段、动手修复之前，在 Markdown 会话日志 <code>md_protocols/20261210T101500Z-order-status-claude.md</code> 中把已确认的事实和待查的问题分开记录。</p>
 <pre><code class="language-text">已知：depot 和 passage 各有一笔编号为 A-17 的订单，两笔订单不同。
@@ -6792,16 +7113,32 @@ print(&quot;Order records were preserved after both a hit and a miss&quot;)
 下一步：检查 find_status 是否比较门店代码。
 </code></pre>
 <p>在会话日志中包含工作版本以及完整输出的路径。在比较完成同一任务的不同方法时，计算直到获得接受结果所需的词元数量，包括重试次数。 <a href="#agent-handoff">用日志移交工作</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>逐次核对调用的用量，重复发送的文本也要计入。如果输入总量已包含缓存词元，先扣除这部分再计算普通输入费用。按服务商各类输入和输出的费率分别计价。</p>
+</div>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-acceptance"><span>← 上一章</span>从用户视角验证变更</a><a class="chapter-next" href="#agent-execution"><span>下一章 →</span>智能体不可用时如何接手</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/08-execution-patterns.md" data-track="core">
 <h1 id="agent-execution">智能体不可用时如何接手</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>会话可能在刚获得重要线索时中断。<strong>边做边记录受测版本、命令、实际结果和下一步。</strong>接手的人无需翻阅对话，就能分清哪些工作已完成、哪些还在计划中。</p>
+</div>
 <p>对于这次交接，请将项目保持在验收前的状态。目录中已经包含了带有A-17查询错误的<code>orders.py</code>，以及包含<a href="#agent-script-parity">前四个测试</a>的<code>test_orders.py</code>。你已经重现了该错误。你请求Claude Code来修复查询问题。在回复支持人员时，客户报告说你已经达到了使用限制。 智能体的最后一条消息是“我将检查<code>find_status</code>中的状态”。它是否保存了更改？它是否执行了测试？对话中这两个问题都没有得到解答。</p>
 <h2 id="agent-handoff">智能体仍可用时要保存什么</h2>
 <p><strong>在开始之前</strong>。使用包含四个测试的单独副本。将包含五个测试的版本保留到后续章节。Git版本需要一个基准提交。为了模拟两个会话，使用两个终端，并且只传递文件和日志条目。</p>
 <p>对于小的修复问题，保持在同一会话中是有意义的，因为该会话已经拥有所需的证据。一旦智能体重现了故障，要求其将命令和实际结果记录在其Markdown会话日志中，路径为<code>md_protocols/</code>。当文件发生变化、检查完成或智能体遇到只有你能回答的问题时，再添加一条记录。 在每一个这样的位置，只需添加几行代码，就能在意外中断后继续工作。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>设想会话此刻就中断。仅凭已保存的文件和记录，能否重做上一次检查？</p>
+</div>
 <h2 id="agent-work-journal">每次会话一份 Markdown 日志</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>日志里的计划容易被误读为已获得的结果。<strong>把观察到的事实和下一步操作分开记录。</strong>这样就能看出还有哪个假设尚未验证。</p>
+</div>
 <p>中断后，你在 <code>md_protocols/20261210T101500Z-order-status-claude.md</code> 中看到以下内容。这里的文件名、时间和版本号仅作示例。在文件名中搜索 <code>order-status</code> 即可找到这项任务的全部记录。<a href="#agent-project-records">目录与命名约定</a></p>
 <pre><code class="language-markdown"># 所选门店的订单状态
 
@@ -6815,7 +7152,15 @@ Passage 的原始记录为“已发货”。
 python3 orders.py --store depot --number A-17 → “待自提”，退出码 0，符合预期。
 下一步：检查 find_status 在选取记录时是否比较门店。
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>只把工作副本和日志交给同事。对方能否指出最后确认的结果，以及还有哪个问题待解决？</p>
+</div>
 <h2 id="agent-resume-journal">恢复工作</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>连接中断后，部分修改可能已经保存，原进程也可能仍在写文件。<strong>交接前确认写入已经结束，再把当前文件和日志对照。</strong>这样能避免修改冲突，也能避免重复修复同一问题。</p>
+</div>
 <p>如果你的会话即将重新开启，且修复工作可以稍后进行，那么你可以返回到原来的会话状态。但如果需要立即进行修复工作，请选择一个可用的、已批准使用项目代码的客户端。在提供商进行维护期间，检查替代方案所使用的服务。不同的接口可能仍然依赖于相同但无法使用的服务，或者依赖于同样已经耗尽 quota 的账户。</p>
 <p>假设Codex对你来说是可用的。如果之前的智能体仍然在运行命令，请让它完成或停止命令，然后再交出写入权限。打开相同的工作目录。如果新的会话在其他地方运行，它也需要当地的更改，包括新的文件和日志本身。仅仅一个分支名称并不能提供它所能访问的仓库中的内容。 如果原始目录无法使用，请从你能够访问的最后一个副本开始，了解该目录中的可用信息。</p>
 <p>如果客户是该项目的新成员，请先向他们介绍<a href="#agent-session-warmup">项目相关提示词</a>，然后为他们分配已完成但未完成的任务。</p>
@@ -6830,9 +7175,9 @@ python3 orders.py --store depot --number A-17 → “待自提”，退出码 0�
 重复执行 10:15 的两条命令。Passage → “已发货”，Depot → “待自提”，退出码均为 0。
 python3 -m unittest -v test_orders — 四项测试通过。改动可供审查。
 </code></pre>
-<div class="admonition analogy">
-<p class="admonition-title">生活中的例子</p>
-<p>早晨，你在厨房水槽下方发现了一个水坑，于是写下“排水管泄漏”，并在被叫走之前就紧固了那个接头。到了晚上，你清理了那个排水管，并让水流过它。如果没有新的水滴出现，你就可以不再处理那个接头了。这份记录告诉了你最初的起点。而让水流过排水管则能让你了解自己已经走了多远。 在进行了一次会话之后，检查当前文件并再次查阅A-17文档，同样可以达到同样的效果。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>重做最近一次可以安全重复的检查。如果结果与日志不同，先核对版本、本地改动和输入数据。</p>
 </div>
 <p>查询订单可以安全地重复执行。如果发送<strong>创建工单</strong>的请求后会话中断，先查明服务是否接受了请求。<a href="#agent-recovery">响应丢失后的恢复</a> · <a href="#agent-multi-session">跨多个会话完成较大的改动</a></p>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-context"><span>← 上一章</span>词元与上下文空间预算</a><a class="chapter-next" href="#agent-multi-session"><span>下一章 →</span>跨多个会话交付变更</a><a class="chapter-core" href="#agent-code-entropy"><span>继续必修课程 →</span>控制代码库的熵</a></nav>
@@ -6840,7 +7185,11 @@ python3 -m unittest -v test_orders — 四项测试通过。改动可供审查�
 <article class="document markdown-body" data-path="chapters/agent-development/multi-session-changes.md" data-track="advanced">
 <h1 id="agent-multi-session">跨多个会话交付变更</h1>
 <p class="document-path">第 4 部分 · 进阶阅读</p>
-<p>Passage 的操作员可以查看订单的当前状态，但客户希望知道订单何时被交付给运输人员。你同意在订单界面添加事件记录功能。你今天有一小时的时间，明天将开始为另一个客户处理工作。那么，你如何知道哪些部分已经可以支持了呢？</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>几个会话下来，每个模块都改了，却还没法向用户演示。<strong>把功能拆成小场景，每个场景都能从输入走到用户可见的结果。</strong>每完成一步，用户都能验证行为并明确接下来要做什么。</p>
+</div>
+<p>Passage 的操作员能看到订单当前的状态，但顾客想知道订单何时交给了承运方。你们决定在订单卡片上增加事件历史。今天你只有一个小时，明天还要换一个智能体客户端继续工作。第一轮会话结束时，哪些结果可以演示给客服团队？</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="第一个会话检查两张卡片，记录版本、数据和结果。第二个会话重复检查，先查清差异再处理排序。">会话 1：检查两张 A-17 卡片
   |
   v
@@ -6854,13 +7203,13 @@ python3 -m unittest -v test_orders — 四项测试通过。改动可供审查�
   +--&gt; 结果已确认：检查事件顺序
 </code></pre>
 <h2 id="agent-feature-milestones">定义操作员可观察的里程碑</h2>
-<p>请智能体将场景和验收标准编写在 Markdown 规范 <code>md_specs/order-history.md</code> 中。同时记录每个场景的状态。第一次会话结束后，这份记录可能如下所示。</p>
+<p>请智能体把场景、验收标准和每项检查的进度写入 <code>md_specs/order-history.md</code>。为每一行准备独立的测试数据。第一个场景中，每个订单有一个事件。第二个场景中，Passage 的订单有两个事件。第一次会话结束后，规格说明如下。</p>
 <table>
 <thead>
 <tr>
-<th>假设</th>
-<th>你将如何进行检查？</th>
-<th>目前的情况如何？</th>
+<th>场景</th>
+<th>验证方法</th>
+<th>进度</th>
 </tr>
 </thead>
 <tbody>
@@ -6870,8 +7219,8 @@ python3 -m unittest -v test_orders — 四项测试通过。改动可供审查�
 <td>在测试版本上已验证</td>
 </tr>
 <tr>
-<td>事件按照从最早到最晚的顺序出现</td>
-<td>为该 Passage 的订单提供两个事件，顺序相反，且发生在同一天。屏幕上应在 09:00 显示“已接收”，而在 11:00 时显示“已发货”。</td>
+<td>事件按时间从早到晚排列</td>
+<td>为 Passage 的同一订单逆序传入同一天的两个事件。屏幕上应先显示“已接收”（09:00），再显示“已发货”（11:00）。</td>
 <td>下一步检查</td>
 </tr>
 <tr>
@@ -6881,19 +7230,35 @@ python3 -m unittest -v test_orders — 四项测试通过。改动可供审查�
 </tr>
 </tbody>
 </table>
-<p>在第一个会话中，让智能体执行<strong>一个场景</strong>，并将结果展示在操作员屏幕上。同时查看两个门店的结果。如果只有API响应已经准备好，记录下来，并保持屏幕检查处于开启状态。将修订版本、测试数据和重复检查的步骤记录在Markdown会话日志<code>md_protocols/20261211T090000Z-order-history-claude.md</code>中。 从规范中已验证的行中链接到该日志。该表格可以帮助你选择下一个场景。日志会告诉你是什么证据使得前一行获得了该状态。</p>
+<p>第一次会话中，请智能体完成<strong>一个场景</strong>，一直做到操作员能在屏幕上查看结果。核对两家门店的订单卡片。如果只验证了 API 响应，就如实记录，把界面验证列为待办。在 Markdown 日志 <code>md_protocols/20261211T090000Z-order-history-claude.md</code> 中记录受测版本、测试数据和复现步骤。从规格说明中已验收的那一行链接到这份日志。表格帮你选择下一个场景，日志则说明上一个场景通过验收的依据。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>演示一个完整场景，展示输入和实际结果。如果只验证了一部分，请注明停在哪里、还缺哪些检查。</p>
+</div>
 <h2 id="agent-next-milestone">开始下一次会话</h2>
-<p>假设你昨天使用了Claude Code，今天又打开了同一个工作副本。请将表格和最新的日志条目包含在你的请求中。</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>换会话后，已完成的标记可能对应另一个版本。<strong>动手修改前，先用相同数据重跑上次通过验收的场景。</strong>这样可以及早发现差异，避免后续改动增加排查难度。</p>
+</div>
+<p>假设昨天你使用 Claude Code，今天又在 Codex 中打开了同一个工作副本。把表格和最后一条日志附在任务说明中。</p>
 <blockquote>
-<p>检查修订内容，并重复对两个门店的检查。如果每个订单仍然只显示其自身的事件，那么请继续处理 Passage 处的事件顺序。记录当较晚的事件首先到达时会发生什么，将其记录在 <code>md_protocols/20261212T090000Z-order-history-codex.md</code> 中。返回到此 Markdown 文件的路径。</p>
+<p>核对版本，再次检查两家门店。如果每张订单卡片仍然只显示自己的事件，就继续处理 Passage 的事件排序。在 <code>md_protocols/20261212T090000Z-order-history-codex.md</code> 中记录较晚的事件先到达时的显示结果，并返回这份 Markdown 文件的路径。</p>
 </blockquote>
-<p>如果第一次检查已经对日志有异议，请查看你正在查看的修订版和数据。订购检查通过后，将第二行更新，并留空-历史案例作为下个会话。在交付前，运行所有三种情景在同一最终版本上，并更新<code>docs/order-history.md</code>中运营商的Markdown指南。这将抓住一个倒退，如命令屏幕一旦试图排序空历史就无法打开。<a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents" rel="noopener noreferrer" target="_blank">在智能体会议之间逐步开展工作</a></p>
-<p>到目前为止，你一直在处理支持屏幕的工作。假设仓库现在希望拥有自己的查询功能。 <a href="#agent-code-entropy">保持一个查询规则，覆盖多个呼叫者</a></p>
+<p>如果首次检查结果与日志不符，先核实当前版本和数据。确认排序正确后，更新第二行，把空历史场景留给下一次会话。交付前，在同一个最终版本上跑完三个场景，并更新操作员指南 <code>docs/order-history.md</code>。这样就能发现回归，例如加入排序后，没有事件的订单卡片可能无法打开。<a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents" rel="noopener noreferrer" target="_blank">如何在多次智能体会话中逐步完成任务</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>将新会话的首次检查结果与上次的日志对照。交付前，在同一个代码版本上用各自的初始数据跑完三个场景。</p>
+</div>
+<p>到目前为止，你处理的是客服界面。现在仓库也想查询订单。<a href="#agent-code-entropy">多个调用方如何共用一套查找规则</a></p>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-execution"><span>← 上一章</span>智能体不可用时如何接手</a><a class="chapter-next" href="#agent-code-entropy"><span>下一章 →</span>控制代码库的熵</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/10-code-entropy.md" data-track="core">
 <h1 id="agent-code-entropy">控制代码库的熵</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>一条业务规则要在好几个地方修改。<strong>找出所有做出这项判断的位置，比较各调用方的需求。</strong>同一规则的不同副本在常规输入上结果一致，遇到边界情况却可能分歧。</p>
+</div>
 <p>在修复一个月后，仓库要求提供一个类似于支持部门使用的订单状态界面。你将任务交给一个全新的智能体来处理。该智能体找到了仓库模块，并在那里添加了一个查询功能。对于<code>A-17</code>来说，这两个界面看起来都很好用。 但在 Passage 的 <code>a-17</code> 处，支持系统显示的是“已发货”，而仓库则显示的是“未找到订单”。这个项目现在有两个查询函数，但只有一个能够处理大小写差异。在发布之前，你会在哪个环节来捕获这些差异呢？</p>
 <h2 id="agent-entropy-signals">为什么一时的便利会增加下次改动的成本</h2>
 <p><strong>代码基数的熵</strong>是一个非正式的名称，用来描述那些累积起来导致变更后果难以预测的不一致性和不必要的依赖关系。这里需要提出两个具体的问题：为了修改一条规则，你需要找到多少种实现方式？如果你漏掉了一条实现方式，那么哪个用户会得到错误的答案呢？</p>
@@ -6940,7 +7305,15 @@ python3 -m unittest -v test_orders — 四项测试通过。改动可供审查�
     |
     +-&gt; 标签： A-17
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>让同一个边界输入走两条路径。对每一处差异，找出能解释它的需求，否则记为潜在缺陷。</p>
+</div>
 <h2 id="agent-entropy-routine">何时推进下一个功能增量，何时暂停</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>新功能可以运行，但有逻辑重复，或测试漏掉了已知故障。<strong>先暂停增加功能，复现问题，再请独立评审者检查受影响的模块边界。</strong>后续功能可能依赖这个绕过架构的做法，让修复成本更高。</p>
+</div>
 <p><strong>何时继续开发？</strong> 新的<a href="#agent-spec-to-change">功能增量</a>已通过端到端检查，原有场景仍能通过，规则的实现也仍在约定的模块中。例如，现在两张 A-17 卡片都只显示各自门店的事件。这时就可以开始做<a href="#agent-feature-milestones">事件排序</a>了。</p>
 <p><strong>何时暂停添加功能？</strong> 如果界面绕过服务直接查询订单、新模块重复实现了部分规则，或者明知存在缺陷而测试仍然通过，就应暂停。记录当前版本，给智能体分配<a href="#agent-review-example">不同的问题，分别进行独立审查</a>。</p>
 <table>
@@ -6982,9 +7355,21 @@ python3 -m unittest -v test_orders — 四项测试通过。改动可供审查�
 </code></pre>
 <p><strong>定期扩大审查范围。</strong> 例如，完成三次与订单有关的改动后，看看哪些文件总是一起改，哪些错误需要在两处修复，哪些临时客服脚本现在每个班次都在运行。比较指标时，选择可比的版本和同一组模块。统计自行实现的代码时，排除自动生成的代码和第三方代码。相似的代码行只能帮你找到值得检查的片段。要判断它们是否承担相同的职责，还得看调用方和实际行为。<a href="#agent-harness-reuse">哪些脚本应纳入 harness</a> · <a href="#agent-dead-code">如何排查疑似死代码</a></p>
 <p>如果由另一个智能体来审查这一更改，请让其保存一个Markdown报告，例如<code>md_reviews/20261211T120000Z-order-lookup-entropy.md</code>。经过重复审查后的结果可能是：“在修复之前，支持和仓库都拥有各自的比较规则。对于<code>passage / " a-17 "</code>，只有支持系统显示了相关状态。” 在修复之后，两个屏幕都使用相同的规则，并返回‘已发货。不过，收据上仍然显示着原来的数字。一个月后，审查者会有一个输入和预期的结果，以便验证这一结论是否正确。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>在最终版本上运行新场景和原有检查，指出共用规则由哪个模块负责。在单独的副本里重新引入已知缺陷，确认测试确实因该缺陷而失败。</p>
+</div>
 <h2 id="agent-entropy-refactor">在保持行为不变的前提下简化代码</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>两个函数可能使用相同的计算方式，却需要不同的输出格式。<strong>只提取真正共用的规则，保留各调用方的要求。</strong>这样修改一处逻辑时，也能保持其他客户端需要的数据格式。</p>
+</div>
 <p><strong>在开始之前。</strong>请复制正在使用的<a href="#agent-order-example">orders.py</a>和<a href="#agent-regression-suite">five tests</a>。你需要使用Python 3以及<code>patch</code>工具。在包含这些文件的目录下进行操作。首先执行<code>case.patch</code>，然后执行<code>warehouse.patch</code>，这样你可以在每次更改后比较结果。</p>
 <p>哪些操作应该一起进行更改？支持系统和仓库可以使用相同的比较键，即<code>number_key(text)</code>。标签需要存储到登记处的数字，包括其原始的空格和大小写。对于<code>b-04</code>的查询应该打印出<code>' B-04 '</code>。在测试中直接编写预期的字符串。使用相同的函数进行计算可能会在比较的双方都产生相同的错误。 <a href="https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction" rel="noopener noreferrer" target="_blank">Sandi Metz关于过早抽象</a></p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>图书馆目录可以把“McDonald”和“mcdonald”当成相同的检索词。书展的名牌却要保留封面上的大小写。如果只保存检索用的键，原来的写法就可能丢失。</p>
+</div>
 <p>在 <code>orders.py</code> 旁边保存 <code>warehouse.py</code>。仓库在打印标签时需要原始编号和状态信息，因此只需要状态信息即可。</p>
 <pre><code class="language-python">from orders import ORDERS
 
@@ -7029,17 +7414,25 @@ def warehouse_label(store, number):
 <li>如果现有的行为是错误的，那么请记录下这个缺陷并进行修复。之后，将修改后的规则移动到另一个共享的位置，然后重新执行检查。这样就能区分出是出于故意的行为改变，还是因为移动代码而产生的意外后果。 <a href="https://martinfowler.com/bliki/DefinitionOfRefactoring.html" rel="noopener noreferrer" target="_blank">重构的定义</a></li>
 <li>重复每个调用者的原始场景。将示例、结果和决策记录在你的<a href="#agent-work-journal">Markdown会话日志</a>中的<code>md_protocols/</code>部分。如果共享代码需要许多特定于客户的例外情况，那么需要重新考虑这些客户是否真的具有相同的责任。</li>
 </ol>
-<div class="admonition analogy">
-<p class="admonition-title">生活中的例子</p>
-<p>图书管理员在查询时不会考虑字母的大小写，但会严格按照封面上的标签内容复制每个作者的名字。将索引和标签中的字母都改为小写虽然可以简化流程，但需要付出一定的代价。订单也有两种表示方式：<code>a-17</code>和<code>A-17</code>在查询时必须匹配，而收据则必须保留原始的<code>A-17</code>表示方式。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>重构前记录每个调用方的输出，重构后重复相同的请求。既要核对选中的数据，也要核对它原来的显示形式。</p>
 </div>
 <h2 id="agent-dead-code">删除前如何确认代码已无用</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>按名称搜索时找不到函数的调用点。<strong>删除前先检查按名称注册、自动发现机制和外部调用方。</strong>框架、定时任务或其他项目都可能调用这个函数。</p>
+</div>
 <p><em>死代码</em>通常意味着一个无法到达的分支，或者是一个没有副作用的计算，其结果无人使用。在文本搜索中找不到直接调用的情况，是进行排查的起点。例如，<a href="#agent-script-parity">测试文件</a>中没有一行调用了<code>test_same_number_in_passage()</code>。然而，<code>unittest</code>能够发现一些以<code>test</code>为前缀的方法。 <a href="https://docs.python.org/3/library/unittest.html#unittest.TestLoader.testMethodPrefix" rel="noopener noreferrer" target="_blank">单位测试加载方法</a></p>
-<p>复制这两个文件，在副本上实验。运行 <code>python3 -m unittest -v test_orders</code>。<a href="#agent-regression-suite">验收后的测试套件</a>中五项测试应该全部通过。只把 <code>test_spaces_in_passage_input</code> 改名为 <code>example_spaces_in_passage_input</code>，再运行同一条命令。剩下的四项测试都能通过。在输出中查找 <code>test_same_number_in_passage</code>，可以看到不带空格的 A-17 仍有测试覆盖，但 Passage 门店中首尾带空格的输入已经没人检查了。恢复 <code>test_</code> 前缀，确认五项测试都执行了。</p>
-<p>对于应用程序代码，需要检查处理程序的注册情况、插件、公共导入文件、定时任务，以及你仍然支持的旧格式。寻找能够区分删除前后行为的输入参数。如果存在外部客户端，请记录知道其合同信息的人。一旦确定了代码的用途以及其冗余性的原因后，就对代码进行少量修改，然后通过常规入口点重新运行检查程序。</p>
 <div class="admonition analogy">
 <p class="admonition-title">生活中的例子</p>
-<p>在家里，没有人每天都使用某个特定的键，但每年会有一次技术人员会使用它来打开电气面板。寻找直接的测试调用同样可能会忽略真正的用户。在这个例子中，<code>unittest</code>库会在程序运行时找到相应的方法。</p>
+<p>家里没人记得上次什么时候用过玄关里的那把钥匙。问过才知道，检修员每年要用它打开一次电表箱。扔掉钥匙前，还要问问那些只按期上门的人。</p>
+</div>
+<p>复制这两个文件，在副本上实验。运行 <code>python3 -m unittest -v test_orders</code>。<a href="#agent-regression-suite">验收后的测试套件</a>中五项测试应该全部通过。只把 <code>test_spaces_in_passage_input</code> 改名为 <code>example_spaces_in_passage_input</code>，再运行同一条命令。剩下的四项测试都能通过。在输出中查找 <code>test_same_number_in_passage</code>，可以看到不带空格的 A-17 仍有测试覆盖，但 Passage 门店中首尾带空格的输入已经没人检查了。恢复 <code>test_</code> 前缀，确认五项测试都执行了。</p>
+<p>对于应用程序代码，需要检查处理程序的注册情况、插件、公共导入文件、定时任务，以及你仍然支持的旧格式。寻找能够区分删除前后行为的输入参数。如果存在外部客户端，请记录知道其合同信息的人。一旦确定了代码的用途以及其冗余性的原因后，就对代码进行少量修改，然后通过常规入口点重新运行检查程序。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>在独立副本中比较删除前后实际运行的测试列表和各调用方的行为。如果仍可能存在外部调用，先弄清相应的接口约定。</p>
 </div>
 <p><a href="#agent-cross-review">如何独立审查变更</a></p>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-multi-session"><span>← 上一章</span>跨多个会话交付变更</a><a class="chapter-next" href="#agent-cross-review"><span>下一章 →</span>基于风险的独立审查</a></nav>
@@ -7047,6 +7440,10 @@ def warehouse_label(store, number):
 <article class="document markdown-body" data-path="chapters/agent-development/11-cross-agent-review.md" data-track="core">
 <h1 id="agent-cross-review">基于风险的独立审查</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>实现者和测试可能基于同一个错误假设。<strong>把需求、确切的代码版本和运行步骤交给独立评审者，请其寻找反例。</strong>评审者能独立推导预期结果，才有机会发现原先忽略的问题。</p>
+</div>
 <p>你的智能体建议简化查询过程。实施者的日志文件<code>md_protocols/</code>显示，Depot的A-17仍然可以接收订单。那么，当只有Depot有该订单编号时，位于Passage的操作员会看到什么呢？请开启一个独立的会话来进行独立检查。你可以使用常用的客户端工具，或者例如Kimi Code CLI，只要它能够访问正在审查的版本，并且能够在本地运行Python代码即可。 <a href="https://github.com/MoonshotAI/kimi-code" rel="noopener noreferrer" target="_blank">Kimi 代码CLI</a></p>
 <h2 id="agent-review-input">给审查者提供哪些材料</h2>
 <p>向智能体提供原始修订版本、提议的修订版本、差异信息、与操作者的匹配程度，以及运行命令。在审查者获得自己的结果后，可以讨论作者的解释。从一项请求开始吧：</p>
@@ -7054,7 +7451,15 @@ def warehouse_label(store, number):
 <p>检查 Passage 的操作员是否能够查看其他门店的订单状态。只有 Depot 拥有 B-04。在这两个门店中查询相关信息，并将结果与 <code>orders.py</code> 中的记录进行比较。对于每家门店，报告命令、预期状态、实际响应和退出代码。将 Markdown 报告保存到 <code>md_reviews/20261210T112000Z-order-status-kimi.md</code> 中，并保持源代码的原样不变。</p>
 </blockquote>
 <p>你可以重复执行那个引发差异的查询。如果表单发生了更改，请要求审查者追踪从门店选择到屏幕消息的整个流程。如果是由外部工具进行的更改，请检查该工具使用了哪些权限，以及它向日志中写入了什么内容。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>根据报告在相同版本上重做检查。若发现差异，核实输入、预期结果和实际响应。若未发现差异，明确已检查的场景以及尚未覆盖的场景。</p>
+</div>
 <h2 id="agent-review-decision">汇总审查结果并决定是否合并</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>多条评审意见可能指向同一个缺陷。<strong>按原因和影响归类，同时保留每个复现用例。</strong>同一处修复可能消除一种症状，却留下另一种。</p>
+</div>
 <p>你可以将正在审查的修订版本交给智能体处理，同时完成以下任务：</p>
 <pre><code class="language-text">检查接口边界。跟踪一次请求从选择门店到向操作员显示消息的全过程。
 针对每个问题，指出位置、受影响的用户、输入、预期结果和实际结果。
@@ -7076,6 +7481,10 @@ orders.py 传入了 store，但 find_status 只比较订单号。
 已检查命令行界面。未在此版本上运行网页表单。
 </code></pre>
 <p>按照原因和结果对发现的结果进行分组。如果两个智能体发现查询忽略了某个门店，那么你就有两个关于同一个缺陷的观察结果。空白字符的差异也有自己的输入和修复方法。如果智能体们在是否仅通过数字来索引订单的问题上存在分歧，请让他们依次检索A-17状态。解决关于操作员应该看到什么内容的问题，需要与需求负责人协商。</p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>顾客只买了一个面包，小票上却有两个。收银员查到同一个面包被扫了两次。这是同一问题的两条证据。如果小票上的牛奶价格也错了，撤销多扫的面包后，牛奶的价格仍然有误。</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -7108,7 +7517,15 @@ orders.py 传入了 store，但 find_status 只比较订单号。
 以及[复审报告](../md_reviews/20261210T114500Z-order-status-recheck.md)。
 </code></pre>
 <p>第一个链接提供了工程师使用的命令以及观察到的结果。第二个链接则标识了经过验证的修订内容，并链接回原始发现。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>对已修复的缺陷，找出修复版本和每个用例的复测结果。对未采纳的意见，记录理由。对延期处理的问题，写明负责人和重新评估的条件。</p>
+</div>
 <h2 id="agent-work-patterns">独立实现、独立审查与并行工作</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>两个智能体都完成了各自的任务，接口却可能不兼容。<strong>并行工作前先约定接口契约、示例和各自的修改范围。</strong>双方就能按同一套标准验证模块交界处的行为。</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -7136,13 +7553,29 @@ orders.py 传入了 store，但 find_status 只比较订单号。
 </tbody>
 </table>
 <p>如果查询不到订单时函数返回 <code>None</code>，而调用方预期收到异常，集成后界面就可能直接显示 <code>None</code>，而非“未找到订单”。两边的独立测试可能都能通过，因为各自依据的预期彼此不兼容。分工前，先就一个查不到订单的例子达成一致。使用独立的 Git 工作树，每个智能体都能单独编辑文件和运行检查。合并后，再跑一次共同约定的场景。<a href="https://www.anthropic.com/research/building-effective-agents" rel="noopener noreferrer" target="_blank">智能体工作流模式</a> · <a href="https://git-scm.com/docs/git-worktree" rel="noopener noreferrer" target="_blank">Git 工作树</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>合并后，让一个成功场景和一个失败场景都经过两个模块。对照契约，逐一核对服务响应和调用方的处理方式。</p>
+</div>
 <h2 id="agent-delegate-research">将一个调查问题交给子智能体</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>追踪依赖关系容易分散主任务的注意力。<strong>把一个范围明确的问题交给子智能体，要求它给出证据所在的位置。</strong>只需依据简短结论和代码位置就能复核，无需把整个调查过程带回主会话。</p>
+</div>
 <p>仓库希望查询命令返回JSON格式的数据。你正在管理你的主会话中的更改。在更改输出之前，你需要知道是谁正在阅读当前的格式数据。 如果追踪调用者需要时间，智能体可以将这个问题委托给<strong>子智能体</strong>，子智能体负责调查有限的问题，并将调查结果反馈给主会话。如果你已经知道涉及的那个脚本，那么直接打开它会更快速。</p>
 <blockquote>
 <p>在同一修订版本中，找出那些阅读了由<code>orders.py</code>打印出的文本的调用者。对于每一个调用者，确定依赖于该格式的文件以及相应的行或条件。给出一个输入示例，在该示例中，将文本替换为JSON对象会导致检查失败。保持文件不变。以简短的Markdown消息将你的发现返回到主会话中。同时，提及任何仍然未知的外部消费者。</p>
 </blockquote>
 <p>你可以对照<a href="#agent-script-inventory">支持脚本</a>检查答案。例如，<code>check-passage.sh</code>将整行与"已发货"作比较。对于A-17，<code>{"status":"已发货"}</code>来说，即使命令以代码0退出，该比较也会失败。主用智能体打开脚本并检查条件。你现在有理由保留文本作为默认内容，并为仓库提出一个单独的JSON模式。子智能体在聊天中汇报，主智能体在<code>md_protocols/</code>中记录了它的Markdown日志中的发现并更新了计划，你决定要保存什么相容性。<a href="https://www.anthropic.com/research/building-effective-agents" rel="noopener noreferrer" target="_blank">授权进行重点调查</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>打开指出的调用点，至少复现一种影响，并注明哪些调用方不在本次调查范围内。</p>
+</div>
 <h2 id="agent-review-example">变更跨越多个模块边界时</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>多位评审者可能重复同一项检查，遗漏同一个风险。<strong>固定同一份代码版本，给每位评审者分配不同的问题。</strong>一人追踪模块边界，一人验证行为，另一人检查测试能否捕获回归。</p>
+</div>
 <p>一个审查者可以负责多个关于本地变更的问题。当共享服务及其调用者同时发生变化时，给智能体相同的修订内容，但分配不同的任务。让每个智能体独立评估自身的风险，然后再<a href="#agent-review-decision">比较结果</a>。</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="针对同一版代码，分别审查行为、接口和重复逻辑。先复现问题，再决定如何处理。">同一份规格说明和同一版代码
   |
@@ -7266,14 +7699,22 @@ orders.py 传入了 store，但 find_status 只比较订单号。
 </tbody>
 </table>
 <p>在审查之后，恢复正常工作功能并运行所有五个测试。使用<a href="#agent-practice-checklist">agentic开发检查清单</a>进行验证。在第二次迭代中，将<a href="#agent-skills">该检查点转化为技能</a>。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>对每个重要风险，找到实际观察结果或明确列出的待查问题。核对每项结论对应的代码版本。</p>
+</div>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-code-entropy"><span>← 上一章</span>控制代码库的熵</a><a class="chapter-next" href="#agent-skills"><span>下一章 →</span>何时将检查整理为技能</a><a class="chapter-core" href="#agent-practice-checklist"><span>继续必修课程 →</span>高效使用智能体进行开发的检查清单</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/05-skills.md" data-track="advanced">
 <h1 id="agent-skills">何时将检查整理为技能</h1>
 <p class="document-path">第 4 部分 · 进阶阅读</p>
-<p>对于一次性查询，一个命令就足够了。但当相同的流程需要在多个任务中重复执行时，就需要将其封装成一个<strong>技能</strong>：描述何时使用该技能以及需要提供什么结果。我们已经有<a href="#agent-regression-suite">五份自动查询测试</a>了。</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>每换一个智能体，都要重新解释同一套流程。<strong>把流程整理成技能，写清适用条件、执行步骤和报告要求。</strong>智能体就能在合适的时候选用该技能，并报告各个关键步骤的结果。</p>
+</div>
+<p>一次性检查用一条命令就够了。下面把<a href="#agent-regression-suite">五个查询测试</a>和手动核对步骤整理成一项<strong>技能</strong>（<em>skill</em>）。</p>
 <h2 id="agent-skill-authoring">SKILL.md 应包含什么</h2>
-<p><strong>在开始之前</strong>。首先使用 <code>python3 -m unittest -v test_orders</code> 运行这<a href="#agent-regression-suite">五份测试</a>。你可以手动按照步骤进行操作。为了检查自动发现功能，需要使用支持技能的客户端。</p>
+<p><strong>开始之前。</strong> 先用 <code>python3 -m unittest -v test_orders</code> 运行这<a href="#agent-regression-suite">五个测试</a>。你可以手动执行流程。要检查自动发现功能，需要使用支持技能的客户端。</p>
 <p>考虑一个名为<code>check-orders</code>的技能。在智能体技能格式中，它包含一个目录、一个<code>SKILL.md</code>文件以及一小套元数据。<code>name</code>值与目录名称相匹配。智能体客户端使用<code>description</code>来决定该技能适用于哪些任务。示例、参考或脚本可以与其一同存在。请使用主练习中的<code>orders.py</code>和<code>test_orders.py</code>尝试运行以下文件。</p>
 <pre><code class="language-markdown">---
 name: check-orders
@@ -7292,6 +7733,10 @@ description: 在门店筛选、订单号比较或订单不存在时的处理逻�
    如果其他测试失败，用该测试的输入再次执行命令。
 </code></pre>
 <p>规则“在更改后检查两个门店”适用于整个项目。<code>check-orders</code>技能规定了何时执行命令、以何种顺序执行以及如何验证结果。工具会执行这些命令。在这里，使用本地Python即可满足需求。如果你需要外部工具，可以通过MCP将其连接到客户端。<a href="#60-mcp">MCP的工作原理</a> · <a href="https://agentskills.io/specification" rel="noopener noreferrer" target="_blank">智能体技能规范</a></p>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>你从食谱目录里找到了苹果蛋糕的做法。配方告诉你什么时候开烤箱，怎样用竹签检查蛋糕中心是否烤熟。技能描述帮你选对流程，正文指导操作，最后的检查告诉你任务是否完成。</p>
+</div>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="在 harness 中，项目规则和技能说明指导智能体选择本地命令或通过 MCP 连接的外部工具。">                  智能体工作环境
 
    AGENTS.md                       SKILL.md
@@ -7305,9 +7750,17 @@ description: 在门店筛选、订单号比较或订单不存在时的处理逻�
   本地命令                      外部工具
   python3 -m unittest           需要时通过 MCP 调用
 </code></pre>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>在新会话中，告诉智能体任务和 <code>SKILL.md</code> 的路径。对照流程核实实际执行的命令和报告内容。接下来再单独检查智能体能否自行选中这项技能。</p>
+</div>
 <h2 id="agent-skill-discovery">在 Claude Code 中使用技能</h2>
-<p>要在本地<strong>Claude Code</strong>会话中尝试<code>check-orders</code>，请将文件放在<code>.claude/skills/check-orders/SKILL.md</code>处，然后在客户端打开项目。更改查询后，使用<code>/check-orders</code>调用技能。当智能体自行选择技能时，其描述非常重要。 假设你明天开始为另一个客户工作，而<code>/check-orders</code>这个技能缺失了。对于这项任务，给智能体提供通往<code>SKILL.md</code>的路径，并让它按照步骤进行操作。如果你打算经常使用这个技能，那么需要检查那个客户是如何发现这些技能的。 <a href="https://code.claude.com/docs/en/skills" rel="noopener noreferrer" target="_blank">技能在Claude Code中</a></p>
-<p>在渐进式加载模式下，客户端最初会展示一个包含名称和简短描述的目录。当选择一个技能时，系统会提供主要的操作说明。智能体会根据需要读取相关的文件，因此每个任务都不会占用大量的上下文窗口空间。执行过程取决于可用的工具、权限以及已安装的环境。 如果测试数据无法获取，请说明仍需验证的情况。<a href="#agent-regression-suite">针对练习的测试</a> · <a href="https://agentskills.io/client-implementation/adding-skills-support" rel="noopener noreferrer" target="_blank">为客户添加技能支持</a></p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>客户端能列出技能，智能体却把它用在了不合适的任务上。<strong>在描述中写清哪些任务特征应触发该技能。</strong>描述过宽会引发多余操作，过窄又会错过适用场景。</p>
+</div>
+<p>要在本地 <strong>Claude Code</strong> 会话中试用 <code>check-orders</code>，请把文件放在 <code>.claude/skills/check-orders/SKILL.md</code>，然后在客户端打开项目。修改查询后，用 <code>/check-orders</code> 调用技能。智能体自行选择技能时，技能描述很重要。假设明天你换了一个客户端继续工作，发现没有 <code>/check-orders</code> 命令。要完成当前任务，只需告诉智能体 <code>SKILL.md</code> 的路径，让它按步骤执行。如果打算经常使用这项技能，请确认新客户端在哪些位置查找项目技能。<a href="https://code.claude.com/docs/en/skills" rel="noopener noreferrer" target="_blank">Claude Code 中的技能</a></p>
+<p>采用渐进式加载时，客户端先提供一份包含名称和简短描述的目录。选中技能后，客户端才提供主要指令。智能体按需读取辅助文件，这样就不必在每个任务中都把几十份长流程放进上下文窗口。命令能否执行取决于可用的工具、当前权限和已安装的环境。如果缺少测试数据，请说明还有哪个用例需要验证。<a href="#agent-regression-suite">练习所用的测试</a> · <a href="https://agentskills.io/client-implementation/adding-skills-support" rel="noopener noreferrer" target="_blank">为客户端添加技能支持</a></p>
 <pre><code class="language-text">可用技能描述 → 任务是否匹配？
                               ├─ 是  → 打开 SKILL.md → 阅读所需资料 → 验证结果
                               └─ 否  → 按常规流程处理
@@ -7334,21 +7787,45 @@ description: 在门店筛选、订单号比较或订单不存在时的处理逻�
 </tr>
 </tbody>
 </table>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>分别给出一个适用请求和一个措辞相似但目的不同的请求。记录智能体是否选择了技能、实际执行了什么。</p>
+</div>
 <h2 id="agent-skill-provenance">更新技能前的检查</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>技能名称没变，实际执行的命令却可能变了。<strong>核实来源和版本，再检查指令、脚本和依赖项的变化。</strong>新命令可能需要过去从未用过的权限。</p>
+</div>
 <p>假设<code>check-orders</code>的编写者将其命令从<code>SKILL.md</code>移动到<code>scripts/check_orders.py</code>。菜单名称保持不变。只有当客户允许并执行调用脚本的命令时，新的代码才会运行。</p>
 <ol>
 <li>确定安装副本的来源仓库以及被审核的版本。将整个技能目录与提议的版本进行比较，包括脚本和依赖项。固定一个版本可以使选择过程具有可重复性。将任何哈希值与来自可信来源的值进行比较。</li>
 <li>查询已更改的命令。如果简单的查询突然需要网络库、生产凭证或编辑订单的权限，请确定哪个任务需要这种访问权限。检查新包裹的来源以及它安装的内容。仅仅匹配模型建议的名称是不够的。</li>
 <li>在练习目录中对虚构订单进行更新，无需使用生产凭据。将版本号和两个门店的响应记录到<code>md_protocols/</code>中的Markdown日志中，以记录技能更新的过程。对于MCP服务器，同样需要检查源、版本以及实际的启动命令。<a href="#agent-tool-identity">权限检查的位置</a> · <a href="https://agentskills.io/specification" rel="noopener noreferrer" target="_blank">智能体目录的内容</a></li>
 </ol>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>在隔离环境中用测试数据重做熟悉的场景。对照已审核的版本，比较实际操作、申请的权限和结果。</p>
+</div>
 <h2 id="agent-instruction-discovery">Codex 指令文件参考</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>会话开始时，智能体可能还没收到目标模块的规则。<strong>确认工作目录如何影响指令文件的加载范围和规则的优先级。</strong>从项目根目录和模块目录启动时，客户端加载的指令可能不同。</p>
+</div>
 <p><strong>注意文件名末尾的 S。</strong> Codex 默认查找 <code>AGENTS.md</code>。如果项目已有 <code>AGENT.md</code>，可以配置 <code>project_doc_fallback_filenames = ["AGENT.md"]</code>。在同一目录下，标准文件名优先于备用文件名。其他客户端的查找规则需要单独核实。<a href="https://learn.chatgpt.com/docs/agent-configuration/agents-md" rel="noopener noreferrer" target="_blank">Codex 中的项目指令</a></p>
 <p>在Git项目中，Codex的运作方式是从Codex目录中的个人指令开始（通常为<code>~/.codex</code>）。随后，Codex会读取项目根目录下的文件，直到到达工作目录。更具体的文件则用于细化这些通用指令。每个目录最多只能有一个相关文件，其中<code>AGENTS.override.md</code>的优先级高于<code>AGENTS.md</code>。 在较大的项目中，与导入相关的规则可能存在于<code>services/import/AGENTS.md</code>文件中。从根节点开始并不会自动将那个嵌套文件包含到启动流程中。在<code>services/import</code>中启动一个新的会话，并让其列出它读取的指令以及测试命令。 <a href="https://learn.chatgpt.com/docs/agent-configuration/agents-md" rel="noopener noreferrer" target="_blank">指令性发现命令</a></p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>分别在根目录和子目录开启新会话。找到每条生效规则的来源文件，核对它的适用范围。</p>
+</div>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-cross-review"><span>← 上一章</span>基于风险的独立审查</a><a class="chapter-next" href="#agent-external-tools"><span>下一章 →</span>智能体使用外部服务时</a><a class="chapter-core" href="#agent-practice-checklist"><span>继续必修课程 →</span>高效使用智能体进行开发的检查清单</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/external-tools.md" data-track="advanced">
 <h1 id="agent-external-tools">智能体使用外部服务时</h1>
 <p class="document-path">第 4 部分 · 进阶阅读</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>智能体可能传入一个格式正确、却属于他人的资源标识符。<strong>服务端要核实已认证用户是否有权对该资源执行指定操作。</strong>参数格式正确并不能证明用户拥有访问权限。</p>
+</div>
 <p>使用<code>orders.py</code>，你可以运行本地命令来检查其中任一商店。现在假设支持要求你将智能体连接到一个订单服务中，每个操作员只能访问指定商店。在给智能体一个查询工具之前，确定代表特定操作员发出的呼叫可以返回谁的命令。然后使用相同的虚构命令来比较两种方法来查取它们。<a href="#agent-tool-identity">操作员可以进入哪家店？</a> · <a href="#agent-tool-evals">哪个检查工具适合任务？</a></p>
 <h2 id="agent-tool-identity">服务如何判断可以查询谁的订单</h2>
 <p>扩展这个例子。一个智能体登录后，应用程序会从访问服务处获取其允许的门店列表。Passage 的某位智能体请求 A-17。智能体提议使用 <code>find_order(store="passage", number="A-17")</code>。如果参数被设置为 <code>depot</code>，那么谁的权限将主导这个请求呢？</p>
@@ -7358,9 +7835,21 @@ description: 在门店筛选、订单号比较或订单不存在时的处理逻�
            ├─ 允许 → 以只读权限调用订单服务
            └─ 拒绝 → 不透露其他门店的订单信息
 </code></pre>
+<div class="admonition analogy">
+<p class="admonition-title">生活中的例子</p>
+<p>在自提点，工作人员根据运单号找到包裹，交付前再核对领取人和订单上的收件人信息。运单号回答的是“哪个包裹”，要知道“谁能领取”还得单独核实。</p>
+</div>
 <p>一种设计方式是在工作环境和服务之间设置一个可信的代理。它会从经过认证的会话中获取用户的身份信息，在运行智能体建议的脚本之外的过程中存储或获取服务凭证，并允许与所需服务的连接。接收服务的智能体会验证词元的受众身份以及允许的操作。 在MCP中，使用OAuth时，词元会与接收服务器绑定。下游API调用需要与该API相关的有效凭证。日志只需要操作ID和访问决策即可。 <a href="https://modelcontextprotocol.io/specification/latest/basic/authorization" rel="noopener noreferrer" target="_blank">MCP授权</a></p>
 <p><strong>使用测试数据进行验收检查。</strong> 对于只能访问 Passage的操作员来说，尝试进行三次请求。<code>passage / A-17</code> 应该返回 “已发货”。<code>depot / A-17</code> 应该在返回该订单的任何详细信息之前被拒绝。尝试使用只读权限更改状态也应该被拒绝，保持记录不变。这些检查涵盖了账户集成。 在我们的本地 <code>orders.py</code> 中，操作员可以访问两个门店。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>用同一测试账号分别请求有权和无权访问的对象。确认拒绝响应没有泄露他人的数据。</p>
+</div>
 <h2 id="agent-tool-evals">比较两种订单查询工具</h2>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>两个工具能给出相同答案，所需步骤却不同。<strong>在相同任务、数据和权限下比较它们。</strong>这样可以看出每个接口为得到正确答案需要多少次调用、返回多少额外数据。</p>
+</div>
 <p><strong>在开始之前。</strong> 使用 Python 3 和 <a href="#agent-order-example">orders.py</a>，结合三个原始的订单数据。输出中的每对数据都包含了一个结果以及一个调用次数。所有页面都是本地构建的。</p>
 <p>确定了可以读取哪些行之后，需要考虑智能体使用这些行的便利性。操作员需要一个数字的状态。你可以选择<code>list_orders</code>，这样每次从选定的门店读取一行数据，并返回指向下一页的指针。或者选择<code>find_order</code>，这种方式同样需要一个订单编号。这两种方式都是只读的，并且仅限于允许使用的门店。哪种接口更适合这项任务呢？</p>
 <p>在工作中的<code>orders.py</code>旁边保存<code>compare_tools.py</code>。它模拟了智能体在本地对工具的响应。当页面大小为1时，即使有三条记录，分页功能仍然可见。该脚本展示了如果智能体不断查询页面直到找到匹配项或到达最后一页时，它会收到什么结果。</p>
@@ -7437,17 +7926,21 @@ for shop, number in [(&quot;depot&quot;, &quot;b-04&quot;), (&quot;passage&quot;
 <li>在<code>md_protocols/20261211T130000Z-order-tools-eval.md</code>中，记录模型使用报告中的正确结果、调用次数、重试次数、实际输入和输出词元，以及达到可接受答案所需的时间。</li>
 </ol>
 <p>对新鲜请求进行测试描述。如果每条请求都在授予的权限范围内得到正确的答案，那么这两种方式都是可行的。 <a href="https://www.anthropic.com/research/writing-tools-for-agents" rel="noopener noreferrer" target="_blank">工具评价实例</a></p>
-<div class="admonition analogy">
-<p class="admonition-title">生活中的例子</p>
-<p>在衣帽间里，你可以一次查看一页的库存信息，或者询问哪个挂钩负责处理特定工单要求的衣物。要找到某件衣物，使用工单更为方便。但要了解完整的库存情况，就需要使用库存清单。只有在知道访客前来目的之后，才能比较这两种方法的有效性。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>分别测试查到和查不到的情况。比较正确率、响应数据量和重试次数，再测算智能体从开始到通过验收的成本。</p>
 </div>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-skills"><span>← 上一章</span>何时将检查整理为技能</a><a class="chapter-next" href="#agent-recovery"><span>下一章 →</span>在收到响应之前执行中断</a><a class="chapter-core" href="#agent-practice-checklist"><span>继续必修课程 →</span>高效使用智能体进行开发的检查清单</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/operation-recovery.md" data-track="advanced">
 <h1 id="agent-recovery">在收到响应之前执行中断</h1>
 <p class="document-path">第 4 部分 · 进阶阅读</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>响应丢失后，无法确定服务是否已执行请求。<strong>发送前持久化操作标识和参数。发生故障后，如果服务支持查询，就用原标识核对结果。</strong>如果没有幂等性保证，重试可能导致重复操作。</p>
+</div>
 <p>在<a href="#agent-work-journal">任务日志</a>中，你找到了该命令，并重复了查询订单的操作。现在考虑一个不同的请求。一位客户希望他们的包裹被保留更长时间，操作员批准了创建一张工单。你的智能体发送了请求，但失去了连接。日志显示请求已发送，但没有工单编号。 要求另一位智能体“完成工作”可能会生成第二张工单。你如何查明第一张工单的后续情况呢？</p>
-<p>智能体的上下文包含了它在当前步骤中所看到的信息。日志记录了为什么操作员请求了扩展操作，这些信息对于新智能体来说非常重要。为了与服务进行交互以检查结果，程序需要<strong>持久的操作状态</strong>：包括键、参数以及最后的确认信息。在发送之前，请保存键，并在重启后将其保存在易于访问的位置。 这个示例使用了数据库文件。如果工作目录在进程结束后会消失，那么需要将状态保留在外部。 <a href="#tool-idempotency">一能钥匙如何运作</a></p>
+<p>模型上下文包含智能体在当前步骤看到的信息。Markdown 日志说明了操作员为什么要申请延长保管期限。要向服务核实结果，程序还需要持久保存<strong>操作状态</strong>，包括操作标识、参数和最近一次确认。发送前保存操作标识，确保重启后还能读取。示例用数据库文件保存这些信息。如果进程退出时工作目录也可能消失，就把操作状态保存在目录之外。<a href="#tool-idempotency">幂等键的工作原理</a></p>
 <p>第一次练习中，服务创建了工单 <code>T17</code>。<code>X</code> 表示响应丢失。如果查询时服务无法确认工单是否已创建，结果就仍然未知。</p>
 <pre class="ascii-diagram"><code class="language-text" role="img" aria-label="客户端在发送请求前保存 op-42。服务创建了 T17，但响应丢失。重启后，客户端用同一操作键查询并保存确认结果。">客户端                服务端
   |                       |
@@ -7463,8 +7956,8 @@ for shop, number in [(&quot;depot&quot;, &quot;b-04&quot;), (&quot;passage&quot;
 </code></pre>
 <h2 id="agent-recovery-exercise">运行两次，只创建一张工单</h2>
 <p><strong>在开始之前：</strong> 请在一个新的目录下运行 <code>python3 -c "import sqlite3; print(sqlite3.sqlite_version)"</code>。版本号用于确认该模块是可用的。为每个场景使用独立的目录，这样每个场景都会拥有属于自己的日志文件。</p>
-<p>对于这个可选示例来说，对 SQLite 表和事务有一定的了解会有所帮助。将 <code>recover_ticket.py</code> 保存在一个新的空目录中。一个 SQLite 数据库用于记录应用程序的日志，另一个则用于记录取货过程中的操作。会话处理了对订单 <code>passage / A-17</code> 的请求 <code>request-7</code>，并将 <code>op-42</code> 作为外部操作的键进行保存。在真实的系统中，不同的请求会对应不同的键。</p>
-<p>这个示例会修复ID为<code>request-7</code>、<code>op-42</code>和<code>T17</code>的记录。这两个数据库都不会存储订单参数。<code>INSERT OR IGNORE</code>可以防止因唯一键而出现的重复插入，但不会检查参数是否匹配。在服务中，应该使用相同的键来存储这些记录，并拒绝使用不同的参数进行重复操作。</p>
+<p>这个可选练习需要了解 SQLite 的表和事务。把 <code>recover_ticket.py</code> 保存到一个新的空目录。一份 SQLite 数据库充当应用日志，另一份模拟自提点的业务系统。会话处理订单 <code>passage / A-17</code> 的申请 <code>request-7</code>，并保存外部操作标识 <code>op-42</code>。真实系统应为不同的申请分配不同的标识。</p>
+<p>示例中的标识符 <code>request-7</code>、<code>op-42</code> 和 <code>T17</code> 都是固定值。两个数据库都省略了订单参数。<code>INSERT OR IGNORE</code> 能避免重复插入相同唯一键的记录，但不会比对参数。真实服务应将参数和操作标识一起保存，拒绝用同一标识提交不同的参数。</p>
 <pre><code class="language-python">import argparse
 import sqlite3
 
@@ -7508,21 +8001,32 @@ with session:
 print(&quot;服务已确认工单&quot;, receipt[0])
 </code></pre>
 <ol>
-<li>运行 <code>python3 recover_ticket.py send</code>。该脚本会提交两个事务，并退出，同时输出示例代码75，其中响应信息丢失。对于此请求，<code>session.db</code> 包含一个键和一个空的结果字段。该工单已经存在于 <code>service.db</code> 中。</li>
-<li>在同一目录下运行 <code>python3 recover_ticket.py resume</code>。新的进程会读取键，向服务请求结果，然后报告 “服务已确认工单 T17。” 重复步骤 <code>resume</code>。工单编号保持不变，仍然只有一个工单。</li>
-<li>从一个全新的、空白的目录开始，直接运行 <code>resume</code>，指向同一个脚本。会看到“日志中没有此操作。”这样的提示。程序只会报告那些它有保存的键的请求。如果键存在，但服务无法确认结果，那么该操作将处于待处理状态，需要重新进行协调处理。</li>
-<li>在另一个空目录中，复制该脚本，并在顶层将 <code>raise SystemExit(75)</code> 插入到 <code>service = sqlite3.connect("service.db")</code> 之前。运行 <code>send</code>，删除已插入的行，然后运行 <code>resume</code>。预期输出为 “尚未确认创建成功”，退出 1。日志中已经包含了该键，但服务没有相关的工单。仅拥有该键并不能确保成功。</li>
+<li>运行 <code>python3 recover_ticket.py send</code>。脚本提交两笔事务后以退出码 75 结束，模拟响应丢失。此时 <code>session.db</code> 中已经保存了操作标识，结果字段仍为空，而 <code>service.db</code> 中已经有了工单。</li>
+<li>在同一目录下运行 <code>python3 recover_ticket.py resume</code>。新进程读取操作标识并向服务查询结果，输出“服务已确认工单 T17”。再次运行 <code>resume</code>，工单号应保持不变，服务中仍然只有一张工单。</li>
+<li>在另一个空目录中，指定同一脚本的路径，直接运行 <code>resume</code>。预期提示为“日志中没有此操作”。程序需要已保存的操作标识才能核对结果。若标识还在，但服务无法确认结果，就将操作保留为待核对状态。</li>
+<li>把脚本复制到另一个空目录。在 <code>service = sqlite3.connect("service.db")</code> 前插入一行 <code>raise SystemExit(75)</code>，不加缩进。运行 <code>send</code>，删除插入的那一行，再运行 <code>resume</code>。预期提示为“尚未确认创建成功”，退出码为 1。日志已保存操作标识，服务却还没有工单。仅凭标识无法确认操作成功。</li>
 </ol>
-<p>一旦获得确认，请将“The system of record returned T17 for op-42”添加到<code>md_protocols/</code>中的Markdown恢复日志中。现在可以将工单编号提供给操作员。如果客户后来询问订单的当前状态，请再次使用操作员的权限查询该状态。自创建工单以来，状态可能已经发生变化。</p>
+<p>运行 <code>resume</code> 后，分别在第 2 步和第 4 步使用的目录中执行以下命令，查看工单表。</p>
+<pre><code class="language-sh">python3 -c &quot;import sqlite3; print(list(sqlite3.connect('service.db').execute('SELECT operation, ticket FROM tickets')))&quot;
+</code></pre>
+<p>收到确认后，在 <code>md_protocols/</code> 的 Markdown 恢复日志中写下“业务系统为 op-42 返回了工单号 T17”。现在可以把工单号告知操作员。如果顾客稍后询问订单的当前状态，请用操作员的权限重新查询。自工单创建以来，订单状态可能已经改变。</p>
 <div class="admonition analogy">
 <p class="admonition-title">生活中的例子</p>
 <p>在付款后，收银员的收据立即用完了。收银员仍然记得交易编号，而支付系统也记录了支付结果。下一班收银员会使用这个编号来验证支付情况，并打印出确认单。上面写着“顾客前来付款”的说明，这解释了当时的状况，但既无法证明支付成功，也无法保证再次收费是安全的。</p>
+</div>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>第 1 步中，服务已创建工单，但响应丢失了。第 2 步中，再次运行 <code>resume</code> 应确认同一个工单号，表中仍应只有一行 <code>[('op-42', 'T17')]</code>。第 4 步中，操作在写入前中断，表为空（<code>[]</code>），客户端无法确认工单是否已创建。</p>
 </div>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-external-tools"><span>← 上一章</span>智能体使用外部服务时</a><a class="chapter-next" href="#agent-practice-checklist"><span>下一章 →</span>高效使用智能体进行开发的检查清单</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/agent-development/checklist.md" data-track="core">
 <h1 id="agent-practice-checklist">高效使用智能体进行开发的检查清单</h1>
 <p class="document-path">第 4 部分 · 必修课程</p>
+<div class="admonition principle">
+<p class="admonition-title">工程原则</p>
+<p>有规则文件并不代表团队实际遵守了规则。<strong>用近期工作的证据评估每项实践。</strong>运行过的命令、执行结果或可复现的评审发现能说明何时真正用到了这项做法。</p>
+</div>
 <p>从最近完成的任务开始。在命令、代码变更或测试记录中查找每项实践的依据。选择“经常使用”之前，再核实最近几个适用的任务。可选等级为<span data-rating="regular">经常使用</span>、<span data-rating="sometimes">偶尔使用</span>、<span data-rating="next">值得采用</span>、<span data-rating="unneeded">暂不需要</span>。</p>
 <table>
 <thead>
@@ -7586,6 +8090,10 @@ print(&quot;服务已确认工单&quot;, receipt[0])
 </tbody>
 </table>
 <p>下次任务先选一项改进，针对实际发生过的延误或错误。例如，Codex 用完了额度，你用 Claude Code 花了半小时才重建调查过程，那就先写交接日志。下一次看看接手的智能体能否仅凭日志一次就复现最后的检查。</p>
+<div class="admonition result-check">
+<p class="admonition-title">如何验证结果</p>
+<p>下次遇到同类任务时再评估一次。比较人工介入次数，以及验收前发现了哪些错误。</p>
+</div>
 <nav class="chapter-nav" aria-label="章节导航"><a class="chapter-previous" href="#agent-recovery"><span>← 上一章</span>在收到响应之前执行中断</a><a class="chapter-next" href="#book-conclusion"><span>下一章 →</span>从问题到经过验证的结果</a></nav>
 </article>
 <article class="document markdown-body" data-path="chapters/conclusion.md" data-track="core">

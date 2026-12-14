@@ -53,6 +53,9 @@ Si las etiquetas finales no explican un error, compare las puntuaciones en el pr
 
 Supongamos que la aplicación solicita un objeto con solo el campo `can_be_used`. En ambas variantes, compare las puntuaciones de continuación después de exactamente el mismo prefijo de respuesta, como `{"can_be_used":`.
 
+!!! analogy "Analogía cotidiana"
+    Dos navegadores te guían por la misma calle hasta un cruce. Uno indica que gires y el otro que sigas recto. Compara sus decisiones en ese cruce. Tres giros después, cada uno ya calcula la ruta desde un lugar distinto.
+
 ### Paso 1. Los datos antes de la regla {#_12}
 
 Registra la entrada y salida exactas. Si el tiempo de ejecución devuelve probabilidades de registro, busque el primer token donde difieren las continuaciones válidas `true` y `false`. Ten en cuenta el espacio después del colon y el tokenizador utilizado por este modelo.

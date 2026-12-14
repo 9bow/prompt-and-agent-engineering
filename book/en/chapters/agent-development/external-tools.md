@@ -1,5 +1,8 @@
 # When an agent uses an external service {#agent-external-tools}
 
+!!! principle "Engineering principle"
+    An agent can supply a valid ID for someone else’s resource. **Have the service check the authenticated user’s permission for the specific resource and action.** Well-formed arguments alone say nothing about access rights.
+
 With `orders.py`, you could check either store by running a local command. Now suppose support asks you to connect the agent to an order service where each operator has access only to their assigned stores. Before giving the agent a lookup tool, establish whose orders a call made on behalf of a particular operator can return. Then use the same fictional orders to compare two ways to look them up. [Which stores may the operator access?](#agent-tool-identity) · [Which lookup tool fits the task?](#agent-tool-evals)
 
 ## How the service decides whose order can be read {#agent-tool-identity}
@@ -14,11 +17,20 @@ model    → proposes a tool name and arguments
            └─ denied  → refuse without disclosing the other store’s order
 ```
 
+!!! analogy "Everyday analogy"
+    At a parcel counter, the tracking number tells the clerk which box to fetch. Before handing it over, the clerk checks the recipient against the order. The number answers “Which parcel?” A separate check answers “Who may collect it?”
+
 One design puts a trusted broker between the working environment and the service. It takes the user’s identity from an authenticated session, stores or obtains service credentials outside the process that runs agent-suggested scripts, and permits the connection to the required service. The receiving service verifies the token’s audience and allowed operations. With OAuth in MCP, the token is bound to the receiving server. A downstream API call needs credentials valid for that API. The log needs only an operation ID and the access decision. [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 
 **Acceptance checks using test data.** For an operator with access only to Passage, try three requests. `passage / A-17` should return “Shipped.” `depot / A-17` should be denied before any details of that order are returned. Trying to change the status with read-only access should also be denied, leaving the record intact. These checks cover the account integration. In our local `orders.py`, the operator has access to both stores.
 
+!!! result-check "How to verify the result"
+    With one test account, request an allowed object and a restricted one. Check that the denial reveals no private data.
+
 ## Comparing two lookup tools {#agent-tool-evals}
+
+!!! principle "Engineering principle"
+    Two tools return the same answer in different numbers of steps. **Compare them on the same tasks and data with identical permissions.** This reveals how many calls and how much extra data each interface needs for a correct answer.
 
 **Before you start.** Use Python 3 and [orders.py](#agent-order-example) with the three original orders. Each pair in the output contains a result and a call count. All pages are built locally.
 
@@ -80,5 +92,5 @@ Run `python3 compare_tools.py`. The first tuple shows the list-based answer and 
 
 Test descriptions on fresh requests. Both paths are acceptable if each gives the correct answer within the permissions granted. [Examples of tool evaluation](https://www.anthropic.com/research/writing-tools-for-agents)
 
-!!! analogy "Everyday analogy"
-    In a coatroom, you can read the inventory one page at a time or ask which hook holds the coat for a particular claim ticket. For finding one coat, the ticket is convenient. For a full stock count, you need the inventory. You can compare the methods only after you know why the visitor came.
+!!! result-check "How to verify the result"
+    Test both a hit and a miss. Compare accuracy, response volume and retries, then measure the agent’s cost through acceptance.

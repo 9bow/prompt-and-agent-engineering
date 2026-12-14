@@ -1,5 +1,8 @@
 # Spec-driven development {#agent-spec}
 
+!!! principle "Engineering principle"
+    Two implementers read the same request differently. **For each requirement, record an input, an action and an observable outcome.** This gives different implementations a common test and exposes gaps before coding starts.
+
 “Find the order by number” is enough for someone standing behind the counter. They already know which store they are in. An agent changing the lookup service needs that condition spelled out. In *spec-driven development* (SDD), you write down the agreement with the operator before implementation and keep an example you can check alongside it. If you open the project in another client tomorrow, give it the same file. [A workflow from GitHub Spec Kit](https://github.com/github/spec-kit)
 
 ## A one-page specification {#agent-spec-example}
@@ -15,14 +18,20 @@ Ask the agent to write the specification for this feature in Markdown at `md_spe
 | A miss ends the search in the selected store | If only Depot has B-04, an operator at Passage sees “Order not found.” |
 | Viewing the status leaves orders unchanged | Copy the records, perform a lookup, and compare the entire list with the copy. Try both a hit and a miss. |
 
+!!! analogy "Everyday analogy"
+    You order a wardrobe. Your long coat must hang clear of the bottom. You can check that at delivery by hanging up the coat. As long as it fits, the carpenter can choose how to mount the rail.
+
 Once you agree on the specification, the agent uses it to change `orders.py`, add checks to `test_orders.py`, and update the lookup guide in `docs/order-status.md`. A change in limits or response format also calls for updates to the affected API reference pages and examples. Link the implementation, guides, verification log, and independent review from the specification. [Where to keep the results](#agent-project-records)
 
 Distinguish the rule from the implementation decision. “The store is part of the lookup” applies to an in-memory list and to a SQL query. Three orders in a list are enough for the first exercise. In production, deciding which stores an operator may select is an access-control question. The [local example](#agent-order-example) assumes access to both stores. [Checking that records survive unchanged](#agent-acceptance-evidence)
 
-!!! analogy "Everyday analogy"
-    When you order a wardrobe, you specify that a long coat must fit under the rail. The carpenter chooses how to mount the rail. Similarly, specify whose order status the operator will receive and leave the storage design to the developer.
+!!! result-check "How to verify the result"
+    Give a colleague the specification and a new boundary case. If two incompatible answers fit, ask the owner to clarify the rule.
 
 ## From specification to change {#agent-spec-to-change}
+
+!!! principle "Engineering principle"
+    A test expects one behavior and the specification promises another. **Establish whether the agreed rule has changed before editing either one.** Otherwise you risk encoding a bug in the test or restoring obsolete behavior.
 
 1. Choose one functional increment, a small result the user can already verify. Follow a request from the operator’s command through to the status. Add the same number at the other store. This second example exposes a defect that the first example misses.
 2. Write down who supplies the store code, which function looks up the order, and how the caller handles a miss. These three questions help you see whether everyone understands the interface.
@@ -31,7 +40,13 @@ Distinguish the rule from the implementation decision. “The store is part of t
 
 When a rule permits two outcomes, keep the example under open questions in `md_specs/order-status.md` and ask the data owner to decide. For example, `a-17` and `A-17` at the same store produce the same normalized key. Until the owner decides how to handle duplicates, neither row is a reliable reference.
 
+!!! result-check "How to verify the result"
+    Trace a disputed case from the requirement to the test result. If the expected answer remains unsettled, record an open question.
+
 ## When to ask for a plan before the first edit {#agent-research-plan}
+
+!!! principle "Engineering principle"
+    A different interface may already expose the capability you need. **Before a large edit, ask the agent to trace the data and locate existing callers.** Reusing an operation can take an entire module out of the change.
 
 After [project orientation](#agent-session-warmup), you have a specific assignment. A customer gives a tracking number, but the operator can only search by order number. You agree that the operator must be able to find the order by its tracking number at the selected store. Older orders without shipments must still be searchable by order number. Which code needs to change?
 
@@ -42,5 +57,8 @@ Ask the agent to investigate before editing.
 Suppose the first plan proposes adding a field to the import. When you review the shipping client together, you find an existing call that takes a store and tracking number and returns the order number. You can drop the import change from the plan.
 
 Walk through the revised plan. The form sends the type of number entered. For a tracking number, the service obtains the order number and runs the existing lookup in the same store. Once agreed, save the plan and acceptance criteria for this feature in `md_specs/tracking-lookup.md`. Include checks for both ways of finding an order. Look up a known shipment, then use an order number to find an older order. If it is unclear whether the shipping service scopes its response to the selected store, record that question and verify the contract before implementation. For a local fix whose cause you have already reproduced, the [shorter loop](#agent-first-run) is enough. [An example execution plan in the OpenAI Cookbook](https://developers.openai.com/cookbook/articles/codex_exec_plans)
+
+!!! result-check "How to verify the result"
+    For each proposed edit, ask which scenario would fail without it. Name an existing scenario that must keep working, too.
 
 Next, [prepare the agent’s working environment](#agent-harness).

@@ -4,6 +4,9 @@
 
 “Damn delicious! I’ll be back tomorrow.”（太好吃了！我明天还来。）咖啡馆老板想知道顾客是否喜欢这里的食物，审核员则需要判断这条评论能否立即发布。本例中，编辑将英文单词“damn”列入了需要审核的词表。
 
+!!! analogy "生活中的例子"
+    一家报社另有规定，来信中的私人电话号码要删掉后才能刊登。有位读者写信感谢编辑部，并留下了电话号码。删掉号码后，这封信就可以刊登了，信中的情感仍然是正面的。
+
 ```text
 ## RULES
 Label author_sentiment as POSITIVE, NEGATIVE or NEUTRAL.

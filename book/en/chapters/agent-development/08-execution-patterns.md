@@ -1,5 +1,8 @@
 # Picking up the work when your agent becomes unavailable {#agent-execution}
 
+!!! principle "Engineering principle"
+    A session can end just after an important observation. **As you work, record the revision tested, command, actual result and next step.** A successor can distinguish completed work from plans without the chat history.
+
 For this handoff, take the project as it stood before acceptance. The directory already contains `orders.py` with the A-17 lookup bug and `test_orders.py` with the [first four tests](#agent-script-parity). You have reproduced the bug. You asked Claude Code to fix the lookup. While you were replying to support, the client reported that you had hit your usage limit. The agent’s last message was “I’ll check the condition in `find_status`.” Did it save a change? Did it run the tests? The conversation leaves both questions open.
 
 ## What to save while the agent is available {#agent-handoff}
@@ -8,7 +11,13 @@ For this handoff, take the project as it stood before acceptance. The directory 
 
 For a small fix, it makes sense to stay in the same session while it is available and already has the evidence it needs. As soon as the agent reproduces the failure, ask it to record the command and actual result in its Markdown session log in `md_protocols/`. Add another entry when a file changes, a check finishes, or the agent reaches a question only you can answer. A few lines at each of these points let you pick up the work after an unexpected interruption.
 
+!!! result-check "How to verify the result"
+    Imagine the session ended right now. Could someone repeat the last check from the files and notes already saved?
+
 ## One Markdown log per session {#agent-work-journal}
+
+!!! principle "Engineering principle"
+    A log can make an intention look like an outcome. **Separate observations from next steps.** This makes it clear which hypothesis is still untested.
 
 Here is what you find in `md_protocols/20261210T101500Z-order-status-claude.md` after the interruption. Filenames, times, and revisions in these examples are illustrative. Search for `order-status` in the filenames to find all the records for this task. [Directory and naming conventions](#agent-project-records)
 
@@ -26,7 +35,13 @@ python3 orders.py --store depot --number A-17 → “Ready for pickup,” exit 0
 Next: check whether find_status tests the store when selecting a row.
 ```
 
+!!! result-check "How to verify the result"
+    Give a colleague the working copy and just the log. Can they identify the last confirmed result and the question still open?
+
 ## Resuming work {#agent-resume-journal}
+
+!!! principle "Engineering principle"
+    After a disconnect, some edits may have landed while an earlier process is still writing files. **Before handing over, make sure writes have stopped and compare the current files with the log.** This helps avoid conflicting edits and fixing the same defect twice.
 
 If your allowance renews soon and the fix can wait, you can return to the same session. If the fix is due today, choose an available client approved for the project’s code. During provider maintenance, check which service the alternative uses. A different interface may still rely on the same unavailable service or the same account with an exhausted quota.
 
@@ -48,7 +63,8 @@ Repeated both commands from 10:15. Passage → “Shipped,” Depot → “Ready
 python3 -m unittest -v test_orders — four checks passed. The change is ready for review.
 ```
 
-!!! analogy "Everyday analogy"
-    In the morning you found a puddle under the kitchen sink, wrote down “drain trap leaks,” and tightened the joint before you got called away. That evening you dry the trap and run water through it. If no new drops appear, you can leave the joint alone. The note tells you where you started. Running water tells you how far you got. After a session drops, inspecting the current file and looking up A-17 again does the same job.
+!!! result-check "How to verify the result"
+    Repeat the last check that is safe to rerun. If its result differs from the log, first compare revisions, local edits and inputs.
+
 
 You can safely repeat an order lookup. If the session dropped after sending a request to **create a ticket**, first find out whether the service accepted it. [Recovering after a lost response](#agent-recovery) · [Delivering a larger change across several sessions](#agent-multi-session)

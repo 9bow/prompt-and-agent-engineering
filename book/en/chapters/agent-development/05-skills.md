@@ -1,6 +1,9 @@
 # When to turn a check into a skill {#agent-skills}
 
-For a one-time check, a command is enough. When the same procedure recurs across tasks, package it as a **skill**: describe when to use it and what results to provide. We already have [five automated lookup tests](#agent-regression-suite).
+!!! principle "Engineering principle"
+    Each new agent needs the same procedure explained again. **Package it as a skill with a trigger, steps and reporting requirements.** The agent can select it when appropriate and show how each important step went.
+
+A command is enough for a one-off check. Let’s turn the [five lookup tests](#agent-regression-suite) and a manual comparison into a **skill**.
 
 ## What belongs in SKILL.md {#agent-skill-authoring}
 
@@ -28,6 +31,9 @@ description: Checks order lookup after changes to store filtering, number compar
 
 The rule “check both stores after a change” applies across the project. The `check-orders` skill specifies when to run the commands, in what order and how to verify the result. A tool executes the commands. Local Python is enough here. If you need an external tool, you can connect it to the client via MCP. [How MCP works](#60-mcp) · [Agent Skills specification](https://agentskills.io/specification)
 
+!!! analogy "Everyday analogy"
+    The cookbook’s contents page helps you find the apple cake recipe. The recipe tells you when to turn on the oven and how to test the center with a skewer. A skill’s description helps you choose it, its instructions guide the work and the check tells you whether it succeeded.
+
 ```{.text .ascii-diagram role="img" aria-label="Within the harness, project rules and skill instructions guide the choice of action. A local command and a tool connected via MCP are two ways to act."}
                   Agent harness
 
@@ -43,7 +49,13 @@ The rule “check both stores after a change” applies across the project. The 
   python3 -m unittest           via MCP if needed
 ```
 
+!!! result-check "How to verify the result"
+    In a new session, give the agent the task and the path to `SKILL.md`. Compare the commands it ran and its report with the procedure. We’ll check separately whether the agent can select the skill on its own.
+
 ## Using a skill in Claude Code {#agent-skill-discovery}
+
+!!! principle "Engineering principle"
+    The client lists a skill, yet the agent uses it for the wrong tasks. **Describe the task cues that should trigger the skill.** A broad description can cause needless runs, while a narrow one can hide a useful procedure.
 
 To try `check-orders` in a local **Claude Code** session, put the file at `.claude/skills/check-orders/SKILL.md` and open the project in the client. After changing the lookup, invoke the skill with `/check-orders`. Its description matters when the agent selects a skill on its own. Suppose you pick up the work tomorrow in a different client and `/check-orders` is missing. For this task, give the agent the path to `SKILL.md` and ask it to follow the steps. If you expect to use it regularly, check where that client discovers project skills. [Skills in Claude Code](https://code.claude.com/docs/en/skills)
 
@@ -61,7 +73,13 @@ available skill descriptions → does the task match?
 | “I fixed a comma. Show me what changed.” | Show the change. Run the full order checks if requested or required by project rules. |
 | “What does ‘Ready for pickup’ mean?” | Explain the status. The request asks for neither a lookup change nor a test. |
 
+!!! result-check "How to verify the result"
+    Try a matching request and a similarly worded one with a different goal. Record whether the agent chose the skill and what it actually ran.
+
 ## What to check before updating a skill {#agent-skill-provenance}
+
+!!! principle "Engineering principle"
+    A skill can keep its name while the commands it runs change. **Verify the source and version, then inspect changes to instructions, scripts and dependencies.** A new command may need access the earlier one never used.
 
 Suppose the author of `check-orders` moves its commands from `SKILL.md` into `scripts/check_orders.py`. The menu name stays the same. The new code runs only if the client permits and executes the command that invokes the script.
 
@@ -69,8 +87,17 @@ Suppose the author of `check-orders` moves its commands from `SKILL.md` into `sc
 2. Read the changed command. If a simple lookup suddenly needs a networking library, a production credential, or permission to edit orders, determine which agreed task requires that access. Check the origin of a new package and what it installs. A name that matches a model suggestion is insufficient.
 3. Try the update on fictional orders in the exercise directory without production credentials. Record the revision and the two stores’ responses in a Markdown log for the skill update in `md_protocols/`. For an MCP server, likewise check the source, version, and actual startup command. [Where permissions are checked](#agent-tool-identity) · [Contents of an Agent Skills directory](https://agentskills.io/specification)
 
+!!! result-check "How to verify the result"
+    Repeat a familiar scenario with test data in an isolated environment. Compare actions, permissions requested and results with the reviewed version.
+
 ## Codex instruction file reference {#agent-instruction-discovery}
+
+!!! principle "Engineering principle"
+    An agent can start a session without the rules for the module you are editing. **Check how the working directory affects which instruction files load and which rules take precedence.** Starting at the project root and in a module directory can yield different instructions.
 
 **Notice the S.** Codex looks for `AGENTS.md` by default. To support an existing `AGENT.md` name, configure `project_doc_fallback_filenames = ["AGENT.md"]`. In the same directory, the standard name takes precedence over a fallback. Check discovery rules separately for other clients. [Project instructions in Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
 In a Git project, Codex starts with personal instructions from the Codex directory (usually `~/.codex`), then reads files from the project root down to the working directory. Closer files refine the general instructions. It takes at most one file per directory, with `AGENTS.override.md` taking precedence over `AGENTS.md`. In a larger project, import-specific rules might live in `services/import/AGENTS.md`. Starting from the root does not automatically include that nested file in the startup chain. Start a new session in `services/import` and ask it to list the instructions it read and the test commands. [Instruction discovery order](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+
+!!! result-check "How to verify the result"
+    Compare fresh sessions started at the root and in a subdirectory. Trace each applicable rule to its file and check its intended scope.

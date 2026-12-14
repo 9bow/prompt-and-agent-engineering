@@ -109,6 +109,9 @@ In “Anna went to the store. She bought milk,” the representation at “she�
 
 **How two vectors become one.** Consider one attention head at position 2. It can see position 1 and itself. The causal mask hides future positions. Each visible position has two vectors. The head uses the **key K** to decide how much weight to give that position. The **value V** supplies the data that goes into the result.
 
+!!! analogy "Everyday analogy"
+    You are mixing two tracks. Your request (**Q**) is “Bring out the voice.” The labels (**K**) help you set the weights, say ¾ for vocals and ¼ for guitar. The audio signals (**V**) are what you multiply by those weights and add together.
+
 Compare the **query Q** at position 2 with each key. First divide the query by the square root of the number of coordinates in a key. Our keys have two coordinates, so the divisor is √2. Suppose `Q₂ / √2 = (ln 3, 0)`. We chose ln 3 to keep the arithmetic simple, since `exp(ln 3) = 3`.
 
 Each score is a dot product. Multiply the corresponding coordinates of the scaled query and the key, then add the products.
@@ -184,6 +187,9 @@ Q3 weights      1/4         1/2         1/4
 
 The weight on position 1 changed from ¾ to ¼ even though its key and value stayed the same. The cache saved us from recomputing two K and V pairs. We still had to compare the new query with their keys. [How the KV cache works](https://huggingface.co/docs/transformers/cache_explanation)
 
+!!! analogy "Everyday analogy"
+    You add drums and now want the guitar to stand out. The original vocals and guitar recordings and their labels are still available. You choose fresh weights for the three tracks, ¼, ½ and ¼ respectively. The vocal weight drops from ¾ to ¼ even though the recording is unchanged.
+
 **In practice.** With full attention, KV-cache memory grows with the number of cached positions, layers and K/V heads, the vector dimension, and the number of bytes per element. GPU inference often keeps the cache in GPU memory. CPU inference uses system RAM.
 
 ### FlashAttention and PagedAttention {#10a-flash-paged-attention}
@@ -203,6 +209,9 @@ These optimizations address different costs of processing long sequences.
 ## 11. Context Window {#11-context-window}
 
 The **context window** is the maximum sequence length, measured in tokens, available to the model at once. The prompt and generated response both take up space.
+
+!!! analogy "Everyday analogy"
+    A page has 40 lines. The problem and your notes take up 32. If the solution has to fit on that page too, you have 8 lines left. Each extra line of notes leaves one less for the answer. Input and output compete for space in a shared window in the same way.
 
 These examples come from Ollama’s library sorted by popularity. Each listed tag was updated between November 11 and December 11, 2026. The window sizes use the figures published for those tags. [Ollama library](https://ollama.com/library?sort=popular)
 

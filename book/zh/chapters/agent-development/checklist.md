@@ -1,5 +1,8 @@
 # 高效使用智能体进行开发的检查清单 {#agent-practice-checklist}
 
+!!! principle "工程原则"
+    有规则文件并不代表团队实际遵守了规则。**用近期工作的证据评估每项实践。**运行过的命令、执行结果或可复现的评审发现能说明何时真正用到了这项做法。
+
 从最近完成的任务开始。在命令、代码变更或测试记录中查找每项实践的依据。选择“经常使用”之前，再核实最近几个适用的任务。可选等级为<span data-rating="regular">经常使用</span>、<span data-rating="sometimes">偶尔使用</span>、<span data-rating="next">值得采用</span>、<span data-rating="unneeded">暂不需要</span>。
 
 | 这项任务中可以核实什么？ | 延伸阅读 | 自评 |
@@ -16,3 +19,6 @@
 | **可重复的流程。**{data-practice="agent-skill-authoring"} 有项检查以前每次都要从头解释，我把它写成了 `SKILL.md` 中的一项技能。在新会话中，智能体找到了说明、执行了检查并得到预期结果。 | [编写技能](#agent-skill-authoring) · [评估技能的效果](#agent-workflow-eval) | |
 
 下次任务先选一项改进，针对实际发生过的延误或错误。例如，Codex 用完了额度，你用 Claude Code 花了半小时才重建调查过程，那就先写交接日志。下一次看看接手的智能体能否仅凭日志一次就复现最后的检查。
+
+!!! result-check "如何验证结果"
+    下次遇到同类任务时再评估一次。比较人工介入次数，以及验收前发现了哪些错误。

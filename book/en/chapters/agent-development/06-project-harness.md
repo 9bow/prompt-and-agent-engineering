@@ -1,5 +1,8 @@
 # What an agent needs in its working directory {#agent-harness}
 
+!!! principle "Engineering principle"
+    A check works only in its author’s terminal. **Keep the command, data setup and success criteria in the project.** A new agent can then repeat it without chat history or hidden session settings.
+
 An agent’s working environment (its *harness*) connects the model to files, commands, and results. Choose one user scenario in your own project. Can an agent in a clean checkout find the relevant module, run the check on test data, and verify the result without hints from an old chat?
 
 ```{.text .ascii-diagram role="img" aria-label="The client supplies the task, rules and selected skill to the model. Tools with limited permissions provide access to files and tests."}
@@ -24,7 +27,13 @@ Model <-------> Client <---------- results
 
 In a fresh terminal, open the directory with the corrected `orders.py` and repeat both commands. Check the statuses and exit codes. If getting the expected statuses depends on a setting you remember from the previous session, write it down alongside the code. In the [next chapter](#agent-script-parity) you will turn both commands into an automated check.
 
+!!! result-check "How to verify the result"
+    Start from a clean checkout. If you have to set a variable or locate a file by hand, document that step in the setup instructions.
+
 ## Which actions may the agent take? {#agent-action-permissions}
+
+!!! principle "Engineering principle"
+    Local debugging can inadvertently give an agent access to production data. **Use the execution environment to restrict operations and data to what the task requires.** The environment can then block an accidental command outside the task’s scope.
 
 An operator at Passage asked why the lookup shows the wrong status for A-17. A project copy, three sample records, and local Python are enough to reproduce the problem. The agent may read the code, reproduce the discrepancy, fix the lookup in this copy, and run tests. Changing an order in the production system or notifying a customer is outside the task.
 
@@ -38,7 +47,13 @@ An operator at Passage asked why the lookup shows the wrong status for A-17. A p
 
 For this exercise, the environment needs to support reading source files, editing the local copy, and running inspected Python commands. For an unfamiliar project, mount only the exercise directory in the container. It has no need for home-directory files or production secrets. [Trust boundaries](#messages-trust) · [Retrying an operation with side effects](#tool-idempotency) · [Data in logs](#50a-data-privacy)
 
+!!! result-check "How to verify the result"
+    With synthetic data, try an allowed action and an action outside the granted permissions. Confirm the latter is denied and leaves the data intact.
+
 ## Where to put AGENTS.md and what to write in it {#agent-repo-instructions}
+
+!!! principle "Engineering principle"
+    Every session starts with another explanation of module boundaries. **Put stable rules in the project instructions and say how to check compliance.** The agent can locate the right module and its checks before writing code.
 
 You open the repository in a different client. Where do you run the tests? May the lookup search every store after a miss? Where do you record unfinished work? This project keeps those answers in its root `AGENTS.md`. If the client hasn’t loaded the file, point to it in your first request. That gives you one set of rules to maintain alongside the code and use across sessions. [The AGENTS.md format](https://agents.md/)
 
@@ -63,7 +78,13 @@ A nested file can contain just the local rule, for example “keep the number ex
 
 If particular directories have additional rules, say where to find them. When configuring a particular client, consult the [instruction file discovery reference](#agent-instruction-discovery).
 
+!!! result-check "How to verify the result"
+    Start a new agent in the usual working directory. Ask which rule applies, where it comes from and which command checks it. Compare the answer with the files.
+
 ## Project layout and agent work records {#agent-project-records}
+
+!!! principle "Engineering principle"
+    A long chat can blur what was agreed, what ran and what a reviewer concluded. **Keep requirements, execution logs and reviews separate and link them by task and code revision.** A new maintainer can reconstruct the basis for acceptance.
 
 Here is one possible layout after acceptance. Start with the code, project rules, and a check command. Add the other files as work progresses.
 
@@ -92,6 +113,9 @@ Three directories connect the requirement, the implementation log, and the indep
 
 Here `order-status` identifies the same task across all three directories. The timestamp in the log filename gives the start of the session in UTC. For example, `20261210T101500Z` means December 10, 2026 at 10:15:00 UTC. Reviewers use the time of their review. If two sessions using the same client start together, give them distinct labels such as `codex-cli` and `codex-form` so each writes to its own file.
 
+!!! analogy "Everyday analogy"
+    A kitchen plan shows an outlet above the counter. The installer’s log says it went in on Tuesday. The inspection report says a cabinet blocks it. One job number links the three documents. “Installed” alone tells you little about whether anyone can use it.
+
 Link to the specification from each log and review using a relative path. When a finding is fixed, link it to the new revision and the repeat check. Once the feature is accepted, add links from the specification to the implementation and the current guides. For example, the operator’s lookup instructions belong in `docs/order-status.md`. A change to the API response also calls for an update to its Markdown reference. These are the pages people consult to see what they can use today. As the collection grows, a relative-link check in CI can catch a specification pointing to a guide that has moved.
 
 Follow one requirement through all three directories. An independent reviewer can check the code against the specification even if the implementer’s log omits the case.
@@ -107,7 +131,13 @@ Independent check against spec  -->  md_reviews/
 on the same revision                  finding and reproduction steps
 ```
 
+!!! result-check "How to verify the result"
+    Pick one requirement. Follow the links to the tested revision, observed result and resolution of any review finding.
+
 ## A master prompt for project orientation {#agent-session-warmup}
+
+!!! principle "Engineering principle"
+    Exploring a large repository can consume an entire session. **Give the agent a short reading path and a question that defines when to stop.** You get a result you can verify before the first edit.
 
 When you first open a repository in a coding agent, it helps to give the agent time to get its bearings before you assign any work. You can keep a **master prompt** at the project root for this purpose. It gives each new session a short reading route through the working copy. For example, call the file `S.MD` and start the session with “Open `S.MD` at the project root and follow its reading route.” You can use the same file when you open the project in another client.
 
@@ -140,7 +170,13 @@ Which files and recorded results support your account? Note any discrepancies yo
 
 `AGENTS.md` gives the standing rules. `S.MD` tells the agent what to read first and when it has seen enough. After the summary, you can separately assign a fix, an investigation, or a review. When resuming interrupted work, include the [log for that particular task](#agent-work-journal) with the assignment.
 
+!!! result-check "How to verify the result"
+    Ask for one request path from entry to result, with file references. Check one transition in the code and identify what still needs a live run.
+
 ## Where to look when a check fails {#agent-harness-levels}
+
+!!! principle "Engineering principle"
+    A command failed. Does the fault lie in the program, the environment or the instructions? **Find the first step where execution diverged from expectations.** A missing dependency and a poorly chosen command call for different fixes.
 
 Ask four questions to locate a failure. CI (continuous integration) is the system that automatically runs checks when the project changes.
 
@@ -151,7 +187,13 @@ Ask four questions to locate a failure. CI (continuous integration) is the syste
 | Individual task | How can someone resume an unfinished fix? | The log records the revision, input `passage / A-17`, expected “Shipped,” and last failing check. |
 | Independent acceptance and CI | Does the same result hold in a clean copy? | For a lookup change, CI runs the same tests as the developer and records why a check failed. |
 
+!!! result-check "How to verify the result"
+    If the step is safe to repeat, try it manually in the same directory with the same permissions. Compare arguments, environment and errors. If the command could have changed data, first check what took effect.
+
 ## Did changing the instructions or skill help? {#agent-workflow-eval}
+
+!!! principle "Engineering principle"
+    A successful run after editing an instruction might be a fluke. **Compare both versions on the same tasks in independent sessions with identical acceptance criteria.** Repeating the runs reveals how consistent the results are and how much help they take.
 
 Suppose you add the rule “After changing the lookup, query the same number in two stores” to `AGENTS.md`. The agent then fixes the A-17 bug on its first attempt. How can you tell whether the rule helped and whether you should keep it for other tasks?
 
@@ -160,5 +202,8 @@ Pick a few past tasks with known acceptance criteria. In one, the lookup confuse
 Run each task several times with the old and new `AGENTS.md`. Start each attempt in a fresh session with its own copy of the starting revision. Keep the model, permissions, tools, and limits the same. You can compare two versions of a skill this way too. If you change the client and model along with the rule, the result applies to the whole configuration. To isolate the rule, repeat the comparison with the same client and model.
 
 Save the comparison as a Markdown run log, for example `md_protocols/20261210T140000Z-harness-eval-codex.md`. For each task, record how many attempts passed acceptance out of the total, how often you had to intervene, and the cost of all attempts, including failures. If lookup fixes become more reliable but a help edit now triggers unnecessary runs, narrow the wording of the rule. Repeat the comparison on a task you didn’t use to tune it. [Evaluating agent workflows](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+
+!!! result-check "How to verify the result"
+    For each task, compare acceptance rates, human interventions and costs across all attempts. Investigate tasks where performance declined.
 
 Continue to the [automated lookup check](#agent-script-parity), then [turn the agent’s scripts into reusable checks](#agent-harness-growth). If your agent needs an external service, see [the operator’s permissions](#agent-tool-identity).

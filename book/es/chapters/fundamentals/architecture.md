@@ -109,6 +109,9 @@ El orden del token cambia de significado. El Transformer original añade vectore
 
 **Cómo combinar dos vectores en uno.** Imagina una cabeza de atención en la posición 2. Puede ver la posición 1 y la suya propia. La máscara causal oculta las posiciones futuras. Cada posición visible ofrece dos vectores. La cabeza usa la **clave K** para decidir qué peso asignar a esa posición. El **valor V** aporta los datos que entran en el resultado.
 
+!!! analogy "Analogía cotidiana"
+    Mezclas dos pistas. Tu petición (**Q**) es «que destaque la voz». Las etiquetas (**K**) te ayudan a elegir los pesos, por ejemplo ¾ para la voz y ¼ para la guitarra. Lo que multiplicas por esos pesos y sumas son las señales de audio (**V**).
+
 Compara la **consulta Q** de la posición 2 con cada clave. Primero divide la consulta por la raíz cuadrada del número de coordenadas de la clave. Aquí son dos, así que el divisor es √2. Supongamos que `Q₂ / √2 = (ln 3, 0)`. Hemos elegido ln 3 para simplificar el cálculo, ya que `exp(ln 3) = 3`.
 
 Cada puntuación es un producto escalar. Multiplica las coordenadas correspondientes de la consulta ya escalada y de la clave. Luego suma los productos.
@@ -184,6 +187,9 @@ Pesos de Q3     1/4         1/2         1/4
 
 El peso de la posición 1 pasó de ¾ a ¼, aunque su clave y su valor seguían iguales. La caché evitó recalcular dos pares K y V. Aun así hubo que comparar la nueva consulta con sus claves. [Cómo funciona la caché KV](https://huggingface.co/docs/transformers/cache_explanation)
 
+!!! analogy "Analogía cotidiana"
+    Añades una pista de batería y ahora quieres que destaque la guitarra. Conservas las grabaciones de voz y guitarra y sus etiquetas. Ajustas los pesos de las tres pistas a ¼, ½ y ¼, respectivamente. El peso de la voz baja de ¾ a ¼ aunque la grabación siga intacta.
+
 **En la práctica.** Con total atención, la memoria caché KV crece con el número de posiciones almacenadas en caché, capas y cabezas K/V, la dimensión vectorial y el número de bytes por elemento. La inferencia GPU a menudo mantiene la caché en la memoria GPU. La inferencia CPU utiliza el sistema RAM.
 
 ### FlashAttention y PagedAttention {#10a-flash-paged-attention}
@@ -203,6 +209,9 @@ Estas optimizaciones abordan diferentes costes de procesamiento de secuencias la
 ## 11. Ventana de contexto {#11-context-window}
 
 El **ventana de contexto** es la longitud de secuencia máxima, medida en tokens, disponible para el modelo a la vez. El prompt y la respuesta generada ocupan espacio.
+
+!!! analogy "Analogía cotidiana"
+    Una hoja tiene 40 líneas. El enunciado y tus apuntes ocupan 32. Si la solución debe caber en la misma hoja, quedan 8 líneas. Cada línea adicional de apuntes deja una menos para la respuesta. Lo mismo ocurre cuando la entrada y la salida comparten una ventana.
 
 Estos ejemplos provienen de la biblioteca de Ollama ordenada por popularidad. Cada etiqueta se actualizó entre el 11 de noviembre y el 11 de diciembre de 2026. Los tamaños de las ventanas utilizan las cifras publicadas para esas etiquetas. [Biblioteca de Ollama](https://ollama.com/library?sort=popular)
 

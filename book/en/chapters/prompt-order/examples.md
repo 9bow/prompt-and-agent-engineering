@@ -4,6 +4,9 @@
 
 “Damn delicious! I’ll be back tomorrow.” The café owner wants to know whether the customer liked the food. The moderator needs a different decision: can the review be published immediately? For this example, the editor has put “damn” on the list of words requiring review.
 
+!!! analogy "Everyday analogy"
+    A newspaper has its own rule. It holds letters that contain personal phone numbers until the numbers are removed. A reader thanks the editors and includes a phone number. Removing the number makes the letter eligible for publication. Its tone stays positive.
+
 ```text
 ## RULES
 Label author_sentiment as POSITIVE, NEGATIVE or NEUTRAL.

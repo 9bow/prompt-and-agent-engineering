@@ -1,5 +1,8 @@
 # Checklist for effective agentic software development {#agent-practice-checklist}
 
+!!! principle "Engineering principle"
+    A rules file alone cannot tell you whether the team follows it. **Assess each practice using evidence from recent work.** A command, run result or reproducible finding shows where the practice was actually used.
+
 Start with the last task you completed. Look for evidence of each practice in a command, a code change, or a test record. Before choosing “Use regularly”, check several other recent tasks where the practice applied. The available ratings are <span data-rating="regular">Use regularly</span>, <span data-rating="sometimes">Use sometimes</span>, <span data-rating="next">Worth adopting</span>, or <span data-rating="unneeded">Not needed yet</span>.
 
 | What can I verify on my task? | Where to read more | My rating |
@@ -16,3 +19,6 @@ Start with the last task you completed. Look for evidence of each practice in a 
 | **Repeatable procedures.**{data-practice="agent-skill-authoring"} For a check I kept explaining from scratch, I wrote a skill in `SKILL.md`. In a fresh session the agent found the instructions, ran the check, and got the expected result. | [Writing a skill](#agent-skill-authoring) · [Evaluating whether it helps](#agent-workflow-eval) | |
 
 For your next task, choose one change that would have prevented a specific delay or mistake. Suppose Codex hit its quota and you spent half an hour retracing the investigation with Claude Code. Start by keeping a handoff log. Next time, see whether the new agent can repeat the last check on its first attempt using the entry.
+
+!!! result-check "How to verify the result"
+    Repeat the assessment on the next relevant task. Compare how often you had to intervene and which defects you caught before acceptance.

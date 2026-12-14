@@ -243,6 +243,9 @@ The server keeps results from processing an unchanged prompt prefix ([prefill](#
 
 Put common instructions and stable examples first, variable data afterward. Requests that match up to a point may reuse the shared prefix. Availability, minimum length, accounting increments, retention, and pricing depend on the service. Cached tokens still occupy context space.
 
+!!! analogy "Everyday analogy"
+    A cashier writes down a running total after each line of a receipt. Add milk at the end and the cashier can start from the last total. Change the price on line three and the last dependable subtotal is the one after line two. A cached prompt prefix works the same way.
+
 ```text
 request 1: [shared instructions][examples][record A]
 request 2: [shared instructions][examples][record B]

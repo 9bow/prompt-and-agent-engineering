@@ -21,6 +21,9 @@ P(token_i) = exp(logit_i) / Σ exp(logit_j)
 
 A mayor logit, mayor probabilidad. La diferencia entre dos logits determina el cociente de sus probabilidades. Sumar 7 a todos los logits multiplica el numerador y cada término del denominador por el mismo factor, `exp(7)`. Ese factor se cancela y las probabilidades se mantienen.
 
+!!! analogy "Analogía cotidiana"
+    Ana tiene tres boletos para un sorteo y Bruno tiene uno. Si duplicas los boletos de cada uno, sus probabilidades siguen siendo ¾ y ¼. La **exponencial** de cada puntuación equivale al número de boletos. Sumar la misma cantidad a todos los logits multiplica el número de boletos de cada participante por el mismo factor.
+
 Cuando T > 0, se divide cada puntuación por la temperatura T. Si los candidatos son los mismos, T < 1 acentúa la ventaja de los primeros y T > 1 aplana la distribución. Al acercarse T a cero, la probabilidad se concentra en los máximos. En la decodificación normal de llama.cpp, T = 0 activa la selección voraz.
 
 En la cadena llama.cpp predeterminada, la temperatura viene después de top-P. Moviéndolo antes de que el filtro pueda cambiar qué tokens sobreviven. [Ejemplo numérico](#12-sampler-chain)
