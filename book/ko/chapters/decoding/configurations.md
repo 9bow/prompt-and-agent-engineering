@@ -94,7 +94,7 @@
 }
 ```
 
-> `top_k = 0`을 비활성화하면 [top_p](#23-top-p-nucleus-sampling){.term-link}와 [min_p](#24-min-p){.term-link}가 적응형 필터링을 처리합니다.
+> `top_k = 0`으로 top-K 필터를 끄면 [top_p](#23-top-p-nucleus-sampling){.term-link}와 [min_p](#24-min-p){.term-link}가 확률 분포에 따라 후보를 걸러 냅니다.
 >
 > 이 창작 글쓰기 설정은 단어 선택의 폭을 넓힙니다. 경미한 반복 페널티는 마지막 256개 토큰을 되돌아봅니다. `repeat_last_n` 설정은 페널티 역사를 제어합니다. 문맥 창 크기는 그대로 유지됩니다.
 

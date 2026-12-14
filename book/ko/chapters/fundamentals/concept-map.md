@@ -1,6 +1,6 @@
 # 부록. 개념 지도 {#vi}
 
-책의 해당 섹션으로 이동할 용어나 작업을 선택하세요.
+궁금한 용어나 해 보고 싶은 작업을 고르면 해당 절로 이동합니다.
 
 !!! map-legend ""
     - **아키텍처**{.cat-arch}
@@ -10,7 +10,7 @@
     - **품질과 안전**{.cat-quality}
     - **RAG 및 데이터**{.cat-rag}
     - **최신 모델 기능**{.cat-modern}
-    - **프로덕션 관행**{.cat-prod}
+    - **서비스 운영과 평가**{.cat-prod}
 
 !!! concept-group cat-arch "모델 아키텍처"
     - [1. 트랜스포머](#1-transformer)
@@ -90,16 +90,16 @@
     - [문맥 창](#11-context-window)
     - [54. 긴 입력의 중간에 있는 정보를 놓치는 현상](#54-lost-in-middle)
 
-!!! concept-group cat-modern "현대 모델의 기능"
+!!! concept-group cat-modern "최신 모델의 기능"
     - [51. 추론 모델](#51-reasoning-models)
-    - [52. 다중 모달리티](#52-multimodal)
+    - [52. 멀티모달 모델](#52-multimodal)
     - [60. MCP](#60-mcp)
 
-!!! concept-group cat-prod "프로덕션 관행"
+!!! concept-group cat-prod "서비스 운영과 평가"
     - [평가 자체 점검](#eval-verifier-quality)
     - [프롬프트 쌍 비교](#eval-paired-holdout)
-    - [교정 및 사람의 검토](#calibration-abstention)
-    - [관측 가능성 및 추적](#observability-trace)
+    - [확률 보정과 사람의 검토](#calibration-abstention)
+    - [관측 가능성과 추적](#observability-trace)
     - [53. 평가](#53-evals)
     - [55. 프롬프트 체인](#55-prompt-chaining)
     - [56. 토큰 경제학](#56-token-economics)
@@ -110,16 +110,16 @@
 
 !!! concept-group cat-prod "에이전트를 활용한 소프트웨어 개발"
     - [저장소에서 에이전트가 작동하는 방식](#agent-loop)
-    - [지속적인 실패 조사](#agent-debug-hypotheses)
+    - [고쳐도 사라지지 않는 버그의 원인 찾기](#agent-debug-hypotheses)
     - [작업에 대한 접근법 선택](#agent-methods)
     - [명세 주도 개발](#agent-spec)
-    - [첫 번째 편집 전 연구 및 계획](#agent-research-plan)
+    - [수정 전 조사와 계획](#agent-research-plan)
     - [토큰과 문맥](#agent-context)
     - [스킬 연결](#agent-skills)
     - [스킬 업데이트 검토](#agent-skill-provenance)
-    - [에이전트의 작업 환경: 하네스](#agent-harness)
+    - [에이전트의 작업 환경인 하네스](#agent-harness)
     - [수동 점검을 테스트로 전환](#agent-script-workshop)
-    - [에이전트의 일회성 스크립트에서 하네스 확장](#agent-harness-growth)
+    - [일회성 스크립트로 하네스 확장하기](#agent-harness-growth)
     - [API 및 UI 하네스](#agent-harness-interfaces)
     - [하네스로 토큰 절감량 측정](#agent-harness-cost)
     - [에이전트 워크플로의 두 버전 비교](#agent-workflow-eval)
@@ -130,17 +130,17 @@
     - [에이전트 권한 제한](#agent-action-permissions)
     - [외부 도구가 사용하는 식별자](#agent-tool-identity)
     - [두 조회 인터페이스 비교](#agent-tool-evals)
-    - [협업 및 인수](#agent-execution)
+    - [협업과 인수인계](#agent-execution)
     - [마크다운 세션 기록](#agent-work-journal)
     - [로그에서 작업 재개](#agent-resume-journal)
-    - [여러 세션에 걸쳐 변경 사항 전달](#agent-multi-session)
+    - [여러 세션에 걸쳐 기능 개발하기](#agent-multi-session)
     - [중단된 작업 복구](#agent-recovery)
-    - [매장 담당자의 관점에서의 인수](#agent-acceptance)
-    - [인수 검사 자체 테스트](#agent-independent-verification)
+    - [매장 담당자의 관점에서 인수 검사하기](#agent-acceptance)
+    - [인수 검사 자체를 시험하기](#agent-independent-verification)
     - [코드베이스 엔트로피 제어](#agent-code-entropy)
     - [에이전트 간 변경 사항 검토](#agent-cross-review)
     - [조사 업무를 하위 에이전트에 위임](#agent-delegate-research)
 
-[책의 결론](#book-conclusion)에서 실용 예시로 돌아가기
+[마지막 장](#book-conclusion)에서 실습 사례를 다시 살펴보세요.
 
 ---
