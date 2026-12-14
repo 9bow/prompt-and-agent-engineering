@@ -14,7 +14,7 @@
   }
   const date = document.getElementById('buildDate');
   const locale = document.documentElement.lang;
-  const minQueryLength = locale === 'zh' ? 2 : 3;
+  const minQueryLength = locale === 'zh' || locale === 'ko' ? 2 : 3;
   const editions = document.querySelectorAll('a.edition-link');
   for (const link of editions) {
     link.addEventListener('click', () => {

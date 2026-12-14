@@ -259,6 +259,7 @@ html:has(.book-dialog[open]) {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+:lang(ko):is(#pageTitle, .markdown-body, .knowledge-questions) { word-break: keep-all; overflow-wrap: anywhere; }
 .header-controls { display: grid; grid-template-columns: auto auto; align-items: center; justify-items: end; gap: 8px 12px; margin-inline-start: auto; }
 .header-resources { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .resource-trigger { padding: 5px 10px; font-size: 13px; font-weight: 700; }
@@ -342,6 +343,9 @@ html:lang(zh) .markdown-body pre code {
 .chapter-core { grid-column: 1 / -1; text-align: right; }
 .search-active .chapter-nav { display: none; }
 @media print { .chapter-nav { display: none; } }
+@media (max-width: 420px) {
+  .header-controls { grid-template-columns: 1fr; }
+}
 @media (max-width: 560px) {
   .chapter-nav { grid-template-columns: 1fr; }
   .chapter-nav a { grid-column: 1; text-align: left; }
