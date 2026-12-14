@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Prompt Engineering and Agentic Software Development</title>
+  <meta name="description" content="Build a project harness, write agent skills and catch regressions with independent reviews. A free interactive book with Python exercises and quizzes.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://9bow.github.io/prompt-and-agent-engineering/">
+  <link rel="alternate" hreflang="ru" href="https://9bow.github.io/prompt-and-agent-engineering/ru/book.html">
+  <link rel="alternate" hreflang="en" href="https://9bow.github.io/prompt-and-agent-engineering/en/book.html">
+  <link rel="alternate" hreflang="es" href="https://9bow.github.io/prompt-and-agent-engineering/es/book.html">
+  <link rel="alternate" hreflang="ko" href="https://9bow.github.io/prompt-and-agent-engineering/ko/book.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://9bow.github.io/prompt-and-agent-engineering/zh/book.html">
+  <link rel="alternate" hreflang="x-default" href="https://9bow.github.io/prompt-and-agent-engineering/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://9bow.github.io/prompt-and-agent-engineering/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Prompt Engineering and Agentic Software Development">
+  <meta property="og:description" content="Build a project harness, write agent skills and catch regressions with independent reviews. A free interactive book with Python exercises and quizzes.">
+  <meta property="og:image" content="https://9bow.github.io/prompt-and-agent-engineering/images/book-en.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Interactive textbook — Prompt Engineering and Agentic Software Development">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Prompt Engineering and Agentic Software Development">
+  <meta name="twitter:description" content="Build a project harness, write agent skills and catch regressions with independent reviews. A free interactive book with Python exercises and quizzes.">
+  <meta name="twitter:image" content="https://9bow.github.io/prompt-and-agent-engineering/images/book-en.jpg">
+  <meta name="twitter:image:alt" content="Interactive textbook — Prompt Engineering and Agentic Software Development">
+  <script>
+    const editions = ["ru", "en", "es", "ko", "zh"];
+    let edition;
+    try { edition = localStorage.getItem('prompt-and-agent-engineering:language'); } catch {}
+    if (!editions.includes(edition)) {
+      const language = navigator.language || navigator.languages?.[0] || '';
+      const primary = language.toLowerCase().split(/[-_]/, 1)[0];
+      edition = editions.includes(primary) ? primary : 'en';
+    }
+    location.replace(edition + '/book.html' + location.search + location.hash);
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=en/book.html"></noscript>
+</head>
+<body>
+  <p>
+    <a href="ru/book.html" lang="ru">Русский</a> ·
+    <a href="en/book.html" lang="en">English</a> ·
+    <a href="es/book.html" lang="es">Español</a> ·
+    <a href="ko/book.html" lang="ko">한국어</a> ·
+    <a href="zh/book.html" lang="zh-Hans">简体中文</a>
+  </p>
+</body>
+</html>
