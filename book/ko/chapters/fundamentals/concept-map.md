@@ -21,7 +21,7 @@
     - [6. 임베딩](#6-embedding)
     - [7. 위치 인코딩](#7-positional-encoding)
     - [8. 어텐션](#8-attention-self-attention)
-    - [9. 멀티 헤드 어텐션](#9-multi-head-attention)
+    - [9. 멀티헤드 어텐션](#9-multi-head-attention)
     - [10. KV 캐시](#10-kv-cache)
     - [11. 문맥 창](#11-context-window)
     - [12. 펄플렉서티](#12-perplexity)
@@ -40,9 +40,9 @@
 
 !!! concept-group cat-train "학습 및 적응"
     - [사전 학습 및 손실 함수](#pretraining-next-token)
-    - [21. 지시 미세조정](#21-instruction-tuning-instruction-following)
+    - [21. 지시 미세 조정](#21-instruction-tuning-instruction-following)
     - [22. RLHF / DPO / PPO](#22-rlhf-dpo-ppo)
-    - [23. 미세조정 / LoRA](#23-fine-tuning-lora-qlora)
+    - [23. 미세 조정 / LoRA](#23-fine-tuning-lora-qlora)
     - [24. 양자화](#24-quantization-gguf-gptq-awq-exl2)
     - [25. 지식 증류](#25-distillation)
     - [26. MoE](#26-mixture-of-experts-moe)

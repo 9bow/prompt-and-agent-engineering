@@ -44,7 +44,7 @@
 - [LongBench v2][longbench-v2] - 긴 문서에 관한 질문에 답하거나 여러 출처의 근거를 종합하는 능력을 비교합니다.
 - [MTEB · Embedding Leaderboard][mteb-embedding-leaderboard] - 지식 베이스 검색에 쓸 임베딩 모델을 고릅니다. 사용할 언어와 검색 과제부터 살펴보세요.
 - [FACTS Grounding][facts-grounding] - 모델이 작성한 긴 답변의 주장을 제공된 문서가 얼마나 뒷받침하는지 살펴봅니다.
-- [AA-Omniscience][aa-omniscience] - 지식을 묻는 질문에 모델이 맞게 답한 경우, 모른다고 인정한 경우, 틀리게 답한 경우를 비교합니다.
+- [AA-Omniscience][aa-omniscience] - 지식을 묻는 질문에 모델이 맞게 답한 경우 모른다고 인정한 경우 틀리게 답한 경우를 비교합니다.
 - [DeepResearch Bench][deepresearch-bench] - 연구 보고서의 품질과 결론을 뒷받침하는 인용의 정확성을 비교합니다.
 
 </details>
