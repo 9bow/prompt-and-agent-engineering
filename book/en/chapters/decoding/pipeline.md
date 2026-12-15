@@ -2,7 +2,7 @@
 
 ## 1.1 A single generation step {#11}
 
-At each step of the model generation process, it returns **[logits](#logits){.term-link}** - scores of the tokens, which can continue to form the response. Three operations are important during the generation process.
+At each generation step the model returns **[logits](#logits){.term-link}**, one score for each possible next token. Three operations determine how those scores translate into a choice.
 
 1. Apply the adjustments and customized transformations for scores, such as a penalty for repeated violations.
 2. If the [grammar](#4-grammar-gbnf) applies, only those tokens that can continue the already given part of the response according to the rules of this grammar should be kept.
@@ -49,6 +49,6 @@ Suppose two tokens have probabilities 0.60 and 0.40 at T = 1. Set the top-P thre
 
 Why does it result in the same value? For logit z, the expression `exp(z / T) = exp(z)^(1/T)` is used. The original probabilities also have a common denominator. When taking the exponent, it changes in the same way for all values, and it gets reduced when divided by the sum of all values.
 
-At a temperature of T = 0.25, the exponent is equal to `1 / 0.25 = 4`. For the leader, we get `0.6⁴ / (0.6⁴ + 0.4⁴) ≈ 0.835`. For the second candidate, the remaining amount is `1 − 0.835 = 0.165`.
+At T = 0.25, the exponent is `1 / 0.25 = 4`. The more likely token now has probability `0.6⁴ / (0.6⁴ + 0.4⁴) ≈ 0.835`. That leaves `1 − 0.835 = 0.165` for the other token.
 
 ---

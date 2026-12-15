@@ -13,7 +13,7 @@
         "explanation": "The ways of preparing the file are different. Both solutions protect users from receiving incomplete reports. This feature can also be verified for PDFs."
       },
       {
-        "prompt": "The agent needs to find a template for saving the draft when there’s a network failure. What should be added to the request “study the note editor” in order to prepare rules for other editors?",
+        "prompt": "The agent needs to find a template for saving the draft when there’s a network failure. What should be added to the request “study the note editor” to prepare rules for other editors?",
         "options": [
           "Create a rule based on the code for automatic saving in the editor, with the highest number of users",
           "Find a common storage location for editors and describe how they store data when the system is operating normally",
@@ -21,7 +21,7 @@
           "Compare the recovery methods in different editors, identify any limitations and tests"
         ],
         "answers": [3],
-        "explanation": "It’s necessary to determine which data will be preserved during a network failure and under what conditions it will be possible to restore those data. Even a popular editor may only save data when the system is operating normally or requires access to the server."
+        "explanation": "Determine which data will be preserved during a network failure and under what conditions it will be possible to restore those data. Even a popular editor may only save data when the system is operating normally or requires access to the server."
       }
     ]
   },

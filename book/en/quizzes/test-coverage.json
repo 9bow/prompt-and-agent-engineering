@@ -8,9 +8,9 @@
     ],
     "questions": [
       {
-        "prompt": "The project has added 12 executable lines of code. Of these, 9 tests have been completed. The overall report shows a completion rate of 94% for the entire project, and 80% for the modified file. What is the coverage rate for the added lines of code?",
+        "prompt": "A change adds 12 executable lines. The tests execute 9 of them. Overall project coverage is 94%, and coverage for the modified file is 80%. What is the coverage of the added lines?",
         "answers": [0],
-        "explanation": "To evaluate this improvement, only the added executable lines of code are considered. 9 out of 12 lines have been completed, which means a completion rate of 75%."
+        "explanation": "For this measure, only the newly added executable lines count. The tests ran 9 out of 12, giving 75% coverage."
       },
       {
         "prompt": "The coverage has increased from 72 out of 100 lines to 72 out of 90 lines. What kind of comparison can help us understand the reason for this increase?",
@@ -60,14 +60,14 @@
     ],
     "questions": [
       {
-        "prompt": "In the module with 250 lines of code, the tests have covered 206 lines of code. The team has agreed to cover at least 90% of the lines of code. The code and the scope of measurement remain unchanged. How many additional lines of code need to be covered at least?",
+        "prompt": "Tests cover 206 of the 250 executable lines in a module. The team wants at least 90% line coverage. With the code and measurement scope unchanged, how many more lines must the tests execute?",
         "answers": [0],
-        "explanation": "The minimum number of lines to be covered is 250 × 0.9 = 225 lines. Since 206 lines have already been covered, 19 more lines are needed. This isn’t the number of tests required."
+        "explanation": "The target is 250 × 0.9 = 225 lines. The tests already cover 206, leaving 19 more lines to exercise. A single test could cover several of them."
       },
       {
         "prompt": "What is the best test for detecting a substitution of the second page as a copy of the first one, when the total number of pages doesn’t change in case of an error?",
         "options": [
-          "It’s necessary to verify that importing a two-page file is successful without any errors",
+          "Verify that importing a two-page file is successful without any errors",
           "Compare the number of pages and ensure that each page has its own content",
           "Compare the content of both pages in sequence, using different samples from the original file",
           "Re-import the files and compare the results with those obtained during the first attempt"
@@ -80,15 +80,15 @@
   "coverage": {
     "options": [
       "How much time did the API take to complete the task?",
-      "Have the measurements been collected by the processor, and have its files been included in the report?",
+      "Whether the worker collected coverage data and its files were included in the report",
       "How many lines of code were involved in calling the API method?",
-      "How often did the processor receive messages over the past month?"
+      "How often the worker received messages last month"
     ],
     "questions": [
       {
-        "prompt": "The measurement was initiated during the API process. The queue processor operates independently and is not mentioned in the report. What should be determined before proceeding with new tests?",
+        "prompt": "You collected coverage in the API process. A queue worker runs separately and doesn’t appear in the report. What should you check first?",
         "answers": [1],
-        "explanation": "The absence of a file and zero coverage of the measured file indicate different things. First, check the boundaries of the measurement and the data collection from the processor."
+        "explanation": "An omitted file and a file with zero coverage mean different things. First check which processes and files the report includes."
       },
       {
         "prompt": "A boundary test failed. The next command generated a report showing 100% coverage and exited successfully. How should CI assess this revision?",

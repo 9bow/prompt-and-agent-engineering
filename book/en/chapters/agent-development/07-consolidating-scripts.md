@@ -3,7 +3,7 @@
 !!! principle "Engineering principle"
     In the order lookup exercise, every change means running `orders.py` for two stores and comparing the displayed statuses with the order records. **Move the repeated steps into a shared function. For each case, specify the store, order number, expected message and exit code separately.** You can then add a case without copying the entire test.
 
-**For practice purposes.** In the terminal, navigate to the directory containing the corrected `orders.py` file. The `unittest` module is included in Python 3. The `sh` shell is only needed for [comparing with older scripts](#agent-script-inventory).
+**For this exercise.** In the terminal, navigate to the directory containing the corrected `orders.py` file. The `unittest` module is included in Python 3. The `sh` shell is only needed for [comparing with older scripts](#agent-script-inventory).
 
 We’ll turn the manual verification process for the A-17 into a set of tests that can be carried out in two separate stores. The entire group can be managed by one team, starting from the project’s root.
 
@@ -43,7 +43,7 @@ class OrderLookupTests(unittest.TestCase):
 ```
 
 !!! analogy "Everyday analogy"
-    Let’s say that the lock in the hotel has been replaced. The key opens the door. This test will still work even with a lock that allows everyone to enter. Add also a key from the neighboring room. The door should remain closed. The same role is played by finding an order in the store that doesn’t exist there.
+    Suppose the lock in the hotel has been replaced. The key opens the door. This test will still work even with a lock that allows everyone to enter. Add also a key from the neighboring room. The door should remain closed. The same role is played by finding an order in the store that doesn’t exist there.
 
 If the lookup compares order numbers alone, two tests for Passage will expose the same bug in different ways. Look at the order of the two assertions in `check_lookup`.
 
@@ -88,9 +88,9 @@ status=$(python3 orders.py --store passage --number 'A-17') || exit 1
 [ "$status" = "Shipped" ]
 ```
 
-Run `sh check-depot.sh`. Immediately afterwards, run `echo $?`. Repeat this process for `check-passage.sh`. In a working version, both checks return 0, indicating that everything is correct. In the version that only compares the order number, the script for Depot still returns 0, while the script for Passage returns 1.
+Run `sh check-depot.sh`. Immediately afterward, run `echo $?`. Repeat this process for `check-passage.sh`. In a working version, both checks return 0, indicating that everything is correct. In the version that only compares the order number, the script for Depot still returns 0, while the script for Passage returns 1.
 
-Both scripts run `orders.py` for different stores. In `test_orders.py`, this command is called by the `check_lookup` method. The tests `test_depot` and `test_same_number_in_passage` check the same status A-17 as the scripts do. The other two tests check for the search for B-04 with spaces in the Depot record, and also check that there is no such order in the Passage.
+Both scripts run `orders.py`, one for each store. In `test_orders.py`, the `check_lookup` helper runs the command. The `test_depot` and `test_same_number_in_passage` methods check the same two statuses for A-17 as the scripts. The remaining tests verify that the lookup finds B-04 at Depot despite spaces in the stored number, and that B-04 is absent at Passage.
 
 **Checking for extra spaces.** The `$(...)` syntax in `sh` removes the trailing newline characters and preserves the spaces. To demonstrate this example in Python, simply use `rstrip("\n")`. In the copy of `orders.py`, replace `print(status)` with `print("  " + status + "  ")`. The script for Depot will return 1; overall, there will be three checks for status. With `strip()`, they would miss this flaw. For the next steps, go back to the corrected version.
 

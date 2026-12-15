@@ -2,7 +2,7 @@
 
 ## 13. Inference {#13-inference}
 
-**Inference** - The application of a trained model. In normal generation, the neural network makes a direct pass with fixed weights and outputs the logits of the next token. The decoder selects a token. If the generation continues, the selected token is added to the sequence for the next step.
+**Inference** means running a trained model. During standard text generation, the model performs a forward pass with fixed weights and produces logits for the next token. The decoder selects a token. If generation continues, that token becomes part of the input for the next step.
 
 **Two measures of inference performance**
 
@@ -48,7 +48,7 @@ request → queue → prefill → first token → decode → token → … → l
 Distinguish the rate each client sees from the server’s total throughput. If four clients each receive 25 tokens in a second, the server has delivered 100 tokens in that second. When comparing runs, record the number of concurrent requests and report input and output token counts separately.
 
 !!! analogy "Everyday analogy"
-    Let’s say there are four checkout stations in the store. Each station handles one customer per minute. Four customers per minute is the overall result of the store’s operation. Of course, individual purchases still take one minute each.
+    Suppose there are four checkout stations in the store. Each station handles one customer per minute. Four customers per minute is the overall result of the store’s operation. Of course, individual purchases still take one minute each.
 
 **Connection to [quantization](#24-quantization-gguf-gptq-awq-exl2).** It reduces the amount of storage required for weights. Its impact on processing speed depends on the hardware, format, and available computing cores.
 
@@ -58,7 +58,7 @@ Distinguish the rate each client sees from the server’s total throughput. If f
 
 The **batch size** here refers to the number of requests that the server processes together at this step.
 
-In **continuous batching**, the server can accept a new request while still processing the other requests. Let’s assume there are two places available. Request A is completed after the second step. Request B takes five steps to complete, and Request C is waiting. The dot indicates a free spot.
+In **continuous batching**, the server can accept a new request while still processing the other requests. Suppose there are two places available. Request A is completed after the second step. Request B takes five steps to complete, and Request C is waiting. The dot indicates a free spot.
 
 ```{.text .ascii-diagram role="img" aria-label="In a fixed batch C waits until step six, after A and B finish. With continuous batching C takes the place of A at step three while B is still running."}
 Step          1 2 3 4 5 6 7 8
@@ -83,7 +83,7 @@ Accelerating the generation process by using a smaller “draft model” that qu
 !!! analogy "Everyday analogy"
     Imagine that your assistant quickly drafts the letter. You, as an expert, scan the draft and approve entire paragraphs at once, instead of dictating each word individually. If the assistant makes any mistakes, you correct them right away.
 
-In speculative decoding, the precise algorithm for checking and correcting is used to maintain the distribution of probabilities of the main model. The speed of execution depends on how much time the preliminary model takes to propose tokens, and what proportion of these tokens the main model accepts. If it is necessary to deviate from the proposed tokens frequently, the speed may not be available. [Leviathan et al., Speculative Decoding](https://arxiv.org/abs/2211.17192)
+In speculative decoding, the verification and correction algorithm preserves the target model’s probability distribution. The speedup depends on how quickly the draft model proposes tokens and how many the target model accepts. If the target model rejects too many proposals, there may be no speedup at all. [Leviathan et al., Speculative Decoding](https://arxiv.org/abs/2211.17192)
 
 ---
 

@@ -1,7 +1,7 @@
 # Checklist for effective agentic development {#agent-practice-checklist}
 
 !!! principle "Engineering principle"
-    The existence of the `AGENTS.md` file containing the project’s rules does not mean that the agents follow these rules. **Evaluate the practices based on the results of recently completed tasks.** The team’s performance, the results of the tasks, or the comments made show where the acceptance of these rules has actually been applied.
+    A repository can have an `AGENTS.md` file full of sensible rules that nobody follows. **Assess each practice using a recently completed task.** Look for a command, a recorded result or a review comment that shows where the team actually applied the rule.
 
 Start with the last task you finished. For each practice, find evidence in a command, a code change or a recorded check. Before choosing “I use it regularly”, look at a few more recent tasks where the practice was relevant. Rate each one as <span data-rating="regular">I use it regularly</span>, <span data-rating="sometimes">I do it sometimes</span>, <span data-rating="next">Worth adopting</span> or <span data-rating="unneeded">Not needed yet</span>.
 

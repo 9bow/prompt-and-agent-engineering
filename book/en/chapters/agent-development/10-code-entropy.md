@@ -1,9 +1,9 @@
 # Keeping codebase entropy under control {#agent-code-entropy}
 
 !!! principle "Engineering principle"
-    The agent can perform the task within one module, by adding a simplified version of the existing function to that module. **Before making any changes, ask the agent to find out where the system already uses such a solution. After making the changes, ensure that each client involved in this process follows the same path to reach that solution.** Discrepancies can be easily resolved when only one function is relying on the new implementation.
+    An agent can solve a local problem by copying a simplified version of an existing function into one module. **Before the edit, ask where the system already makes that decision. After the edit, trace how each affected client reaches it.** A discrepancy is easiest to fix while only one feature depends on the new implementation.
 
-Let’s consider a system for working with documents together. This system includes a web editor and a background process for importing documents. Both components can handle files with a size of up to 10 MB (1 MB = 1,048,576 bytes). For the editor, an agent was added to allow for dragging and dropping attachments. We tested this on a small file. The attachment appeared in the document. After a week, the team allowed files up to 20 MB to be uploaded. The import function and the “Select File” button were able to handle documents of 12 MB in size. However, when dragging and dropping the same document, it wasn’t imported properly. Where did this third method for determining the allowable file size come from?
+Consider a system for working with documents together. This system includes a web editor and a background process for importing documents. Both components can handle files with a size of up to 10 MB (1 MB = 1,048,576 bytes). For the editor, an agent was added to allow for dragging and dropping attachments. We tested this on a small file. The attachment appeared in the document. After a week, the team allowed files up to 20 MB to be uploaded. The import function and the “Select File” button were able to handle documents of 12 MB in size. However, when dragging and dropping the same document, it wasn’t imported properly. Where did this third method for determining the allowable file size come from?
 
 ## How duplicated rules complicate the next change {#agent-entropy-signals}
 
@@ -27,7 +27,7 @@ Ask the agent to find all the locations in the project where the file might be r
 | In the general function, there are parameters called `from_dialog`, `from_drop`, and `silent`. | What combinations are allowed? Can the service provide an explanation for the refusal, and can each client choose how to present that explanation? |
 | The new test repeats the calculations from the function being tested. | How does the test determine the correct answer, when there is one error in both places? |
 
-It’s useful to check the size in the browser. This way, the user can immediately see the reason for the failure and won’t expect the file to be sent at all. The service must automatically verify the actual data received. If there’s a common limit for both components, agree on how the browser will obtain the current value and what will be displayed when the service fails after changing the settings. In the [refactoring guide](#agent-entropy-refactor), a similar problem is solved within one program. In this case, two modules can call one function.
+Check the size in the browser. This way, the user can immediately see the reason for the failure and won’t expect the file to be sent at all. The service must automatically verify the actual data received. If there’s a common limit for both components, agree on how the browser will obtain the current value and what will be displayed when the service fails after changing the settings. In the [refactoring guide](#agent-entropy-refactor), a similar problem is solved within one program. In this case, two modules can call one function.
 
 !!! result-check "How to verify the result"
     In the test environment, change the limit in the synchronized source. For each supported method of loading, send the file exactly to the boundary, and make sure the file is one byte larger than the limit. Verify the response and whether the document is saved correctly. For a direct request to the service, repeat both checks separately.
@@ -35,14 +35,14 @@ It’s useful to check the size in the browser. This way, the user can immediate
 ## Recognizing unnecessary complexity {#agent-complexity data-edition-fallback="agent-entropy-signals"}
 
 !!! principle "Engineering principle"
-    Let’s say that the agent proposes making changes with a “buffer”. For each new way of configuration, we need to handle debugging and updates. **Please specify the requirement that will no longer be applicable when each disputed component is removed.** This way, we can distinguish between necessary responsibilities and preparations for unverified scenarios.
+    Suppose the agent proposes making changes with a “buffer”. For each new way of configuration, we need to handle debugging and updates. **Specify the requirement that will no longer be applicable when each disputed component is removed.** This way, we can distinguish between necessary responsibilities and preparations for unverified scenarios.
 
 If an agent keeps refining the same feature, [compare the gain from the last change with its cost](#agent-diminishing-returns). Engineers call this *overengineering* when the project’s goals no longer justify the added maintenance burden. Those costs start as soon as the team accepts the code. Someone has to understand which setting takes effect, what happens on failure and which components to update first. Even a feature nobody uses yet can complicate the next change.
 
 **How to evaluate a developer’s or agent’s proposal.** If you have personally instructed the agent to “add support for plugins,” then the plan for integrating plugins indicates how to carry out this instruction. [Check your original decision](#agent-design-pressure) using the same criteria that would be applied to evaluating the agent’s proposal.
 
 1. **Describe the minimum behavior that is required.** Indicate what the user is entitled to receive, and any remaining limitations that still apply (e.g., data size, response time, ability to recover after a failure).
-2. **Please show me the shortest path through the existing code.** Figure out which parts of the behavior are actually missing. The two functions may have different names, but they both perform the same task.
+2. **Show me the shortest path through the existing code.** Figure out which parts of the behavior are actually missing. The two functions may have different names, but they both perform the same task.
 3. **Compare the two possible solutions when there are identical changes in the requirements.** Let the agent indicate where changes need to be made in the rules, how many components need to be produced together, and what needs to be tested. Take into account both normal operations and failures.
 4. **Establish a foundation for expansion.** If it’s simpler to keep the solution local, then document what event will trigger a return to the original architecture. For example, what happens when a second independent provider of the format is introduced. If the complexity is indeed justified, then preserve an example that explains this complexity.
 
@@ -52,7 +52,7 @@ If an agent keeps refining the same feature, [compare the gain from the last cha
 | --- | --- | --- |
 | Add a plug-in mechanism for formats | Compare the normal call to the function with the loading of an external module. | External commands really should add formats without requiring a new version of the application to be released. |
 | Store settings in a new table | Find out who is changing the settings, and between which runs they should be saved. | Different users keep their own sets of columns. The existing storage system doesn’t support this functionality. |
-| Change the core to support export | Show which data cannot be obtained through the software interface of the kernel. | To generate a proper report, it is necessary to have coordinated data from several modules. Only the kernel can provide such a consolidated view of the data. |
+| Change the core to support export | Show which data cannot be obtained through the software interface of the kernel. | To generate a proper report, you need to have coordinated data from several modules. Only the kernel can provide such a consolidated view of the data. |
 | Publish only fully written files | Show what happens when a write fails halfway through | The consumer automatically grabs every newly generated CSV file, and can read the uncompleted files as well. |
 
 If the software interface of the kernel already returns the desired rows, with a uniform format, and the settings are not saved, then a local export module is sufficient. When reading a CSV file by another process automatically, it’s useful to prepare the file completely first, and then make it accessible to the recipient. This additional step helps prevent specific failures, even when there’s only one user involved.
@@ -67,9 +67,9 @@ If the software interface of the kernel already returns the desired rows, with a
 !!! principle "Engineering principle"
     Every new function can reinforce the assumptions made by the previous ones. **Before the next increment, verify the user-defined results, the boundaries of module responsibility, and the ability of tests to detect errors.** If even one of the results depends on unverified assumptions, identify it before the next piece of code starts relying on it.
 
-**Continue with the development process when the [completed part of the function](#agent-spec-to-change) works properly, from user actions to the saved results.** The existing scenarios are still executed, and the code adheres to the [project rules](#agent-repo-instructions). For example, the developer has ensured that when a single document is uploaded using a button and dragged onto the web editor, the file size limit for one service is respected, and no attachments are left in the list. Now, it’s possible to proceed to the [next step](#agent-feature-milestones) - uploading multiple files.
+**Continue with the development process when the [completed part of the function](#agent-spec-to-change) works properly, from user actions to the saved results.** The existing scenarios are still executed, and the code adheres to the [project rules](#agent-repo-instructions). For example, the developer has ensured that when a single document is uploaded using a button and dragged onto the web editor, the file size limit for one service is respected, and no attachments are left in the list. Now, you can proceed to the [next step](#agent-feature-milestones) - uploading multiple files.
 
-**First, stabilize the current version.** If the agent suggests copying the handler for a single file for an entire folder, even though there are discrepancies in the size checks, please fix this issue. Lock in the commit and local changes. Ask another agent to perform an [independent review](#agent-review-example) with specific instructions.
+**First, stabilize the current version.** If the agent suggests copying the handler for a single file for an entire folder, even though there are discrepancies in the size checks, fix this issue. Lock in the commit and local changes. Ask another agent to perform an [independent review](#agent-review-example) with specific instructions.
 
 > Follow the loading process of one of the attachments using both methods. Show who sets the limit, where it is read, and what happens in case of a failure. Find a test that can detect any discrepancies. In a separate working copy, restore the old threshold to just one handler. Record which test failed and on which assertion it failed. Keep the code of the main working copy unchanged.
 
@@ -96,7 +96,7 @@ If, after a series of revisions, you are still unable to list the users who are 
 **Expand the scope of checks when a problem recurs.** If you’ve already fixed the same limit twice in different places over a few changes, ask the agent to compare the change history, failure points and test results. Decide which check to [add to the harness](#agent-harness-reuse) and whether any [unused code paths remain](#agent-dead-code). For an isolated label change, checking the form itself may be enough. Auditing the entire project after every edit quickly consumes the team’s time.
 
 !!! result-check "How to verify the result"
-    Please identify the solution that determines the next stage of development. For group-based uploads, this involves handling the failure for a single file. Show where the decision is made, how it is verified by certain tests, and what the user will see. Additionally, discuss the behavior of the group in case some files cannot be uploaded.
+    Identify the solution that determines the next stage of development. For group-based uploads, this involves handling the failure for a single file. Show where the decision is made, how it is verified by certain tests, and what the user will see. Additionally, discuss the behavior of the group in case some files cannot be uploaded.
 
 ## Pausing development to understand what changed {#agent-pause data-edition-fallback="agent-entropy-routine"}
 
@@ -119,19 +119,19 @@ The more new functions a controversial solution uses, the more expensive it beco
 If the service already associates the repetition with the first download, and both verifications confirm that one saved document is valid, then proceed to synchronization. If there are two copies of the document, agree on a rule for repetitions, fix the processing, and repeat the same process. If there is no data available, record what observations are missing. A new round of reviews makes sense when it’s known which controversial findings need to be verified.
 
 !!! result-check "How to verify the result"
-    Please express the solution in one sentence. For example: “The automatic sending was paused. In the test, after losing the response and repeating the same upload, only one document should remain. Two separate uploads, as intended by the user, should still result in two documents.” The second scenario prevents any corrections that would lead to multiple identical files being created.
+    Express the solution in one sentence. For example: “The automatic sending was paused. In the test, after losing the response and repeating the same upload, only one document should remain. Two separate uploads, as intended by the user, should still result in two documents.” The second scenario prevents any corrections that would lead to multiple identical files being created.
 
 ## Exercise. Simplify the code while preserving its behavior {#agent-entropy-refactor}
 
 !!! principle "Engineering principle"
-    Support and the warehouse can compare the numbers of orders in the same way, but they may display the results differently. **Extract a common rule for comparing the numbers. Leave the format of the output to be determined by each module.** The support team only needs to know the status of the orders. For the warehouse’s labeling, it’s necessary to keep the original spelling of the numbers.
+    Support and the warehouse can compare the numbers of orders in the same way, but they may display the results differently. **Extract a common rule for comparing the numbers. Leave the format of the output to be determined by each module.** The support team only needs to know the status of the orders. For the warehouse’s labeling, you need to keep the original spelling of the numbers.
 
-**For practice purposes.** Take a copy of the working [orders.py](#agent-order-example) file and also [the five tests](#agent-regression-suite). Python 3 and the `patch` utility are required. Work within the directory where the files are located. To compare the results after each modification, apply patches in the order `case.patch`, followed by `warehouse.patch`.
+**For this exercise.** Take a copy of the working [orders.py](#agent-order-example) file and also [the five tests](#agent-regression-suite). Python 3 and the `patch` utility are required. Work within the directory where the files are located. To compare the results after each modification, apply patches in the order `case.patch`, followed by `warehouse.patch`.
 
 Which operations need to change together? Support and warehouse code can share `number_key(text)` to compute a comparison key. The shipping label needs the original order number, including spaces and letter case. For example, a lookup for `b-04` should print `' B-04 '`. Write the expected string literally in the test. Computing it with the function under test could reproduce the same error on both sides of the comparison. [Sandi Metz on the wrong abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)
 
 !!! analogy "Everyday analogy"
-    In the “MacDonald” and “macdonald” library catalog, both names can be searched for. For the exhibition table, it’s necessary to copy the surname from the cover, while preserving the capital letters. If the original entry is replaced with a search keyword, the correct spelling may be lost.
+    In the “MacDonald” and “macdonald” library catalog, both names can be searched for. For the exhibition table, you need to copy the surname from the cover, while preserving the capital letters. If the original entry is replaced with a search keyword, the correct spelling may be lost.
 
 Keep the file `warehouse.py` next to `orders.py`. In this file, the system is looking for a line where the label can be printed. It needs the source number and status. The support operator only requires one status.
 
@@ -195,7 +195,7 @@ Before the second patch, repeat the command with `repr`, replacing the calls fro
 Repeat the three calls in the table. The first change fixed the bug. The second should preserve all three results, including the spaces in the number printed on the label. Only the comparison rule is now shared. Both modules still iterate over orders. Whether to merge any other operations depends on [the changes you expect and the cost of refactoring](#agent-growth-lab).
 
 1. In the working protocol for the agent in `md_protocols/`, record the search results in the support module and in the warehouse module, for both orders. Use a regular number, a number with spaces, and the order from the neighboring store. Also, separately record how the number is written on the check, and what it looks like on the warehouse label.
-2. If the behavior is already incorrect, document the flaw and its correction. Then, take the agreed-upon rule and apply it to the overall system. Repeat the checks as necessary. This way, it’s possible to distinguish between intentional changes to the results and the consequences of applying the agreed-upon rules. [Definition of refactoring](https://martinfowler.com/bliki/DefinitionOfRefactoring.html)
+2. If the behavior is already incorrect, document the flaw and its correction. Then, take the agreed rule and apply it to the overall system. Repeat the checks as necessary. This way, you can distinguish between intentional changes to the results and the consequences of applying the agreed rules. [Definition of refactoring](https://martinfowler.com/bliki/DefinitionOfRefactoring.html)
 3. Repeat the process for each user. Save the example, results, and solution in your [Markdown protocol](#agent-work-journal) in `md_protocols/`. If the combination resulted in multiple exceptions for different users, go back to the issue and determine whether their responsibilities actually coincided.
 
 !!! result-check "How to verify the result"
@@ -216,7 +216,7 @@ See how `unittest` discovers tests by method name. Copy the working `orders.py` 
 For the application code, also check the registration of handlers, plugins, public imports, scheduled tasks, and the old supported formats. Try to find a scenario where the function no longer works after it is removed (for example, opening a file in an old format). If the function can be called by another service, ask the developer of that service which calls need to be supported. Once the assignment is determined and the component is indeed unnecessary, remove it with a small modification and re-check through the usual entry points.
 
 !!! result-check "How to verify the result"
-    In a separate copy of the original code, compare the list of tests that were run before and after the function was removed. Check the programs that might have called this function. If there’s any external service involved, ask its developers whether they use this function and what kind of responses they expect from it.
+    In a separate checkout, compare the list of tests that were run before and after the function was removed. Check the programs that might have called this function. If there’s any external service involved, ask its developers whether they use this function and what kind of responses they expect from it.
 
 
 [How to review a change independently](#agent-cross-review)

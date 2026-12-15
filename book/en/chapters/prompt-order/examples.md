@@ -54,7 +54,7 @@ Task: Decide if this product should be displayed.
 Rule: Products without certification must NOT be displayed.
 ```
 
-According to the terms of the agreement, it is expected that the display will be prohibited. A high rating does not override the absence of a certification.
+The rule says to hide the product. A high rating can’t make up for a missing certificate.
 
 **List of rules**
 
@@ -81,7 +81,7 @@ In the second prompt, a condition regarding the availability of the product in s
 
 ## Example 3. Accepting an item at a pickup point {#3}
 
-Let’s assume that the delivery point only accepts boxes with a solid seal. The application receives the results of the inspection for each individual field. A high score from the seller does not replace the inspection process.
+Suppose the delivery point only accepts boxes with a solid seal. The application receives the results of the inspection for each field. A high score from the seller does not replace the inspection process.
 
 ```text
 ## RULES

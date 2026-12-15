@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `logit_bias` | Array of pairs | In the native `/completion` method, the pair `[token_id, bias]` changes the score of the token. The pair `[token_id, false]` disables the token. |
 
-The parameter `logit_bias` adds a specified offset to the logit score of the given token, before making the [choice of continuation](#sampling).
+The `logit_bias` parameter adds an offset to the score of a specified token before the decoder [chooses a continuation](#sampling).
 
 ```
 logit[token_id] += bias_value
@@ -27,7 +27,7 @@ The numerical identifier of the token for setting `logit_bias` depends on the to
 
 ## 7.2 How Mirostat controls average token surprisal {#72-mirostat}
 
-Mirostat adapts its choices based on feedback. After issuing a token, the algorithm compares its surprisal `−log₂ p` with the target average value `tau`, and updates the threshold accordingly. For an average surprisal of 5 bits per token, the corresponding perplexity is `2⁵ = 32`. This is the goal of the regulator. Therefore, a short separate response can yield a different value. [Basu et al., Mirostat](https://arxiv.org/abs/2007.14966)
+Mirostat uses feedback to adapt the sampling process. After choosing a token, it compares the token’s surprisal `−log₂ p` with the target average `tau` and adjusts the threshold. An average of 5 bits per token corresponds to a perplexity of `2⁵ = 32`. That’s a target over many steps. A single short response can differ considerably. [Basu et al., Mirostat](https://arxiv.org/abs/2007.14966)
 
 | Parameter | Type | Purpose |
 | --- | --- | --- |
@@ -38,9 +38,9 @@ Mirostat adapts its choices based on feedback. After issuing a token, the algori
 ### Comparing Mirostat v1 and v2 {#mirostat-v1-vs-v2}
 
 - **v1** evaluates the form of distribution and selects the number of candidates, k.
-- **v2** eliminates candidates who do not meet the current threshold of surprise, and adjusts the threshold after the selection process is completed.
+- **v2** applies a surprisal threshold to the candidates and updates that threshold after each selection.
 
-**What is the probability involved in the feedback process?** In the implementation of Mirostat v2, in llama.cpp, after eliminating the candidates, the probabilities of the remaining tokens are renormalized. To update the threshold, the probability of the selected token is taken into account in this distribution. For example, let’s assume that before elimination, the probabilities of two tokens were 0.75 and 0.25. If only the first token remains, its new probability will be `0.75 / 0.75 = 1`. The surprise for updating the threshold is then `−log₂ 1 = 0` bits.
+**Which probability drives the update?** In llama.cpp, Mirostat v2 renormalizes the probabilities of the remaining tokens after filtering. The update uses the selected token’s probability in that new distribution. Suppose two tokens start with probabilities of 0.75 and 0.25. If only the first survives, its probability becomes `0.75 / 0.75 = 1`. The surprisal used for the update is then `−log₂ 1 = 0` bits.
 
 ### How Mirostat interacts with other llama.cpp samplers {#_10}
 
@@ -63,7 +63,7 @@ DRY identifies **repeating sequences**(n-grams) and penalizes them exponentially
 !!! analogy "Everyday analogy"
     The editor notices the word “why” appearing several times on the page. It can be appropriate in various sentences. If the author starts a long sentence with “why exactly on this day”, the editor will notice the repetition of this word throughout the sentence. In this way, DRY takes into account the length of repeated sequences.
 
-Please check the sample text to see if the penalty reduces unwanted repetitions and preserves the necessary quotes and consistent expressions.
+Check the sample text to see if the penalty reduces unwanted repetitions and preserves the necessary quotes and consistent expressions.
 
 ---
 

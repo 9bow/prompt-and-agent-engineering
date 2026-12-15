@@ -1,8 +1,8 @@
 # 11. How greedy decoding works with GBNF {#11-temperature00-top_k1-grammar}
 
-The GBNF grammar defines the permissible form of the response. At each step, it only allows continuations that can continue the already given text, according to the rules of grammar. The diagram below can be interpreted on paper. To execute this, you need a [prepared request and a local server](#104-json-gbnf).
+A GBNF grammar constrains the form of a response. At each step, the decoder considers only tokens that can extend the existing prefix without violating the grammar. You can trace the diagram on paper. To run the experiment, you’ll need a [sample request and a local server](#104-json-gbnf).
 
-Let’s say that, according to the grammar, `code` can be either `red` or `blue`. The numerical score of a token before it is converted into a probability is called a logit. Suppose the highest logit value is for the token `green`. The grammar will exclude this token. A greedy algorithm will choose the token with the highest logit value among the allowed tokens.
+Suppose, according to the grammar, `code` can be either `red` or `blue`. The numerical score of a token before it is converted into a probability is called a logit. Suppose the highest logit value is for the token `green`. The grammar will exclude this token. A greedy algorithm will choose the token with the highest logit value among the allowed tokens.
 
 ```text
 root ::= "{\"code\":\"" ("red" | "blue") "\"}"

@@ -1,6 +1,6 @@
 # Pre-release checklist for prompts {#14-}
 
-<span id="15"></span>First, determine which features the model extracts, and what decisions can be made in the code. Then, compare the old and new prompts using a set of examples with known answers (for example, descriptions of photographs along with the solutions provided by the moderators).
+<span id="15"></span>First decide which attributes the model should extract and which decisions you can make in code. Then compare the old and new prompts on examples with known answers, such as photo descriptions paired with moderators’ decisions.
 
 - Has it been determined when to allow publication (`true`), prohibit it (`false`), or pass the decision to the moderator (`null`)?
 - Have the rules for publishing in the request to the model, as well as all the fields describing the photo, been preserved after applying the chat template and trimming the length of the content?
@@ -13,6 +13,6 @@
 
 **How to choose the denominator?** In the experiment with four descriptions of photographs, two descriptions required manual verification. In both cases, the value of `Violence` was unknown. When the field was missing, the model returned `true` and allowed the publication. What percentage of mandatory verifications were missed due to automatic approval? One out of two, or 50%. What percentage of all records consisted of such errors? One out of four, or 25%. The numbers are the same, but the questions are different.
 
-<span id="16"></span>If we move the blocks of the prompt at the same time and remove the description associated with the photo, then it’s not possible to assign a changed label to one of the modified elements. Please refer to [the four options for experimentation](#2) for more details.
+<span id="16"></span>If we move the blocks of the prompt at the same time and remove the description associated with the photo, then it’s not possible to assign a changed label to one of the modified elements. Refer to [the four options for experimentation](#2) for more details.
 
 <span id="17"></span>Save the selected prompt along with the test queries, expected responses, and model settings. You can proceed to the [first task of the agent](#agent-development). For analyzing a particular case, there are [examples of classification methods](#9_1) and [information about the request format](#appendix-a_1).

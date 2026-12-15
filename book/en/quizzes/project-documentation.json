@@ -10,7 +10,7 @@
       {
         "prompt": "Users currently export a file manually. The next release will add a button for scheduling file delivery. Manual export must remain available. How should the team handle documentation before the first code change?",
         "answers": [1],
-        "explanation": "It’s possible to describe both outcomes in advance in the specification document. If the plan is presented as the actual instruction, readers of the current version will be unable to find the unavailable button."
+        "explanation": "You can describe both outcomes in advance in the specification document. If the plan is presented as the actual instruction, readers of the current version won’t be able to find the unavailable button."
       },
       {
         "prompt": "The approved specification and version 2.0 instructions say that a report with no parameters covers one day. Build 2.0 returns a week of data. The requirements have stayed the same. What needs fixing?",

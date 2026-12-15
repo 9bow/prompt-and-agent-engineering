@@ -28,7 +28,7 @@ Adding another candidate with a finite logit increases the denominator. The prob
 Adding 7 to every logit multiplies the numerator and every term in the denominator by the same factor, `exp(7)`. The factor cancels, leaving the probabilities unchanged.
 
 !!! analogy "Everyday analogy"
-    Let’s say that Anna has three tickets, and Boris has one ticket. If we double the number of tickets for both of them, then the probabilities will remain ¾ and ¼. The number of tickets plays a role as an **exponent** of the scores. The same increase applied to all the logs multiplies their exponents by the same coefficient.
+    Suppose Anna has three raffle tickets and Boris has one. Double both ticket counts and their chances of winning remain ¾ and ¼. In softmax, the **exponential of each logit** plays the role of the ticket count. Adding the same constant to every logit multiplies all those counts by the same factor.
 
 For a positive temperature T, the decoder divides each token’s logit by T. For a fixed set of candidates, T < 1 gives the leading candidates a greater advantage, while T > 1 flattens the distribution. As T approaches zero, the probability mass concentrates on the maxima. In a typical llama.cpp configuration, T = 0 selects greedy decoding.
 

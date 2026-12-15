@@ -13,7 +13,7 @@
         "explanation": "These conditions apply to everything that is transmitted. The restriction on writing does not prevent the model from receiving the data that has been read."
       },
       {
-        "prompt": "In the fake files, the error disappears. Only the person who owns the data has the right to agree to the operation with the original schedule. What does the developer need to prepare in order to continue the investigation?",
+        "prompt": "In the fake files, the error disappears. Only the person who owns the data has the right to agree to the operation with the original schedule. What does the developer need to prepare to continue the investigation?",
         "options": [
           "A description of the differences and a request for an acceptable way of checking it",
           "A copy of the schedule under a different name in the directory of fake examples",
@@ -21,7 +21,7 @@
           "A version of the request that prohibits quoting the original schedule in the response"
         ],
         "answers": [0],
-        "explanation": "There is a need for another class of data. Renaming, reducing the size of the fragment, and restricting the response do not expand the previously agreed-upon permissions."
+        "explanation": "There is a need for another class of data. Renaming, reducing the size of the fragment, and restricting the response do not expand the previously agreed permissions."
       }
     ]
   },
@@ -34,7 +34,7 @@
     ],
     "questions": [
       {
-        "prompt": "After manual transfer of the meeting, two agents argue whether it’s necessary to restore the time from the original file. There is currently no established rule for this situation. Who can resolve this dispute?",
+        "prompt": "After manual transfer of the meeting, two agents argue whether you need to restore the time from the original file. There is currently no established rule for this situation. Who can resolve this dispute?",
         "answers": [1],
         "explanation": "The technical comparison doesn’t determine which obligation is more important for users. After reaching an agreement, the engineer can then test the implementation."
       },
@@ -62,7 +62,7 @@
       {
         "prompt": "One engineer spends 20 minutes preparing the data, 50 minutes implementing the viewing process, and another 20 minutes verifying it. Recording and processing the data takes an additional 80 minutes. There are still 100 minutes left before the meeting begins. What is the overall evaluation for this process?",
         "answers": [0],
-        "explanation": "The first three steps take 20 + 50 + 20 = 90 minutes. To achieve the full result, 170 minutes are required. The evaluation assumes that one person works in a sequential manner."
+        "explanation": "The first three steps take 20 + 50 + 20 = 90 minutes. To achieve the full result, 170 minutes are required. The evaluation assumes that one person works sequentially."
       },
       {
         "prompt": "During the pilot launch, the trial engineer worked with an agent to fix familiar forms. Meanwhile, a colleague who didn’t use an agent was the first to modify the calculation of tariffs. How can we make the next series of tests more useful for evaluating the tool?",
@@ -88,18 +88,18 @@
       {
         "prompt": "On the dashboard, the agent completed the recording in the calendar ahead of schedule. For today’s demonstration, only the review is agreed upon. What two results need to be presented by this deadline?",
         "answers": [0, 3],
-        "explanation": "It’s important that both the list of proposed changes and the absence of any recordings are correct. The availability of additional code doesn’t increase the agreed-upon scope of the demonstration."
+        "explanation": "It’s important that both the list of proposed changes and the absence of any recordings are correct. The availability of additional code doesn’t increase the agreed scope of the demonstration."
       },
       {
-        "prompt": "In one week, the engineer closed fewer tasks than his colleagues did. He also prepared checks for all members of the team. How can we evaluate the benefits of this contribution?",
+        "prompt": "An engineer closed fewer tasks than a colleague this week but also built a conflict check for the entire team. How can you assess the value of that contribution?",
         "options": [
           "Compare the number of checks performed with the number of tasks completed in that week",
           "Determine where the new checks helped the team find errors",
-          "Evaluate the duration of conversations with the agent during the process of preparing the check data",
+          "Evaluate the duration of conversations with the agent during preparing the check data",
           "Compare the changes in the import process and automatic checks"
         ],
         "answers": [1],
-        "explanation": "It’s important to see how the engineer’s work influenced subsequent decisions. The amount of code and the number of tasks completed don’t necessarily indicate the impact of this work."
+        "explanation": "See how the engineer’s work influenced subsequent decisions. The amount of code and the number of tasks completed don’t necessarily indicate the impact of this work."
       }
     ]
   }

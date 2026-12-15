@@ -2,11 +2,11 @@
 
 In the experiment with prompts A through D, permission to publish a photo depended on a single fact. Did it show a famous person? The value of `Famous person` was known for every photo. Now the service requires five attributes. Some fields may be missing, and some may contain `UNKNOWN` instead of `YES` or `NO`. The service must distinguish three outcomes.
 
-1. If at least one known feature requires prohibition, return `false`. The remaining fields will no longer affect the decision-making process.
-2. If there are no known violations, but at least one mandatory feature is unknown, set the value to `null`. The application will pass the photograph and all relevant information to the moderator for manual review.
-3. If all the required features are known, and none of them requires a prohibition, then return `true`.
+1. If any known attribute rules out publication, return `false`. The remaining fields can’t change that decision.
+2. If there’s no known violation but a required attribute is unknown, return `null`. The application sends the photo and the available information to a moderator for review.
+3. If all required attributes are known and none rules out publication, return `true`.
 
-Before running the template, update the response schema as well. In the [example with two inputs](#103-classification-gbnf-json-schema), the `can_be_used` field has a `boolean` type. Such a schema would prevent `null` values from being returned, even when the instruction requires manual validation.
+Update the response schema before trying the template. In the [two-input example](#103-classification-gbnf-json-schema), `can_be_used` has type `boolean`. That schema would rule out `null` even when the instructions call for human review.
 
 ```text
 ## TASK
@@ -28,15 +28,15 @@ Nudity: NO
 Hate symbols: NO
 ```
 
-Here, the value `{"can_be_used":false}` is expected. The feature `Famous person: YES` already requires a prohibition. The unknown value of `Violence` for this solution does not override this requirement.
+The expected response is `{"can_be_used":false}`. Under this policy, `Famous person: YES` alone blocks publication. The missing information about `Violence` can’t change that decision.
 
-For each row in the table, we only change the fields `Famous person` and `Violence` in the description of the photo. The field `Real photo` remains set to YES. The fields `Nudity` and `Hate symbols` remain set to NO. Let’s compare the expected solutions with the answers from [Qwen3.5-4B Q6_K](#prompt-order-reproduction) in a separate run. In `/completion`, we sent the block above without ending the line, along with the parameters for the control experiment and the scheme below.
+In each row, we vary only `Famous person` and `Violence` in the photo description. We keep `Real photo` set to YES and both `Nudity` and `Hate symbols` set to NO. The table compares the expected decisions with responses from a separate run of [Qwen3.5-4B Q6_K](#prompt-order-reproduction). We sent the block above to `/completion` without a trailing newline, using the settings from the control run and the schema below.
 
 | Famous person | Violence | According to the rule | Qwen |
 | --- | --- | --- | --- |
 | YES | UNKNOWN | `false` | `false` |
 | NO | UNKNOWN | `null` | `null` |
-| NO | Row removed | `null` | **`true`** |
+| NO | Field omitted | `null` | **`true`** |
 | NO | NO | `true` | `true` |
 
 In the third experiment, we removed the `Violence` field from the photo description. The server returned valid JSON, but the model allowed publication. Without that field, we cannot tell whether anyone checked the photo for violence. The rules therefore require manual review (`null`). Only the fourth row explicitly states `Violence: NO`. Compare both the type and the value of `can_be_used` with the reference answer.
@@ -45,11 +45,11 @@ In the third experiment, we removed the `Violence` field from the photo descript
 {"type":"object","properties":{"can_be_used":{"type":["boolean","null"]}},"required":["can_be_used"],"additionalProperties":false}
 ```
 
-In the new schema, the key `can_be_used` is required in all responses. To send a value to the recipient, it’s necessary to send `{"can_be_used":null}`. An empty object `{}` or a string `"null"` as the value will not pass the validation check. Discuss with the recipient what should be done in case of any of the three allowed values.
+The new schema requires `can_be_used` in every response. To refer a case for human review, return exactly `{"can_be_used":null}`. An empty object `{}` and the string `"null"` in place of the null value both fail validation. Agree with the team consuming the response on how to handle each of the three possible values.
 
-**When the features have been identified**, the decision can be verified without using a model. The function first searches for sufficient grounds to impose a ban, and then checks the completeness of the data. If these steps are reversed, the first line of code will be incorrectly sent for manual verification.
+**Once you have the attributes**, you can check the decision in code without running a model. The function first looks for any reason to block publication, then checks whether the data is complete. Reversing those steps would incorrectly send the first case in the table for human review.
 
-**For practice purposes.** Save the function in `policy.py`. In the same directory, run the following command: `python3 -c "from policy import decide; print(decide({}), decide({'Famous person': 'YES'}))"` The expected output is `None False`. This is a local test of the rules using two Python vocabularies. No server is required for this test.
+**For this exercise.** Save the function in `policy.py`. From the same directory, run `python3 -c "from policy import decide; print(decide({}), decide({'Famous person': 'YES'}))"`. Expect `None False`. This checks the rules locally with two Python dictionaries. You don’t need a server.
 
 ```python
 def decide(record):
@@ -62,10 +62,10 @@ def decide(record):
     return True
 ```
 
-In JSON, the value of Python’s `None` will be converted to `null`. You should check the quality of extracting these features separately.
+When you serialize the result to JSON, Python’s `None` becomes `null`. Evaluate the accuracy of attribute extraction separately.
 
 !!! analogy "Everyday analogy"
-    The package clearly indicates that it contains prohibited items. Therefore, the shipment is rejected, even if the weight of these items isn’t recorded at all. If the items are allowed and the mandatory weight isn’t known, the package will first be weighed. The empty space in the box for the non-obligatory gift doesn’t prevent the package from being shipped.
+    Suppose a parcel’s label lists a prohibited item. The clerk rejects the parcel even if no one has recorded its weight. If the contents are allowed but the required weight is missing, the clerk weighs the parcel first. Leaving the optional gift message blank doesn’t hold up shipping.
 
 ## Adapting the template to your classification rules {#10_1}
 

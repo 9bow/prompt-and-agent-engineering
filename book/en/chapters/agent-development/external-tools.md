@@ -1,9 +1,9 @@
 # When an agent calls an external service {#agent-external-tools}
 
 !!! principle "Engineering principle"
-    The request “find out why the build didn’t succeed” may lead to reading the log files, re-running the CI process, or changing the project settings. **Determine what actions are required of the agent, who is responsible for performing each action, and who will verify the rights for a specific resource.** A properly structured request to obtain access isn’t enough.
+    “Find out why the build failed” could mean reading logs, rerunning a CI job or changing project settings. **Decide which actions the agent needs, whose identity each call uses and where the system checks permission for the specific resource.** A well-formed request alone does not grant access.
 
-Let’s consider a problem from a GitHub project. The developer requests that the agent determine why the build for the merge request failed. The agent needs a list of the files that were modified, the results of the CI process, and a snippet of the log with errors. For this task, three operations can be performed: writing comments on behalf of the developer, running the build again, or publishing the package. These operations require separate solutions.
+Consider a problem from a GitHub project. The developer requests that the agent determine why the build for the merge request failed. The agent needs a list of the files that were modified, the results of the CI process, and a snippet of the log with errors. For this task, three operations can be performed: writing comments on behalf of the developer, running the build again, or publishing the package. These operations require separate solutions.
 
 | Task | Which tool to offer the agent | What to restrict and verify |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Consider the cost of obtaining an answer. To read all five builds in pages of tw
 
 ## How an external service identifies the caller {#agent-tool-identity}
 
-Let’s assume that the developer has the right to read the results of the CI process for the project `editor`. The other project, `renderer`, is not accessible to him. When the agent requests the `get_run(project="editor", run=42)` function, the project name and the run number are provided, allowing the developer to find the relevant information. In this example, the gateway receives information about the developer from a confirmed application session.
+Suppose a developer can read CI results for the `editor` project but has no access to `renderer`. When an agent proposes `get_run(project="editor", run=42)`, the project name and run number identify the result to fetch. In this example, the gateway gets the developer’s identity from the authenticated application session.
 
 ```text
 Developer signs in to the app --> verified account
@@ -32,21 +32,21 @@ Agent proposes a project and run ID ------+
 !!! analogy "Everyday analogy"
     The employee knows the number of the room where the archive is located. The access control system helps to determine who has entered the building. Based on the access list, it can be determined whether this employee is allowed to enter the archive.
 
-**When contacting the service on behalf of a user, it is necessary to establish the identity of the caller and to check whether the requested action is allowed in this project.** For example, it is possible to inquire about the status of a task, but it is not possible to repeat the execution of the same task. If the call is performed by a background task, then there may be a separate service account for that task. It is important to determine which projects the user has access to, and which application restricts the actions of the task in the interests of that specific user.
+**When contacting the service on behalf of a user, you need to establish the identity of the caller and to check whether the requested action is allowed in this project.** For example, you can inquire about the status of a task, but it is not possible to repeat the execution of the same task. If the call is performed by a background task, then there may be a separate service account for that task. Determine which projects the user has access to, and which application restricts the actions of the task in the interests of that specific user.
 
 **When working through an intermediary (for example, an API gateway before the CI service), the gateway can verify the developer’s permissions based on the information from their session.** The gateway then uses the service token to communicate with the CI service. If the token covers multiple projects, the gateway must ensure that the requested operation actually relates to the allowed project. Otherwise, the service will see as if the authorized account has been called, even though the developer themselves doesn’t have access to the result.
 
-The token is stored outside of the process in which the agent’s scripts are executed. The service checks whether the token is intended for it, and what operations it allows. For example, when using OAuth with MCP, the token for the MCP server provides access to that specific server. If the server needs to call the API of the CI system, it requires permissions for that API. In the log, it’s possible to store the identifier of the request, the initiator, the project, the action, and the decision regarding access, without having to include the token itself. [Authorization in MCP](https://modelcontextprotocol.io/specification/latest/basic/authorization)
+The token is stored outside the process in which the agent’s scripts are executed. The service checks whether the token is intended for it, and what operations it allows. For example, when using OAuth with MCP, the token for the MCP server provides access to that specific server. If the server needs to call the API of the CI system, it requires permissions for that API. In the log, you can store the identifier of the request, the initiator, the project, the action, and the decision regarding access, without having to include the token itself. [Authorization in MCP](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 
 !!! result-check "How to verify the result"
-    In the test environment, under one account, try to execute the command. Request the necessary data from the inaccessible project. Then, try executing the command again with only read-only access. In the first case, compare the result with the data from CI. In the other two cases, check for any failures, ensure that there are no closed data entries in the message, and verify that the number of executions remains unchanged.
+    In the test environment, under one account, try to execute the command. Request the necessary data from the inaccessible project. Then try executing the command again with only read-only access. In the first case, compare the result with the data from CI. In the other two cases, check for any failures, ensure that there are no closed data entries in the message, and verify that the number of executions remains unchanged.
 
 ## Exercise. Compare two order lookup tools for an agent {#agent-tool-evals}
 
 !!! principle "Engineering principle"
-    The status of an order can be determined in two ways: either by viewing the list of orders in the store, or by requesting one order by its number. This may require calling the tool a certain number of times. **Compare them on the same tasks and with the same permissions.** This way, it’s possible to see how many times each tool is called, and how much redundant data is obtained before a correct response is given.
+    The status of an order can be determined in two ways: either by viewing the list of orders in the store, or by requesting one order by its number. This may require calling the tool a certain number of times. **Compare them on the same tasks and with the same permissions.** This way, you can see how many times each tool is called, and how much redundant data is obtained before a correct response is given.
 
-**For practice purposes.** You need Python 3 and [orders.py](#agent-order-example), which contains three example orders. In the output, each pair contains both the result and the number of calls made. All pages of the list are generated locally.
+**For this exercise.** You need Python 3 and [orders.py](#agent-order-example), which contains three example orders. In the output, each pair contains both the result and the number of calls made. All pages of the list are generated locally.
 
 In this local exercise, we will compare the ways in which orders can be retrieved from the code. We assume that access to the test data is already granted. There are no checks on user accounts in the script. The operator needs to have access to just one order. We can provide an agent called `list_orders`, which returns one record from the selected store and a pointer to the next page. We can also provide a function called `find_order`, which accepts the order number as well. Both tools only perform reading operations within the already granted access to the store. How can we determine which tool is better suited for retrieving a single order?
 
@@ -96,7 +96,7 @@ Run `python3 compare_tools.py`. In the first line of output, the result is prese
 | `passage / B-04` | Order not found (`None`) | 1 | 1 |
 | `passage / ' a-17 '` | Shipped | 1 | 1 |
 
-**What was measured?** Both viewing the list of orders and searching by number provided accurate answers to all three questions. In the first scenario, the list initially shows A-17, although the operator actually needs B-04. When searching for a missing number, it’s important to wait until the last page is displayed.
+**What was measured?** Both viewing the list of orders and searching by number provided accurate answers to all three questions. In the first scenario, the list initially shows A-17, although the operator actually needs B-04. When searching for a missing number, you should wait until the last page is displayed.
 
 **What will change when the page size is increased?** In the copy of the example, set `page_size=2` in the `list_orders` definition. The trimming boundary and the starting point of the next page are calculated from the same `end` value. Now, for `depot / b-04`, both tools only need to make one call each time. Did the agent obtain the same amount of data?
 
@@ -106,9 +106,9 @@ In the `scan` function, immediately after `page, offset = list_orders(store, off
 
 1. For all executions, use the same model, identical instructions, operator permissions, time limits, and tokens. Write down the correct answers for each query in advance. In one group of executions, only the tool for viewing the list `list_orders` should be used; in another group, only the tool for searching by number `find_order` should be used.
 2. Provide the agent with the same tasks in both groups. Include the request B-04 in the passage (since there is no such order). Also include the request A-17, without specifying the store. If the operator has access to both stores and neither store is selected, the agent should ask for clarification regarding which store is being referred to.
-3. Please write down the percentage of correct sources, the number of calls and repetitions, the actual number of input and output tokens from the model’s statistics, and the time taken to receive a response in the `md_protocols/20261211T130000Z-order-tools-eval.md` file.
+3. Write down the percentage of correct sources, the number of calls and repetitions, the actual number of input and output tokens from the model’s statistics, and the time taken to receive a response in the `md_protocols/20261211T130000Z-order-tools-eval.md` file.
 
-If you have changed the description of the search tool, please check how the agent uses it in new queries. Count both methods if the agent provides a correct answer and adheres to the operator’s access restrictions. [Examples of scoring tools](https://www.anthropic.com/research/writing-tools-for-agents)
+If you have changed the description of the search tool, check how the agent uses it in new queries. Count both methods if the agent provides a correct answer and adheres to the operator’s access restrictions. [Examples of scoring tools](https://www.anthropic.com/research/writing-tools-for-agents)
 
 !!! result-check "How to verify the result"
     Compare the search by list and the search by number for orders that exist in the selected store, as well as those that do not exist there. For each tool, calculate the percentage of correct answers, the number of calls made, and the amount of data transmitted to the agent. Additionally, measure the number of tokens used until an accepted answer is obtained.

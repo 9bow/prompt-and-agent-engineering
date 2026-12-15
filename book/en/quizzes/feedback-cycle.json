@@ -13,15 +13,15 @@
         "explanation": "The test suites run in parallel, so the slower UI suite determines when the staging check can start. Total time is 4 + 9 + 2 = 15 minutes."
       },
       {
-        "prompt": "The time from when the edit is sent to when the result is obtained has increased from 8 minutes to 20 minutes. In the executor’s log, it still takes 8 minutes from the first command to the end of the tests. Which interval should be checked first?",
+        "prompt": "The time from submitting a change to getting the result rose from 8 to 20 minutes. The runner still logs 8 minutes from the first command to the end of testing. Which interval should you check first?",
         "options": [
           "Between setting up dependencies and running tests",
           "Between the first and last test for the importer",
-          "Between putting the task into queue and starting to execute it",
+          "From the moment the job enters the queue to the moment it starts",
           "Between reading the file and writing the last page"
         ],
         "answers": [2],
-        "explanation": "Twelve minutes are not visible in the duration of the executor’s commands. Start by waiting for the execution to begin. If the queue is short, also check the time it takes to get and publish the results."
+        "explanation": "The runner’s commands don’t account for the extra 12 minutes. Check the queue wait first. If it’s short, check how long it takes to collect and publish results."
       }
     ]
   },
@@ -41,7 +41,7 @@
       {
         "prompt": "After a new event type was added, test selection based on previous coverage reports returned an empty set. Some subscribers live in another project. Which two steps would help avoid a gap in testing?",
         "options": [
-          "Re-run the selection based on the same report after compiling the new code",
+          "Rerun the selection based on the same report after compiling the new code",
           "Find subscribers based on the event schema and check their compatibility",
           "Consider the creation of the event by the sender as sufficient to pass the test",
           "Extend the testing process and add a test for the new event type"
@@ -65,15 +65,15 @@
         "explanation": "With this order of operations, making changes to the interface doesn’t affect the inputs of the installation step. Caching the package files saves data transfer time, but the installation step can still be performed again."
       },
       {
-        "prompt": "After updating the version of the library, the image is generated instantly. How can we ensure that the acceleration doesn’t lead to the use of the old version?",
+        "prompt": "The container image builds almost instantly after a library upgrade. How can you check whether the fast build accidentally reused the old version?",
         "options": [
           "Compare the sizes of the two images and the number of layers in each image",
-          "Match the version within the image with the required version, and then perform a clean build again",
+          "Verify the installed version inside the image and repeat the build with an empty cache",
           "Compare the time taken for the first and second runs of the build process",
-          "Check for any changes in the version of the dependency files in the branch"
+          "Check the version in the dependency file on the branch"
         ],
         "answers": [1],
-        "explanation": "The file describes the intended behavior. Checking the completed image shows what has been installed, while a clean build reveals any dependencies on the previously saved state."
+        "explanation": "The dependency file tells you what you requested. Inspecting the image tells you what was installed. A clean build exposes dependencies on cached state."
       }
     ]
   },
@@ -86,9 +86,9 @@
     ],
     "questions": [
       {
-        "prompt": "When moving to the new database schema, it’s necessary to save the old labels associated with the drawings. What should be used as the source database for the agent to verify the transfer of labels?",
+        "prompt": "A schema migration must preserve labels on existing drawings. Which database should the agent start with to test the migration?",
         "answers": [2],
-        "explanation": "It’s important to know the original values, perform the transition, and then verify the results. The updated database no longer retains the transfer of existing data."
+        "explanation": "Start with known values, run the migration and compare the results. Starting with an upgraded database skips the very step you need to test."
       },
       {
         "prompt": "Two runs simultaneously load the document with the same name. Sometimes, the second test reads the results of the first one. How can we preserve the parallel execution and distinguish between the results?",
@@ -138,20 +138,20 @@
     ],
     "questions": [
       {
-        "prompt": "Refining the harness took four hours by one engineer. Now he waits 12 minutes less for each iteration. In the past, he was unable to work on other tasks. After how many iterations will the savings be equal to the costs without maintenance?",
+        "prompt": "An engineer spent four hours improving the harness. Each iteration now saves 12 minutes during which they couldn’t work on other tasks. Ignoring maintenance, how many iterations will it take to break even?",
         "answers": [2],
-        "explanation": "Four hours is equal to 240 minutes. To save 12 minutes per run, it would take 240 / 12 = 20 runs."
+        "explanation": "Four hours is 240 minutes. At 12 minutes saved per run, the break-even point is 240 / 12 = 20 runs."
       },
       {
-        "prompt": "After the acceleration, the entire process takes half as much time. What kind of experience will best show whether the ability to detect a known page loss still exists?",
+        "prompt": "A full test run now takes half as long. Which experiment best shows whether the faster suite still detects a known bug that drops a page during import?",
         "options": [
-          "Compare the old and new versions on both working and defective versions",
+          "Run both suites against a working build and a build with the known bug",
           "Compare the average time taken for ten successful runs",
           "Make sure that the number of files with tests in the repository is the same",
           "Compare the sizes of the logs and the number of tasks created by the CI system"
         ],
         "answers": [0],
-        "explanation": "The tests must be carried out on a working version, and a page loss must be detected on the defective version. The number of files does not indicate which tests were actually performed."
+        "explanation": "Both suites should pass on the working build and catch the missing page on the faulty one. Counting test files can’t tell you which checks ran."
       }
     ]
   },
@@ -173,7 +173,7 @@
         "options": [
           "Compare the speed of two deployments with the same ready-made build",
           "Compare the number of lines in the logs of both fast deployments",
-          "Build the application on a clean executor, without any saved packages",
+          "Build the application on a clean runner with no cached packages",
           "Create a base from scratch and execute the test scenario"
         ],
         "answers": [2, 3],

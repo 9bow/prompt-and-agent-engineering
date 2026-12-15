@@ -2,7 +2,7 @@
 
 ## 9.1 Combining filters, penalties, and temperature in llama.cpp {#91}
 
-**For practice.** Remember the criteria used to select tokens for filters [top-P](#23-top-p-nucleus-sampling) and [min-P](#24-min-p). For §9.1, a calculator is sufficient. After each filter, calculate the probabilities of the remaining tokens. Divide the probability of each token by the total probability of all tokens.
+**For this exercise.** Review how [top-P](#23-top-p-nucleus-sampling) and [min-P](#24-min-p) select tokens. A calculator is enough for §9.1. After each filter, renormalize the probabilities. Divide each remaining token’s probability by the total probability of the tokens that survived that filter.
 
 | Combination | What happens in the standard llama.cpp chain |
 | --- | --- |
@@ -29,7 +29,7 @@ Both runs use the same order of operations. If you disable typical sampling, bot
 | Top-P only | In A, it’s only 0.50. Together, A and B add up to 0.80, which is already above 0.60. | A, B |
 | Min-P only | The threshold is equal to 0.40 × 0.50 = 0.20. In C and D, the probability is below the threshold. | A, B |
 
-In this example, both filters have left only tokens A and B. The sum of their initial probabilities is `0.50 + 0.30 = 0.80`. To make the sum of their probabilities equal to 1 again, we divide both values by 0.80. We get `P(A) = 0.625` and `P(B) = 0.375`. Which filter should be applied now?
+In this example, either filter on its own retains just A and B. Their original probabilities add up to `0.50 + 0.30 = 0.80`. To bring the sum back to 1, divide each probability by 0.80. This gives `P(A) = 0.625` and `P(B) = 0.375`. Which filter do we apply next?
 
 !!! analogy "Everyday analogy"
     Suppose four dishes get 50, 30, 15 and 5 votes. Remove the last two dishes and their votes. The leading dish now has 50 of the remaining 80 votes, enough to cross the 60% threshold on its own.
@@ -51,7 +51,7 @@ In the [standard llama.cpp sampler chain](#12-sampler-chain), min-P follows top-
               A, B                A
 ```
 
-Why does the permutation of top-P and min-P determine whether token B will remain among the candidates? The ratio of its probability to the probability of the leader remains the same: `0.30 / 0.50 = 0.375 / 0.625 = 0.60`. Therefore, the renormalization does not change the decision made by min-P for B. For top-P, it’s important to have a sufficient accumulated mass. After removing C and D, just one A is enough.
+Why does swapping top-P and min-P change whether B survives? The ratio of B’s probability to the leading token’s probability stays the same, `0.30 / 0.50 = 0.375 / 0.625 = 0.60`. Renormalization therefore leaves the min-P decision about B unchanged. Top-P uses cumulative probability. Once C and D are gone, A alone reaches the threshold.
 
 ## 9.2 Measuring the effects of decoding settings on model responses {#92}
 

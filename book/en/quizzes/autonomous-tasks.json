@@ -13,15 +13,15 @@
         "explanation": "The repetitive part has been identified, allowing for automatic comparison. Analyzing the agent’s behavior is useful for identifying the common causes of different errors."
       },
       {
-        "prompt": "What are the tasks that are ready for long-term use, without the need for intermediate solutions from the product owner?",
+        "prompt": "Which task is ready for an extended autonomous run without further decisions from the product owner?",
         "options": [
-          "Verify the copies of the supported versions against agreed-upon standards",
+          "Test copies of archives from supported versions against agreed reference results",
           "Determine, based on the frequency of requests, which customers should no longer receive support",
           "Choose a new policy for resolving conflicts between two devices",
           "Simplify the storage format, allowing for the deletion of fields that are rarely used"
         ],
         "answers": [0],
-        "explanation": "For archives, there are known areas, standards, and secure data. The other tasks involve decisions regarding the product’s obligations or potential data loss."
+        "explanation": "The archive task has a defined scope, a reference result and safe test data. The other tasks involve decisions about product commitments or possible data loss."
       }
     ]
   },
@@ -36,7 +36,7 @@
       {
         "prompt": "The agent has achieved 92% of the target, which is 90%. Upon request, it is also necessary to detect duplicate entries on the page. This case has not yet been tested. Time remains in the budget. How should we proceed?",
         "answers": [3],
-        "explanation": "The numerical threshold has been reached. The mandatory scenario is still open. Testing duplicates is useful, even if it doesn’t add any new lines to the code."
+        "explanation": "The coverage target has been met, but a required scenario still needs a test. Checking for duplicates matters even if it covers no additional lines."
       },
       {
         "prompt": "Coverage is at 89%. Exercising two more lines would meet the agreed target, but that requires a failure in an external library. The test environment cannot reproduce the failure yet. The agent may change neither the application nor the coverage settings. What should it submit for review?",
@@ -73,13 +73,13 @@
           "Accept the last successful report for this branch as the result of the build"
         ],
         "answers": [2],
-        "explanation": "Interruption of the dialog does not determine the status of individual executors. The task may have been completed or it may still be running. It’s necessary to check this specific run and its version."
+        "explanation": "Losing the chat tells you nothing about a job on a separate runner. The job may have finished or may still be running. Check that specific run and its revision."
       }
     ]
   },
   "autonomy": {
     "options": [
-      "Increase the waiting time for file opening and re-run the entire collection",
+      "Increase the waiting time for file opening and rerun the entire collection",
       "Add a comparison with the reference table and repeat the test on both files",
       "Divide the collection into smaller groups and apply the same criteria for evaluation",
       "Ask the second agent to compare the code generated during both runs"

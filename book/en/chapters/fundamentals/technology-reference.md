@@ -1,10 +1,10 @@
 # Reference guide to document retrieval and protocols {#technology-reference}
 
-If the answer differs from the document, start by [verifying the citation](#rag-evidence). This section contains information for two subsequent steps: how to configure the search function, and how to integrate monitoring or external services.
+When an answer contradicts a document, start by [checking the citation](#rag-evidence). This section covers what comes next, from tuning retrieval to adding monitoring and connecting external services.
 
 ## 41a. Embedding models and vector databases {#41a-embedding-models-vector-db data-toc-label="41a. Embedding models and vector databases"}
 
-In [RAG](#40-rag-retrieval-augmented-generation), it’s possible to search for documents based on keywords, vectors, or by combining both methods. In the case of dense [vectors](#6-embedding), it’s necessary to decide how to encode the documents and queries, where to store the vectors, and which metric should be used for comparing them.
+In [RAG](#40-rag-retrieval-augmented-generation), you can search for documents based on keywords, vectors, or by combining both methods. For dense [vectors](#6-embedding), you need to decide how to encode the documents and queries, where to store the vectors, and which metric should be used for comparing them.
 
 ### How embedding models represent queries and documents for search {#41a-embedding-models}
 
@@ -25,7 +25,7 @@ When changing the embedding model, make sure to check the compatibility of the r
 **Similarity metrics:**
 
 - **Cosine similarity** is equal to the cosine of the angle between the non-zero vectors. It lies within the range of [−1, 1]. The unit vectors (1, 0) and (−1, 0) yield a value of −1. Normalizing the length does not change the direction of the vector.
-- The **dot product** takes into account both the direction and the length of the vectors. For two unit vectors, it is equivalent to cosine similarity. Please clarify whether the search service returns the original similarity, the distance, or the transformed score.
+- The **dot product** takes into account both the direction and the length of the vectors. For two unit vectors, it is equivalent to cosine similarity. Clarify whether the search service returns the original similarity, the distance, or the transformed score.
 - **Euclidean Distance** - This is a standard measure of the distance between points. The smaller the value, the closer the two points are.
 
 **In practice.** When choosing an embedding model, check how often the desired fragment appears among the first k results of your queries. If it is found, but not present in the prompt, then check the subsequent [fragment selection](#rag-evidence).
@@ -100,7 +100,7 @@ To find out what tasks the agent can perform, look for the `skills` field in its
 | `gen_ai.operation.name` | What operation was performed? To call the model in dialog mode, look for `chat`. For the tool, look for `execute_tool`. |
 | `gen_ai.usage.input_tokens` | If the counter is available, does it match the report of the model? |
 
-Please indicate which version of the OpenTelemetry agreements applies to the names of fields in your tracing library. In the exported trace, check whether it’s possible to link the operator’s requests with the model and tool calls. Make sure that sensitive keys and customer data aren’t included in the fields of the trace. [OpenTelemetry Agreements for GenAI](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
+Indicate which version of the OpenTelemetry agreements applies to the names of fields in your tracing library. In the exported trace, check whether you can link the operator’s requests with the model and tool calls. Make sure that sensitive keys and customer data aren’t included in the fields of the trace. [OpenTelemetry Agreements for GenAI](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
 
 In the operator’s request path, open the search span that contains information about the call of the tool that was used to find the order. At the beginning and end of the span, you can calculate the duration of the call. By clicking on the parent span, you can see which call initiated the search. If you only have exports of individual spans, find the span in the same path whose `span_id` matches the ID of the parent span specified in the search. [Example of parent and child spans](https://opentelemetry.io/docs/concepts/signals/traces/#traces)
 

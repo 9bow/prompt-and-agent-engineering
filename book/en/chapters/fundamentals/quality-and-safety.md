@@ -2,7 +2,7 @@
 
 ## 38. Hallucinations {#38-hallucination}
 
-A hallucination is a plausible statement that contradicts facts, or one that attributes information that doesn’t exist in the source material to the source itself. A confident tone alone doesn’t prove anything.
+A hallucination is a plausible claim that contradicts the facts or attributes something to a source that never said it. A confident tone tells you little about whether the claim is true.
 
 !!! analogy "Everyday analogy"
     Imagine that a line in the recipe book has been faded out. Someone who is copying the recipe from memory might insert a conventional teaspoon of salt instead. The sentence still seems correct, although in the original recipe, it’s actually a teaspoonful of salt. You can check the amount by referring to the copy of the recipe that remains.
@@ -15,10 +15,10 @@ A hallucination is a plausible statement that contradicts facts, or one that att
 
 ## 39. Grounding answers in sources {#39-grounding}
 
-Grounding - refers to the process of linking the statements in the model’s response to the sources that need to be verified. For example, it can be linked to the store’s rules or the order record in the accounting system. After obtaining the document, the model may still make mistakes during reading or add information from its own perspective. It’s important to verify whether the source confirms each important statement.
+Grounding - refers to the process of linking the statements in the model’s response to the sources that need to be verified. For example, it can be linked to the store’s rules or the order record in the accounting system. After obtaining the document, the model may still make mistakes during reading or add information from its own perspective. Verify whether the source confirms each important statement.
 
 !!! analogy "Everyday analogy"
-    Let’s say that the schedule states that the train departs at 18:20. This confirms the time according to the plan. For the phrase “the train left on time”, it’s necessary to have a record of the actual departure time. The reference can point to the correct train, but this still leaves the statement without any confirmation.
+    Suppose the schedule states that the train departs at 18:20. This confirms the time according to the plan. For the phrase “the train left on time”, you need to have a record of the actual departure time. The reference can point to the correct train, but this still leaves the statement without any confirmation.
 
 **Connection to [RAG](#40-rag-retrieval-augmented-generation){.term-link}:** RAG is an automated method for grounding.
 
@@ -83,13 +83,13 @@ Chunking - dividing long documents into smaller segments for storage and retriev
 Typical strategies include: by paragraph, by a fixed number of tokens, based on semantic similarity, or with overlap to preserve context at boundaries.
 
 !!! analogy "Everyday analogy"
-    Let’s say that the recipe is divided into two cards. On one card, it says “Bake for 40 minutes”, and on the other card, it says “At 180 °C”. Searching for the word “bake” will only return the first card. If you write down the entire step on one card or repeat it on both cards, then searching will return both the time and the temperature.
+    Suppose the recipe is divided into two cards. On one card, it says “Bake for 40 minutes”, and on the other card, it says “At 180 °C”. Searching for the word “bake” will only return the first card. If you write down the entire step on one card or repeat it on both cards, then searching will return both the time and the temperature.
 
 ---
 
 ### Keeping a RAG index current and enforcing access permissions {#rag-document-lifecycle}
 
-Let’s say that the store has reduced the storage period for orders at the delivery point from three days to two days. If the RAG search still includes old rules in the query, then the model may accurately cite the already outdated storage period. Check how the new version of the document goes through these three steps.
+Suppose a store shortens the pickup period from three days to two. If the retrieval system keeps putting the old policy in the prompt, the model can quote it perfectly and still give the wrong deadline. Trace the updated document through the following three stages.
 
 1. **Uploading.** Please write down the document ID, version, and read-only permissions for each fragment. Only combine fragments that belong to the same version of the document, and ensure that the read-only permissions are also consistent. The text can be the same for two stores with different read-only permissions.
 2. **Indexing.** Check how the EMBEDDING model works with the language of buyers, local names, and product categories. When changing the EMBEDDING model, make sure that queries and documents are represented in the same vector space. If the encoders are not compatible, recalculate the vectors for all fragments of the document for the new model.
@@ -215,7 +215,7 @@ If the task is accepted by an agent from another service, the application needs 
 
 ## 45. How applications coordinate models and tools (scaffolding and orchestration) {#45-scaffold-orchestration}
 
-**Scaffold**- the code of the application that connects the model, tools, memory, and user. For example, a chat handler is responsible for sending questions to the model and returning the results of the order search.**Orchestration** determines the order in which these actions should be performed. For instance, even for one model and one tool, it’s necessary to decide when to call the search function, what data to pass, what to do in case of errors, and when to complete the task.
+The **scaffold** is the application code that connects the model, tools, memory and user. A chat handler, for example, sends the model a question and passes back the result of an order lookup. **Orchestration** determines the order of those actions. Even with just one model and one tool, someone has to decide when to run the search, which arguments to pass, how to handle an error and when to stop.
 
 **Examples:** LangChain, LlamaIndex, CrewAI, AutoGen - frameworks for building scaffolds.
 
@@ -311,8 +311,8 @@ In production systems, security isn’t just about protecting against [Prompt In
 
 Trace a single customer request. Which fields does the model need? What goes to the external service? Who can read the logs? When will the stored copies expire? An order status lookup usually needs only a store ID and an order number. You can remove the address and the message history before sending the request.
 
-Please check the conditions for transmitting and storing customer data with the organization’s requirements. For example, determine which fields are allowed to be sent to external services, and how long the request log can be stored. When running the model locally, the data transmission route changes. External tools, telemetry, logs, and backups require separate verification. When replacing the name, please also protect the corresponding table.
+Check the conditions for transmitting and storing customer data with the organization’s requirements. For example, determine which fields are allowed to be sent to external services, and how long the request log can be stored. When running the model locally, the data transmission route changes. External tools, telemetry, logs, and backups require separate verification. When replacing the name, also protect the corresponding table.
 
-Access to another person’s order is blocked by the server-side authorization check. The keys for the tools are stored outside of the prompt. Make sure that if there is an error, the application does not record sensitive information (such as the buyer’s address and phone number) in the log, and does not display such information in the response to another user.
+Access to another person’s order is blocked by the server-side authorization check. The keys for the tools are stored outside the prompt. Make sure that if there is an error, the application does not record sensitive information (such as the buyer’s address and phone number) in the log, and does not display such information in the response to another user.
 
 ---

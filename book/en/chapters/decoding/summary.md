@@ -7,4 +7,4 @@
 | Several alternative phrasings | [Sampling at a positive temperature](#101-chat-general) | Variety without changing the meaning |
 | Long text with repeated passages | [Checking the repetition penalty](#51-repeat-penalty) | Have the unwanted repetitions disappeared, and have the repeated names and terms been preserved? |
 
-The various settings for specific requests are compiled in the [reference configurations](#10). In case of a failure, please refer to the [symptom table](#132).
+See the [example configurations](#10) for complete requests. If a run fails, start with the [troubleshooting table](#132).

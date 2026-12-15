@@ -1,6 +1,6 @@
 # Keeping the graphical user interface (UI) consistent during agentic development {#agent-ui-consistency data-edition-fallback="agent-harness-interfaces"}
 
-Let’s say that the users of your application are already accustomed to the window used for creating folders. They know where to enter the name and how to confirm the input. Now, you have asked the agent to create a similar window for creating groups. The agent took the fields and buttons from the project library and ensured that the group was saved properly. So why do we have to search for the familiar button again in the new window?
+Suppose your users know the Create Folder dialog by heart. They know where to type the name and which button to press. You ask an agent to add a Create Group dialog. It uses the project’s own fields and buttons and saves the group correctly. Why do users still have to hunt for the familiar button?
 
 **UI** (from English *user interface*) means “user interface”. Using two windows as examples, we’ll discuss how to describe the graphical interface of an application for an agent. Which elements should be taken from the project library? Where should they be placed? And how should they respond to user actions?
 
@@ -67,7 +67,7 @@ In this project, both windows create an object with a specific name. There’s a
 | Design tokens - named values for styling purposes | The color of the error message for the current theme, the typography of the title, and the standard spacing between fields. | Copy the color from the light-colored theme directly into the code. In the dark-colored theme, the text will be difficult to read. |
 | UI Kit | The completed field with the signature and errors. Buttons with primary and secondary functions. | Create a local copy of the button, by skipping the waiting state. |
 | Dialog pattern | The overall layout of the title, content, and action areas | Reorganize the window and change the order of familiar actions. |
-| Interaction rules | Where does the focus go? What does “Enter” do? How can we preserve the input when there’s an error? | It’s necessary to visually replicate the shape, but two requests need to be sent when double-clicking. |
+| Interaction rules | Where does the focus go? What does “Enter” do? How can we preserve the input when there’s an error? | Visually replicate the shape, but two requests need to be sent when double-clicking. |
 
 The names and positions of the elements in this example refer to one application. In projects for other platforms or languages with different writing styles, the order may vary. Compare windows with the same purpose under identical conditions.
 
@@ -77,9 +77,9 @@ The names and positions of the elements in this example refer to one application
 ## Asking an agent to create a dialog that fits your application {#agent-ui-brief}
 
 !!! principle "Engineering principle"
-    **Please ask the agent to find a window with similar user actions in the application during the editing process.** Let the agent show what can be taken from the existing template, and what needs to be added. If we start with an empty window, the agent will have to make dozens of minor decisions again, which the team has already made before.
+    **Ask the agent to find a window with similar user actions in the application during the editing process.** Let the agent show what can be taken from the existing template, and what needs to be added. If we start with an empty window, the agent will have to make dozens of minor decisions again, which the team has already made before.
 
-Let’s say that the agent needs to create a window for creating groups. Which of the two existing windows should be chosen as a template? In the window for creating folders, there is only one field for the name, along with a check for uniqueness. In the window for managing group members, there is a table, search functionality, and batch actions. Based on the name, the agent can choose the second window. Regarding the user’s actions, the first window is more suitable.
+Suppose the agent needs to create a window for creating groups. Which of the two existing windows should be chosen as a template? In the window for creating folders, there is only one field for the name, along with a check for uniqueness. In the window for managing group members, there is a table, search functionality, and batch actions. Based on the name, the agent can choose the second window. Regarding the user’s actions, the first window is more suitable.
 
 **Example brief before writing code**
 
@@ -89,7 +89,7 @@ Let’s say that the agent needs to create a window for creating groups. Which o
 >
 > Don’t change the code yet. If there’s a component that’s missing, indicate the missing behavior and show where it is still needed.
 
-In the example application, the agent found `CreateByNameDialog`. This component already manages the header, fields, errors, and the order of the buttons. For the object that is being created, it’s necessary to pass in the translated labels and the save operation. The group form can use the same component with its own API calls. Transferring the permission checks from the folder window would be a mistake.
+In the example application, the agent found `CreateByNameDialog`. This component already manages the header, fields, errors, and the order of the buttons. For the object that is being created, you need to pass in the translated labels and the save operation. The group form can use the same component with its own API calls. Transferring the permission checks from the folder window would be a mistake.
 
 **After agreeing on the plan, indicate which differences are acceptable.** Also, request that the new version be presented in the same conditions as the baseline version. A list of reused components helps to verify the code. Images and interaction scenarios help to test the results for the user.
 
@@ -98,7 +98,7 @@ In the example application, the agent found `CreateByNameDialog`. This component
 > For creating objects with a single name, use `CreateByNameDialog`. Make sure to check the dialogs for creating folders and groups as well. The order of the buttons and the layout of the errors are determined by the template. When a name is already taken, make sure that the entered text has been saved and can be corrected. While the server is processing the request, double-clicking the Enter key should not send a second request. If additional fields are needed for creation, first find a form in the project that has a similar set of fields.
 
 !!! result-check "How to verify the result"
-    Give the agent the task of creating a window for renaming a group. What’s the difference between this and creating a group? It’s necessary to show the current name, determine what will happen when the renaming is confirmed without any changes, and check the cancellation option. If the scenario for creating a group doesn’t answer these questions, then the agent should find an example of how to rename a group or clarify the requirements.
+    Give the agent the task of creating a window for renaming a group. What’s the difference between this and creating a group? Show the current name, determine what will happen when the renaming is confirmed without any changes, and check the cancellation option. If the scenario for creating a group doesn’t answer these questions, then the agent should find an example of how to rename a group or clarify the requirements.
 
 ## Reviewing a dialog's appearance with an agent {#agent-ui-review}
 
@@ -118,15 +118,15 @@ In the example application, the agent found `CreateByNameDialog`. This component
 
 > Open the windows for creating a folder and group on the same version of the application, with the same window size and text scaling. Compare the headers, fields, error messages, buttons, and the order of focus. For any discrepancies, provide a pair of screenshots or a log of actions taken. Indicate the component involved, its impact on the user, and the rule that was used for comparison. List the allowable differences separately. Keep the code and the reference screenshots unchanged.
 
-If the agent client does not allow the application to be opened, or if the model cannot process the images, please request a script review and submit the images for review by the developer. In the report, clearly separate the results of the source code verification from the visual comparison that was performed.
+If the agent client does not allow the application to be opened, or if the model cannot process the images, request a script review and submit the images for review by the developer. In the report, clearly separate the results of the source code verification from the visual comparison that was performed.
 
 !!! result-check "How to verify the result"
-    Let’s say that the agent showed a screenshot of the window with the “Create” button inactive during the waiting period for a server response. Ask the agent to try sending the Enter key again during the waiting period. By checking the log entries and the identifiers of the created groups, you can verify that repeated presses did not result in the creation of a second group. The screenshot does not confirm this.
+    Suppose the agent showed a screenshot of the window with the “Create” button inactive during the waiting period for a server response. Ask the agent to try sending the Enter key again during the waiting period. By checking the log entries and the identifiers of the created groups, you can verify that repeated presses did not result in the creation of a second group. The screenshot does not confirm this.
 
 ## How visual regression tests use reference screenshots {#agent-ui-golden}
 
 !!! principle "Engineering principle"
-    **First, agree on the appearance of the new window.** Then, save the approved version as a reference for future versions. Automatic comparison may reveal that the window has changed. The decision regarding whether changes are allowed remains with the command.
+    **First, agree on the appearance of the new window.** Then save the approved version as a reference for future versions. Automatic comparison may reveal that the window has changed. The decision regarding whether changes are allowed remains with the command.
 
 The visual regression test compares the current image with a captured image of the same window in the same state. This captured image is called a *golden image*, and the process of checking it is called a *golden test*. For a new window in the group, the window of the folder can be used as an example for layout comparison. Comparing them pixel by pixel is meaningless, as their headers are different.
 
@@ -151,7 +151,7 @@ The visual regression test compares the current image with a captured image of t
 | The instructions point to an obsolete component | Does the new agent find the working version without hints after fixing the link? |
 | The required component really is missing | For what purposes does this new element be needed? What states and ways of control does it need to support? |
 
-**How to expand the library.** For example, in three forms, developers independently added a “Retry” button in case of an error during the loading of the list. First, determine whether it’s possible to safely retry the reading process in all three cases. If yes, pass the operation of retrying the loading to a common component as an optional parameter. Show the normal state and the failure state with retrying in the directory. Transfer one form to the component, check the previous forms without the new parameter, and then transfer the rest of them. For the operation that creates a record, carefully consider the consequences of retrying the process separately.
+**How to expand the library.** For example, in three forms, developers independently added a “Retry” button in case of an error during the loading of the list. First, determine whether you can safely retry the reading process in all three cases. If yes, pass the operation of retrying the loading to a common component as an optional parameter. Show the normal state and the failure state with retrying in the directory. Transfer one form to the component, check the previous forms without the new parameter, and then transfer the rest of them. For the operation that creates a record, carefully consider the consequences of retrying the process separately.
 
 **Task for independent audit.** Suppose there are 150 screens in the application. At first, pick five different windows. Among these windows, there should be a consistent example, a known violation, and a justified exception. Compare the findings of the agent with those of the interface developer. Only after that, proceed with the [long-term verification](#agent-autonomy-fit).
 
@@ -161,7 +161,7 @@ The visual regression test compares the current image with a captured image of t
 
 **How to read the report.** In our example, the agent found 150 screens and reviewed the code on each of them. We were able to open 120 of these screens. On 18 of these screens, a long signature covers the main button. If 15 of these screens use the same template, start by reproducing the error in that template. The remaining three screens need to be checked separately. For the 30 inaccessible screens, visual inspection remains necessary.
 
-After agreeing on the details, correct the overall template for each individual branch. Demonstrate the changes in the typical case as well as in the complex scenario with a long translation. Before transferring to other windows, check the existing users, including those who have no complaints. Fix any identified limitations in the UI kit and automatic verification processes.
+After agreeing on the details, correct the overall template for each branch. Demonstrate the changes in the typical case as well as in the complex scenario with a long translation. Before transferring to other windows, check the existing users, including those who have no complaints. Fix any identified limitations in the UI kit and automatic verification processes.
 
 !!! result-check "How to verify the result"
-    Repeat the audit on the same set of windows. Check the list of specific deviations and the previously agreed-upon exceptions. If the agent now opens only 90 screens instead of 120, then the reduction in the number of issues does not necessarily mean an improvement. Indicate which problems have been fixed, which have arisen, and which cases are no longer being checked.
+    Repeat the audit on the same set of windows. Check the list of specific deviations and the previously agreed exceptions. If the agent now opens only 90 screens instead of 120, then the reduction in the number of issues does not necessarily mean an improvement. Indicate which problems have been fixed, which have arisen, and which cases are no longer being checked.

@@ -4,11 +4,11 @@
 
 A prompt consists of the instructions and data the model receives.
 
-The request to “determine the rating of the review” needs clarification. **Whose score, and what subject is it for?** Let’s say that the store needs a score from the product’s author. We’ll discuss this with the client, as the delivery process should be evaluated separately. A quote from someone else doesn’t represent the author’s opinion. Praise and criticism about the product in one review result in a `mixed` rating.
+The instruction “Classify the sentiment of this review” leaves a question open. **Whose opinion are we labeling, and what is it about?** Suppose a store wants the reviewer’s own opinion of the product. You agree with the store that delivery is a separate issue. Quoting someone else doesn’t necessarily express the reviewer’s opinion. A review that both praises and criticizes the product gets the label `mixed`.
 
-**Instructions for the markup and models.** “Rate the author’s opinion about the product. Choose `positive` or `negative` if only one rating is given; choose `mixed` if both ratings are given. If there is text, but no ratings from the author, return `no_opinion`. If the input is empty or unreadable, return `unknown`. The response should be an object with a single field called `label`.”
+**Instructions for annotators and the model.** “Classify the author’s opinion of the product. Choose `positive` for praise alone, `negative` for criticism alone and `mixed` for both. If the text contains no opinion from the author, return `no_opinion`. If the input is empty or unreadable, return `unknown`. Respond with an object containing a single field, `label`.”
 
-Close the “Reference” and “Base” columns in the table. Individually determine the author’s opinion about the product in each review. Then, compare your labels with the reference labels, and analyze the reasons for any discrepancies.
+Close the “Reference” and “Base” columns in the table. Individually determine the author’s opinion about the product in each review. Then compare your labels with the reference labels, and analyze the reasons for any discrepancies.
 
 | Borderline case | Reference answer | Rationale |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Close the “Reference” and “Base” columns in the table. Individually dete
 
 The expected model response for the review “The screen is bright, but the battery life is poor” is `{"label":"mixed"}`.
 
-Let the two evaluators independently assess the author’s opinion regarding the product in several ambiguous reviews, using the same instructions. If they disagree due to some unstated rules, please consult with the client regarding a specific question, such as “Does the review only refer to the courier service, or does it also include an evaluation of the product itself?” Finalize the decision before comparing the prompts.
+Let the two evaluators independently assess the author’s opinion regarding the product in several ambiguous reviews, using the same instructions. If they disagree due to some unstated rules, consult with the client regarding a specific question, such as “Does the review only refer to the courier service, or does it also include an evaluation of the product itself?” Finalize the decision before comparing the prompts.
 
 **Acceptance criteria.** Specify the allowed labels, the output format, the errors you consider critical and the required performance on held-out reviews. For this exercise, you might require every response to match the schema and at least 18 of the 20 reviews labeled as mixed to receive the label `mixed`. That target covers one class. Define separate checks for the others. [Separating development examples from test data](#eval-paired-holdout)
 
@@ -32,7 +32,7 @@ Let the two evaluators independently assess the author’s opinion regarding the
 
 ## 30. Prompt templates and chat templates {#30-prompt-template-chat-template}
 
-**For practice purposes.** To test the boundaries of the messages, save the Llama 3 example in `template.py`. Add the line `print(repr(prompt))` to the file, and then run `python3 template.py`. You only need Python 3. Check the spacing and text translation at the boundaries of the messages.
+**For this exercise.** To test the boundaries of the messages, save the Llama 3 example in `template.py`. Add the line `print(repr(prompt))` to the file, and then run `python3 template.py`. You only need Python 3. Check the spacing and text translation at the boundaries of the messages.
 
 **Prompt template.** A template provides text with placeholders. For example, the application fills in `Find order {number} in store {store}` to produce “Find order A-17 in store Passage”. It can then send this text in a message with the `user` role.
 
@@ -123,13 +123,13 @@ The ability of the model to “learn” from the examples provided in the prompt
 !!! analogy "Everyday analogy"
     At the point of delivery, a sheet with three filled-out invoices is placed on the table. As long as the sheet is in front of the eyes, it’s easy to create a fourth invoice using it as a template. The next shift needs to place the sheet back there again. In other words, these examples demonstrate how to respond to the current request.
 
-**Connection to [Context Window](#11-context-window){.term-link}:** In-Context Learning is limited by the size of the context window. The more examples you want to provide, the more context is required. This is a direct trade-off.
+**Connection to [Context Window](#11-context-window){.term-link}:** In-Context Learning is limited by the context window size. The more examples you want to provide, the more context is required. This is a direct trade-off.
 
 ---
 
 ## 34. Step-by-step reasoning and chain of thought (CoT) {#34-chain-of-thought-cot}
 
-In the Chain-of-Thought (CoT) examples or responses, intermediate steps of the solution are presented. This can be helpful in problems that require multiple calculations. The accuracy of the results is still verified using either an benchmark or independent calculations.
+A chain-of-thought (CoT) example or response shows intermediate steps in a solution. This can help with calculations that take several steps. Check the final result against a reference answer or calculate it independently.
 
 - **Few-shot CoT.** In the prompt, several examples with step-by-step solutions are provided.
 - **Zero-shot CoT.** The instructions suggest solving the problem step by step, without using any pre-written examples.
@@ -143,9 +143,9 @@ If the model makes a mistake in its calculations, ask for the total amount for e
 
 ## 34a. Advanced prompting techniques {#34a-advanced-prompting}
 
-It’s useful to compare the techniques of prompting in tasks where the model with a regular instruction makes the same mistake over and over again (for example, it ignores the shipping costs when calculating the order). For a regular dialogue, go to [context of multiple messages](#35-multi-turn-single-turn).
+Compare the techniques of prompting in tasks where the model with a regular instruction makes the same mistake over and over again (for example, it ignores the shipping costs when calculating the order). For a regular dialogue, go to [context of multiple messages](#35-multi-turn-single-turn).
 
-Each technique has its own way of helping with such tasks. It’s possible to compare the results of several calculations, call a tool, or check the final answer against the original data.
+Each technique has its own way of helping with such tasks. You can compare the results of several calculations, call a tool, or check the final answer against the original data.
 
 ### Self-consistency {#34a-self-consistency data-toc-label="Self-Consistency"}
 
@@ -168,7 +168,7 @@ The model generates a response, then receives it along with the original data, a
 
 > Compare each order item with the corresponding item in the budget line. Check the quantity and price for each item. Also, check the shipping costs separately. List any discrepancies or differences, and then return the corrected budget sheet.
 
-After making the corrections, recalculate the final results based on the original prices, quantities, and shipping costs. When extracting the data, it’s also possible to ask the model to identify any missing fields. When generating the code, compare the actual implementation with the requirements. To verify the corrections, run the tests.
+After making the corrections, recalculate the final results based on the original prices, quantities, and shipping costs. When extracting the data, you can also ask the model to identify any missing fields. When generating the code, compare the actual implementation with the requirements. To verify the corrections, run the tests.
 
 ### Exploring alternative solutions with tree of thought {#34a-tree-of-thought}
 
@@ -184,7 +184,7 @@ The role that you assign to the model in the prompt helps to determine what to f
 
 - The role influences the *style* and *focus* of the model, but it does not provide the knowledge that the model lacks. “You’re not a neurosurgeon” won’t make the model a medical expert.
 - Too specific a role can *limit* the response. The model “you are a junior developer” may deliberately simplify solutions.
-- Please show an example of the report that you expect from the model in the selected role. For example, it could be a specific compatibility violation, along with the test that identifies it. Check other modules as well to see if the model is now more likely to detect such violations.
+- Show an example of the report that you expect from the model in the selected role. For example, it could be a specific compatibility violation, along with the test that identifies it. Check other modules as well to see if the model is now more likely to detect such violations.
 
 ---
 
@@ -206,12 +206,12 @@ In the [multi-step dialogue](#35-multi-turn-single-turn){.term-link}, 20 exchang
 | Strategy | How it works | Trade-off |
 | --- | --- | --- |
 | **Sliding Window** | Send only the last N messages | It’s a simple implementation. However, the model “forgets” the early context. |
-| **Summarization** | Summarize earlier messages | It’s possible to lose the numbers, negations, and the accepted limitations. |
+| **Summarization** | Summarize earlier messages | You can lose the numbers, negations, and the accepted limitations. |
 | **Context Compression** | Shorten the source text before sending it | The savings depend on the method used. Make sure to preserve the important details. |
 | **RAG on history** | The history of the dialogue is indexed in the [RAG](#40-rag-retrieval-augmented-generation){.term-link} system. Relevant sections are loaded accordingly. | It’s difficult to scale this for very long conversations. It’s more complicated to implement in practice. |
 | **Hierarchical Memory** | Combine recent messages, summaries, and searches from the archive. | It adds several locations where information might be lost. |
 
-When returning the product to the agent, it’s necessary to have the exact order number and the questions that the buyer hasn’t yet decided on (for example, which address to send the product to). It seems that the order number is only present in the first message. What will happen if we leave behind two subsequent exchanges?
+To handle a return, an agent needs the exact order number and the customer’s unresolved question, such as where to send the item. Suppose the order number appears only in the first message. What happens if you keep just the last two exchanges?
 
 ```{.text .ascii-diagram role="img" aria-label="The first message contained order number A-17. Keeping only exchanges 19 and 20 loses the number. A summary of earlier messages can preserve it."}
 History: [1: A-17] [2] ... [18] [19] [20]
@@ -223,13 +223,13 @@ Window only         |           [19] [20]
 Summary + window [A-17, return] [19] [20]
 ```
 
-Please compare the brief content of the first 18 exchanges of messages with the full correspondence regarding the return of the product. Are the order number and the buyer’s questions still preserved? Please leave a link to the message with the final decision, so that the agent can review it again.
+Compare the brief content of the first 18 exchanges of messages with the full correspondence regarding the return of the product. Are the order number and the buyer’s questions still preserved? Leave a link to the message with the final decision, so that the agent can review it again.
 
-**What does “compact” mean in the dialog with the agent?** The agent client can compress the history that it will send to the models during the next interaction. For example, instead of sending the first 18 exchanges, it will send a summary, while keeping the last two exchanges intact. This kind of compression is called *compaction*. The size of the context window remains the same. This allows more space to be allocated for new information. However, the model may lose access to the exact wording of the exchanges that occurred earlier in the conversation.
+**What does “compact” mean in the dialog with the agent?** The agent client can compress the history that it will send to the models during the next interaction. For example, instead of sending the first 18 exchanges, it will send a summary, while keeping the last two exchanges intact. This kind of compression is called *compaction*. The context window size remains the same. This allows more space to be allocated for new information. However, the model may lose access to the exact wording of the exchanges that occurred earlier in the conversation.
 
 If you ask the agent to summarize the conversation, its reply may simply join the existing messages in the chat. To free up space, the client has to change what it sends in the next request. Part 4 covers [when to use `/compact`](#agent-compact).
 
-**How to check for cost savings.** By reducing the input requirements, we can free up space in the [contextual window](#11-context-window), reduce [costs](#56-token-economics), and shorten [TTFT](#15-latency-ttft-time-to-first-token). If this leads to a change in the [cached prefix](#37-prompt-caching), then a short request can sometimes be more expensive than a long one. On the same dialogues, compare the quality of responses, the cost including caching, and the time taken to reach the first token.
+**Checking the savings.** Shortening the input can free up space in the [context window](#11-context-window), cut [costs](#56-token-economics) and reduce [time to first token](#15-latency-ttft-time-to-first-token). But if you change the [cached prefix](#37-prompt-caching), a shorter request can cost more than a longer one. Compare answer quality, cost after cache discounts and time to first token on the same conversations.
 
 ---
 
@@ -239,7 +239,7 @@ If you ask the agent to summarize the conversation, its reply may simply join th
 - **Rate limit** - the budget for a certain period of time. It’s possible that there are limits on the number of requests (RPM), tokens (TPM), and other quotas at the same time. For example, if 60 requests and 12,000 tokens are allowed per minute, and each request requires 1,000 tokens, then the first limit would be 12 requests per minute. This calculation is based on evenly distributed load. The provider determines the window, rules for counting, and acceptable spikes. [Example of API limits](https://developers.openai.com/api/docs/guides/rate-limits)
 
 !!! analogy "Everyday analogy"
-    Let’s say that the post office can receive up to 60 packages in one hour. The total weight of these packages can reach up to 120 kilograms. For packages weighing 10 kilograms each, the weight limit is exhausted after the twelfth package is received. Of course, there are still some available space left in the boxes.
+    Suppose the post office can receive up to 60 packages in one hour. The total weight of these packages can reach up to 120 kilograms. For packages weighing 10 kilograms each, the weight limit is exhausted after the twelfth package is received. Of course, there are still some available space left in the boxes.
 
 ---
 
@@ -258,7 +258,7 @@ request 2: [shared instruction][examples][record B]
             └────── identical prefix ───┘
 ```
 
-If the service identifies 1800 of the 2400 input tokens as cached, then all 2400 tokens will still be occupied in the window. To calculate the cost for inputting these tokens, multiply 1800 by the rate for cached input. The remaining 600 tokens will be charged at the regular rate. The conditions for storing tokens in cache and their costs depend on the service itself.
+Suppose the service reports a cache hit for 1,800 of 2,400 input tokens. All 2,400 still count toward the context window. To calculate the input cost, charge 1,800 tokens at the cached rate and the other 600 at the regular rate. Cache policies and prices vary by service.
 
 Compare the number of tokens that are actually cached, TTFT, and the cost in terms of query statistics. The reordering of examples also affects the prompt. Therefore, recheck the quality. [How OpenAI accounts for the overall prefix?](https://developers.openai.com/api/docs/guides/prompt-caching)
 

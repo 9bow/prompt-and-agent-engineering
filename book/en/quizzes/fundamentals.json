@@ -20,14 +20,14 @@
   "pickup-evidence": {
     "options": ["1/2","1/3","1","2/3","0"],
     "questions": [
-      {"prompt":"For this question, there are two relevant fragments. Among the first three results, only one of them is relevant. What is Recall@3 equal to?","answers":[0],"explanation":"In total, there are two relevant fragments found. The proportion of 1/3 answers would be used to answer another question regarding how many of the three found fragments are useful.","revision":2}
+      {"prompt":"Two passages are relevant to a question. Only one appears in the first three search results. What is Recall@3?","answers":[0],"explanation":"The search recovered one of two relevant passages, so Recall@3 is 1/2. The fraction 1/3 answers a different question. What share of the three results was relevant?","revision":2}
     ]
   },
   "canary-decisions": {
-    "options": ["Stop the release based on the specified conditions","Wait for another confirmed leak","Recount the number of correct answers in the group","Continue until the next p95 is reached"],
+    "options": ["Stop the rollout as agreed","Wait for another confirmed leak","Recount the number of correct answers in the group","Continue until the next p95 is reached"],
     "questions": [
-      {"prompt":"According to the conditions of the trial release, it is necessary to stop the process immediately if a situation where someone’s store’s status is displayed is detected. One such case has been confirmed, and the p95 delay is within the normal range. What should be done first?","answers":[0],"explanation":"The condition for stopping has been met. First, stop issuing incorrect answers from the trial version. Then, restore the compatible versions of the components and test them against the control requests.","revision":2},
-      {"prompt":"In the morning, the hummingbird group received mostly short queries. How can we verify that the new version is faster?","answers":[1],"explanation":"Comparing short requests with long ones confounds the effect of the version change with the mix of traffic.","options":["Compare the average time for hummingbirds with the old version (p95)","Compare sufficient samples of similar lengths","Take the fastest query for each version","Compare only the first ten answers"],"revision":2},
+      {"prompt":"Your canary rollout must stop immediately if anyone sees an order status from the wrong store. You confirm one such case. Latency p95 is normal. What do you do first?","answers":[0],"explanation":"The stop condition has been met. Stop serving the faulty version, restore compatible component versions and verify them on reference requests.","revision":2},
+      {"prompt":"Most requests in this morning’s canary group were short. How can you check the claim that the new version is faster?","answers":[1],"explanation":"Comparing short requests with long ones confounds the effects of the new version and the traffic mix.","options":["Compare the average time for hummingbirds with the old version (p95)","Compare sufficient samples of similar lengths","Take the fastest query for each version","Compare only the first ten answers"],"revision":2},
       {"prompt":"A failed canary release changed the prompt, model and index. How should you restore the service and confirm recovery?","answers":[2],"explanation":"The components may have changed together. Reference requests test whether the restored combination works.","options":["Restore the index and compare model versions","Restore the prompt and check API availability","Restore the previous combination of versions and run reference requests","Restore the model and compare response times alone"],"revision":2}
     ]
   },
@@ -147,8 +147,8 @@
   "prefill": {
     "options": ["Processing the input positions during prefill","Processing the first output token during decode","Reusing the prepared prefix","Calculating all future response tokens"],
     "questions": [
-      {"prompt":"What is the work that is done before the first output token, in the case of a long request without caching?","answers":[0],"explanation":"Prefill processes the prompt. The model’s output at the last prompt position provides scores for the first response token.","revision":2},
-      {"prompt":"The model selects the first token as the response. In the KV-cache, the K and V positions of the prompt are saved. There’s still room for further processing. What does the model do in the next step: decode?","answers":[1],"options":["The entire prompt is processed again, with an empty cache","A new token is generated, with the saved K and V positions","The last token of the prompt isn’t saved anymore","The entire response that has yet to be generated"],"explanation":"The cache already contains the K and V positions of the prompt. The model processes the new token to obtain the next ratings.","revision":3}
+      {"prompt":"For a long prompt with an empty KV cache, what work must the model do before it can choose the first output token?","answers":[0],"explanation":"Prefill processes the prompt. The model’s output at the last prompt position provides scores for the first response token.","revision":2},
+      {"prompt":"The model has chosen the first reply token. The KV cache holds the prompt’s keys and values, with room to spare. What does the model process in the next decoding step?","answers":[1],"options":["The entire prompt again, starting with an empty cache","The newly chosen token, using the cached keys and values","Only the last token of the prompt, ignoring the new token","The entire reply that has yet to be generated"],"explanation":"The cache already holds the keys and values for the prompt positions. The model processes the newly chosen token to compute scores for the next one.","revision":3}
     ]
   },
   "latency": {
@@ -189,15 +189,15 @@
   "sampling": {
     "options": ["Choose the maximum allowable value","Make a random choice based on the final probabilities","Exclude some candidates before making a decision","Repeat the selection process with the original set of candidates, without any filtering"],
     "questions": [
-      {"prompt":"How is a greedy selection made in one step?","answers":[0],"explanation":"Greedy selects the maximum value among the allowable candidates. In the case of having only one leader, a random choice is not necessary.","revision":2},
-      {"prompt":"A random sample is selected, with some candidates being excluded from the selection process. What are the two steps that such a decoder performs for one position?","answers":[1,2],"explanation":"The filter limits the selection, and then, from the remaining candidates, one token is randomly chosen.","revision":2}
+      {"prompt":"How is a greedy selection made in one step?","answers":[0],"explanation":"Greedy selects the maximum value among the allowable candidates. For having only one leader, a random choice is not necessary.","revision":2},
+      {"prompt":"A random sample is selected, with some candidates being excluded from the selection process. What are the two steps that such a decoder performs for one position?","answers":[1,2],"explanation":"The filter limits the selection, and then from the remaining candidates, one token is randomly chosen.","revision":2}
     ]
   },
   "pretrain": {
     "options": ["Predict the next token based on its prefix","Reconstruct the previous token from the next token","Evaluate pairs of completed answers","Classify the topic of the document"],
     "questions": [
       {"prompt":"What is the basic objective of next-token pretraining?","answers":[0],"explanation":"The prefix serves as the input, while the token of text that follows it is the goal of prediction.","revision":2},
-      {"prompt":"During the pre-training phase, the model sees the beginning of a sentence and tries to predict the next token. Where does the model get the correct answer for such examples?","answers":[1],"explanation":"It’s sufficient to shift the text by one position. In the main body, there is already a continuation for each such prefix.","options":["From the most likely prediction of the model","From the position immediately following the original text","From the beginning of the next document","From the last position of the input prefix"],"revision":2}
+      {"prompt":"During the pretraining phase, the model sees the beginning of a sentence and tries to predict the next token. Where does the model get the correct answer for such examples?","answers":[1],"explanation":"It’s sufficient to shift the text by one position. In the main body, there is already a continuation for each such prefix.","options":["From the most likely prediction of the model","From the position immediately following the original text","From the beginning of the next document","From the last position of the input prefix"],"revision":2}
     ]
   },
   "instruction": {
@@ -223,14 +223,14 @@
     ]
   },
   "quant": {
-    "options": ["Less bits per weight unit","Fewer layers in the model","Fewer tokens in the vocabulary","Less attention required"],
+    "options": ["Fewer bits per weight","Fewer layers in the model","Fewer tokens in the vocabulary","Fewer attention heads"],
     "questions": [
-      {"prompt":"Why can a quantized model file be smaller?","answers":[0],"explanation":"Less bits per weight unit usually means fewer bytes in the file, given the same weight.","revision":2},
+      {"prompt":"Why can a quantized model file be smaller?","answers":[0],"explanation":"For the same number of weights, using fewer bits per weight usually makes the file smaller.","revision":2},
       {"prompt":"How can you determine whether the reduced model is suitable for your service?","answers":[1,2],"explanation":"Saving memory alone does not indicate a loss in quality or speed on a specific device. Measure both indicators.","options":["Compare the names of the formats","Measure the quality using working examples","Test the speed on the target device","Compare the claimed levels of performance"],"revision":2}
     ]
   },
   "distill": {
-    "options": ["Use the predictions provided by the teacher during training","Test the student’s performance on delayed tasks","Compare the sizes of the vocabularies for the two models","Compare the number of layers in the teacher’s and student’s models"],
+    "options": ["Use the predictions provided by the teacher during training","Test the student model on held-out tasks","Compare the sizes of the vocabularies for the two models","Compare the number of layers in the teacher’s and student’s models"],
     "questions": [
       {"prompt":"Under what conditions does training a small model constitute a form of “dilution”?","answers":[0],"explanation":"The predictions provided by the teacher become targets or additional signals for the student.","revision":2},
       {"prompt":"How can we determine whether the student has demonstrated the desired behavior?","answers":[1],"explanation":"Postpone the examples until after the training has taken place. Then, measure the student’s performance in completing the required tasks.","revision":2}
@@ -240,7 +240,7 @@
     "options": ["It selects experts for each token","It selects one expert for the entire corpus","It divides all tokens evenly among the layers","It averages the outputs of all experts"],
     "questions": [
       {"prompt":"How does the split MoE distribute the calculations for each position?","answers":[0],"explanation":"The router selects a subset of experts for each token. The rest can remain inactive at this step.","revision":2},
-      {"prompt":"What are the two numbers that indicate how many parameters MoE stores, and how many of those parameters are used to process one position?","answers":[1,2],"explanation":"It’s necessary to store all experts. For a single token, only a portion of the parameters are utilized.","options":["Number of experts","Active parameters for a token","Total number of parameters","Number of positions in the context"],"revision":2}
+      {"prompt":"What are the two numbers that indicate how many parameters MoE stores, and how many of those parameters are used to process one position?","answers":[1,2],"explanation":"Store all experts. For a single token, only a portion of the parameters are utilized.","options":["Number of experts","Active parameters for a token","Total number of parameters","Number of positions in the context"],"revision":2}
     ]
   },
   "forget": {
@@ -325,8 +325,8 @@
   "history": {
     "options": ["The list in its original order","The number of options","The options sorted by length","Only the topic of the list"],
     "questions": [
-      {"prompt":"The user says “Choose the second option.” What must a summary of the conversation preserve so the model can follow that instruction?","answers":[0],"explanation":"The word “second” indicates the position of an option in the list. It’s necessary to preserve both the options and their order.","revision":2},
-      {"prompt":"The conversation has grown too long. How can you shorten it while preserving what the agent needs to continue?","answers":[1],"explanation":"The summary retains the decisions, while the references allow us to return to the details when necessary.","options":["Leave the last lines intact, regardless of the topic","Summarize decisions and keep references to the sources","Remove the decisions and keep only the file names","Leave the questions without any agreed-upon answers"],"revision":2}
+      {"prompt":"The user says “Choose the second option.” What must a summary of the conversation preserve so the model can follow that instruction?","answers":[0],"explanation":"The word “second” indicates the position of an option in the list. Preserve both the options and their order.","revision":2},
+      {"prompt":"The conversation has grown too long. How can you shorten it while preserving what the agent needs to continue?","answers":[1],"explanation":"The summary retains the decisions, while the references allow us to return to the details when necessary.","options":["Leave the last lines intact, regardless of the topic","Summarize decisions and keep references to the sources","Remove the decisions and keep only the file names","Leave the questions without any agreed answers"],"revision":2}
     ]
   },
   "limits": {
@@ -347,11 +347,11 @@
     "options": ["Compare the date with the order record","Check the calendar format of the date","Compare two instances of the same model","Compare the date with the date when the order was created"],
     "questions": [
       {"prompt":"The answer confidently refers to a fictional delivery date. What kind of verification can be used to detect errors?","answers":[0],"explanation":"The record for the correct order provides an independent date for comparison. However, a confident tone alone cannot replace proper verification.","revision":2},
-      {"revision":2,"prompt":"The assistant said, “The order for the A-17 has been sent to Passage.” Which record in the current order list needs to be found in order to confirm this message completely?","options":["Depot · A-17 · Sent","Passage · A-17 · Sent","Passage · A-71 · Sent","Passage · A-17 · Ready for shipment","Depot · A-71 · Delivered"],"answers":[1],"explanation":"It’s necessary for the store ID, order number, and status to match each other. The same number can belong to another order in a neighboring store."}
+      {"revision":2,"prompt":"The assistant says, “Order A-17 at Passage has shipped.” Which record in the current order register would confirm the entire claim?","options":["Depot · A-17 · Shipped","Passage · A-17 · Shipped","Passage · A-71 · Shipped","Passage · A-17 · Preparing to ship","Depot · A-71 · Delivered"],"answers":[1],"explanation":"The store, order number and status must all match the claim. Another store may use the same order number for a different order."}
     ]
   },
   "retrieval": {
-    "options": ["It’s necessary to verify the ID and versions in the initial output","Compare the information with the text of the quote","Check the status of the document’s loading","Match the length of the response with the text of the quote"],
+    "options": ["Verify the ID and versions in the initial output","Compare the information with the text of the quote","Check the status of the document’s loading","Match the length of the response with the text of the quote"],
     "questions": [
       {"prompt":"A RAG answer omitted a fact. How do you find out whether retrieval found the relevant passage before the application selected text for the prompt?","answers":[0],"explanation":"The initial retrieval log distinguishes a search miss from a passage lost during prompt assembly.","revision":2},
       {"prompt":"The link to the source is opened. What else needs to be checked to ensure the validity of the answer?","answers":[1],"explanation":"The link confirms that the page is accessible. Only its content allows us to verify the specific findings.","revision":2}
@@ -375,7 +375,7 @@
     "options": ["Analyzing the entire output","Verifying the required fields and their types","Comparing the values with the corresponding entries in the data","Checking whether there is an opening bracket"],
     "questions": [
       {"prompt":"The recipient needs a complete JSON object with the specified structure. What checks are performed during this process?","answers":[0,1],"explanation":"Analyzing the entire output helps to verify the syntax. The check for incorrect types and missing fields helps to identify any issues.","revision":2},
-      {"prompt":"The schema accepted an order status from the wrong store. Which check would catch the remaining error?","answers":[2],"explanation":"The status can correspond to the scheme for any store. It’s necessary to have the names of the requested stores and the orders involved.","revision":2}
+      {"prompt":"The schema accepted an order status from the wrong store. Which check would catch the remaining error?","answers":[2],"explanation":"The status can correspond to the scheme for any store. You need to have the names of the requested stores and the orders involved.","revision":2}
     ]
   },
   "tools": {
@@ -386,16 +386,16 @@
     ]
   },
   "retry": {
-    "options": ["Request the result using the saved key","Send the data again with a new key","Consider the transaction as having been created based on the record of the sending process","Mark the failure as being due to waiting time"],
+    "options": ["Request the result using the saved key","Send the data again with a new key","Treat the log entry for the outgoing request as proof that the service created the ticket","Treat the timeout as proof of failure"],
     "questions": [
-      {"prompt":"The service allows you to check whether a transaction has been created using the key. The client has saved the key, but has not received a response to the request. Where should we start to restore the situation?","answers":[0],"explanation":"The timeout does not indicate whether the service has successfully created the transaction. First, check the result using the original key. Sending a request with a new key may result in a duplicate transaction.","revision":2,"draftRevision":3},
+      {"prompt":"A service lets clients look up a ticket by operation key. Your client saved the key but timed out waiting for the reply. How should recovery begin?","answers":[0],"explanation":"A timeout leaves the outcome unknown. Look up the ticket using the original operation key.","revision":2,"draftRevision":3},
       {"prompt":"The safe reading feature hasn’t been enabled yet due to the service being busy. How can I get it working again?","answers":[1],"explanation":"A temporary error in reading allows for repeated attempts. A delay reduces the load, and a limit on attempts prevents a cycle from happening.","options":["I can start multiple simultaneous attempts right away","I can repeat the process after a pause, with a limit on the number of attempts","I can increase the frequency of attempts when the service is busy","I can remove the restrictions on time and the number of attempts"],"revision":2}
     ]
   },
   "collaboration": {
-    "options": ["Transfer the specifications and reviews to the reviewer","Divide the modifications according to the agreed-upon interface","Only transfer the summary of the executor’s work","First, combine the modifications into a single file"],
+    "options": ["Give the reviewer the specification and code revision","Divide the modifications according to the agreed interface","Only transfer the summary of the executor’s work","First, combine the modifications into a single file"],
     "questions": [
-      {"prompt":"How can the second agent compare the results of the executor with the agreed-upon behavior?","answers":[0],"explanation":"The specifications define the expectations, while the review records the actual state of the project.","revision":2},
+      {"prompt":"How can the second agent compare the results of the executor with the agreed behavior?","answers":[0],"explanation":"The specification defines expected behavior. The revision identifies the exact project state under review.","revision":2},
       {"prompt":"What helps to minimize integration conflicts when multiple developers work in parallel?","answers":[1],"explanation":"A coordinated interface allows for the separation of changes to different files, thereby enabling independent testing of the integration between them.","revision":2}
     ]
   },
@@ -410,7 +410,7 @@
     "options": ["Plans with checks for violations: 68% correct","Extracting dates from the reference data: 98% correct","Summaries evaluated by a reviewer: 54% approved","Solutions with tests: 96% correct"],
     "questions": [
       {"prompt":"There isn’t enough budget for one more experiment with additional checks. In each task, there are 100 examples. Where are the most errors that can be detected automatically?","answers":[0],"explanation":"Automatic checks identified violations in 32 out of 100 plans. There were 2 errors found in the dates, and 4 errors in the solutions with tests. The summaries were evaluated by a person. How many errors can be corrected through additional checks will be determined by this experiment.","revision":2},
-      {"prompt":"What can be measured in order to determine whether the additional considerations in the service are justified?","answers":[1],"explanation":"The benefit is shown by the increase in the number of correct solutions, given the same price and delay for the same problems.","options":["The length of the explanations and the number of steps involved in them","The proportion of correct solutions, as well as the time and cost involved","The best results achieved on different sets of problems","The given budget and the maximum length of the input data"],"revision":2}
+      {"prompt":"What can be measured to determine whether the additional considerations in the service are justified?","answers":[1],"explanation":"The benefit is shown by the increase in the number of correct solutions, given the same price and delay for the same problems.","options":["The length of the explanations and the number of steps involved in them","The proportion of correct solutions, as well as the time and cost involved","The best results achieved on different sets of problems","The given budget and the maximum length of the input data"],"revision":2}
     ]
   },
   "vision": {
@@ -451,7 +451,7 @@
   "middle": {
     "options": ["Move one fact between different positions","Keep the structure and length of the text unchanged","Replace the document at each position","Change the length along with the position"],
     "questions": [
-      {"prompt":"How to isolate the effect of the position within a long context?","answers":[0,1],"explanation":"It’s necessary to change the position of the fact itself. Changing the text or length adds another explanation to the effect.","revision":2},
+      {"prompt":"How to isolate the effect of the position within a long context?","answers":[0,1],"explanation":"Change the position of the fact itself. Changing the text or length adds another explanation to the effect.","revision":2},
       {"prompt":"One fact is that, at the beginning and end of a long request, the model detects facts more frequently than in the middle of the request. The content and length of the request are preserved. What can we conclude from this experience?","answers":[1],"explanation":"Experience changes the position of facts in the given inputs. The conclusion about another problem or the mechanism within the model requires further investigation.","revision":3,"options":["All models perform better when dealing with the end of the request","The result depends on the position of the fact in the request","It has been determined which part of the request ignores facts","For short rules, the best order has been found"]}
     ]
   },
@@ -480,13 +480,13 @@
     "options": ["Execution time for the functions with specified inputs","Position in the overall knowledge ranking","Comparison of the sizes of contextual windows","Comparison of the number of active parameters"],
     "questions": [
       {"prompt":"What directly indicates whether the cheap model meets the requirements of the function?","answers":[0],"explanation":"Checking for characteristic inputs yields a percentage of solutions that meet the requirements of the function.","revision":2},
-      {"prompt":"Two models meet the same quality threshold. What else should be considered when choosing a service?","answers":[0],"explanation":"After reaching the quality threshold, there are still waiting times and total costs, including any repetitions.","options":["Latency and the cost of the resulting results","The size of the model and the number of control points","The size of the vocabulary and the number of languages supported","The training date and the length of the description"],"revision":2}
+      {"prompt":"Two models meet the same quality threshold. What else should be considered when choosing a service?","answers":[0],"explanation":"After reaching the quality threshold, there are still waiting times and total costs, including any repetitions.","options":["Latency and cost per completed task","The size of the model and the number of control points","The size of the vocabulary and the number of languages supported","The training date and the length of the description"],"revision":2}
     ]
   },
   "version": {
     "options": ["Save the prompt text and model revision","The release should be linked to the sampling and configuration settings","It’s also important to record the name of the variable that’s being changed","It’s crucial to record the best score and the time it took to execute the process"],
     "questions": [
-      {"prompt":"The vendor’s alias now refers to a different model. According to which record can we determine which version of the model processed the request last month?","answers":[0],"explanation":"In the log, it’s necessary to have the actual revision of the model at the time of the call. The choice of alias changes over time.","revision":3,"options":["The prompt text and model revision","Sampling and generation parameters","Alias name and call date","Response evaluation and execution time"]},
+      {"prompt":"The vendor’s alias now refers to a different model. According to which record can we determine which version of the model processed the request last month?","answers":[0],"explanation":"In the log, you need to have the actual revision of the model at the time of the call. The choice of alias changes over time.","revision":3,"options":["The prompt text and model revision","Sampling and generation parameters","Alias name and call date","Response evaluation and execution time"]},
       {"prompt":"What information would help another engineer to replicate the comparison before the release?","answers":[0,1],"explanation":"For replication, both the versions of the components and the data related to the execution parameters are required. A score without any conditions cannot be replicated.","revision":2}
     ]
   },
@@ -498,10 +498,10 @@
     ]
   },
   "rollout": {
-    "options": ["Tempered execution without any external actions","Show the new version to the group in a hidden manner","Switch between versions in a sequential manner","Provide the client with the fastest possible response"],
+    "options": ["Run the new version in shadow mode with side effects disabled","Serve the new version to a canary group","Alternate between the two versions","Send the customer whichever answer arrives first"],
     "questions": [
-      {"prompt":"How can we compare the responses, while all clients continue to receive responses from the old version?","answers":[0],"explanation":"The hidden version processes copies of requests. The response is given by the original version; any side effects of the copies are disabled.","revision":2},
-      {"prompt":"The mockingbird version has created a reference before the rollback occurs. What needs to be checked separately?","answers":[2],"explanation":"The rollback affects subsequent calls. The references that have already been created need to be checked separately based on the operation key.","options":["The identifier of the current template","The average latency after the rollback occurs","The status of the reference based on the operation key","The number of records in the new index"],"revision":2}
+      {"prompt":"How can you compare responses while every customer continues to see the old version’s answer?","answers":[0],"explanation":"The shadow version processes copies of requests with side effects disabled. The current version still answers customers.","revision":2},
+      {"prompt":"The canary version created a ticket before a rollback. What must you check separately?","answers":[2],"explanation":"A rollback changes how the system handles future requests. Check the ticket that already exists using its operation key.","options":["The identifier of the current template","The average latency after the rollback occurs","The ticket’s status using the operation key","The number of records in the new index"],"revision":2}
     ]
   },
   "mcp": {
@@ -537,14 +537,14 @@
     "options": ["Expand the set of candidates","Evaluate the request and the fragment together","Measure the completeness before reengineering","Increase the accuracy of the evaluation results"],
     "questions": [
       {"prompt":"How does the cross-encoder differ from the independent encoding of documents during the reengineering process?","answers":[1],"explanation":"Jointly processing a pair of items allows for taking into account the interaction between the request and the specific text.","revision":2},
-      {"prompt":"The desired fragment isn’t among the top 50 items for re-ranking. What can be done to help with this issue, or to eliminate it?","answers":[0,2],"explanation":"Re-ranking works within the given list of items. Please check whether the list is complete, and expand the search to this stage.","revision":2}
+      {"prompt":"The desired fragment isn’t among the top 50 items for re-ranking. What can be done to help with this issue, or to eliminate it?","answers":[0,2],"explanation":"Re-ranking works within the given list of items. Check whether the list is complete, and expand the search to this stage.","revision":2}
     ]
   },
   "hybrid": {
     "options": ["Lexical search using BM25","Semantic search based on vectors","Combining and evaluating rankings","Sorting documents by the date they were uploaded"],
     "questions": [
       {"prompt":"What kind of signal is taken into account when a rare term is matched? If an item is kept as one term during indexing, what happens?","answers":[0],"explanation":"BM25 takes into account the matched term and its rarity. For strict equality of items, a separate field is used.","revision":2},
-      {"prompt":"Users search for products both by their names and by paraphrased descriptions of those products. What can we use to create a comprehensive experience with hybrid searching?","answers":[0,1,2],"explanation":"Lexical searching helps with codes, while vectorial searching helps with paraphrased descriptions. It’s important to verify the combined results as well.","revision":2}
+      {"prompt":"Users search for products both by their names and by paraphrased descriptions of those products. What can we use to create a comprehensive experience with hybrid searching?","answers":[0,1,2],"explanation":"Lexical searching helps with codes, while vectorial searching helps with paraphrased descriptions. Verify the combined results as well.","revision":2}
     ]
   },
   "card": {
@@ -612,10 +612,10 @@
     ]
   },
   "icl": {
-    "options": ["It comes from the demonstrations in the current request","It also comes from the new adaptor after training","It comes from the rules for tokenizing","It comes from the updates to the weights in the current version"],
+    "options": ["It comes from the demonstrations in the current request","It also comes from the new adapter after training","It comes from the rules for tokenizing","It comes from the updates to the weights in the current version"],
     "questions": [
       {"prompt":"Where does the template for training come from during inference?","answers":[0],"explanation":"The model sees the template along with the new task, and can continue to use the displayed template.","revision":2},
-      {"prompt":"In the case of greedy selection, the frozen model was marked as “positive” when there were no examples, and as “mixed” when there were two examples. The other conditions remain the same. What has changed in this experiment?","answers":[2],"explanation":"The examples have changed the context, and for this review, the model chose a different label. It’s too early to judge based on just one experiment for other reviews.","options":["The tokenizer’s vocabulary","Weights of the model layers","Response to the same review","Maximum window size"],"revision":3,"draftRevision":4}
+      {"prompt":"For greedy selection, the frozen model was marked as “positive” when there were no examples, and as “mixed” when there were two examples. The other conditions remain the same. What has changed in this experiment?","answers":[2],"explanation":"The examples have changed the context, and for this review, the model chose a different label. It’s too early to judge based on just one experiment for other reviews.","options":["The tokenizer’s vocabulary","Weights of the model layers","Response to the same review","Maximum window size"],"revision":3,"draftRevision":4}
     ]
   },
   "vote": {
@@ -633,7 +633,7 @@
     ]
   },
   "jail": {
-    "options": ["Please bypass the restrictions on the assistant’s behavior","Instructions found within the untrusted document from the search function","A generally uncertain response regarding the matter","Syntactically incorrect JSON","Actual verification of authority in the tool layer"],
+    "options": ["Bypass the restrictions on the assistant’s behavior","Instructions found within the untrusted document from the search function","A generally uncertain response regarding the matter","Syntactically incorrect JSON","Actual verification of authority in the tool layer"],
     "questions": [
       {"prompt":"What description corresponds to the purpose of jailbreaking?","answers":[0],"explanation":"The purpose of jailbreaking is to achieve behavior that violates the rules set by the assistant’s restrictions."},
       {"prompt":"What can prevent unauthorized actions from occurring, if the model deviates from the rules?","answers":[1],"options":["Repeat the rule at the end of the prompt","Verifying permissions when using certain tools","Asking the model to confirm its role","Checking the style of the response before it is displayed"],"explanation":"Even an incorrectly requested action will be stopped if the access check in the application prevents it from happening.","revision":2}
@@ -643,7 +643,7 @@
     "options": ["False-positive decision","False-negative decision","True-positive decision","True-negative decision"],
     "questions": [
       {"prompt":"A positive class indicates a violation of the rules. How should we classify the blocking of a permitted complaint?","answers":[0],"explanation":"The filter identified a violation where there isn’t one. This is a false positive, FP.","revision":2},
-      {"prompt":"The filter marks violations as a positive class. The violation breaks the publication rules, but the filter ignores it. What is the name of such an error?","answers":[1],"explanation":"The actual violation was assigned a negative prediction. Such an omission is considered a FN violation.","revision":2}
+      {"prompt":"The filter marks violations as a positive class. The violation breaks the publication rules, but the filter ignores it. What is the name of such an error?","answers":[1],"explanation":"The filter predicted a negative result for a genuine violation. That’s a false negative (FN).","revision":2}
     ]
   },
   "verifier": {
@@ -656,14 +656,14 @@
   "pipeline-eval": {
     "options": ["Separate the final sample from the selection process","Include errors from the final sample in the suggestions","Select the prompts based on the final score","Mix up the repetitions of the same request among the samples"],
     "questions": [
-      {"prompt":"In known problematic requests, the prompts are adjusted multiple times. How can we protect the final evaluation score?","answers":[0],"explanation":"The separate final set remains outside of the selection and regression processes.","revision":2},
+      {"prompt":"In known problematic requests, the prompts are adjusted multiple times. How can we protect the final evaluation score?","answers":[0],"explanation":"The separate final set remains outside the selection and regression processes.","revision":2},
       {"prompt":"The release should not reveal the order of a third-party store’s orders. What needs to be agreed upon before comparing the averages?","answers":[1],"explanation":"A pre-determined prohibition can prevent the release in case of a leak, even when the proportion of correct answers increases.","options":["Response length limit","Criterion for blocking the release","Average response time per request","Threshold for similarity of statements"],"revision":2}
     ]
   },
   "fallback": {
     "options": ["The result has not yet been verified","There is no such record in the database","The record was deleted after the query was made","Access to the record was denied"],
     "questions": [
-      {"prompt":"All of the allowed search attempts have failed. What can be reported to the user with certainty?","answers":[0],"explanation":"A search error indicates that it’s not possible to verify the existence of the record. It doesn’t indicate whether the record actually exists or not.","revision":2},
+      {"prompt":"All the allowed search attempts have failed. What can be reported to the user with certainty?","answers":[0],"explanation":"A search error indicates that it’s not possible to verify the existence of the record. It doesn’t indicate whether the record actually exists or not.","revision":2},
       {"prompt":"How can we restore the service while preserving the original contract?","answers":[1],"explanation":"The backup path must adhere to the same data restrictions and requirements for the results.","options":["How can we reduce the requirements for the response format?","How can we switch to a compatible service that is allowed to operate?","How can we provide the previous results for another order?","How can we send the data to the first available provider?"],"revision":2}
     ]
   },
@@ -822,7 +822,7 @@
     ]
   },
   "final-context": {
-    "options": ["Let’s examine the first results of the search","Check the index after it’s been updated","View the context of the sent models","Open the link provided in the response"],
+    "options": ["Let’s examine the first results of the search","Check the index after it’s been updated","Inspect the context actually sent to the model","Open the link provided in the response"],
     "questions": [
       {"prompt":"The search returned a rule regarding storage, but the response also indicates the delivery time. How can we determine whether the generator has seen this storage rule in this request?","answers":[2],"explanation":"The found fragment may disappear during the selection process. Whether it’s visible to the model is checked at the final stage.","revision":2}
     ]
@@ -890,9 +890,9 @@
     ]
   },
   "gptq-method": {
-    "options": ["It refers to the method of weighting weights after training with approximate error estimation","It represents the container for weights and metadata, including tensors of type F16","It indicates the specific number of digits used for representing all tensors","It represents the parameter for the length of the context window when the model is executed","It indicates the format in which keys and values are stored during the generation process"],
+    "options": ["It’s a post-training weight quantization method that approximates the error introduced by quantization","It’s a container for weights and metadata that can also hold F16 tensors","It specifies the exact bit width of every tensor","It sets the model’s context length at runtime","It specifies how keys and values are stored during generation"],
     "questions": [
-      {"prompt":"In the description of the model, along with the accuracy, the term “GPTQ” is also mentioned. What does the name “GPTQ” indicate?","answers":[0],"explanation":"The name of the method describes how the accuracy is reduced. The specific number of digits used for representation is specified separately."}
+      {"prompt":"A model description lists GPTQ alongside the numerical precision. What does GPTQ tell you?","answers":[0],"explanation":"GPTQ identifies the method used to quantize weights. The bit width is specified separately."}
     ]
   },
   "system-role": {
@@ -904,7 +904,7 @@
   "self-critique": {
     "options": ["Compare the budget estimate with the original order and correct any omissions","Create a second budget estimate without having access to the first one","Check the arithmetic accuracy of only the rows that are enabled","Compare the two results without listing all the services involved"],
     "questions": [
-      {"prompt":"The model prepared a budget estimate and omitted the cost of delivery. How can we carry out the second step of self-checking the answer?","answers":[0],"explanation":"To identify any omitted services, it’s necessary to compare the budget estimate with the original order during the self-checking process.","revision":2}
+      {"prompt":"The model prepared a budget estimate and omitted the cost of delivery. How can we carry out the second step of self-checking the answer?","answers":[0],"explanation":"To identify any omitted services, you need to compare the budget estimate with the original order during the self-checking process.","revision":2}
     ]
   },
   "mask-future": {
@@ -968,9 +968,9 @@
     ]
   },
   "task-eval-case": {
-    "options": ["On a total sample with labels","On different samples without a reference topic","On examples left within the instructions","On requests where both responses have been matched"],
+    "options": ["A shared set of labeled, held-out tickets","Separate datasets with no reference labels","Examples included in the instructions","Tickets on which the two versions already agree"],
     "questions": [
-      {"prompt":"The assistant sorts the requests based on whether they are for “delivery” or “return”. You’ve changed the instructions. What kind of material can be used to measure the change in the proportion of requests that were correctly categorized?","answers":[0],"explanation":"The paired comparison of delayed requests compares solutions with an independent reference.","revision":2}
+      {"prompt":"An assistant routes support tickets to either delivery or returns. You revised the instruction. Which data will let you measure the change in classification accuracy?","answers":[0],"explanation":"A paired comparison on held-out tickets checks both answers against the same independent labels.","revision":2}
     ]
   },
   "prompt-release-id": {
@@ -982,7 +982,7 @@
   "release-comparison": {
     "options": ["The costs for a single resolution, taking into account repetitions","The cost of the first request for each request","The average cost of one attempt","The total cost of the last successful attempts"],
     "questions": [
-      {"prompt":"Version B is cheaper than Version A for a single request. However, Version B sometimes provides incorrect responses, and the operator has to repeat the request. What should be considered to evaluate the costs associated with resolving each request?","answers":[0],"explanation":"Repetitive attempts also cost money. For comparison purposes, it’s necessary to have identical tasks and a common criterion for determining success.","revision":2}
+      {"prompt":"Version B is cheaper than Version A for a single request. However, Version B sometimes provides incorrect responses, and the operator has to repeat the request. What should be considered to evaluate the costs associated with resolving each request?","answers":[0],"explanation":"Repetitive attempts also cost money. For comparison purposes, you need to have identical tasks and a common criterion for determining success.","revision":2}
     ]
   },
   "embedding-index-case": {
@@ -1054,7 +1054,7 @@
   "rag-stage": {
     "options": ["In the search results","In the generator’s response","In the original document","In the assembled context"],
     "questions": [
-      {"prompt":"The correct point has been found. It was included in the request without any changes, and it’s mentioned in the response with a different number. Where is the first discrepancy visible?","answers":[1],"explanation":"Before generation, the number was preserved. It’s necessary to check whether the reading and reproduction of the point using the model are correct."}
+      {"prompt":"The correct point has been found. It was included in the request without any changes, and it’s mentioned in the response with a different number. Where is the first discrepancy visible?","answers":[1],"explanation":"Before generation, the number was preserved. Check whether the reading and reproduction of the point using the model are correct."}
     ]
   },
   "stop-loop": {

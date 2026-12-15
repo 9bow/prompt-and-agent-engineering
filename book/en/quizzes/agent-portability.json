@@ -1,7 +1,7 @@
 {
   "portable-workflow": {
     "options": [
-      "Re-run the task in a new dialog and compare the completion reports",
+      "Rerun the task in a new dialog and compare the completion reports",
       "Ask the model to list all the test file formats it knows",
       "Measure how much time was spent on running the client and the verification command",
       "Compare the working directories and count any missing required files as an error"
@@ -10,7 +10,7 @@
       {
         "prompt": "The same verification from the terminal compared three examples. From the agent client, it was successful with zero examples. What needs to be done before comparing the models?",
         "answers": [3],
-        "explanation": "A successful result with an empty input does not guarantee compatibility. First, it’s necessary to ensure that the data is detected identically, and to explicitly reject any missing required examples."
+        "explanation": "A successful result with an empty input does not guarantee compatibility. First, you need to ensure that the data is detected identically, and to explicitly reject any missing required examples."
       },
       {
         "prompt": "It’s only possible to check the old files using the button in the author’s personal profile. What should be done as a matter of course for the entire team?",
@@ -28,7 +28,7 @@
   "switch-trial": {
     "options": [
       "Postpone the decision until further analysis and re-evaluation of this risk",
-      "Approval the decision, as the testing environment prevented any external effects",
+      "Approval the decision, as the test environment prevented any external effects",
       "Make a decision based on the average cost of success, taking into account the two failed attempts",
       "Add a few simple tasks and compare the overall success rate again"
     ],
@@ -47,7 +47,7 @@
           "The old process lacked the ability to automatically load instructions"
         ],
         "answers": [2],
-        "explanation": "There were at least two differences between the two approaches. To understand the role of the model, it’s necessary to compare it under the same conditions, if such comparisons are possible."
+        "explanation": "There were at least two differences between the two approaches. To understand the role of the model, you need to compare it under the same conditions, if such comparisons are possible."
       }
     ]
   },
@@ -56,13 +56,13 @@
       "Upload the saved settings to another client that uses the same model",
       "Save a log of the successful release and all intermediate responses from the old agent",
       "Ensure that the second account can still call the old model",
-      "Perform a test release in a test environment, without relying on the disabled model"
+      "Rehearse a release in a test environment without using the retiring model"
     ],
     "questions": [
       {
-        "prompt": "One of the providers will cease providing access to the old model. The team has saved its name and settings. How can we verify the backup path for the library’s release in advance?",
+        "prompt": "A provider plans to retire the model your team uses. You’ve saved the model name and settings. How can you check in advance that you’ll still be able to release your library?",
         "answers": [3],
-        "explanation": "The second entry point to the same model will retain its dependencies. The test operation will show whether the tools, inputs, and checks are available to the alternative executor."
+        "explanation": "A second way to access the same model leaves the dependency in place. A rehearsal shows whether the alternative has access to the necessary tools, inputs and checks."
       },
       {
         "prompt": "In the training series, 12 attempts were made, resulting in a total of 24 units spent. Eight of these solutions were approved. How many units are spent on each approved solution?",

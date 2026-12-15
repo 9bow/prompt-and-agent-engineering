@@ -1,10 +1,10 @@
 # 5. Controlling repetition in model responses {#5}
 
-The penalties for repetitions (`repeat_penalty`, `presence_penalty`, and `frequency_penalty`) take into account which tokens have already appeared in the last positions of the text. They can also change during the greedy process, if the order of evaluations is changed before selecting a leader.
+Repetition penalties (`repeat_penalty`, `presence_penalty` and `frequency_penalty`) depend on which tokens have appeared recently. If a penalty changes the ranking before the decoder chooses the highest score, it can change the outcome even with greedy decoding.
 
 ## 5.1 Penalizing repeated tokens (repeat penalty) {#51-repeat-penalty}
 
-**For practice purposes.** Below is a snippet of the calculation. To execute it in Python 3, enter `token, recent_tokens, logit, penalty = 7, [7, 9], -3, 1.2` before the calculation. Then, after the calculation, type `print(logit)`. Next, replace 7 in the list with 8, and check whether the penalty is still valid.
+**For this exercise.** Below is a snippet of the calculation. To execute it in Python 3, enter `token, recent_tokens, logit, penalty = 7, [7, 9], -3, 1.2` before the calculation. Then, after the calculation, type `print(logit)`. Next, replace 7 in the list with 8, and check whether the penalty is still valid.
 
 | Parameter | Type | Neutral default |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ logit[token] -= frequency_penalty * count(token)
 ```
 
 !!! analogy "Everyday analogy"
-    Let’s assume that each copy of a page costs 2 rubles in the copycenter. One copy of this page will add 2 rubles to the total cost, and three copies will add 6 rubles. In other words, with a positive frequency penalty, every occurrence of a token adds the same amount to the deduction. For comparison, the presence penalty is similar to the fee for the first copy of each new page.
+    Suppose each copy of a page costs 2 rubles in the copycenter. One copy of this page will add 2 rubles to the total cost, and three copies will add 6 rubles. In other words, with a positive frequency penalty, every occurrence of a token adds the same amount to the deduction. For comparison, the presence penalty is similar to the fee for the first copy of each new page.
 
 ### Comparing repeat, presence, and frequency penalties {#repeat-presence-frequency-penalty}
 

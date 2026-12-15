@@ -30,24 +30,24 @@
       "The size of the files for several quarters",
       "The number of functions in the current report processing module",
       "The amount of data that the team is required to process",
-      "The average execution time for a file with 200 lines of text"
+      "The average processing time for a 200-row file"
     ],
     "questions": [
       {
-        "prompt": "The engineer is evaluating the workload involved in preparing the financial reports. Last week, the files contained up to 200 lines of text each. However, at the end of this quarter, the situation has changed. What are the two pieces of information needed to determine the upper limit of the supported file size?",
+        "prompt": "An engineer is estimating the workload for financial reports. Last week’s files contained at most 200 rows each, but quarter-end volumes can differ. Which two facts would help set a realistic limit on the number of rows supported?",
         "answers": [0, 2],
-        "explanation": "The quarterly data shows an observed increase in workload. The agreed-upon limit determines the maximum file size. The average execution time for small tasks does not determine the maximum file size."
+        "explanation": "The quarterly data shows an observed increase in workload. The agreed limit determines the maximum file size. The average execution time for small tasks does not determine the maximum file size."
       },
       {
-        "prompt": "After the acceleration, the overnight processing is completed at 02:00 instead of 03:00. The next phase of processing starts at 06:00. Employees do not wait for results during this time. What questions can help us evaluate the practical benefits?",
+        "prompt": "An overnight job now finishes at 02:00 instead of 03:00. The next stage still starts at 06:00, and no one is waiting for the result overnight. Which question helps assess the practical benefit?",
         "options": [
           "How many minutes earlier will we have information about the success?",
           "How many requests did the developer send to the agent for acceleration?",
-          "Has the cost or risk of being late by 06:00 decreased?",
+          "Did the cost or the risk of missing the 06:00 deadline fall?",
           "How much has the average time taken to complete one step changed?"
         ],
         "answers": [2],
-        "explanation": "The time for starting the next phase remains the same. The potential benefits should be considered in terms of costs and available time in case of delays or failures."
+        "explanation": "The next stage starts at the same time. Look for savings in operating costs or extra time to absorb delays and recover from failures."
       }
     ]
   },
@@ -56,11 +56,11 @@
       "The check has been passed; the average time is 2.5 seconds",
       "The check has not been passed; one of the runs exceeded 3 seconds",
       "The check has been passed; three of the runs took less than 3 seconds",
-      "The check cannot be determined yet; it’s necessary to determine the median time in advance"
+      "The check cannot be determined yet; you need to determine the median time in advance"
     ],
     "questions": [
       {
-        "prompt": "For evaluation purposes, it is required that each of the four runs takes no more than 3 seconds. The resulting times are 2, 2, 2, and 4 seconds. Which result corresponds to the agreed-upon standard?",
+        "prompt": "For evaluation purposes, it is required that each of the four runs takes no more than 3 seconds. The resulting times are 2, 2, 2, and 4 seconds. Which result corresponds to the agreed standard?",
         "answers": [1],
         "explanation": "This criterion applies to each run. The average time is indeed 2.5 seconds, but it hides the violation in the fourth run."
       },
@@ -144,7 +144,7 @@
         "draftRevision": 2
       },
       {
-        "prompt": "Out of the 10,000 calculations in this report, one calculation violates the mandatory rounding rule. The delay is below the agreed-upon threshold. What should be done during the acceptance process?",
+        "prompt": "Out of the 10,000 calculations in this report, one calculation violates the mandatory rounding rule. The delay is below the agreed threshold. What should be done during the acceptance process?",
         "options": [
           "Check whether the average error falls within the allowable range",
           "Accept the output with a note indicating the proportion of correct calculations",
@@ -159,7 +159,7 @@
   "iteration-budget": {
     "options": [
       "Send the open defect and the results of the checks to the engineer",
-      "Re-run the first attempt with a detailed log of the process",
+      "Rerun the first attempt with a detailed log of the process",
       "Use the remaining attempts to import another format",
       "Ask another agent to repeat the same plan using the same file"
     ],
@@ -186,7 +186,7 @@
   "good-enough-rules": {
     "options": [
       "All operations must meet the report export time limit",
-      "Each script must be tested with a set of exactly 500 lines of code",
+      "Test every scenario with exactly 500 rows",
       "Each task must be completed after four attempts at acceleration",
       "Compare the results with the task criteria; indicate any failed checks"
     ],
@@ -205,7 +205,7 @@
           "Change the solution until no more stylistic suggestions are made"
         ],
         "answers": [1],
-        "explanation": "The reviewer is responsible for checking the conditions, but the number of flaws found is unknown in advance. It’s possible that there might be no violations in the report, but it’s important to have a clear understanding of the scope of the review."
+        "explanation": "The reviewer is responsible for checking the conditions, but the number of flaws found is unknown in advance. It’s possible that there might be no violations in the report, but you should have a clear understanding of the scope of the review."
       }
     ]
   },

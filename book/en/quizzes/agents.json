@@ -22,22 +22,22 @@
     "options": ["Compare the hash with the trusted source","Compare it with the amount from the same archive","Match the file names and dates","Check only the size of the downloaded copy"],
     "questions": [
       {"prompt":"Along with a new copy of the skill, a verification amount was also sent. How can I ensure that it corresponds to the expected version?","answers":[0],"explanation":"The file and the verification amount sent along with it can change at the same time. An independent trusted source is needed for verification purposes.","revision":2},
-      {"prompt":"You have learned how to use the updated skill for checking dictionaries. How can we test it and pass the results to the next engineer?","answers":[1,2],"explanation":"Isolated execution checks for key matching and detects any discrepancies. The protocol links the results to a specific version.","options":["Compare only the description in the client’s menu","Run the test on test dictionaries without working keys","Record the reviews and results for both matching and non-matching dictionaries","Save only feedback about the previous version"],"draftRevision":3,"revision":2}
+      {"prompt":"You’ve reviewed an update to a skill that checks localization dictionaries. How should you test it and make the results useful to the next engineer?","answers":[1,2],"explanation":"The isolated run should confirm when the keys match and flag a deliberate mismatch. The test log ties those results to a specific revision.","options":["Compare only the description in the client’s menu","Run the skill on sample dictionaries without production credentials","Record the revision and the output for both matching and mismatched dictionaries","Save only feedback about the previous version"],"draftRevision":3,"revision":2}
     ]
   },
   "recovery-boundaries": {
-    "options": ["There is no operation in the local log","The service hasn’t yet created any transactions","The creation has been confirmed on the server side","There is a record in the log, but it’s still waiting to be verified"],
+    "options": ["The local log contains no record of the operation","The service has not yet created a ticket","The service confirmed that it created the ticket","The log contains an operation pending reconciliation"],
     "questions": [
-      {"prompt":"In the fresh, empty catalog, the “resume” operation was initiated until it reached the “send” stage. What is the honest result that reflects the existing information?","answers":[0],"explanation":"There isn’t any saved key for verification in the empty catalog. The local log doesn’t provide any information about the status of the service.","revision":2},
-      {"prompt":"The attempt to create the transaction was unsuccessful. The operation key has been saved, but the verification service is unavailable. How can we record the origin of the transaction before reconnecting to the service?","answers":[1],"explanation":"The unavailable service does not confirm either success or failure. Save the key for future verification.","options":["Mark the service as failed after a certain waiting time","Leave the origin open until it can be verified using the operation key","Confirm the creation of the transaction based on the presence of the key in the log","Consider the transaction as created, if the build number is known"],"draftRevision":3,"revision":2},
-      {"prompt":"Yesterday the service confirmed ticket T17 for a failed nightly build. Today an engineer wants to know whether the build now passes. What should the agent do?","answers":[2],"explanation":"T17 confirms that the ticket was created. The latest result in CI tells you the current state of the build.","options":["Report yesterday’s build exit code","Request the ticket number T17 again","Retrieve the latest build result from CI with the necessary permissions","File another ticket for the same build","Treat the existence of the ticket as evidence of a fix"],"draftRevision":2}
+      {"prompt":"You run resume before send in a new, empty directory. Which result accurately describes what you know?","answers":[0],"explanation":"An empty directory contains no saved key to look up. The local log tells you nothing about the state of the service.","revision":2},
+      {"prompt":"The reply to a ticket creation request was lost. You have the operation key, but the lookup service is unavailable. How should you record the outcome until the connection returns?","answers":[1],"explanation":"An unavailable service confirms neither success nor failure. Save the operation key so you can check later.","options":["Record a service failure when the request times out","Leave the outcome pending until you can look it up by operation key","Confirm creation because the log contains an operation key","Treat the ticket as created if you know the build number"],"draftRevision":3,"revision":2},
+      {"prompt":"Yesterday the service confirmed ticket T17 about a failed nightly build. Today an engineer wants to know whether the build passes now. What should you do?","answers":[2],"explanation":"T17 confirms that the ticket exists. The latest CI result tells you whether the build now passes.","options":["Report yesterday’s build exit code","Request the ID of ticket T17 again","Retrieve the latest build result from CI using authorized access","Open another ticket about the same build","Treat the existence of the ticket as proof of a fix"],"draftRevision":2}
     ]
   },
   "review-followup": {
-    "options": ["Reviews, data, commands, and environments","The number of sessions conducted by each reviewer","The size of the patches and the dates of the comments","Final scores without input data"],
+    "options": ["Code revisions, data, commands and environments","The number of sessions conducted by each reviewer","The size of the patches and the dates of the comments","Final scores without input data"],
     "questions": [
       {"prompt":"The reviewer reproduces the errors, and the same team is involved in executing the commands. What should be compared before changing the code?","answers":[0],"explanation":"Different data, versions, and environments can explain different outcomes of the same team’s work.","revision":2},
-      {"prompt":"In the review, it was found that a script is missing. The reviewers have different opinions regarding whether this script will be included in this release or not. How should we decide?","answers":[1],"explanation":"The release boundary is determined by the agreed-upon requirements. The decision made by the owner should be kept for future reviews.","options":["Determine the priority based on the number of comments received","Agree with the requirements set by the owner and write them down","Consider the current code as a condition for acceptance","Include it as a decision made by one reviewer"],"revision":2},
+      {"prompt":"In the review, it was found that a script is missing. The reviewers have different opinions regarding whether this script will be included in this release or not. How should we decide?","answers":[1],"explanation":"The release boundary is determined by the agreed requirements. The decision made by the owner should be kept for future reviews.","options":["Determine the priority based on the number of comments received","Agree with the requirements set by the owner and write them down","Consider the current code as a condition for acceptance","Include it as a decision made by one reviewer"],"revision":2},
       {"prompt":"The reviewer repeated the process of reviewing the version with corrections, and checked the output. Where should the results be saved, so that they can be linked to the original comments?","answers":[2],"explanation":"In the new review report, indicate the corrected revisions, the reference to the comments, and the results of the rechecks.","options":["In the TFS text, instead of the original acceptance criteria","In the developer’s journal, instead of the original data","In the new report md_reviews/, include the comments and revisions","In the description of the current branch, without referring to the original comments"],"draftRevision":4,"revision":3}
     ]
   },
@@ -53,14 +53,14 @@
     "questions": [
       {"prompt":"After adding the import rule, people often correct the errors on the first attempt. However, when they make corrections to the specification, the agent runs extra tests. How can we verify the accuracy of the rule’s corrections?","answers":[0],"explanation":"Compare the benefits of the rule for target tasks with the frequency of extra runs in tasks where it isn’t required.","revision":3,"draftRevision":4},
       {"prompt":"In the first iteration, the agent worked with the old AGENTS.md file. In the second iteration, both the rules in the file and the agent client and model were changed simultaneously. The second iteration was approved more quickly. What can we conclude from these two iterations?","options":["The change to AGENTS.md accelerated the process of working","The new configuration was faster","Time was reduced due to the change in the client and model","The advantage came from replacing the language model"],"answers":[1],"explanation":"To evaluate the contribution of the rules, compare their versions on different tasks with the same client and model. Repeated iterations will help us see the differences.","revision":4},
-      {"prompt":"The new instructions required three attempts and manual intervention. However, the last attempt was a cheap one. What should be included in the cost report?","answers":[2],"explanation":"The cost of the last attempt doesn’t include the two unsuccessful attempts and the work done by the engineer. It’s necessary to consider the entire process up to the final acceptance.","options":["The cost of the last attempt and the time it took to complete it","The average cost of only those successful attempts","Three attempts and the help provided by the engineer","Time to the first attempt and size of the change"],"revision":3}
+      {"prompt":"The new instructions required three attempts and manual intervention. However, the last attempt was a cheap one. What should be included in the cost report?","answers":[2],"explanation":"The cost of the last attempt doesn’t include the two unsuccessful attempts and the work done by the engineer. Consider the entire process up to the final acceptance.","options":["The cost of the last attempt and the time it took to complete it","The average cost of only those successful attempts","Three attempts and the help provided by the engineer","Time to the first attempt and size of the change"],"revision":3}
     ]
   },
   "verifier-contract": {
-    "options": ["It’s necessary to clarify the rules regarding hyphens with the person in charge","Add a requirement to remove hyphens during the hidden test","Remove the check without any approval process","Accept the behavior of the latest version as the standard"],
+    "options": ["Clarify the rules regarding hyphens with the person in charge","Add a requirement to remove hyphens during the hidden test","Remove the check without any approval process","Accept the behavior of the latest version as the standard"],
     "questions": [
-      {"prompt":"In the TZ, it’s clearly specified that only the indentation of spaces needs to be adjusted. The hidden test also requires removing hyphens from the order numbers. What should be done first?","answers":[0],"explanation":"The hidden test doesn’t introduce any new requirements. It’s necessary to agree on whether order numbers with or without hyphens are considered the same.","revision":2},
-      {"prompt":"After the review, the agent made another adjustment. A new commit will be pushed to the repository. What tests are now used to verify that it’s ready for release?","answers":[1],"explanation":"After the adjustment, the code being reviewed has changed. A clean copy of the released version ensures that external local files don’t have any impact on the code.","options":["Run the tests for the previous commit","Verify a clean copy of the released version","Compare it with the message from the last commit","Check the local branch with the old adjustments"],"revision":2}
+      {"prompt":"In the TZ, it’s clearly specified that only the indentation of spaces needs to be adjusted. The hidden test also requires removing hyphens from the order numbers. What should be done first?","answers":[0],"explanation":"The hidden test doesn’t introduce any new requirements. Agree on whether order numbers with or without hyphens are considered the same.","revision":2},
+      {"prompt":"An agent made another change after acceptance. A different commit is now slated for release. What check would establish readiness for release?","answers":[1],"explanation":"The code changed after acceptance. A clean checkout of the intended release commit keeps unrelated local files from influencing the result.","options":["Run the tests for the previous commit","Run the checks in a clean checkout of the exact release commit","Compare it with the message from the last commit","Check the local branch with the old adjustments"],"revision":2}
     ]
   },
   "stores": {
@@ -78,7 +78,7 @@
     ]
   },
   "method": {
-    "options": ["First, set up the dependency cache","Compare the times for each individual step of the two builds","Determine the acceptable time limit from the product owner","Divide the build process into parallel tasks"],
+    "options": ["First, set up the dependency cache","Compare the times for each step of the two builds","Determine the acceptable time limit from the product owner","Divide the build process into parallel tasks"],
     "questions": [
       {"prompt":"The project build now takes three times as long. You don’t yet know where the delay occurs. What should you ask the agent to do first?","answers":[1],"explanation":"Comparing the different steps will reveal where there is extra time. Waiting for a free developer and slow compilation require different solutions.","revision":2,"draftRevision":3},
       {"prompt":"The web client saves a conflicting copy of a note. The mobile client deletes it. Both behaviors are deliberate. How can you establish which behavior synchronization requires?","answers":[2],"explanation":"The differences in customer behavior can be replicated. The decision regarding what the user should receive after a conflict requires separate approval.","options":["Decide based on the newer client’s behavior","Compare the execution times of both implementations","Agree on the rules with the product owner","Consider the more comprehensive set of tests as a benchmark"],"draftRevision":4,"revision":3},
@@ -139,13 +139,13 @@
     "options": ["Fresh sessions and copies of one revision for both rules","One session; we change the rule after the first modification","Fresh sessions; the second copy already contains the first modification","One working copy; we check the new rule after fixing any issues"],
     "questions": [
       {"prompt":"Let’s check whether the new line in AGENTS.md actually triggers the import test. The tasks, model, permissions, tools, and limits are the same for both rules. How should we organize the parallel runs?","answers":[0],"explanation":"Two fresh sessions on copies of the same original version isolate the changes to the instructions from the chat history and previous modifications.","revision":2,"draftRevision":3},
-      {"prompt":"Previously, the engineer manually reminded the agent to run the import test. Now, this step is recorded in the instructions. What results should be compared to determine whether the changes have been effective?","answers":[1],"explanation":"It’s important to know how many tasks were accepted, how many reminders were needed, and what the total cost of all attempts was.","options":["Number of lines in the rule set and the length of the response","Acceptance rate, number of interventions, and costs","Number of tests that failed","Speed of the last attempt and the size of the patch"],"draftRevision":4,"revision":3}
+      {"prompt":"Previously, the engineer manually reminded the agent to run the import test. Now, this step is recorded in the instructions. What results should be compared to determine whether the changes have been effective?","answers":[1],"explanation":"You should know how many tasks were accepted, how many reminders were needed, and what the total cost of all attempts was.","options":["Number of lines in the rule set and the length of the response","Acceptance rate, number of interventions, and costs","Number of tests that failed","Speed of the last attempt and the size of the patch"],"draftRevision":4,"revision":3}
     ]
   },
   "suite": {
     "options": ["Call the operator’s command","Compare stdout and the exit code","Just call the internal function","Consider any non-zero code as a test failure"],
     "questions": [
-      {"prompt":"The two scripts are combined together. What should the tests retain from the original operator checks?","answers":[0,1],"explanation":"The overall test should follow the same path as the operator’s command, and it should check both of the observed results.","revision":2},
+      {"prompt":"The two scripts are combined. What should the tests retain from the original operator checks?","answers":[0,1],"explanation":"The overall test should follow the same path as the operator’s command, and it should check both of the observed results.","revision":2},
       {"prompt":"When an order is missing, the command prints “Order not found” and exits with code 1. What must the test check to establish that the lookup behaved correctly?","answers":[1],"explanation":"A missing order is an expected outcome. The test passes when the message and exit code 1 both match the specification.","options":["Only the text in stdout","Both stdout and the exit code","Only whether the exit code was nonzero","The text in stderr and a code of 0"],"revision":2}
     ]
   },
@@ -157,10 +157,10 @@
     ]
   },
   "padded": {
-    "options": ["Passage with input “a-17” with spaces","Passage with exact number “A-17”","Depot with input “a-17” with spaces","Expected “Shipped” and code 0","Expected an error and code 1"],
+    "options": ["Passage with input “ a-17 ”","Passage with input “A-17”","Depot with input “ a-17 ”","Expected “Shipped” and code 0","Expected an error and code 1"],
     "questions": [
-      {"prompt":"The replaced version only ignores the indentation of spaces in “Passage”. What makes it different from the original version?","answers":[0],"explanation":"It’s necessary to have both “Passage” and spaces in the input. With the correct number, the omission of indentation is not noticeable.","options":["passage · « a-17 »","passage · «A-17»","depot · « a-17 »","depot · «A-17»"],"revision":2},
-      {"prompt":"The order for A-17 has been sent to Passage. In this store, searching by exact number works fine, but it breaks when the operator copies the number with spaces at the ends. What should be entered as input and what is the expected result for the regression test?","answers":[0,3],"explanation":"Entering with spaces activates the problematic branch. After normalization, the expected status is “Shipped” and the success code is 0."}
+      {"prompt":"The replaced version only ignores the indentation of spaces in “Passage”. What makes it different from the original version?","answers":[0],"explanation":"You need to have both “Passage” and spaces in the input. With the correct number, the omission of indentation is not noticeable.","options":["passage · « a-17 »","passage · «A-17»","depot · « a-17 »","depot · «A-17»"],"revision":2},
+      {"prompt":"At Passage, order A-17 has shipped. A lookup with the exact order number works, but the lookup fails when an operator pastes the number with surrounding spaces. Which input and expected result should the regression test use?","answers":[0,3],"explanation":"The surrounding spaces reproduce the bug. Once the number is normalized, the program should print “Shipped” and exit with code 0."}
     ]
   },
   "agent-budget": {
@@ -188,7 +188,7 @@
     "options": ["Find all the size checks on both methods","Replace the dragging component","Increase the service’s limit once again","Combine the import and form into one module"],
     "questions": [
       {"prompt":"The import process takes a 12 MB attachment. When dragging the file, the form also moves that same file. According to the rules, there is a limit for both methods. What should be done first?","answers":[0],"explanation":"Comparing the conditions and sources of the limits will reveal where there are discrepancies. For example, the browser might reject the file before it even reaches the service.","revision":2,"draftRevision":3},
-      {"prompt":"The form and background imports are limited in size in a similar way. What needs to be determined before combining the rules for checking?","answers":[1],"explanation":"The current limits that are the same may change for various reasons. It’s important to determine where server-side checks are required, and where user guidance is needed.","options":["How many lines are identical in the two processors?","Are there any requirements that are the same for these two methods of loading?","Which processor was added to the repository earlier?","In which module are there fewer dependencies?"],"draftRevision":4,"revision":3}
+      {"prompt":"The form and background imports are limited in size similarly. What needs to be determined before combining the rules for checking?","answers":[1],"explanation":"The current limits that are the same may change for various reasons. Determine where server-side checks are required, and where user guidance is needed.","options":["How many lines are identical in the two processors?","Are there any requirements that are the same for these two methods of loading?","Which processor was added to the repository earlier?","In which module are there fewer dependencies?"],"draftRevision":4,"revision":3}
     ]
   },
   "refactor": {
@@ -206,9 +206,9 @@
     ]
   },
   "review": {
-    "options": ["One review and the evaluation criteria","The last local copies of each author’s work","Only a summary of the author’s work","Different versions of the requirements document, depending on the reviewer’s choice"],
+    "options": ["The same code revision and acceptance criteria","The last local copies of each author’s work","Only a summary of the author’s work","Different versions of the requirements document, depending on the reviewer’s choice"],
     "questions": [
-      {"prompt":"What should all independent reviewers receive in order to compare their opinions?","answers":[0],"explanation":"A common version and a unified contract allow for comparing the opinions of independent reviewers.","revision":2},
+      {"prompt":"What should independent reviewers receive so you can compare their findings?","answers":[0],"explanation":"A shared revision and contract give reviewers the same starting point for independent evaluations.","revision":2},
       {"prompt":"The agent-reviewer reports that there was a missed build during the review process. How can this issue be verified?","answers":[1],"explanation":"Compare the expected identifiers with the actual numbers on each page of the same version of the API. This will help to identify any missed steps during the build process.","options":["Total number of tests and time taken by the CI process","Original build files, requests, and obtained numbers","List of functions that were modified, without any input data","Difference in the length of responses from two versions of the API"],"draftRevision":4,"revision":3}
     ]
   },
@@ -222,22 +222,22 @@
   "delegate": {
     "options": ["Which consumers are responsible for processing the current stdout?","Which fields can be added to the JSON response?","Which new clients already support JSON responses?","Which library is faster at serializing the response?"],
     "questions": [
-      {"prompt":"The build-status team prints out the text, and the new client expects JSON responses. What questions should be assigned to the subagent before the format changes from the default setting?","answers":[0],"explanation":"The script can compare the entire string with the word “passed”. The identified consumer will be able to check compatibility and decide whether a separate JSON mode is needed.","revision":2,"draftRevision":3},
+      {"prompt":"The build-status team prints out the text, and the new client expects JSON responses. What questions should be assigned to the subagent before the format changes from the default setting?","answers":[0],"explanation":"The script can compare the entire string with the word “passed”. The identified consumer can check compatibility and decide whether a separate JSON mode is needed.","revision":2,"draftRevision":3},
       {"prompt":"The subagent reports that replacing stdout will violate the script’s rules. What evidence should be provided?","answers":[1],"explanation":"The path to the file and the reproduced sample allow us to verify the claim of incompatibility.","options":["Names of the affected files, without any test inputs","The file and a sample of its reproduction","The duration of running the modified script","The number of lines changed in the new command"],"revision":3}
     ]
   },
   "skill": {
-    "options": ["Describe in SKILL.md a comparison of the keys and analyze both lists","Save in SKILL.md the expected number of lines for translation","Add only the command for checking JSON syntax to SKILL.md","Record in SKILL.md the results of the last successful comparison"],
+    "options": ["Specify in SKILL.md how to compare the key sets and inspect both lists of differences","Save in SKILL.md the expected number of lines for translation","Add only the command for checking JSON syntax to SKILL.md","Record in SKILL.md the results of the last successful comparison"],
     "questions": [
-      {"prompt":"In the Russian dictionary, the word “cancel” has been renamed to “close”. The number of keys hasn’t changed. How can we ensure that such corrections are checked in the project skill?","answers":[0],"explanation":"It’s necessary to perform repeated checks on the structure of the dictionary. In this example, “cancel” isn’t used, and “close” seems unnecessary, although the length of the dictionary hasn’t changed.","revision":2,"draftRevision":3},
+      {"prompt":"In the Russian locale file, someone renamed the key “cancel” to “close”. The key count stayed the same. How can the project skill catch changes like this?","answers":[0],"explanation":"Comparing keys reveals that “cancel” is missing and “close” is extra, even though the number of keys hasn’t changed.","revision":2,"draftRevision":3},
       {"prompt":"The “check-locales” skill is available in Claude Code, but it’s not available in the other agent. What should we first determine?","answers":[1],"explanation":"Clients can find instructions in different directories. Before running the command, make sure that the client has actually found the skill.","options":["The encoding of the Russian dictionary","Where does the new client look for skills?","The number of messages in the reference file","The version of the key comparison script"],"draftRevision":3,"revision":2}
     ]
   },
   "skill-update": {
     "options": ["Compare the source and the revision of the update","Examine the script and the programs it calls","Compare the skill names in the menus of the two clients","Read only the logs from the previous execution"],
     "questions": [
-      {"prompt":"The checks from SKILL.md have been moved to a command script. What two types of checks can help determine the origin of an update and its actual behavior during the first execution?","answers":[0,1],"explanation":"Comparing with the trusted version helps to determine the origin of the update. It’s necessary to check the commands, dependencies, and required permissions in the code itself.","revision":2,"draftRevision":3},
-      {"prompt":"A skill still has the same name and description, but its instructions now call scripts/check_all.py. How can you tell whether the new version sends dictionaries to an external service?","answers":[1],"explanation":"The changed command may require new permissions. It’s important to understand the actual execution and origins of the dependencies before deploying the skill in a project.","options":["This can be done in the name of the skill’s directory","It can also be determined by examining the script itself and its dependencies","It can also be checked against the list of supported languages","It can also be compared with the report from the previous version of the skill"],"draftRevision":3,"revision":2}
+      {"prompt":"The checks from SKILL.md have been moved to a command script. What two types of checks can help determine the origin of an update and its actual behavior during the first execution?","answers":[0,1],"explanation":"Comparing with the trusted version helps to determine the origin of the update. Check the commands, dependencies, and required permissions in the code itself.","revision":2,"draftRevision":3},
+      {"prompt":"A skill still has the same name and description, but its instructions now call scripts/check_all.py. How can you tell whether the new version sends dictionaries to an external service?","answers":[1],"explanation":"The changed command may require new permissions. You should understand the actual execution and origins of the dependencies before deploying the skill in a project.","options":["This can be done in the name of the skill’s directory","It can also be determined by examining the script itself and its dependencies","It can also be checked against the list of supported languages","It can also be compared with the report from the previous version of the skill"],"draftRevision":3,"revision":2}
     ]
   },
   "tool-eval": {
@@ -248,10 +248,10 @@
     ]
   },
   "ticket": {
-    "options": ["Use the saved key","Verify the connection with the service","Create a connection with a new key","Delete the record from the first attempt"],
+    "options": ["Use the saved operation key","Check the ticket against the service’s records","Create a ticket with a new key","Delete the record of the first attempt"],
     "questions": [
-      {"prompt":"The server created a T17, but the response didn’t reach the local session. What should be done?","answers":[0,1],"explanation":"The old key associates the request with the already created T17. Verifying the connection allows us to restore the number without creating a new record.","revision":2},
-      {"prompt":"The operation key is known, but there are no local numbers for the calls. Where can we find the actual outcome?","answers":[1],"explanation":"The local log may not have been confirmed. The service sees the actual record based on the key.","options":["In the agent’s log","In the service’s call registry","In the argument scheme","In the timeout settings"],"revision":2}
+      {"prompt":"The server created ticket T17, but the reply never reached the local session. What should resume do?","answers":[0,1],"explanation":"The saved key links the original request to T17. Looking it up recovers the ticket ID without creating a duplicate.","revision":2},
+      {"prompt":"You have the operation key but no local ticket ID. Where can you confirm what actually happened?","answers":[1],"explanation":"The local log may be missing the acknowledgment. The service can retrieve the actual ticket by its operation key.","options":["In the agent’s log","In the service’s ticket records","In the argument scheme","In the timeout settings"],"revision":2}
     ]
   },
   "self-assess": {
@@ -293,11 +293,11 @@
     "options": ["The description of suitable tasks in the description field","The latest changes listed in the log","The path to the previous run report","The exit code in the example"],
     "questions": [
       {"prompt":"Which field in SKILL.md helps the agent select check-locales for a task involving a UI key rename?","answers":[0],"explanation":"The short description connects the task to the skill’s purpose before the agent loads the detailed procedure.","revision":2,"draftRevision":3},
-      {"prompt":"What distinguishes a reproducible procedure from an “check translations” instruction?","answers":[1],"explanation":"A specific command and success criteria allow us to distinguish between key matches and errors in reading the file.","options":["The names of the dictionaries and the list of languages involved","The commands and expected results","The list of errors from the last release","Examples of messages in two languages"],"draftRevision":4,"revision":3}
+      {"prompt":"What makes a procedure reproducible compared with a request to “check the translations”?","answers":[1],"explanation":"A specific command and success criteria allow us to distinguish between key matches and errors in reading the file.","options":["The names of the dictionaries and the list of languages involved","The commands and expected results","The list of errors from the last release","Examples of messages in two languages"],"draftRevision":4,"revision":3}
     ]
   },
   "resume-state": {
-    "options": ["Compare the revision with the working copy","Re-run the last accepted scenario","Check the creation date of the log file","Compare the names of the two sessions"],
+    "options": ["Compare the revision with the working copy","Rerun the last accepted scenario","Check the creation date of the log file","Compare the names of the two sessions"],
     "questions": [
       {"prompt":"After a handoff, the work log and the working directory disagree. How can you identify which revision you are testing?","answers":[0],"explanation":"The log file relates to a specific revision. Also, check for any local changes that haven’t yet been applied in that revision.","revision":2},
       {"prompt":"The previous milestone is marked complete. How do you confirm it still works before starting the next one?","answers":[1],"explanation":"Repeating the scenario verifies that the last accepted increment still works in the current checkout.","revision":2}
@@ -314,14 +314,14 @@
     "options": ["The session log in md_protocols/","The agreed specification in md_specs/","The reviewer’s report in md_reviews/","The user guide in docs/"],
     "questions": [
       {"prompt":"In the project layout used in this chapter, where should the next agent look for the commands and actual results of generating a client library in the previous session?","answers":[0],"explanation":"The session log records commands and observations. The next agent can compare those records with the working copy.","revision":2,"draftRevision":3},
-      {"prompt":"In the session protocol, there are already a goal, execution conditions, and a command for verification. What two entries will help another agent to determine the verified version and continue from where it stopped?","answers":[1,2],"explanation":"The review and local modifications indicate which code was verified. The actual execution result and the next step show where to continue working.","options":["The name of the main branch and an assessment of the size of the changes made","A review of the uncommitted changes","The actual result of the command and the next step","A plan for future tasks for the entire team","A list of tests that were conducted last week"],"draftRevision":2}
+      {"prompt":"A session log already gives the goal, environment and command. What else does the next agent need?","answers":[1,2],"explanation":"The revision and local changes identify exactly which code was tested. The observed result and next step tell the next agent where to resume.","options":["The name of the main branch and an assessment of the size of the changes made","The code revision and a description of uncommitted changes","The actual result of the command and the next step","A plan for future tasks for the entire team","A list of tests that were conducted last week"],"draftRevision":2}
     ]
   },
   "resource-auth": {
-    "options": ["The applicant’s verified identity","The right to read the journal of the specified project","The presence of the project in the agent’s recent tasks","The successful loading of the journal by another developer"],
+    "options": ["The requester’s identity is verified","The requester can read logs for the specified project","The project appears in the agent’s recent tasks","Another developer has successfully downloaded the log"],
     "questions": [
-      {"prompt":"What two conditions need to be checked before the CI journal can be issued through the agent’s tool?","answers":[0,1],"explanation":"The service needs to determine who is acting on behalf of the applicant, and whether the requested resource is accessible to them.","revision":2,"draftRevision":3},
-      {"prompt":"The service has verified the developer’s identity and checked the format of the identifiers. The developer is allowed to read the CI journal of the project. The agent requests access to the project’s renderer journal. What kind of verification is required to determine whether this journal can be granted access?","answers":[1],"explanation":"These rights pertain to specific actions within a particular project. The service must verify that the developer has the right to read the renderer’s journals. The agent’s or its administrative account’s permissions do not grant the developer the right to read these journals.","options":["The developer has the right to read the editor’s journals","The developer has the right to read the renderer’s journals","The developer has the right to use their administrative account to call the API service","The developer has the right to view a list of projects"],"draftRevision":4,"revision":2}
+      {"prompt":"What two checks must pass before an agent’s tool can return a CI log?","answers":[0,1],"explanation":"The service must establish who is making the request and whether that person can access the requested resource.","revision":2,"draftRevision":3},
+      {"prompt":"A service has verified the developer’s identity and the format of the IDs. The developer can read CI logs for the editor project. An agent requests a log for the renderer project on the developer’s behalf. Which permission determines whether the service can release it?","answers":[1],"explanation":"Access depends on both the action and the target project. The developer needs permission to read logs for renderer. The agent’s own privileges cannot grant that permission to the developer.","options":["The developer’s permission to read logs for editor","The developer’s permission to read logs for renderer","The service account’s permission to call the API","The developer’s permission to list projects"],"draftRevision":4,"revision":2}
     ]
   },
   "mutation": {
@@ -332,16 +332,16 @@
     ]
   },
   "independent": {
-    "options": ["Keep the baseline stored with the testing party","Create a baseline based on the current output","Take expectations from the executor’s patch","Update the baseline after each execution"],
+    "options": ["Keep the baseline stored with the testing party","Create a baseline based on the current output","Derive expected results from the implementing agent’s patch","Update the baseline after each execution"],
     "questions": [
-      {"prompt":"How can we prevent the process being tested from redefining its own baseline?","answers":[0],"explanation":"If the executor can change the baseline, it can adjust the expectations to suit its own errors.","revision":2},
+      {"prompt":"How can we prevent the process being tested from redefining its own baseline?","answers":[0],"explanation":"If the implementing agent can change the baseline, it can adjust expectations to match its own mistakes.","revision":2},
       {"prompt":"One version uses an index, while the other uses a brute-force approach to iterate through the lines. How should the validation process be conducted when both methods follow the same search contract?","answers":[1],"explanation":"Both approaches yield the same observed behavior. The contract doesn’t specify which search method should be used.","options":["It’s required that there be an equal number of comparisons","Both implementations should be accepted according to the contract","The structure of the index should be compared with the sample","Require the same traversal order"],"revision":2}
     ]
   },
   "signals": {
     "options": ["The implementations of this general rule differ from each other","Different error messages are used","Preparing a test file takes too much time","In both clients, only one value is requested for the configuration setting"],
     "questions": [
-      {"prompt":"The limit for nested files has been increased to 20 MiB. One handler still rejects files that are larger than 10 MiB. What signs of code complexity can be seen here?","answers":[0],"explanation":"The overall limit had to be changed in several places, and one of those places was overlooked. It’s necessary to find out where each handler gets its limit values.","revision":2,"draftRevision":3},
+      {"prompt":"The limit for nested files has been increased to 20 MiB. One handler still rejects files that are larger than 10 MiB. What signs of code complexity can be seen here?","answers":[0],"explanation":"The overall limit had to be changed in several places, and one of those places was overlooked. Find out where each handler gets its limit values.","revision":2,"draftRevision":3},
       {"prompt":"Which observation about the effort needed for changes suggests that several copies of a rule should share an implementation?","answers":[1],"explanation":"If each correction needs to be repeated in several places, the costs increase, and there’s a risk of missing one of the copies.","options":["In the modules, different names are used for functions","Each copy of the rule is corrected separately","Functions have different numbers of arguments","Tests are located in adjacent directories"],"revision":2}
     ]
   },
@@ -349,7 +349,7 @@
     "options": ["The previous ID of the task with the status “In Queue” is still visible","The counter for tasks, without their statuses and numbers, is also visible","A form with the name of the last video file is displayed","The status “In Queue” is still visible, but without the task’s identifier"],
     "questions": [
       {"prompt":"The user has uploaded a video. The encoding process is not yet implemented. What will be the result after updating the page, so that the user can see the status of their task in the “Queue” section?","answers":[0],"explanation":"After reopening the list, the user should be able to see their own task by its identifier, and also see the status “In Queue”. The processing of tasks will be checked separately in the next step.","revision":2,"draftRevision":4},
-      {"prompt":"What should accompany the completed part of the function before moving on to the next stage?","answers":[1],"explanation":"The repeated verification and saved state provide a starting point for the next executor.","options":["Evaluation of the number of remaining lines","Verified state and method of repetition","The name of the branch, without any local changes","List of planned commands"],"revision":2}
+      {"prompt":"What should accompany the completed part of the function before moving on to the next stage?","answers":[1],"explanation":"The repeatable check and saved state give whoever picks up the task a starting point.","options":["Evaluation of the number of remaining lines","Verified state and method of repetition","The name of the branch, without any local changes","List of planned commands"],"revision":2}
     ]
   },
   "instruction-files": {
@@ -383,9 +383,9 @@
     ]
   },
   "store-fixture-design": {
-    "options": ["Depot: K-8 sent. Passage: K-9 sent","Depot: K-8 ready. Depot: K-9 sent","Depot: K-8 ready. Passage: K-8 sent","Depot: K-8 ready. Passage: K-8 ready","Passage: K-8 ready. Passage: K-9 ready"],
+    "options": ["Depot · K-8 · Shipped and Passage · K-9 · Shipped","Depot · K-8 · Ready for pickup and Depot · K-9 · Shipped","Depot · K-8 · Ready for pickup and Passage · K-8 · Shipped","Depot · K-8 · Ready for pickup and Passage · K-8 · Ready for pickup","Passage · K-8 · Ready for pickup and Passage · K-9 · Ready for pickup"],
     "questions": [
-      {"prompt":"The search takes the first line with the desired number, and ignores the store. We request K-8 from each store. A working program should return the code 0 every time. Which pair of records will indicate an error in the status text?","answers":[2],"explanation":"For two successful searches, K-8 should be present in both stores. Different statuses make the substitution visible. If the numbers are different, we can check another scenario - that is, delivering someone else’s order instead of an error.","revision":2}
+      {"prompt":"A faulty lookup returns the first matching order number, ignoring the store. We look up K-8 in each store. Both lookups should return exit code 0. Which pair of records exposes the bug through the status text?","answers":[2],"explanation":"Both stores need a K-8 order for both lookups to succeed. Different statuses expose a store mix-up. Using different order numbers would test a different bug, returning another store’s order when the lookup should fail.","revision":2}
     ]
   },
   "store-first-match": {
@@ -403,7 +403,7 @@
   "store-acceptance-evidence": {
     "options": ["In the status form, the status has changed from “Cancelled” to “Delivered”","In the API response, the status has changed from “canceled” to “delivered”","In the title of the Depot form, it has changed to “Passage”","In the search log for P-9, the store code has changed"],
     "questions": [
-      {"prompt":"The order for P-9 has been cancelled in the Depot. It has been delivered to Passage. What is the result after changing the store in the interface confirms the correctness of the status displayed on the operator’s screen?","answers":[0],"explanation":"It’s necessary to see both expected statuses in the form. Choosing the correct store and getting the correct API response doesn’t yet prove that the card has been updated.","revision":2}
+      {"prompt":"The order for P-9 has been cancelled in the Depot. It has been delivered to Passage. What is the result after changing the store in the interface confirms the correctness of the status displayed on the operator’s screen?","answers":[0],"explanation":"See both expected statuses in the form. Choosing the correct store and getting the correct API response doesn’t yet prove that the card has been updated.","revision":2}
     ]
   },
   "agent-observed-command": {
@@ -439,13 +439,13 @@
   "store-miss-case": {
     "options": ["“Order not found”, code 1","Status from the Depot, code 0","Empty status, code 0","Previous displayed status, code 1"],
     "questions": [
-      {"prompt":"The order B-04 is only available in the Depot. What result should the operator see when searching for B-04 in Passage, according to the agreed-upon rules that apply only to the selected store?","answers":[0],"explanation":"The absence of the order in the selected store concludes the search. The entry from the neighboring store remains outside the selected store’s boundaries."}
+      {"prompt":"The order B-04 is only available in the Depot. What result should the operator see when searching for B-04 in Passage, according to the agreed rules that apply only to the selected store?","answers":[0],"explanation":"The absence of the order in the selected store concludes the search. The entry from the neighboring store remains outside the selected store’s boundaries."}
     ]
   },
   "context-first-read": {
     "options": ["Starting from the path, commands, and expected results","Starting from the history of all discussions related to this repository","Starting from the complete log of all compilations over the past month","Starting from the source code of all dependencies of the module"],
     "questions": [
-      {"prompt":"In the new session, it’s necessary to reproduce the compilation errors. There’s a path to the module, commands, expected results, and an archive of chat messages spanning 300 pages. Where should we start filling in the context information?","answers":[0],"explanation":"This information is sufficient to begin the verification process on the prepared working copy. You can request additional materials as needed.","revision":2,"draftRevision":3}
+      {"prompt":"In the new session, you need to reproduce the compilation errors. There’s a path to the module, commands, expected results, and an archive of chat messages spanning 300 pages. Where should we start filling in the context information?","answers":[0],"explanation":"This information is sufficient to begin the verification process on the prepared working copy. You can request additional materials as needed.","revision":2,"draftRevision":3}
     ]
   },
   "parallel-contract-case": {
@@ -457,19 +457,19 @@
   "independent-counterexample": {
     "options": ["There are no two builds with the same time at the page boundary","The numbers of builds remain in order during sorting","The number of pages ensures that no individual build is omitted","Time checking automatically takes into account the build number"],
     "questions": [
-      {"prompt":"The API selects the next page based on the condition “time is less than the last tag of the previous page”. Why might a test with different times cause the omission of a record from some builds?","answers":[0],"explanation":"If another build has the same tag, a strict comparison of times will exclude it. It’s necessary to have a scenario where the tags match at the page boundary.","revision":3,"draftRevision":4}
+      {"prompt":"The API selects the next page based on the condition “time is less than the last tag of the previous page”. Why might a test with different times cause the omission of a record from some builds?","answers":[0],"explanation":"If another build has the same tag, a strict comparison of times will exclude it. You need to have a scenario where the tags match at the page boundary.","revision":3,"draftRevision":4}
     ]
   },
   "skill-procedure-case": {
     "options": ["Application conditions, commands, and the report’s content","A copy of the last successful report","Links to the dictionaries and examples of their contents","A list of all messages that have ever been translated"],
     "questions": [
-      {"prompt":"Several agents have already been required to explain how to verify the dictionaries used in the interface, and which results should be saved. What should be included in the skills for the next task?","answers":[0],"explanation":"The repetitive process tells the agent when it’s necessary to verify, how to do it, and what evidence should be handed over to the engineer.","revision":3,"draftRevision":4}
+      {"prompt":"Several agents have already been required to explain how to verify the dictionaries used in the interface, and which results should be saved. What should be included in the skills for the next task?","answers":[0],"explanation":"The repetitive process tells the agent when you need to verify, how to do it, and what evidence should be handed over to the engineer.","revision":3,"draftRevision":4}
     ]
   },
   "lost-receipt-case": {
-    "options": ["Pause the sending process and check the history","Send a request again using the same key and data","Create a new operation using a different key","After a pause, send the request automatically again"],
+    "options": ["Pause the sending process and check the history","Send a request again using the same key and data","Create a ticket with a different key","After a pause, send the request automatically again"],
     "questions": [
-      {"prompt":"The service prevents duplicates based on the operation key within a day. The response to creating an operation was lost two days ago. It’s not possible to check for duplicates based on the key. However, it’s possible to read the history of operations by the build number. How can we continue with the recovery process?","answers":[0],"explanation":"The guarantee for preventing duplicates has expired. Even the original key can lead to the creation of a second operation. Check the history without any records and report the results to the engineer. If the service confirms the operation number and the original parameters, save the number in the log file.","draftRevision":3}
+      {"prompt":"A service prevents duplicate ticket creation for 24 hours per operation key. You lost the response two days ago. Lookup by key is unavailable, but you can read ticket history by build number. What should you do?","answers":[0],"explanation":"The deduplication window has expired. Even the original key could create a second ticket. Check the history before sending another request.","draftRevision":3}
     ]
   },
   "journal-observation": {
@@ -481,7 +481,7 @@
   "form-boundary": {
     "options": ["In the selection of the store","In the form’s request","When the result is displayed","In the service’s response"],
     "questions": [
-      {"prompt":"According to Passage’s data, the order A-17 has been sent. The form has been submitted to the store Passage with the order number A-17. The service returned “Shipped”, but on the screen, it showed “Ready for pickup”. Where is the incorrect status displayed for the first time?","answers":[2],"explanation":"The store and order number in the request are correct. The service’s response matches the record of the order. The discrepancy appears when the result is displayed. Therefore, start processing the response in the app.","draftRevision":2}
+      {"prompt":"Passage lists order A-17 as “Shipped”. The form sends Passage and A-17. The service returns “Shipped”, but the screen shows “Ready for pickup”. Where does the wrong status first appear?","answers":[2],"explanation":"The request contains the right store and order number. The service returns the recorded status. The discrepancy first appears on screen, so start by checking how the application handles the response.","draftRevision":2}
     ]
   },
   "spike-outcome": {
@@ -514,20 +514,20 @@
     "options": ["We can start by checking the entry of the new value in the database","We can also check how the request is formed in the interface","We can also measure the time it takes for the server cache to be updated","We can also analyze the re-reading behavior after saving the data"],
     "questions": [
       {"prompt":"The user entered a new project name, “Beta”. However, the browser sent the old name, “Alpha”, to the API. Where should we start to find the reason for this?","answers":[1],"explanation":"The discrepancy is already visible when the browser is closed. First, let’s see how the value from the form field gets into the request.","draftRevision":2},
-      {"prompt":"After the event occurs, exactly one email should be sent to the specified recipient within ten seconds. The mailbox is shared among parallel runs. What test will confirm that the requirement is met?","answers":[2],"explanation":"The event ID helps to distinguish the emails from this run from those of other runs. It’s necessary to have a complete record of all the events. If the first email arrives at the second second, a copy might still arrive at the fifth second. After filtering out the irrelevant emails, check the number of emails and the recipients.","options":["Compare the event ID with the recipient immediately after the first email is sent","Count all emails sent to the recipient within ten seconds","Take the emails sent over the 10 seconds, compare their IDs, and check the recipients","Compare the number of emails sent by ID and the recipient in the application log"],"draftRevision":3}
+      {"prompt":"After the event occurs, exactly one email should be sent to the specified recipient within ten seconds. The mailbox is shared among parallel runs. What test will confirm that the requirement is met?","answers":[2],"explanation":"The event ID helps to distinguish the emails from this run from those of other runs. You need to have a complete record of all the events. If the first email arrives at the second second, a copy might still arrive at the fifth second. After filtering out the irrelevant emails, check the number of emails and the recipients.","options":["Compare the event ID with the recipient immediately after the first email is sent","Count all emails sent to the recipient within ten seconds","Take the emails sent over the 10 seconds, compare their IDs, and check the recipients","Compare the number of emails sent by ID and the recipient in the application log"],"draftRevision":3}
     ]
   },
   "harness-savings": {
     "options": ["After three tasks","After four tasks","After two tasks","After five tasks"],
     "questions": [
       {"prompt":"Preparing the overall actions required 1,500 tokens. Now, each accepted task requires 500 tokens instead of 1,100. After how many tasks will the total expenditure be less than before?","answers":[0],"explanation":"Each task saves 600 tokens. Two tasks save a total of 1,200 tokens, which is less than the expenditure required for preparation. Three tasks save 1,800 tokens. Considering the preparation costs as well, the savings amount to 300 tokens."},
-      {"prompt":"After renaming the project, the old name remains displayed on the screen. What is a concise result that can help distinguish between an error in the request and an error in the display, without having to display the entire log?","answers":[3],"explanation":"Compare the sent name, the service’s response, and the screen display at one step. Detailed logs can be saved separately and opened by clicking on the link.","options":["The total number of steps and the duration of the script","Only the last state of the database is displayed","A list of scripts that were successfully completed","A summary of the request, response, and the error step"],"draftRevision":3,"revision":2}
+      {"prompt":"After renaming the project, the old name remains displayed on the screen. What is a concise result that can help distinguish between an error in the request and an error in the display, without having to display the entire log?","answers":[3],"explanation":"Compare the name the browser sent, the service’s response and the text on screen for the same action. Store detailed logs separately and link to them.","options":["The total number of steps and the duration of the script","Only the last state of the database is displayed","A list of scripts that were successfully completed","A summary of the request, response, and the error step"],"draftRevision":3,"revision":2}
     ]
   },
   "script-parity": {
     "options": ["Both pass","Only “Passage” fails","Only “Depot” fails","Both fail"],
     "questions": [
-      {"prompt":"In the correct version, both scripts pass the tests. In the copy with no marketplace, only the “Passage” check fails. What is the expected result of these two cases after being transferred to unittest on a defective copy?","answers":[1],"explanation":"The transfer should preserve the sensitivity to defects. The first detected status matches the expected status for “Depot”."}
+      {"prompt":"Both scripts pass on the working version. On a copy where the lookup ignores the store, only the Passage check fails. After you move these cases to unittest, what should happen when you run them on the faulty copy?","answers":[1],"explanation":"The new tests should catch the same bug. The first matching record happens to have the status expected at Depot, so only the Passage check fails."}
     ]
   },
   "stdout-spaces": {
@@ -563,7 +563,7 @@
   "skill-explicit": {
     "options": ["We need to rename the dictionaries according to the client’s name","We need to add the skill’s name to the inspection report","We need to ask the agent to execute the steps from the file along its path","We need to move the comparison script to the directory where the dictionaries are stored"],
     "questions": [
-      {"prompt":"The new client doesn’t display the /check-locales command. The SKILL.md file is available, and it’s necessary to check it once. How can this be done without the skill being automatically detected?","answers":[2],"explanation":"The agent can read the file along the specified path and execute the instructions, provided that it has access to the necessary commands and files.","revision":2,"draftRevision":3}
+      {"prompt":"The new client doesn’t display the /check-locales command. The SKILL.md file is available, and you need to check it once. How can this be done without the skill being automatically detected?","answers":[2],"explanation":"The agent can read the file along the specified path and execute the instructions, provided that it has access to the necessary commands and files.","revision":2,"draftRevision":3}
     ]
   },
   "page-calls": {
@@ -583,7 +583,7 @@
   "order-acceptance-case": {
     "options": ["Compare the original Prompt with the version where both changes have been made","Keep the same examples and only change the order of the blocks","Test each order using different examples","Compare two different examples while keeping the order of the blocks unchanged"],
     "questions": [
-      {"prompt":"The agent rearranged the blocks of Prompt and added examples. The model became more accurate in distributing the assignments according to topics. How can we verify the impact of this rearrangement on those assignments?","answers":[1],"explanation":"Document the model, its settings, and the content of Prompt, including the examples. If we only change the order of the blocks, we can evaluate its impact on the quality of solutions for those assignments.","draftRevision":2},
+      {"prompt":"An agent rearranged the prompt blocks and added an example. The model now classifies support tickets by topic more accurately. How could you isolate the effect of block order on the same tickets?","answers":[1],"explanation":"Keep the model, settings and prompt content, including the example, fixed. Changing only the block order lets you measure its effect on the same tickets.","draftRevision":2},
       {"prompt":"A service decides whether a feature is available to a user. An agent copied the rule into the application to control button visibility. Both implementations agree on the test data. How can you reduce the risk of divergence the next time the rule changes?","answers":[2],"explanation":"Using the service’s decision leaves a single rule to maintain. Verify button visibility and confirm that the service rejects a direct request for a forbidden action.","options":["Compare both implementations on a larger set of users","Document how to update both copies of the rule","Use the service’s decision in the application and test both outcomes","Update the application’s rule with every service release"],"draftRevision":2}
     ]
   }

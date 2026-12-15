@@ -85,14 +85,14 @@
   },
   "growth-boundaries": {
     "options": [
-      "It’s necessary to pass the object of the window that was created without being displayed on the screen into the calculations",
+      "Pass the object of the window that was created without being displayed on the screen into the calculations",
       "The reading of the tabs should be separated into a separate module within the generator",
       "Two copies of the formulas should be saved for manual and background execution",
       "The period and currency should be passed to the overall calculation function"
     ],
     "questions": [
       {
-        "prompt": "The report generator imports the window module in order to read the period and currency. How can we break this dependency and use only one set of formulas in the interface and the scheduler?",
+        "prompt": "The report generator imports the window module to read the period and currency. How can we break this dependency and use only one set of formulas in the interface and the scheduler?",
         "answers": [3],
         "explanation": "Explicit parameters can be obtained from various sources. The calculation no longer depends on the window, and it remains common for both methods of execution.",
         "revision": 2
@@ -131,10 +131,10 @@
           "It’s better to pass the same value as a default value for both applications",
           "Instead of having no parameter, set it to zero before passing the data to each application",
           "Choose a default value based on the order in which the applications are executed",
-          "Combine the analysis of the passed value, leaving the decision of whether to skip each application to each application itself"
+          "Share the code that parses the supplied string and let each application decide when to skip it"
         ],
         "answers": [3],
-        "explanation": "The analysis of the explicit value is the same, but the absence of a parameter has a different meaning. It’s necessary to test both applications, both for the specified value and for the skipped value.",
+        "explanation": "The analysis of the explicit value is the same, but the absence of a parameter has a different meaning. Test both applications, both for the specified value and for the skipped value.",
         "revision": 2
       }
     ]
@@ -154,7 +154,7 @@
         "revision": 2
       },
       {
-        "prompt": "The new version of the analytics tool combines the profiles of various authors without an identifier. After returning the old version, incorrect amounts remained in the reports. What needs to be determined in order to correct these already calculated amounts?",
+        "prompt": "The new version of the analytics tool combines the profiles of various authors without an identifier. After returning the old version, incorrect amounts remained in the reports. What needs to be determined to correct these already calculated amounts?",
         "options": [
           "Is it possible to restore the reports from the original events?",
           "Does the old version distinguish between new events and existing events?",
@@ -162,7 +162,7 @@
           "When will the old events stop being processed in the queue?"
         ],
         "answers": [0],
-        "explanation": "Returning to the old program does not cancel any recorded transactions. It’s necessary to determine which data has been corrupted and whether it can be recalculated.",
+        "explanation": "Returning to the old program does not cancel any recorded transactions. Determine which data has been corrupted and whether it can be recalculated.",
         "revision": 2,
         "draftRevision": 3
       }

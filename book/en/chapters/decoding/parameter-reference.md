@@ -1,6 +1,6 @@
 # Appendix A. Quick reference for llama.cpp decoding parameters {#appendix-a}
 
-The values refer to the general settings for llama.cpp in the revision `7de1119`. The specific execution may use parameters related to the model or server overrides. For generation, the names of the fields from the native `/completion` path are specified, while the settings for the execution context are also indicated. [Declarations of parameters in the original code](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/common.h)
+These defaults refer to llama.cpp revision `7de1119`. Model settings and server overrides may change the values in a particular run. The table covers generation fields for the native `/completion` endpoint and settings for the execution context. [Parameter definitions in the source code](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/common.h)
 
 | Parameter | Type | Default | Values or guidelines | Purpose |
 | --- | --- | --- | --- | --- |
@@ -8,7 +8,7 @@ The values refer to the general settings for llama.cpp in the revision `7de1119`
 | `top_k` | int | 40 | 0 (off) to ∞ | Keeps up to k tokens with the highest scores |
 | `top_p` | float | 0.95 | 0.0 – 1.0 | It selects the most likely tokens for [sampling](#sampling){.term-link}, until the total probability reaches p. |
 | `min_p` | float | 0.05 | 0.0 – 1.0 | It specifies the minimum probability of a token as a fraction of the probability of a leader. |
-| `typical_p` | float | 1.0 | 0.0 – 1.0 | First, it selects tokens whose surprise is closer to the average. |
+| `typical_p` | float | 1.0 | 0.0 – 1.0 | Ranks tokens with surprisal closest to the mean first |
 | [`top_n_sigma`](#top-n-sigma) | float | −1 | n ≤ 0 disables it | Cutoff based on the standard deviation of logits |
 | `repeat_penalty` | float | 1.0 | 1 disables it, values above 1 discourage repetition | Penalty for repeating a token |
 | `repeat_last_n` | int | 64 | 0 disables it, −1 uses the context size | How many of the last tokens should be taken into consideration when calculating the penalty for repeated violations? |
@@ -63,7 +63,7 @@ For two candidates, the maximum entropy is equal to 1 bit. In general, for n can
 
 [Top-K](#22-top-k) specifies the maximum number of candidates. In `top_n_sigma`, the parameter n represents the number of standard deviations. In llama.cpp, on commit `7de1119`, the sampler finds the maximum logit and the standard deviation σ for the available logits. The already masked values `−∞` are ignored. For n > 0, candidates with a score **not less than `max_logit − n × σ`** are retained. When n ≤ 0, this stage does nothing. By default, n = -1. [Implementation of Top-N-Sigma in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L3210-L3246)
 
-Let’s take the values `[4, 3, 2, 1, 0]`. The average is 2, and the standard deviation is `√((4 + 1 + 0 + 1 + 4) / 5) = √2 ≈ 1.41`. There are three independent settings for each step, and each of these settings is applied to the original array.
+Take the logits `[4, 3, 2, 1, 0]`. Their mean is 2 and their standard deviation is `√((4 + 1 + 0 + 1 + 4) / 5) = √2 ≈ 1.41`. The three settings below are independent alternatives for the same decoding step. Apply each to the original array.
 
 | Configuration | Selection rule | Remaining logits |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ A larger positive n lowers the threshold. For example, five identical logits hav
 | --- | --- | --- | --- |
 | `typical_p` | float (0–1) | 1.0 | 1.0 |
 
-For each candidate, their **surprisal** is compared with the [distribution entropy](#additional-samplers). The smaller the absolute difference, the earlier the token will be included in the list. Based on this list, a probability mass is calculated, and the threshold for this mass is set by `typical_p`. In the example with two equally likely tokens, the surprisal of both tokens is equal to the entropy. Therefore, according to this criterion, both tokens are equally typical. [Implementation in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L1917-L1965)
+Typical sampling compares each token’s **surprisal** with the [entropy of the distribution](#additional-samplers). It sorts tokens by the absolute difference, smallest first. Starting at the top of that list, the sampler adds probabilities until it reaches `typical_p`. With two equally likely tokens, each token’s surprisal equals the entropy. They are equally typical by this measure. [Implementation in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp#L1917-L1965)
 
 **Can the second most likely token rank first by typicality?** Suppose A, B, C and D have probabilities ½, ¼, ⅛ and ⅛. For example, B has surprisal `−log₂(¼) = 2` bits. In order, the four tokens have surprisal values of 1, 2, 3 and 3 bits. Take the probability-weighted average.
 
@@ -97,10 +97,10 @@ For each candidate, their **surprisal** is compared with the [distribution entro
 | C | ⅛ | 3 | 1.25 |
 | D | ⅛ | 3 | 1.25 |
 
-The one that is closest to the average is B. It will be the one from which the selection based on typicality will begin. When `typical_p = 0.2`, its probability of being selected is already 0.25, which is enough to reach the threshold. If the settings allow for keeping only one candidate, then the selection will end here. Token A, with the highest probability, won’t make it onto the list.
+Token B has the surprisal closest to the mean, so typical sampling considers it first. With `typical_p = 0.2`, its probability of 0.25 already reaches the threshold. If the settings permit a single candidate, selection stops there. The most probable token, A, never makes the shortlist.
 
 !!! analogy "Everyday analogy"
-    Let’s say that in 10 days, you arrived at work 5 times in 20 minutes, 3 times in 30 minutes, and 2 times in 55 minutes. The most common time it took you to get there was 20 minutes, while the average time, taking into account the frequency, was 30 minutes. When selecting based on typicality, the tokens with a surprise factor closest to the average, calculated based on probability, would be considered as the most typical.
+    Suppose you record your commute for 10 days. It takes 20 minutes on 5 days, 30 minutes on 3 days and 55 minutes on 2 days. The most common trip takes 20 minutes, but the average is 30 minutes. Typical sampling follows a similar distinction. It ranks tokens by how close their surprisal is to the probability-weighted average surprisal.
 
 | typical_p | Effect |
 | --- | --- |
@@ -126,7 +126,7 @@ Tail Free Sampling determines where the decreasing probability sequence transiti
 | `xtc_threshold` | float | 0.10 |
 | `xtc_probability` | float | 0.0 (off) |
 
-When XTC is activated and several candidates meet the threshold, the algorithm eliminates the most likely candidates from this group, leaving at least one candidate in the group. If only one token has met the threshold, then it is not necessary to exclude it according to this rule.
+When XTC is activated and several candidates meet the threshold, the algorithm eliminates the most likely candidates from this group, leaving at least one candidate in the group. If only one token has met the threshold, then you don’t need to exclude it according to this rule.
 
 **XTC - an experimental sampler.** Compare the responses of the model with and without XTC for the same queries. For example, if you want to obtain more diverse formulations, also check whether the original facts are still preserved in those formulations.
 

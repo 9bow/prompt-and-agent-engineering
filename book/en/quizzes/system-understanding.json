@@ -89,7 +89,7 @@
       {
         "prompt": "The web form and background import use the same setting for limits. After the setting is changed, the form applies the new limit, while the handler applies the previous limit until it is restarted again. What should be added to the system’s map to explain this discrepancy?",
         "answers": [0],
-        "explanation": "The overall source does not guarantee simultaneous updates of copies. It’s necessary to distinguish between reading at each request and a single read at startup."
+        "explanation": "The overall source does not guarantee simultaneous updates of copies. Distinguish between reading at each request and a single read at startup."
       },
       {
         "prompt": "According to the service’s map, when a subscription is canceled, the prepared emails don’t change. The sending requirements must also cease. What two actions can help determine the actual behavior?",
@@ -132,16 +132,16 @@
   },
   "rebuild-understanding": {
     "options": [
-      "Only task 15 can be printed, because it was received last",
-      "Only task 16 can be printed, because it is the current task",
-      "Both tasks can be printed, since they belong to the same document",
-      "Both tasks are skipped due to the reverse order of their receipt"
+      "Only job 15 is eligible because it arrived last",
+      "Only job 16 is eligible because it’s current",
+      "Both jobs are eligible because they refer to the same document",
+      "Neither job is eligible because they arrived in reverse order"
     ],
     "questions": [
       {
-        "prompt": "Tasks 15 and 16 belong to the same document. The processor prints the document only according to the task whose number is marked as “current”. Before both checks begin, task 16 becomes current. Then, the processor receives task 16 first, and then task 15. What is the conclusion based on this rule?",
+        "prompt": "Print jobs 15 and 16 refer to the same document. The worker may print only the job marked as current. Job 16 becomes current before either check. The worker then receives 16 followed by 15. What follows from the rule?",
         "answers": [1],
-        "explanation": "The condition uses the number of the current task. The order of receipt does not change this number. The fact that a task has been successfully printed requires separate confirmation."
+        "explanation": "The check uses the current job ID. Arrival order doesn’t change that ID. Whether printing actually succeeded still needs separate confirmation."
       },
       {
         "prompt": "The log indicates that the handler has received a request and has sent it to the email service. There is no final status for the email in the log. What can be recorded as a confirmed action?",
@@ -191,7 +191,7 @@
     ],
     "questions": [
       {
-        "prompt": "The team is planning to add night-time price recalculations. In just one month, agents have already implemented discounts on the website, mobile catalog, and for partners through download services. How can one verify their understanding of the implications before implementing this?",
+        "prompt": "The team is planning to add overnight price recalculations. In just one month, agents have already implemented discounts on the website, mobile catalog, and for partners through download services. How can one verify their understanding of the implications before implementing this?",
         "answers": [2],
         "explanation": "A forecast for each consumer helps identify any missed dependencies or duplicate data. A static example with unchanged prices won’t reveal any differences in update times."
       },

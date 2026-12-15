@@ -22,7 +22,7 @@
 
 ### How truncation can remove a classification rule {#131_1}
 
-Let’s say that the request is composed of instructions, history, and product details. When the window is full, the application may discard part of the history or reject the request. Check the final input against the maximum length limit, including the service tokens and buffer space for responses.
+Suppose a request contains instructions, conversation history and product details. If the context window fills up, the application might drop some history or reject the request. Count the tokens in the final input, including special tokens, and leave room for the response.
 
 ### Resolving conflicting classification rules {#132_1}
 
@@ -52,4 +52,4 @@ In the task of moderating photographs, the GBNF grammar can only allow JSON obje
 
 ### Seeds and reproducibility in classification {#84-seed}
 
-The seed determines the initial state of the generator that generates pseudo-random numbers. It doesn’t mean that the most likely token will be selected. For pairwise comparisons, use the same set of seeds in both cases. Keep track of the build, equipment, and startup parameters. In a pure argmax scenario, there is no random selection between different estimates.
+The seed sets the initial state of the pseudorandom number generator. It doesn’t force the sampler to pick the most likely token. For a paired comparison, run both versions with the same set of seeds. Record the build, hardware and launch settings. Pure argmax makes no random choice between distinct scores.

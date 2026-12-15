@@ -1,8 +1,8 @@
 # Keeping project documentation up to date when working with agents {#agent-docs data-edition-fallback="agent-project-records"}
 
-Let’s consider a scenario where the update to the documentation concealed an error in the program. The agent added the ability to export reports in JSON format. Upon checking, it noticed that the program now generates JSON reports even without specifying the format. So, it corrected the `README.md` file to reflect the actual result. The code and instructions are now consistent with each other. But why did the nightly processing of reports stop working?
+Suppose an agent adds JSON export for reports. While testing, it notices that the program now produces JSON even when the caller omits the format. The agent updates `README.md` to describe what the program actually does. The code and the documentation agree. So why has the nightly reporting job stopped working?
 
-The night-time processing script called the utility without any parameters and expected a CSV file as input. The team agreed to keep this behavior unchanged. The agent interpreted this as a new rule and ignored the discrepancies that would otherwise help in detecting errors before they were reported.
+The overnight processing script called the utility without any parameters and expected a CSV file as input. The team agreed to keep this behavior unchanged. The agent interpreted this as a new rule and ignored the discrepancies that would otherwise help in detecting errors before they were reported.
 
 ## When to update specifications, instructions, and architecture documents {#agent-docs-timing}
 
@@ -18,11 +18,11 @@ The night-time processing script called the utility without any parameters and e
 | Before merging | It updates the command reference and the examples in Markdown within the same editing interface. During the build process, it duplicates both examples from the checked branches and compares the contents of the exported files with the original data. |
 | At release | It checks which version of the instructions is being published. Currently, only version 1.4 is available to users. The example with JSON indicates “Starting from version 1.5” or leaves it as a note for future releases in the documentation. |
 
-It’s useful to write a draft of the instructions before actually implementing them. If it’s not clear from the draft how to choose the report format, then clarify the syntax of the export commands (for example, `report export --format json`). During internal refactoring, without changing the commands, behavior, or devices of the modules, it’s sufficient to ensure that the original instructions remain valid.
+Write a draft of the instructions before actually implementing them. If it’s not clear from the draft how to choose the report format, then clarify the syntax of the export commands (for example, `report export --format json`). During internal refactoring, without changing the commands, behavior, or devices of the modules, it’s sufficient to ensure that the original instructions remain valid.
 
-When the agent transfers the agreed-upon terms from written communication to specifications, check whether your [implementation proposal](#agent-design-evidence) has become a mandatory requirement. For example, the team has agreed to support JSON, but you suggested creating a registry for formats. Since the decision regarding the registry has not yet been made, keep it as one of the implementation options. Otherwise, the next agent might start by creating a registry, even if adding just one function for JSON serialization is sufficient.
+When the agent transfers the agreed terms from written communication to specifications, check whether your [implementation proposal](#agent-design-evidence) has become a mandatory requirement. For example, the team has agreed to support JSON, but you suggested creating a registry for formats. Since the decision regarding the registry has not yet been made, keep it as one of the implementation options. Otherwise, the next agent might start by creating a registry, even if adding just one function for JSON serialization is sufficient.
 
-**How to resolve the discrepancies.** First, make sure that you’re comparing the description and the program for one version. Then, find a consistent requirement for correction. In the example of night processing, both the code and the new version of the README file need to be corrected.
+**How to resolve the discrepancies.** First, make sure that you’re comparing the description and the program for one version. Then find a consistent requirement for correction. In the example of night processing, both the code and the new version of the README file need to be corrected.
 
 ```{.text .ascii-diagram role="img" aria-label="If the expected behavior is agreed, compare both code and documentation with it and correct each mismatch. If it is unclear, resolve the requirement first."}
               What format is promised by default?
@@ -42,10 +42,10 @@ After correcting the brief instructions in the README file, it can be reworded a
 
 > The `report export` command generates a CSV file. Starting from version 1.5, you can use `report export --format json` to export the results in JSON format. The scripts that read CSV files can be run without any changes.
 
-If the developers decide to change the default format, please first discuss the transition with the owners of the scripts that read CSV files. Update the requirements, tests, and instructions for the transition. Also, keep track of how version 1.4 was handled.
+If the developers decide to change the default format, first discuss the transition with the owners of the scripts that read CSV files. Update the requirements, tests, and instructions for the transition. Also, keep track of how version 1.4 was handled.
 
 !!! result-check "How to verify the result"
-    Let’s assume that in version 1.5, both commands used to export the report ended with a code of 0. Read the first result in the same way as the nightly script did. The second result should be analyzed as JSON. Compare the identifiers and sums in both reports with the expected values for the given set of data. The code 0 alone does not indicate any format or completeness of the report.
+    Suppose in version 1.5, both commands used to export the report ended with a code of 0. Read the first result just as the nightly script did. The second result should be analyzed as JSON. Compare the identifiers and sums in both reports with the expected values for the given set of data. The code 0 alone does not indicate any format or completeness of the report.
 
 ## Dividing documentation work among AGENTS.md, agent skills, and CI {#agent-docs-rules}
 
@@ -69,12 +69,12 @@ For one command, it’s sufficient to have the rules and references to the test 
 
 1. Based on the changes to the code, determine what has changed for the user. If a parameter has been renamed, look for both names in the documentation. Check the examples of calls and the descriptions of the results without any parameters.
 2. Determine the source from which each piece of text comes. If the API reference is compiled from a diagram, correct the error in the source and recompile the reference. Manual editing of the completed page will be eliminated during the next compilation.
-3. In a clean, working copy of the original code, repeat the instructions on the test data. Record both the expected and actual results. Also, specify which questions require a solution from the developer.
+3. In a clean checkout of the source code, repeat the instructions on the test data. Record both the expected and actual results. Also, specify which questions require a solution from the developer.
 
 **What to assign to the automation system.** Include a check for links and examples from the documentation in the harness. Run it in the CI phase before merging. For example, the script extracts the exported examples marked in the documentation, compares them with the allowed set of commands, and executes them in an isolated environment using fictional data. If the test runs its own version of the command, errors in the documentation may go unnoticed.
 
 !!! result-check "How to verify the result"
-    In a separate copy of the documentation, replace `--format` with the non-existent parameter `--fromat`. The check should indicate that the example is corrupted. Restore the correct spelling and re-run the check. If both runs are successful, determine what text is actually being checked by CI.
+    In a separate copy of the documentation, replace `--format` with the non-existent parameter `--fromat`. The check should indicate that the example is corrupted. Restore the correct spelling and rerun the check. If both runs are successful, determine what text is actually being checked by CI.
 
 ## Finding outdated or contradictory Markdown files {#agent-docs-audit}
 
@@ -85,7 +85,7 @@ Start with one user-defined action. Ask the agent to find all the places where t
 
 | What the agent found | What to do |
 | --- | --- |
-| The complete instructions for exporting are included in the README file and the user guide. | Please include a short working example in the README file, along with a reference to the parameters in `docs/export.md`. Please review the example along with the instructions. |
+| The complete instructions for exporting are included in the README file and the user guide. | Include a short working example in the README file, along with a reference to the parameters in `docs/export.md`. Review the example along with the instructions. |
 | The 1.4 help text omits `--format` | Save the reference with a clear version tag. The version 1.4 utility does not yet support this parameter. |
 | In `md_protocols/`, there’s an unsuccessful execution that needs to be corrected. | Save the original observation. Add a link to the recheck and the version with corrections. |
 | The internal instructions have become obsolete, but the skill of the agent still refers to them. | First, move the useful information and update the links. If the old address is still used from outside, keep a pointer to it for replacement purposes. |
@@ -96,7 +96,7 @@ If a guide points to a module as an example for new code, check [whether the tea
 
 **Instructions for an independent reviewer**
 
-> Please refer to the specifications for instructions on exporting data in version 1.5. Start by examining the README file as a new user. Compare the commands described in the README file with the actual results obtained from the test data. For each discrepancy, specify the file, line number, version, expected result, and actual result. Also, list any outdated references and questions for which there is no consensus regarding requirements. Do not make any changes for now.
+> Refer to the specifications for instructions on exporting data in version 1.5. Start by examining the README file as a new user. Compare the commands described in the README file with the actual results obtained from the test data. For each discrepancy, specify the file, line number, version, expected result, and actual result. Also, list any outdated references and questions for which there is no consensus regarding requirements. Do not make any changes for now.
 
 !!! result-check "How to verify the result"
-    Open a new dialog with the agent, without any previous correspondence. Provide it with the version of the tool, test data, and a link to the README file. Can it obtain both reports, explain the choice of format for the night-time script, and identify the limitations of version 1.4, without any hints from the author regarding editing?
+    Open a new dialog with the agent, without any previous correspondence. Provide it with the version of the tool, test data, and a link to the README file. Can it obtain both reports, explain the choice of format for the overnight script, and identify the limitations of version 1.4, without any hints from the author regarding editing?

@@ -1,27 +1,27 @@
 {
   "skill-priorities": {
     "options": [
-      "Compare the time it takes to read the remainder in both processors",
-      "Calculate how many slots are allocated to each client during the same period",
-      "Verify that both clients see a remainder of 0 after allocating slots",
-      "Re-read the number of free slots after restarting"
+      "How long each handler took to read the count",
+      "How many times the same locker was assigned for the same period",
+      "Whether both clients see zero available lockers after booking",
+      "How many lockers are free after a restart"
     ],
     "questions": [
       {
-        "prompt": "Both processors see one free slot each. Each processor returns a confirmation and stores the remainder as 0. What checks did the command fail to perform, if the test only checked the remainder?",
+        "prompt": "Two request handlers see the same last available locker. Each confirms a reservation and saves a count of zero free lockers. A test checks only the final count. What else should it check?",
         "answers": [1],
-        "explanation": "In cases where there are conflicting records, the remainder may seem correct. This violation can be observed by looking at the two active uses of the same slot during one period."
+        "explanation": "Concurrent writes can leave the count looking correct. Two active reservations for the same locker and time slot expose the violation."
       },
       {
-        "prompt": "To reproduce the defect, both processors must see the original remainder before any changes occur. What observation confirms that this happened in the experiment?",
+        "prompt": "To reproduce the bug, both handlers must read the initial count before either one changes it. Which observation confirms that this happened?",
         "options": [
-          "Both clients sent requests at the same millisecond",
+          "Both clients sent requests in the same millisecond",
           "In the log, both operations were completed in the same amount of time",
           "The server recorded both reads before the first write operation",
           "Both requests were sent to different instances of the service"
         ],
         "answers": [2],
-        "explanation": "The time of sending and the number of servers do not determine the order in which data is accessed. What’s important is the observed order of reading and writing the overall remainder."
+        "explanation": "Request timestamps and the number of servers don’t establish the order of database operations. You need to see when each handler read and wrote the shared count."
       }
     ]
   },
@@ -34,7 +34,7 @@
     ],
     "questions": [
       {
-        "prompt": "The engineer is able to run the profiler, but usually, they ask the agent to determine why the search has slowed down. What task is being trained by the missing skill?",
+        "prompt": "The engineer can run the profiler, but usually, they ask the agent to determine why the search has slowed down. What task is being trained by the missing skill?",
         "answers": [3],
         "explanation": "Diagnostics requires identifying possible causes. Running the tool is useful when it’s clear which results will affect the outcome."
       },
@@ -60,7 +60,7 @@
     ],
     "questions": [
       {
-        "prompt": "The developer noticed the risk of modifying a single line at the same time, but they don’t remember how the existing version of the database behaves. What two actions would give him a basis to choose the correct correction?",
+        "prompt": "A developer sees a risk when two requests update the same database row concurrently. They’re unsure how the database version in use handles this case. Which two actions will help them choose a fix?",
         "answers": [0, 2],
         "explanation": "The system’s precise promises and checking the correct sequence of events complement each other. Consecutive executions do not indicate any interaction between the two simultaneous queries."
       },
@@ -91,15 +91,15 @@
         "explanation": "It’s known at which stage the guidance was needed. The decision on what to compare and how to interpret the results was made by the developer himself. It’s too early to generalize this to all incidents."
       },
       {
-        "prompt": "After several corrections in the familiar module, the developer notices that he only provides reasons for the failure after reading the agent’s response. How can one verify the independence of this particular action?",
+        "prompt": "After several fixes in a familiar module, a developer notices that they can suggest causes for a failure only after reading the agent’s response. How can they test their ability to diagnose failures independently?",
         "options": [
-          "It’s useful to write down hypotheses and tests before getting hints from similar problems",
+          "Write down hypotheses and tests before getting hints from similar problems",
           "After analyzing the situation, close the dialog box and restore the sequence of the agent’s suggestions",
           "Compare the number of requests made to the agent over weeks with different problem sets",
           "Ask a second agent to evaluate the completeness of the report regarding the previous failure"
         ],
         "answers": [0],
-        "explanation": "It’s useful to start analyzing from one’s own hypotheses several times. Replicating the explanation that has already been read helps to test another ability."
+        "explanation": "Start analyzing from one’s own hypotheses several times. Replicating the explanation that has already been read helps to test another ability."
       }
     ]
   },

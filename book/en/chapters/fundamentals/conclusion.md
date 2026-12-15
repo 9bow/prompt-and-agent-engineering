@@ -1,7 +1,7 @@
 # Part 1 recap {#_1}
 
-If the answer is incorrect, determine exactly what the model saw. The question regarding self-pulling might have received an incorrect answer due to outdated documentation, loss of important information during context collection, or errors during generation. Compare the date of the documentation with the current conditions for self-pulling. Find the relevant section in the request that the model received. Then, compare this section with its response.
+When an answer is wrong, reconstruct what the model saw. Take the question about how long a store holds an order for pickup. The policy may be out of date, the application may have dropped the relevant passage while assembling the prompt, or the model may have misread it. Check the document date against the current policy. Locate the passage in the actual request. Then compare it with the answer.
 
-In the [second part](#llamacpp), it can be seen how the model chooses the next continuation. Even when the input is the same, it’s important to consider which continuations are allowed, how the next token is chosen, and at what point the response stops.
+In the [second part](#llamacpp), it can be seen how the model chooses the next continuation. Even when the input is the same, you should consider which continuations are allowed, how the next token is chosen, and at what point the response stops.
 
 ---

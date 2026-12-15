@@ -63,7 +63,7 @@
       {
         "prompt": "The agent recommends including the dictionary in the editor’s build. The client requires that the dictionary be updated and rolled back independently of the editor. What kind of testing would be necessary to evaluate the agent’s proposal regarding this requirement?",
         "answers": [2],
-        "explanation": "Both operations are necessary when using an editor in its previous version. Successfully installing a new editor with the dictionary does not indicate whether it’s possible to replace the dictionary separately."
+        "explanation": "Both operations are necessary when using an editor in its previous version. Successfully installing a new editor with the dictionary does not indicate whether you can replace the dictionary separately."
       },
       {
         "prompt": "The engineer insists on a new conversion service, so that the converter can be released separately from the website. The agent suggests that the existing handler be collected separately. There are no other reasons for using the new service. What are the two benefits of using the agent’s approach?",
@@ -89,10 +89,10 @@
       {
         "prompt": "Documents are submitted through two forms and also through import. It’s forbidden to save documents without a date. The engineer requests that the date verification be duplicated in both forms. The agent assumes that this rule already exists on the server. What needs to be determined before choosing the testing location?",
         "answers": [1],
-        "explanation": "The verification in the forms doesn’t cover import. First, it’s necessary to trace all storage paths. If the server already verifies the date in each case, then in the forms, it may only be necessary to provide a clear hint to the user."
+        "explanation": "The verification in the forms doesn’t cover import. First, you need to trace all storage paths. If the server already verifies the date in each case, then in the forms, it may only be necessary to provide a clear hint to the user."
       },
       {
-        "prompt": "The agent suggested that the old configuration format should be removed. The engineer disagreed, and the agent changed his recommendation. What new circumstances actually justify keeping the old format in use?",
+        "prompt": "The agent recommended dropping support for an old configuration format. The engineer objected, and the agent changed its recommendation. What new evidence would justify keeping the old reader?",
         "options": [
           "The developer found an example of the old configuration format in the documentation for the version that is no longer supported",
           "During the discussion, the developer requested three times to keep the old format in use",

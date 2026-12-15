@@ -1,23 +1,23 @@
 # Which engineering skills still need practice in the age of AI? {#agent-core-skills data-edition-fallback="agent-methods"}
 
-Imagine two developers working on a ticket booking service. The first developer writes a query to the database by memory. The second developer opens a reference guide to SQL. Both developers get the correct results using the test data. Then, the second developer asks what will happen if two people try to occupy the last available seat at the same time. This question changes the plan for the testing process.
+Imagine two developers working on a booking service. One writes a database query from memory. The other consults the SQL reference. Both get the right results on the test data. Then the second developer asks what happens when two people try to book the last seat at the same time. That question changes the test plan.
 
-**What parts of the work do you need to be able to do on your own, even if the agent is willing to take over those tasks?** The answer depends on the decisions you make, how much time you have to spend testing, and who will be responsible for dealing with any consequences of mistakes.
+**What do you need to be able to do independently, even if an agent can take over?** That depends on the decisions you make, how much time you have to verify them and who will deal with the consequences of a mistake.
 
 ## What to remember, what to look up, and what to practice yourself {#agent-skill-priorities}
 
 !!! principle "Engineering principle"
-    **Choose the solution that you will implement at work.** Determine what needs to be noticed without any hints or guidance from others. Identify which details can be clarified as the project progresses, and decide which actions should be taken in advance. To open the desired page of the documentation, it’s necessary to first identify the problem itself.
+    **Pick a decision you’ll face at work. Identify what you must spot unaided, what you can look up as you go and what you should practice ahead of time.** To find the right page in the documentation, you first have to recognize the problem.
 
-Let’s go back to the example of selling movie tickets. The agent suggested checking the number of available seats before making a booking. The developer sees two requests to the database. First, the program calculates the remaining seats; second, it assigns those seats to the users who have made reservations. What is important to remember before asking the agent to explain the code?
+Consider the movie ticket example again. The agent proposes checking availability before creating a booking. You see two database operations. The first reads the number of seats left and the second subtracts one. What should you recall before asking the agent to explain the code?
 
 | What the engineer needs to do | Booking service example |
 | --- | --- |
-| Spot a risk while reading code | While reading the remaining text and its changes, another request may take the last position. |
-| Find precise information | Install the correct version of the database, and check its documentation to see what will happen when a single line is changed at the same time. |
-| Verify the mechanism independently | Organize two competing requests and check the responses, the remaining seats, and the number of confirmed reservations. |
+| Spot a risk while reading code | Another request could claim the last seat between the read and the update. |
+| Find precise information | Identify the database version and look up how it handles concurrent updates to the same row. |
+| Verify the mechanism independently | Make two requests compete for the last seat. Check both responses, the remaining seat count and the number of confirmed bookings. |
 
-**Why isn’t one correct answer enough?** Let’s assume that there’s only one free spot at the beginning. Both handlers read the remaining value before either of them writes a new value. In this example, each handler keeps its own booking and writes the previously calculated remainder. The database allows both entries to be written.
+**Why isn’t the final count enough?** Suppose there’s one seat left for a screening. Both request handlers read that count before either writes a new value. Each saves its own booking and writes back the count it calculated earlier. The database accepts both writes.
 
 ```{.text .ascii-diagram role="img" aria-label="Both handlers see one available seat and each writes zero. Two bookings are confirmed for a single seat."}
 Time      Anna's request          Boris's request
@@ -31,39 +31,39 @@ Time      Anna's request          Boris's request
 Result    0 seats left. 2 confirmed bookings.
 ```
 
-The “remaining bookings are non-negative” test will pass. The developer, who understands the service’s limitations, will require that we also check the number of bookings. In this example, with two allowed requests for the last available spot and a functioning system, one customer should receive confirmation, while another customer will receive a message indicating that no spots are available. After both requests are completed, there should be only one confirmed booking remaining in the database.
+A test that checks only that the number of seats left is nonnegative will pass. An engineer who understands the booking rule will also count confirmed bookings. If two valid requests compete for the last seat and the system is otherwise healthy, one customer should receive a confirmation and the other should hear that the screening is sold out. Once both requests finish, the database should contain just one confirmed booking for that last seat.
 
-**How to evaluate the proposed correction.** One option is to have the database reduce the remaining amount by one unit, only if it is still greater than zero. The checking of the condition and the reduction should be performed as a single, inseparable operation. If no lines have changed, the handler has no right to confirm the booking. Combine the reduction of the remaining amount with the creation of a booking into one transaction, so that any errors during the saving of the booking do not result in a session having a lost seat. Please clarify the documentation of your database regarding conflicts between simultaneous entries, and what the handler should do in such cases.
+**How to evaluate the proposed fix.** One option is to have the database decrement the number of seats left only if it’s still positive. The check and the decrement must be atomic. If the update affects zero rows, the handler must decline the booking. Decrement the count and create the booking in a single transaction so that a failed insert won’t cost the screening a seat. Check the documentation for your database version to see how it handles concurrent writes and what the handler should do if they conflict.
 
-You can assign an agent to assemble the staging environment. You determine the sequence of events in which the error occurs. If both requests are sent from the developer’s computer at the same time, the server can still process them in order. Ask for a log to show that both reads on the original version were completed before the first entry. If the correction requires the second request to wait for the completion of the first one, the original sequence of events is no longer possible. Check that the second request has indeed waited for the completion of the first operation and received the correct response. Attempting to make both requests read the remaining data before the first entry may block the entire test process.
+You can ask an agent to set up the test environment. You need to specify the interleaving that triggers the bug. Even if you send both requests at once, the server may process them one after the other. On the original version, ask for a trace showing that both reads finished before the first write. If the fix makes the second request wait for the first, you can no longer force that sequence. Verify that the second request actually waited and got the right response. Forcing both reads to complete before the first write could leave the test blocked indefinitely.
 
 !!! result-check "How to verify the result"
-    Let’s say that the agent presented a log with two successful bookings in one second. What information needs to be requested before an error is reported? Check which movie theaters the two bookings correspond to, and how many seats were available before they were booked. It’s allowed by the service’s rules to have two successful bookings for different theaters, or for two available seats.
+    Suppose the agent shows you a log of two successful bookings in the same second. What else do you need to know before reporting a bug? Check which screening each booking was for and how many seats were available beforehand. Two bookings are legitimate if they’re for different screenings or if two seats were available.
 
 ## Choosing a skill to practice on your next task {#agent-skill-practice}
 
 !!! principle "Engineering principle"
-    **Look at the solution you decided to use in a recent problem.** Turn it into something concrete that you can implement yourself. It’s easier to evaluate one questionable solution than trying to understand the intentions behind the “better database solutions”.
+    **Think of a decision you took on trust in a recent task. Turn it into an action you can perform independently.** It’s easier to assess whether you can verify one disputed decision than whether you’ve “gotten better at databases.”
 
-For the engineer who is on duty in the service department, there may be moments when they need to choose a method to restore the system. For the developer who is working on a new feature, they have the opportunity to study the documentation and conduct experiments. The priorities for the same technology will vary from one situation to another.
+An engineer on call may have minutes to choose a recovery strategy. A developer building a feature may have time to consult the documentation and run an experiment. The same technology calls for different priorities in each role.
 
 | Area | What to delegate to the agent | What to learn to do yourself |
 | --- | --- | --- |
-| Languages and libraries | Write a routine data converter | Based on the code, it can be predicted what will happen when there’s empty input, and who will handle any exceptions. |
-| Working with data | Write a query and prepare a dataset | Determine how the repetition of operations or simultaneous writing will affect the data. |
-| Design | Find several ways to modify the interface of the module. | Name the consumer for whom one of the options violates the agreement. |
-| Diagnostics | Collect logs from several services based on the request number. | Choose an observation that distinguishes between two plausible causes of the failure. |
-| Performance | Prepare a load test | Check whether the load corresponds to the actual situation, and where the delay has been shifted. |
-| Requirements analysis | Group user requests by topic | Determine which actions the user cannot complete, and what would constitute success. |
+| Languages and libraries | Write a routine data converter | Read the code and predict what happens with empty input and who handles any exceptions. |
+| Working with data | Write a query and prepare a dataset | Predict how retries or concurrent writes will affect the data. |
+| Design | Propose alternative changes to a module’s interface. | Identify a caller whose contract one of the alternatives would break. |
+| Diagnostics | Collect logs from several services using a request ID. | Choose an observation that distinguishes between two plausible causes of the failure. |
+| Performance | Prepare a load test | Check whether the workload is realistic and where the bottleneck has moved. |
+| Requirements analysis | Group user requests by topic | Identify what users can’t do and what success would look like. |
 
-**How to conduct such a training session.** Take a solution from a recent review. For example, following the advice of an agent, you added an index for searching documents. For now, you can only repeat their command. Choose a more precise goal - according to the plan, you need to explain why the search was slowed down for one client.
+**How to practice.** Pick a decision from a recent review. Suppose you added a document search index on the agent’s advice. So far you can only repeat the command. Set a specific goal for practice. Can you use the query plan to explain why search slowed down for one customer?
 
-1. Before contacting the agent, write down your assumptions. For example, one customer may choose almost all of the documents, while another customer may choose just a few out of a million documents.
-2. Please find two reproducible cases in the test data. Compare the number of lines that had to be processed in each case, and how many of those lines were returned to the user.
-3. Please ask the agent to suggest another reason for the difference in search time, and how both hypotheses can be tested. For example, one execution might be able to read the already prepared data from memory.
-4. In the next task with a different request, please choose the appropriate comparison method and explain the result to your colleague. If you get stuck again while reading the plan, work through this step separately.
+1. Before asking the agent, write down a hypothesis. Perhaps one customer’s query matches almost every document, while another’s matches just a few out of a million.
+2. Reproduce both cases on test data. Compare the number of rows scanned with the number returned to the user in each case.
+3. Ask the agent for another possible cause of the timing difference and a way to test both hypotheses. For example, one query might have read data already cached in memory.
+4. On a different query, choose the comparison yourself and explain the result to a colleague. If reading the query plan still trips you up, practice that step separately.
 
-Keep in mind what will help you to ask the right questions at the right time. Have readily available reliable sources and commands for finding accurate information. Practice the actions that need to be taken under time constraints in a safe environment.
+Remember enough to ask the right question at the right moment. Keep reliable references and lookup commands handy. Practice time-critical operations in a safe environment.
 
 !!! result-check "How to verify the result"
-    Imagine that you are on duty and you need to decide whether it’s possible to re-run a task that was interrupted. Which exercise should you choose? In the training set, the processing is interrupted after the first saved record. Predict the state of the data after re-running the task. Run the task again and check how the already completed work is recognized. If you can explain when rerunning a task becomes dangerous, then you have a basis for making a decision.
+    Imagine you’re on call and need to decide whether it’s safe to restart an interrupted job. How could you practice that decision? On a test dataset, stop the job after it saves the first record. Predict the state of the data after a retry. Rerun the job and check how it recognizes completed work. If you can explain when a retry becomes unsafe, you have a basis for deciding.

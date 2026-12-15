@@ -1,10 +1,10 @@
 # How the order of instructions and data can change an answer {#3-llm}
 
-Let’s compare the [variants of the prompt A and D](#2) for moderating photographs. In variant A, the features of the photograph and an explanation of the image appear first, followed by the rules for publishing the image. In variant D, the same rules appear before the same data. If you go straight to the numbers, [logprob](#20-token-probability-log-probability) represents the probability of the next token. The table can be read without a server.
+Compare [prompts A and D](#2) for photo moderation. A gives the photo’s attributes and an explanation first, followed by the publication rule. D puts the same rule before the same data. If you’re jumping straight to the numbers, a [logprob](#20-token-probability-log-probability) is the logarithm of the probability of the next token given the prefix. You can read the table without running a server.
 
 At the first token of the response, the model receives the entire prompt that fits within the working context. In the transformer, the position within the prompt takes into account the earlier available positions. The rearrangement changes both the positions of words and the order in which the words were placed before them. Therefore, even when the set of words is the same, the scores for the next token can differ.
 
-When processing the prompt (prefill), calculations for multiple positions can be performed in parallel with the label. During the generation of KV-cache, it’s possible to reuse the already calculated keys and values. Even if the publication rule is specified after the description of the image, the model still recognizes the image during the response generation process, as long as it’s within the context. The fact that caching is used doesn’t indicate which label the model will prefer.
+When processing the prompt (prefill), calculations for multiple positions can be performed in parallel with the label. During the generation of KV-cache, you can reuse the already calculated keys and values. Even if the publication rule is specified after the description of the image, the model still recognizes the image during the response generation process, as long as it’s within the context. The fact that caching is used doesn’t indicate which label the model will prefer.
 
 ## What the truncated prompt reveals about a model error {#5-attention-}
 
@@ -16,7 +16,7 @@ Therefore, the metaphor “data was exhausted before the model could read the ru
 
 ## Tracing an incorrect photo publication decision {#6_1}
 
-According to the conditions of this example, it is prohibited to publish photographs of famous people. In the case where `Famous person: YES` is true, the logical value expected in the `can_be_used` field is `false`. However, the application showed “allowed”. Start with the actual input of the model after replacing the template and trimming it. Then, open the original response before processing it by the application.
+According to the conditions of this example, it is prohibited to publish photographs of famous people. In the case where `Famous person: YES` is true, the logical value expected in the `can_be_used` field is `false`. However, the application showed “allowed”. Start with the actual input of the model after replacing the template and trimming it. Then open the original response before processing it by the application.
 
 ```{.text .ascii-diagram role="img" aria-label="If a field or rule is missing, check how the input is assembled. Check JSON and the label type in the raw response. Boolean true indicates a classification error. For false, investigate the application."}
 Did the model receive the YES field and the rule?
@@ -53,7 +53,7 @@ It’s not possible to determine the cause of the error based on just one respon
 
 If, under one order of blocks, the model allowed the publication of a photograph, while under another order, it prohibited it, find the first position where the answers differ. Compare the logprobs of the tokens at this position.
 
-Let’s say that the application requests an object with only one field called `can_be_used`. In both cases, compare the scores for continuation after the same prefix, such as `{"can_be_used":`.
+Suppose the application requests an object with only one field called `can_be_used`. In both cases, compare the scores for continuation after the same prefix, such as `{"can_be_used":`.
 
 !!! analogy "Everyday analogy"
     Imagine that two navigators are leading you down a single street until you reach a crossroads. One suggests turning, while the other recommends continuing straight. It’s easier to compare their choices at this crossroads. After three turns, each of them has already started planning their own route from a different point.

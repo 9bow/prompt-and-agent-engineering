@@ -41,7 +41,7 @@
     "options": [
       "Measure how much time it takes for a task to start being processed",
       "Apply the proposed correction and submit it for review",
-      "Re-run the compacting process, asking for a more detailed description of the reason for the delay",
+      "Rerun the compacting process, asking for a more detailed description of the reason for the delay",
       "Add an output from the summary to the report, and move on to the next step"
     ],
     "questions": [
@@ -107,7 +107,7 @@
           "The request for the number of entries resulted in an unprocessed exception"
         ],
         "answers": [0],
-        "explanation": "Two entries meet the new requirements, although there is a duplicate entry. Please restore the correct comparison and determine why a second entry was created after submitting the entries again."
+        "explanation": "Two entries meet the new requirements, although there is a duplicate entry. Restore the correct comparison and determine why a second entry was created after submitting the entries again."
       }
     ]
   },
@@ -141,22 +141,22 @@
   "delegation-scope": {
     "options": [
       "Delete files that haven’t been accessed for the past three months",
-      "Create a list of files and verify the recovery on the copies",
+      "Inventory the files and test recovery using copies",
       "Clear the directory after committing the current code to Git",
       "Delete files whose names match those in the project documentation"
     ],
     "questions": [
       {
-        "prompt": "The agent found old files in the autocopy directory. The documentation doesn’t specify whether there are any other copies of these files. What stage can be delegated first?",
+        "prompt": "An agent finds old files in the autosave directory. The documentation doesn’t say whether other copies exist. Which step can you safely delegate first?",
         "answers": [1],
-        "explanation": "Neither age nor name similarities guarantee the preservation of the last changes made to the files. The source commit also doesn’t preserve any user data from the autocopy directory."
+        "explanation": "Neither file age nor matching filenames tell you whether the latest edits are safe. Committing source code doesn’t back up user data in the autosave directory."
       },
       {
-        "prompt": "You expected changes to be made only in the editor window. The agent offers to change the format of all documents in order to provide new suggestions. How can we determine whether such an extension is necessary?",
+        "prompt": "You expected changes to be made only in the editor window. The agent offers to change the format of all documents to provide new suggestions. How can we determine whether such an extension is necessary?",
         "options": [
           "We can request an example where the suggestion cannot be obtained from the available data",
           "We can compare the number of files that have been changed compared to the previous update of the editor",
-          "We can clarify how quickly the agent will be able to rewrite old documents",
+          "We can clarify how quickly the agent can rewrite old documents",
           "We can order an independent assessment of the complexity of the proposed migration"
         ],
         "answers": [0],
@@ -175,7 +175,7 @@
       {
         "prompt": "After changing the filter on the screen, the old diagram remains visible. In the log, the responses for both filters contain correct data. However, the earlier request was completed last. What should be investigated first?",
         "answers": [2],
-        "explanation": "Correct responses with different completion times indicate where the first discrepancy may lie. It’s necessary to check what response the program used to update the screen and why."
+        "explanation": "Correct responses with different completion times indicate where the first discrepancy may lie. Check what response the program used to update the screen and why."
       },
       {
         "prompt": "The history of Git shows that the handler was introduced to support older devices. How can we determine whether this branch is still needed today?",
@@ -192,16 +192,16 @@
   },
   "prediction-lab": {
     "options": [
-      "Answer B doesn’t appear on the screen at all",
-      "Only answer A is displayed temporarily when answer B is selected",
-      "Answer A replaces the already displayed result of answer B",
-      "Both results remain visible after the search is completed"
+      "B never appears on screen",
+      "A appears briefly while B is selected",
+      "A replaces B after B is already visible",
+      "Both results remain on screen after the search finishes"
     ],
     "questions": [
       {
-        "prompt": "The application should only display the results of the last search. After executing queries A and B, the result field becomes empty. Answer A appears first, followed by answer B. The code displays each answer. What will be missed by this check?",
+        "prompt": "An application should display only the latest search result. The user starts searches A and B in that order. The results area is blank. Response A arrives first, then B. The code displays each response as it arrives. What will a check of only the final screen miss?",
         "answers": [1],
-        "explanation": "In the given order, answer B will be displayed last. Before it appears on the screen, answer A will have already appeared, even though answer B has already been selected."
+        "explanation": "B arrives last, so the final screen looks correct. Before B arrives, the application briefly shows A even though the user has already selected B."
       },
       {
         "prompt": "In two open documents, there’s a revision number of 12. The handler applies a response if its revision number matches the current one. What scenario will detect this condition as an issue?",
@@ -212,7 +212,7 @@
           "The response for revision 12 came after transitioning to revision 13 of document A"
         ],
         "answers": [2],
-        "explanation": "In cases where different documents are involved, the numbers match, and the check will allow displaying the miniature of another document. The comparison should take into account which document the response belongs to."
+        "explanation": "Revision numbers can match across two different documents. The handler also needs to check which document the response belongs to."
       }
     ]
   },
@@ -256,15 +256,15 @@
         "explanation": "Finding the first discrepancy remains the responsibility of the developer, when the original data and observations are known, but the problematic step still needs to be determined."
       },
       {
-        "prompt": "The developer proposes to speed up the import process for re-reading the file. He wants to test his assumptions regarding the implementation. Which task corresponds to the role of the engineering opponent?",
+        "prompt": "A developer proposes speeding up an import by reading the file twice. They want to test their assumptions before writing code. Which instruction asks the agent to challenge the design?",
         "options": [
           "Implement a re-reading process with time measurement",
           "Prepare an explanation of the principles behind sequential reading",
-          "Identify a source that cannot be read again",
+          "Find a supported input source that can’t be read twice",
           "Create a task to count the number of lines that have been read"
         ],
         "answers": [2],
-        "explanation": "The opponent tests the assumptions regarding the solution using specific sources in the project. The implementation and training tasks serve different purposes."
+        "explanation": "A design critic tests the assumption against actual input sources the project supports. Implementing the idea or preparing a lesson serves a different purpose."
       }
     ]
   },
@@ -308,41 +308,41 @@
         "explanation": "When iter is called on the iterator, both names refer to the same object. The two reads sequentially retrieve A and B. For list, there’s only C left."
       },
       {
-        "prompt": "The source cannot be skipped. The processor reads the first event to determine its format. How can we process all events at once, while keeping only one event in memory at a time?",
+        "prompt": "A handler has read the first event to identify the format of a stream it cannot rewind. How can it process every event exactly once while holding just one event in memory at a time?",
         "options": [
-          "We call iter again for the source, and start processing the received iterator",
-          "We process the already read events and continue from the current position",
-          "We collect the processed events and the remaining stream of events into a list, then iterate through it",
-          "We call next again to check the format, and pass the remaining data to the processor"
+          "Call iter on the source again and process the resulting iterator",
+          "Process the event already read, then continue from the current position",
+          "Collect the first event and the rest of the stream in a list, then iterate over it",
+          "Call next again to check the format and pass the rest to the handler"
         ],
         "answers": [1],
-        "explanation": "The first event is already available and has not yet been processed. After processing it, we can read the remaining events one by one. This list would store the data, but it would violate the memory constraints."
+        "explanation": "The first event is available but hasn’t been processed. Handle it, then read the others one at a time. Building a list would preserve the data but violate the memory constraint."
       }
     ]
   },
   "learning": {
     "options": [
       "Explain why the first message was omitted when determining the stream format",
-      "Re-run the corrected import process on the file from the analysis step",
+      "Rerun the corrected import process on the file from the analysis step",
       "Restore the text of the corrected import function in memory",
       "Compare the responses of the two agents regarding the reasons for skipping the lines"
     ],
     "questions": [
       {
-        "prompt": "The developer has figured out why the importer skipped the first line. Now, he wants to see if he can detect the same error mechanism in another task. What task will provide the most convincing evidence?",
+        "prompt": "A developer figured out why an importer skipped the first row. Which task would best show whether they can recognize the same underlying bug in a different setting?",
         "answers": [0],
-        "explanation": "In the new scenario, it’s necessary to independently detect the already processed readings. The remaining actions can be carried out based on the solution that was previously implemented."
+        "explanation": "In the new scenario, you need to independently detect the already processed readings. The remaining actions can be carried out based on the solution that was previously implemented."
       },
       {
-        "prompt": "The developer predicted the correct outcome of the program. However, during the middle stage of processing, the results differed from his prediction. As a mentor, how can you help him figure out which assumptions were incorrect?",
+        "prompt": "A developer predicted the program’s final output correctly but got an intermediate result wrong. As a mentor, how can you help them identify the faulty assumption?",
         "options": [
-          "Ask him to repeat the final result at the same input",
+          "Ask them to repeat the final result for the same input",
           "Offer a shorter implementation approach right away",
-          "Provide a full explanation and ask him to restate it",
-          "Analyze the first discrepancy and provide a similar situation without any hints"
+          "Give them a complete explanation and ask them to restate it",
+          "Examine the first discrepancy together, then give them a similar case without hints"
         ],
         "answers": [3],
-        "explanation": "The outcome might have been accidental. The first discrepancy helps to clarify the understanding of the mechanism involved. The independent prediction on another example serves to test the clarity of the explanation."
+        "explanation": "The final prediction could have been a lucky guess. The first discrepancy pinpoints where the developer’s understanding broke down. An independent prediction on a new example tests whether the explanation helped."
       }
     ]
   },
@@ -426,7 +426,7 @@
   },
   "pause": {
     "options": [
-      "First, add the repetitions. Then, check the number of documents",
+      "First, add the repetitions. Then check the number of documents",
       "Postpone both tasks until the application is fully reviewed",
       "Keep the automatic repetitions and postpone the changes to the signature",
       "Postpone the repetitions until the save is checked. Continue working on the signature"
@@ -478,7 +478,7 @@
   },
   "growth-legacy": {
     "options": [
-      "It’s necessary to convert version 1 during reading and check the results",
+      "Convert version 1 during reading and check the results",
       "Each new document should be saved in both versions simultaneously",
       "Abandon reading version 1 after one month without any requests",
       "Add the option to choose the file version for all editing operations"
@@ -498,7 +498,7 @@
           "Compare the external schedules and support requirements"
         ],
         "answers": [3],
-        "explanation": "Searching in the repository doesn’t cover external tasks, and a week of monitoring is shorter than the possible execution period. First, it’s necessary to determine who and how the command is called."
+        "explanation": "Searching in the repository doesn’t cover external tasks, and a week of monitoring is shorter than the possible execution period. First, you need to determine who and how the command is called."
       }
     ]
   }

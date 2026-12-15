@@ -1,6 +1,6 @@
 # Training and adapting a model {#iii}
 
-For the first reading, it’s sufficient to understand [what problem the model is learning to solve](#pretraining-next-token) and [how the instructions change its responses as examples](#21-instruction-tuning-instruction-following). Then, move on to [defining your own problem](#task-acceptance). The methods for setting up and adapting the model are useful when choosing a model or during further training.
+On a first pass, focus on [what a model learns during pretraining](#pretraining-next-token) and [how training on examples of instructions changes its responses](#21-instruction-tuning-instruction-following). Then move on to [defining your own task](#task-acceptance). Come back to the training and adaptation methods when you need to choose or fine-tune a model.
 
 ## How a model learns to predict the next token {#pretraining-next-token}
 
@@ -38,7 +38,7 @@ loss            −log₂ P(falls)      −log₂ P(tonight)   (given each prefi
 
 ## 21. Teaching a model to follow instructions (instruction tuning) {#21-instruction-tuning-instruction-following}
 
-The base model has been trained to continue the text. The request can receive a response, the continuation of a list of questions, or some other plausible fragment of text. **Instruction Tuning** is an additional training process, after which the model learns to follow instructions.
+A base model learns to continue text. Given a question, it might answer it, add another question to the list or produce some other plausible continuation. **Instruction tuning** gives the model additional training in following instructions.
 
 **Connection to prompt engineering:** For models that are configured for dialogues, reproduce the message format used during their training. [How to apply the chat template](#30-prompt-template-chat-template)
 
@@ -46,7 +46,7 @@ The base model has been trained to continue the text. The request can receive a 
 
 ## 22. Learning from human preferences (RLHF, DPO, and PPO) {#22-rlhf-dpo-ppo}
 
-Let’s say that there are two answers for one question. The appraiser preferred the answer that accurately conveyed the conditions for returning the product. Such a pair of answers can be used in various ways.
+Suppose a reviewer compares two answers to the same question and prefers the one that accurately describes the return policy. There are several ways to train a model using that pair.
 
 - In classic **RLHF**, human preferences between pairs of responses provide the training data for a reward model. It scores new responses. A reinforcement learning algorithm such as **PPO** uses those scores to update the model that generates the responses.
 - **DPO directly changes the relative preference given to the selected answer, compared to the rejected answers, taking into account the reference model.** For this purpose, it’s sufficient to have well-defined pairs of options. A separate reward model and the step of generating new answers through the RL loop are not required. [Work on DPO](https://arxiv.org/abs/2305.18290)
@@ -54,19 +54,19 @@ Let’s say that there are two answers for one question. The appraiser preferred
 !!! analogy "Everyday analogy"
     According to the evaluations of the tasters, a judge can be trained to assign scores to new dishes. Another option is to show the chef a pair of recipes immediately, and then see which of the two recipes was preferred each time. Both procedures depend on what exactly the tasters valued.
 
-Setting the preferences affects the typical responses and failures. However, a specific request may still lead to an error.
+Preference training influences the answers a model tends to give and the requests it tends to refuse. It can still make a mistake on any given request.
 
 ---
 
 ## 23. Fine-tuning and adapters (LoRA and QLoRA) {#23-fine-tuning-lora-qlora}
 
-**Fine-Tuning** - Additional training of the model using specialized data.
+**Fine-tuning** adapts a pretrained model by training it further on a specialized dataset.
 
-- **Full Fine-Tuning** updates all the weights of the base model. Memory is required for storing the weights, gradients, state of the optimizer, and intermediate calculations. A small model can be further trained on a single device. For larger models, the number of devices required depends on their size, accuracy, the length of the examples, and the available memory.
+- **Full fine-tuning** updates all the base model’s weights. It takes memory to store the weights, gradients, optimizer state and intermediate results. You may be able to fine-tune a small model on one device. For larger models, the number of devices depends on the model size, numerical precision, sequence length and memory available.
 - **LoRA (Low-Rank Adaptation)** teaches low-rank matrices how to make corrections to the selected layers, while keeping the frozen base weights unchanged. The size of the adapter depends on the rank, the number of layers, and the dimensions of the matrices.
-- **QLoRA** trains adaptors based on frozen quantized weights. The authors demonstrated that it is possible to train an adaptor for a model with 65 billion parameters, using just one GPU and 48 GB of memory. The requirements also depend on the length of the sequence and the size of the batch. [Dettmers et al., QLoRA](https://arxiv.org/abs/2305.14314)
+- **QLoRA** trains adapters on top of frozen, quantized base weights. The authors demonstrated that they could train an adapter for a 65-billion-parameter model on one GPU with 48 GB of memory. Memory requirements also depend on sequence length and batch size. [Dettmers et al., QLoRA](https://arxiv.org/abs/2305.14314)
 
-In the linear layer with the LoRA adaptor, the input `x` has two paths. The base matrix `W` is frozen. The matrices `A` and `B` are trained. For simplicity, we assume that the correction factor is equal to 1. If the individual adaptor is disabled, only the upper path remains.
+In a linear layer with a LoRA adapter, the input `x` takes two paths. The base matrix `W` stays frozen, while training updates `A` and `B`. To keep the example simple, we set the scaling factor for the update to 1. Disabling the adapter leaves only the upper path in the diagram.
 
 ```{.text .ascii-diagram role="img" aria-label="One branch applies the frozen matrix W to the input. The other applies A and then B. The two branches are added at the output."}
          +--> W (frozen) ------> W x ------+
@@ -77,14 +77,14 @@ Input x -+                                 +--> (+) --> output
           trainable matrices
 ```
 
-**How many numbers need to be trained?** Let’s assume that the layer receives and outputs a vector of 100 numbers. Then, in `W`, there are `100 × 100 = 10 000` coefficients stored. At the lower level, the matrix `A` converts these 100 numbers into 4 numbers, and matrix `B` converts these 4 numbers back into 100 numbers. As a result, the correction can be added to the output of the upper level.
+**How many numbers need to be trained?** Suppose the layer receives and outputs a vector of 100 numbers. Then, in `W`, there are `100 × 100 = 10 000` coefficients stored. At the lower level, the matrix `A` converts these 100 numbers into 4 numbers, and matrix `B` converts these 4 numbers back into 100 numbers. As a result, the correction can be added to the output of the upper level.
 
-In this example, the adapter has only `100 × 4 + 4 × 100 = 800` training coefficients. The intermediate size of 4 limits the rank of the correction factor. All of the 10,000 base coefficients are still needed for calculating the response. However, during the training process for the adapter, these coefficients remain unchanged.
+The adapter has just `100 × 4 + 4 × 100 = 800` trainable parameters. The intermediate dimension of 4 limits the rank of the update. The layer still uses all 10,000 base weights to compute its output, but training the adapter leaves those weights unchanged.
 
 !!! analogy "Everyday analogy"
-    Imagine that a transparent layer has been applied to the paper map of the city, with temporary detours indicated on it. The route to the train station has changed, although nothing has been erased from the map itself. An outdated detour can even prolong the journey. Similarly, a separate LoRA adaptor can worsen the results of a problem where the underlying weights remain unchanged.
+    Imagine that a transparent layer has been applied to the paper map of the city, with temporary detours indicated on it. The route to the train station has changed, although nothing has been erased from the map itself. An outdated detour can even prolong the journey. Similarly, a separate LoRA adapter can worsen the results of a problem where the underlying weights remain unchanged.
 
-Before further training the model, prepare the test questions and expected responses. If the model lacks relevant data, provide it with the necessary information (e.g., current return policies). If the response does not follow the required format, clarify the instructions and show an example of a correct response. When the model repeatedly makes the same error on the test data, it’s possible to assess whether further training is needed. The instructions and examples in the test questions are useful even after the model has been adapted.
+Before further training the model, prepare the test questions and expected responses. If the model lacks relevant data, provide it with the necessary information (e.g., current return policies). If the response does not follow the required format, clarify the instructions and show an example of a correct response. When the model repeatedly makes the same error on the test data, you can assess whether further training is needed. The instructions and examples in the test questions are useful even after the model has been adapted.
 
 ---
 
@@ -112,7 +112,7 @@ Compare the original version with the quantized version on some examples. This i
 
 ## 25. Knowledge distillation {#25-distillation}
 
-During distillation, the “learner” learns to replicate the behavior of the teacher’s model. In the classical approach, the signal is represented by the distribution of probabilities associated with the teacher’s responses. During distillation at the sequence level, the learner learns from the responses generated by the teacher. For the second approach, a pair of “request-response” interactions is sufficient. [Kim and Rush, Sequence-Level Knowledge Distillation](https://aclanthology.org/D16-1139/)
+In knowledge distillation, a student model learns to imitate a teacher model. In classic distillation, the student learns from the teacher’s probability distributions. In sequence-level distillation, the student learns from text the teacher generates. For the latter, you only need input-output pairs. [Kim and Rush, Sequence-Level Knowledge Distillation](https://aclanthology.org/D16-1139/)
 
 !!! analogy "Everyday analogy"
     Suppose the teacher picks answer A. From that letter alone, the student cannot tell how close B came to winning. The distributions 51% and 49%, or 99% and 1%, have the same winner but assign very different probabilities to the alternative.
@@ -121,34 +121,34 @@ During distillation, the “learner” learns to replicate the behavior of the t
 
 ## 26. Mixture of experts (MoE) {#26-mixture-of-experts-moe}
 
-The architecture in which the model consists of several “experts” (subnets), but only a few of them are activated for each token. This allows for a huge number of parameters to be used, while maintaining moderate computational costs.
+A mixture of experts (MoE) consists of several subnetworks called experts. In a sparse MoE layer, only a subset of experts processes each token. This lets a model have a large parameter count while keeping the computation per token manageable.
 
 !!! analogy "Everyday analogy"
-    Imagine a large hospital with dozens of specialists. When a patient arrives, they are referred to 2 or 3 doctors who are actually needed for that particular case, rather than all the doctors in the hospital. The overall expertise of the hospital is impressive, but each individual case is handled by a small team of experts.
+    Imagine a large hospital with dozens of specialists. When a patient arrives, they are referred to 2 or 3 doctors who are actually needed for that particular case, rather than all the doctors in the hospital. The overall expertise of the hospital is impressive, but each case is handled by a small team of experts.
 
-In Mixtral, the 8×7B router for each MoE layer selects two experts from the eight experts available for each token. The overall layers also participate in the calculations. The number of active parameters, the memory required to store all weights, and the actual latency are different metrics. [Description of Mixtral architecture](https://arxiv.org/abs/2401.04088)
+In each MoE layer of Mixtral 8×7B, a router selects two of eight experts for each token. The shared layers also do work. The number of active parameters, the memory needed to store all the weights and the latency a user experiences measure different things. [Mixtral architecture](https://arxiv.org/abs/2401.04088)
 
 ---
 
 ## 27. Catastrophic forgetting during fine-tuning {#27-catastrophic-forgetting}
 
-The problem is that a model trained on new data **forgets** what it learned in the past. This becomes critical during [Fine-Tuning](#23-fine-tuning-lora-qlora){.term-link}.
+During [fine-tuning](#23-fine-tuning-lora-qlora){.term-link}, a model can **lose skills** it previously performed well. A severe loss of earlier capabilities is called catastrophic forgetting.
 
-**What changes with [LoRA](#23-fine-tuning-lora-qlora)?** The base weights remain fixed during the training of the adapter. When the adapter is enabled, it affects the results of the layer calculations. As a result, the previous skills may deteriorate. If the adapter is stored separately and the base model remains unchanged, it can be disabled, allowing us to return to the original model. [What were the results of the experiments with LoRA](https://arxiv.org/abs/2405.09673)?
+**What changes with [LoRA](#23-fine-tuning-lora-qlora)?** The base weights stay fixed during adapter training, but an active adapter changes the output of the layers it modifies. That can hurt performance on earlier tasks. If you store the adapter separately and leave the base model intact, you can disable the adapter to return to the original model. [Evidence from LoRA experiments](https://arxiv.org/abs/2405.09673)
 
-Compare the responses of the same model with and without the LoRA adaptor, across two validating sets. One set tests the new task of classifying orders, while the other set tests the existing skill in extracting the order number. If the performance worsens, add more examples of the existing task to the training data, and repeat the comparison using the same sets. For the [final evaluation](#eval-paired-holdout), separate the examples of both tasks.
+Compare the same model with the adapter on and off, using two validation sets. One tests the new task of classifying orders. The other tests an existing skill, extracting an order number. If performance on the old task drops, include examples of that task in the training data and repeat the comparison on the same validation sets. Hold back separate examples of both tasks for the [final evaluation](#eval-paired-holdout).
 
 ---
 
 ## 28. Overfitting and underfitting {#28-overfitting-underfitting}
 
-- **Overfitting (overfitting).** The model performs well on training examples, but it performs significantly worse on new examples from the same distribution.
-- **Underfitting (poor training).** The model fails to learn the patterns effectively, and it makes mistakes even when dealing with training examples.
+- **Overfitting.** The model performs well on the training data but substantially worse on new examples drawn from the same distribution.
+- **Underfitting.** The model has learned too little of the underlying pattern to perform well even on the training examples.
 
 !!! analogy "Everyday analogy"
-    In the trial exam, the student recognizes the learned formulas and equations, but they lose their ability to apply them when they need to rephrase them. This gap between familiar and new problems is similar to a situation where one is retraining for a new task. If even the familiar problems are difficult to solve, then it’s necessary to check whether the student has fully mastered the material.
+    Imagine a student who can solve familiar practice problems but gets stuck whenever an examiner rephrases one. That gap resembles overfitting. A student who struggles even with the familiar problems may still need to learn the underlying method.
 
-**How to distinguish between retraining and data changes.** Suppose, after [pre-training](#23-fine-tuning-lora-qlora), the model starts to make errors in the Russian-based requests. First, test it on an independent sample of similar requests with the same settings. A significant difference from the results after training suggests that there may be a problem with retraining. If everything is fine on this sample, but the errors are concentrated in the long bilingual requests, then check how the language and length of requests have changed for real users. Both reasons could be at work at the same time. [Conditions for comparing samples](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting)
+**Is it overfitting or a change in the data?** Suppose you [fine-tune a model](#23-fine-tuning-lora-qlora) on short support tickets in Russian and see errors in production. First test it on independent examples of the same kind with the same settings. A large gap between training and test performance suggests overfitting. If it does well on the test but struggles with long bilingual tickets, check how the languages and lengths of actual user requests have changed. Both problems can occur together. [Comparing training and test data](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting)
 
 ---
 
@@ -179,7 +179,7 @@ Standardized tests of model capabilities
 | IFEval | The accuracy of following instructions |
 | BigCodeBench | Generating code that uses libraries and APIs |
 
-**Benchmark saturation.** If almost all candidates solve 99 out of 100 tasks, then the final scores are not very useful for selecting a model. Look at which tasks the models make mistakes, and add more complex examples from your own service. There is no universal threshold for saturation at 90%. It’s important to consider the size of the sample, the variability of results, and any significant differences that are relevant to your task.
+**Benchmark saturation.** If almost all candidates solve 99 out of 100 tasks, then the final scores are not very useful for selecting a model. Look at which tasks the models make mistakes, and add more complex examples from your own service. There is no universal threshold for saturation at 90%. Consider the size of the sample, the variability of results, and any significant differences that are relevant to your task.
 
 **Data contamination.** A familiar problem in training can lead to overestimating a person’s ability to solve new problems. Fresh tasks reduce this risk. In Arena, users can ask both familiar and unfamiliar questions. For your system, keep a separate sample for testing, and monitor the intersections with the data settings. [LiveBench](https://arxiv.org/abs/2406.19314), [Chatbot Arena](https://arxiv.org/abs/2403.04132)
 
@@ -199,8 +199,8 @@ Training data affects the languages, facts, methods of solution, and assumptions
 **For the prompt engineer:**
 
 - Compare the options for the “prompt” in different programming languages for the same tasks. Record the input length, errors, and costs.
-- If the answer depends on up-to-date data, please submit the document along with the date of publication (e.g., a new price list). Then, check the response based on that information. One mistake is not enough to determine whether the fact has been encountered during training.
+- If the answer depends on up-to-date data, submit the document along with the date of publication (e.g., a new price list). Then check the response based on that information. One mistake is not enough to determine whether the fact has been encountered during training.
 
-An increase in the size of the dataset does not in itself confirm the truth of a particular answer. For facts that are important to the user, it’s necessary to link the answer to an accessible source of information, and to verify whether that source actually supports the conclusion reached. [ reliance on sources for verification](#39-grounding)
+An increase in the size of the dataset does not in itself confirm the truth of a particular answer. For facts that are important to the user, you need to link the answer to an accessible source of information, and to verify whether that source actually supports the conclusion reached. [ reliance on sources for verification](#39-grounding)
 
 ---

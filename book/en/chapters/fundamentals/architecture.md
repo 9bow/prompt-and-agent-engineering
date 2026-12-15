@@ -93,7 +93,7 @@ An input **token embedding** is a learned vector that the model looks up by toke
 For example, [cosine similarity](#41a-embedding-models) is used to compare the directions of two non-zero vectors. A value close to 1 indicates that the directions of the vectors are almost the same. Two fragments with such vectors may still differ in important details, such as the order of the items in the order.
 
 !!! analogy "Everyday analogy"
-    Each individual product comes with a card that contains its specifications. To compare two product carts, it’s necessary to have information about the entire cart. The fact that each product has a card doesn’t tell us which carts are similar in purpose.
+    Imagine a grocery store where each product has a card listing its properties. To compare two baskets of groceries, you need a description of each basket as a whole. Product cards alone won’t tell you which baskets serve a similar purpose.
 
 ---
 
@@ -216,16 +216,16 @@ When processing a long request, the server has to read data from the memory of t
 !!! analogy "Everyday analogy"
     The cook brings products from the storage room for several servings at once, and processes them in batches on the table. This makes it easier to handle FlashAttention: working in blocks reduces the number of data transfers. PagedAttention solves a different problem. As the order grows, identical boxes are allocated to the storage room as needed. The last box may remain half-empty, and after the order is delivered, other products will be placed in those boxes.
 
-**For practice purposes.** The supported length is determined by the model and the settings used for execution. To assess the benefits of optimization, measure the memory usage, the latency of the first token, and the throughput capacity at your request length and number of concurrent users.
+**For this exercise.** The supported length is determined by the model and the settings used for execution. To assess the benefits of optimization, measure the memory usage, the latency of the first token, and the throughput capacity at your request length and number of concurrent users.
 
 ---
 
 ## 11. The context window {#11-context-window}
 
-The Context Window represents the maximum amount of text (in tokens) that a model can “see” at the same time. This includes both the prompt and the generated response.
+The context window is the maximum number of tokens the model can process at once. Both the prompt and the response generated so far occupy space in that window.
 
 !!! analogy "Everyday analogy"
-    Let’s assume that there are 40 lines on the sheet. The conditions and their descriptions take up 32 lines. If we want to write the solution on the same sheet, then there are only 8 lines left. Each additional line of conditions reduces one line from the solution. This way, we can allocate space in the overall input and output window.
+    Suppose there are 40 lines on the sheet. The conditions and their descriptions take up 32 lines. If we want to write the solution on the same sheet, then there are only 8 lines left. Each additional line of conditions reduces one line from the solution. This way, we can allocate space in the overall input and output window.
 
 In the table, there are examples from the Ollama catalog, sorted by popularity. Specific tags have been selected; these tags were updated from November 11th to December 11th, 2026. The window size is indicated as it was published for each tag. [Ollama Catalog](https://ollama.com/library?sort=popular)
 
@@ -270,6 +270,6 @@ Perplexity is the reciprocal of this mean. For A we get `1 / 0.25 = 4`. For B we
 
 For direct comparison of the complexity of a token, use the same text and the same tokenization method. If the division is done differently, both the number of factors and the degree of the root may change.
 
-**Connection to [Mirostat](#72-mirostat).** If the average surprise of the observed tokens is equal to H bits, then the permutation is equal to 2 raised to the power of H. The actual correctness of the response needs to be evaluated separately.
+**The link to [Mirostat](#72-mirostat).** If the observed tokens have an average surprisal of H bits, perplexity is 2 raised to the power H. Whether the answer is factually correct is a separate question.
 
 ---

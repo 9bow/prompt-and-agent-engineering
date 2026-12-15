@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `n_ctx` | int | Context window in tokens |
 
-The `--ctx-size` parameter determines the size of llama.cpp context window in tokens. When the value is 0, the general CLI takes the size from the model. On the server side, you can also see the actual context of a single sequence. If there’s an overflow, it may lead to request failures, halted generation, or the window being moved (freeing up space for earlier contexts). Make sure to reserve space for new tokens in advance.
+In llama.cpp, `--ctx-size` sets the context window in tokens. With a value of 0, the common CLI uses the model’s configured size. On a server, check the actual allocation per sequence as well. If a sequence outgrows its window, the server may reject the request, stop generation or shift the window by dropping earlier context. Leave room for new tokens.
 
 ## 8.2 Extending the context window with RoPE scaling {#82-rope-scaling}
 
@@ -18,6 +18,6 @@ The `--ctx-size` parameter determines the size of llama.cpp context window in to
 RoPE scaling changes the way tokens are encoded. In some models, a specific scaling method has already been used during training. In other models, it is applied during runtime to handle sequences that are longer than those used during training. Increasing the available window size does not necessarily improve the quality of results. Check whether the specific facts are extracted from the beginning, middle, and end of the long input.
 
 !!! analogy "Everyday analogy"
-    By reducing the scale of the map, it’s possible to fit the entire route on a single page. Check that the necessary turns are still visible. The capacity and visibility of various elements are measured separately.
+    By reducing the scale of the map, you can fit the entire route on a single page. Check that the necessary turns are still visible. The capacity and visibility of various elements are measured separately.
 
 ---

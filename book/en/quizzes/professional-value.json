@@ -41,13 +41,13 @@
       {
         "prompt": "After submitting the report, the average time required for verification became shorter. In the second group, there were fewer discrepancies in the records. What can help us evaluate the contribution of the report itself?",
         "options": [
-          "It’s necessary to calculate how many days it took to develop the report itself",
+          "Calculate how many days it took to develop the report itself",
           "Compare the time and errors in sets with similar complexity",
           "Increase the number of simple verifications with the report, and recalculate the average time",
           "Compare the speed of preparing files, without considering the time taken by employees"
         ],
         "answers": [1],
-        "explanation": "The different complexity of the input data could affect the average time. It’s important to check for errors so that we don’t misinterpret the results as being faster due to a decrease in quality."
+        "explanation": "The different complexity of the input data could affect the average time. Check for errors so that we don’t misinterpret the results as being faster due to a decrease in quality."
       }
     ]
   },
@@ -67,7 +67,7 @@
       {
         "prompt": "The example that was carefully tested by the engineer revealed a flaw before it was released. How should this be described in the work report?",
         "options": [
-          "It’s necessary to estimate the prevented losses over one year, calculated per potential incident",
+          "Estimate the prevented losses over one year, calculated per potential incident",
           "The number of additional test lines should be indicated as a measure of the prevented defects",
           "It’s also important to describe the change that triggered the detection, as well as the confirmed errors",
           "The decrease in the number of requests over the month can be attributed to the implementation of this example"

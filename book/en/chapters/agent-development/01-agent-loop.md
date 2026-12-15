@@ -106,7 +106,7 @@ Save the correct `orders.py` file in the adjacent folder for later verification.
 
 In the training folder, execute `python3 orders.py --store depot --number A-17` and `python3 orders.py --store passage --number A-17`. Due to the missing verification of the store, both requests will return “Ready for pickup”. However, in Passage, the order has already been sent. Open this folder in the agent client and assign the task to the agent.
 
-> The order A-17 has been sent to the store. However, the search result shows “Ready for pickup”. Please reproduce the complaint and correct the search result. Save the commands and actual responses for both stores before and after editing in the Markdown protocol `md_protocols/20261210T101500Z-order-status-claude.md`. The original order records should be preserved.
+> The order A-17 has been sent to the store. However, the search result shows “Ready for pickup”. Reproduce the complaint and correct the search result. Save the commands and actual responses for both stores before and after editing in the Markdown protocol `md_protocols/20261210T101500Z-order-status-claude.md`. The original order records should be preserved.
 
 Here are two commands for checking the text before and after editing. These commands can be executed independently.
 
@@ -123,7 +123,7 @@ Before the correction, both requests target the first entry with the number A-17
 ## What to do when an agent keeps making changes but the bug remains {#agent-debug-hypotheses}
 
 !!! principle "Engineering principle"
-    Let’s say that the agent changed one of the modules several times, and the bug remained. **Stop making changes and investigate which data is transmitted between the modules when processing a single request. For example, determine which code from the store was passed to the form, and which code was received by the search function.** The first discrepancy with the expected data will help us determine which hypothesis to test next.
+    Suppose the agent changed one of the modules several times, and the bug remained. **Stop making changes and investigate which data is transmitted between the modules when processing a single request. For example, determine which code from the store was passed to the form, and which code was received by the search function.** The first discrepancy with the expected data will help us determine which hypothesis to test next.
 
 Imagine that the service already has a web form available. In the command line for A-17 in Passage, you get “Shipped”, but on the operator’s screen, it still shows “Ready for pickup”. The agent suggests rewriting `find_status` again. Perhaps the form is sending code from another store. Or maybe it’s receiving the correct response, but it’s displaying the old one. Another correction of the search won’t help to distinguish between these two situations.
 
@@ -132,9 +132,9 @@ Imagine that the service already has a web form available. In the command line f
 
 > Pause the edits. Select Passage in the test form and enter A-17. For that same request, record three things in the agent’s Markdown log in `md_protocols/`. Capture the store code the form sent, the status in the API response and the text on screen.
 
-Let’s say that the request contains the parameter `passage`, and the response is “Shipped”. If the form shows “Ready for pickup”, ask the agent to check how the received response is processed. On the other hand, if the request already contains the parameter `depot`, first check how the selection of the store is incorporated into the request. When the agent has access only to the console, you can simulate the process of sending requests and receiving responses in a test browser. The reason for this remains unknown until it’s resolved. After fixing the issue, repeat the same process with the operator’s eyes.
+Suppose the request contains the parameter `passage`, and the response is “Shipped”. If the form shows “Ready for pickup”, ask the agent to check how the received response is processed. On the other hand, if the request already contains the parameter `depot`, first check how the selection of the store is incorporated into the request. When the agent has access only to the console, you can simulate the process of sending requests and receiving responses in a test browser. The reason for this remains unknown until it’s resolved. After fixing the issue, repeat the same process with the operator’s eyes.
 
 !!! result-check "How to verify the result"
-    For one order of type A-17, find out where the incorrect status first appeared. If only the result on the screen is known, then also check the server’s response. This will help distinguish between a search error and an display error.
+    Trace one lookup for A-17 and find the first point where the wrong status appears. If all you have is a screenshot, check the server response too. That will help you distinguish a lookup bug from a display bug.
 
-In this practice exercise, the desired answer is already known. In the next chapter, we will discuss other situations where it’s necessary to first determine the cause of the failure or to coordinate the behavior of the program. [How to choose the appropriate approach for solving the problem](#agent-methods)
+In this practice exercise, the desired answer is already known. In the next chapter, we will discuss other situations where you need to first determine the cause of the failure or to coordinate the behavior of the program. [How to choose the appropriate approach for solving the problem](#agent-methods)

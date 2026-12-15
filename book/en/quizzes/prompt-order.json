@@ -3,7 +3,7 @@
     "options": ["Grant permission to use the request","Send the request to someone for review","Prohibit the use of the request","Repeated requests should be treated as syntax errors"],
     "questions": [
       {"prompt":"There are five mandatory conditions that determine whether a request can be granted or not. The “Face visible” field is not one of these mandatory conditions. How should a service handle such requests?","answers":[0],"explanation":"“Face visible” isn’t one of the five mandatory conditions. Ignoring this field doesn’t hinder the granting of permission.","revision":2},
-      {"prompt":"There are no known restrictions. The required attribute is missing. The classifier has already returned the agreed-upon value of null. What happens next in the application?","answers":[1],"explanation":"According to the contract, null is a separate result. It’s handled by a person who can specify the missing attribute.","revision":2}
+      {"prompt":"There are no known restrictions. The required attribute is missing. The classifier has already returned the agreed value of null. What happens next in the application?","answers":[1],"explanation":"According to the contract, null is a separate result. It’s handled by a person who can specify the missing attribute.","revision":2}
     ]
   },
   "rule-witness": {
@@ -37,21 +37,21 @@
     "options": ["Compare A to D","Compare A to C","Compare D to B","Compare C to B","Compare A to B"],
     "questions": [
       {"prompt":"Four prompts vary in two ways. A puts data first and includes an explanation. B puts the rule first and omits the explanation. C puts data first without an explanation. D puts the rule first with an explanation. Which pairs change only the order?","answers":[0,3],"explanation":"A and D both include the explanation. C and B both omit it. Within each pair, only the order changes."},
-      {"prompt":"In A, the data comes first, along with explanations. In C, the data comes first, but without any explanations. In D, the rule comes first, along with explanations. In B, the rule comes first, but without any explanations. Which pairs will show whether the explanation has an effect when the order of the blocks remains unchanged?","answers":[1,2],"explanation":"In A and C, the data comes first. In D and B, the rule comes first. In each pair, it’s possible to test the effect of the explanation separately."}
+      {"prompt":"In A, the data comes first, along with explanations. In C, the data comes first, but without any explanations. In D, the rule comes first, along with explanations. In B, the rule comes first, but without any explanations. Which pairs will show whether the explanation has an effect when the order of the blocks remains unchanged?","answers":[1,2],"explanation":"In A and C, the data comes first. In D and B, the rule comes first. In each pair, you can test the effect of the explanation separately."}
     ]
   },
   "reproduce": {
     "options": ["Keep the actual input data","Record the model, template, and generation parameters","Only keep the list of valid tags","Record the average length of the responses"],
     "questions": [
-      {"prompt":"What should be included in the tag table in order to ensure the reproducibility of the experiment?","answers":[0,1],"explanation":"The input allows for repeated queries, while the model, template, and settings determine the conditions under which a tag can be generated.","revision":2},
-      {"prompt":"The two engineers received different labels on the card with “Famous person”: NO. How can we compare the entries to identify any missing empty lines or differences in the instructions passed to the model?","answers":[0],"explanation":"An empty line can be seen in the exact content of the sent request. The template may not show this empty line after insertion.","options":["The input data is generated with spaces between the fields","The list of fields before being inserted into the template","The label after generation","The total number of input tokens"],"revision":2}
+      {"prompt":"What should be included in the tag table to ensure the reproducibility of the experiment?","answers":[0,1],"explanation":"The input allows for repeated queries, while the model, template, and settings determine the conditions under which a tag can be generated.","revision":2},
+      {"prompt":"The two engineers received different labels on the card with “Famous person”: NO. How can we compare the entries to identify any missing empty lines or differences in the instructions passed to the model?","answers":[0],"explanation":"The exact request sent to the model shows whether a blank line was present. A template alone can’t tell you what happened when the application inserted the data.","options":["The input data is generated with spaces between the fields","The list of fields before being inserted into the template","The label after generation","The total number of input tokens"],"revision":2}
     ]
   },
   "seen": {
     "options": ["Input values after the template pattern and truncation","Source code of the templates, without any data","Only the lengths of the input values are considered","Versions of the text editor"],
     "questions": [
       {"prompt":"The two queries look the same in the editor, but they behave differently. What data should be compared?","answers":[0],"explanation":"Different templates and length restrictions can change the query’s behavior even after the text is edited.","revision":2},
-      {"prompt":"In the logs, it’s possible to see that the context is truncated. What kind of testing can directly verify the hypothesis about the lost rule?","answers":[1],"explanation":"Verify the text of the rule in the actual tokens. The presence of the rule in the original code doesn’t exclude the possibility of truncation.","options":["Compare the average lengths of the responses","Find the rule itself in the final input","Find the rule in the template before compilation","Compare the number of records in the original table"],"revision":2}
+      {"prompt":"In the logs, you can see that the context is truncated. What kind of testing can directly verify the hypothesis about the lost rule?","answers":[1],"explanation":"Verify the text of the rule in the actual tokens. The presence of the rule in the original code doesn’t exclude the possibility of truncation.","options":["Compare the average lengths of the responses","Find the rule itself in the final input","Find the rule in the template before compilation","Compare the number of records in the original table"],"revision":2}
     ]
   },
   "fields": {
@@ -63,15 +63,15 @@
   "prefix-diag": {
     "options": ["Determine the same output prefix up to the dot","Find the first token that differs between the continuations","Compare the logits after different output prefixes","Ignore spaces when determining the IDs of tokens","Restore the raw logits based only on the final tag"],
     "questions": [
-      {"prompt":"It’s necessary to compare the continuations of “true” and “false” for one field in JSON format, across two runs. What two steps can help compare their logprobs at the same position?","answers":[0,1],"explanation":"For comparison purposes, a common output prefix is needed. Consider spaces when finding the first different ID."},
-      {"prompt":"In one execution, immediately after the period, the token “␠true” is displayed. In another execution, there is a separate token of space, followed by “true”. Where do the sequences of IDs first diverge? The symbol ␠ indicates a space.","answers":[1],"explanation":"In the first case, the space is included in the token with the word. In the second case, the space occupies its own position. The text is the same, but the IDs that follow the period are different.","options":["At the token containing the period","At the first token after the period","At the closing bracket","The sequences of IDs are the same"],"revision":3}
+      {"prompt":"Compare the continuations of “true” and “false” for one field in JSON format, across two runs. What two steps can help compare their logprobs at the same position?","answers":[0,1],"explanation":"For comparison purposes, a common output prefix is needed. Consider spaces when finding the first different ID."},
+      {"prompt":"In one run, the colon is followed by the token “␠true”. In another, it’s followed by a separate space token and then “true”. Where do the token IDs first differ? The symbol ␠ represents a space.","answers":[1],"explanation":"In one run the space is part of the token for the word. In the other it takes up a position of its own. The text is identical, but the very first token IDs after the colon differ.","options":["At the token containing the colon","At the first token after the colon","At the closing brace","The sequences of IDs are the same"],"revision":3}
     ]
   },
   "unknown-rule": {
     "options": ["Cancel the entry","Refer the decision to a human","Approve the entry","Reattempt the entry as if there was a format error"],
     "questions": [
       {"prompt":"A photo cannot be published if it contains a well-known person in it. The photo shows an identifiable actor, and all other checks have been passed. What should be done?","answers":[0],"explanation":"One approved prohibition is enough. The other successful checks do not override this prohibition.","revision":2},
-      {"prompt":"No restrictions were found. However, the field “UNKNOWN” is mandatory. How to save a solution with three possible outcomes?","answers":[1],"explanation":"“UNKNOWN” indicates that an mandatory check must still be performed. If there are no restrictions, then a third outcome is needed - a human-based check.","revision":2}
+      {"prompt":"No restrictions were found. However, the field “UNKNOWN” is mandatory. How to save a solution with three possible outcomes?","answers":[1],"explanation":"UNKNOWN leaves a required check unresolved. If no rule blocks publication outright, you need a third outcome, human review.","revision":2}
     ]
   },
   "sentiment": {
@@ -141,13 +141,13 @@
   "conflicting-rules": {
     "options": ["Product is available, no certificate available","Product is available, certificate available","Product is not available, no certificate available","Product is not available, certificate available","Product with high rating and certificate available; remaining quantity unknown"],
     "questions": [
-      {"prompt":"In the instructions, it is stated that “Show all products that are available” and “Hide products that do not have a certificate”. Which product should be discussed with the owner of the catalog in order to determine which rule should be followed for prioritizing these products?","answers":[0],"explanation":"For products that are available but do not have a certificate, one rule applies: they should be shown. Another rule applies: they should be hidden."}
+      {"prompt":"In the instructions, it is stated that “Show all products that are available” and “Hide products that do not have a certificate”. Which product should be discussed with the owner of the catalog to determine which rule should be followed for prioritizing these products?","answers":[0],"explanation":"For products that are available but do not have a certificate, one rule applies: they should be shown. Another rule applies: they should be hidden."}
     ]
   },
   "rule-priority": {
-    "options": ["Set a priority for availability and wait for the item to be displayed","Set a priority for prohibition and wait for the item to be hidden in case of conflicts","Check whether the item is hidden only when the remainder is zero","Check whether the certified product is available in stock"],
+    "options": ["Give availability priority and expect the product to appear","Give the certificate requirement priority and expect the product to be hidden when the rules conflict","Check that the product is hidden only when it’s out of stock","Check whether the certified product is available in stock"],
     "questions": [
-      {"prompt":"The catalog owner says that a product without a certificate must be hidden even if it is in stock. How should you capture that decision in the prompt and the test?","answers":[1],"explanation":"Determine the priority for prohibition and verify the intersection of both conditions.","revision":2}
+      {"prompt":"The catalog owner says that a product without a certificate must be hidden even if it is in stock. How should you capture that decision in the prompt and the test?","answers":[1],"explanation":"State which rule takes precedence. Then test a product that’s in stock but lacks a certificate.","revision":2}
     ]
   },
   "order-record-pair": {
@@ -163,9 +163,9 @@
     ]
   },
   "release-checklist-case": {
-    "options": ["A card without this field, along with the expected solution","A copy of the card with the confirmed field","The same field at the beginning and end of the prompt","A new seed based on the previously filled in data"],
+    "options": ["A listing without that field and the expected decision","A copy of the card with the confirmed field","The same field at the beginning and end of the prompt","A new seed based on the previously filled in data"],
     "questions": [
-      {"prompt":"Before the release of the classifier, it was only checked for products where the “certification” field had a known value. In real cards, this field is sometimes omitted. What else needs to be prepared?","answers":[0],"explanation":"This case tests a separate branch of the rules. To evaluate the answer, it’s necessary to determine the solution beforehand.","revision":2}
+      {"prompt":"So far, every test product has had a known value in the certificate field. Some real listings omit the field. What should you add before releasing the classifier?","answers":[0],"explanation":"This case tests a separate branch of the rules. To evaluate the answer, you need to determine the solution beforehand.","revision":2}
     ]
   },
   "classification-fields-case": {
@@ -225,7 +225,7 @@
   "factor-pair": {
     "options": ["Data comes first, without any explanations","The rule comes first, with the same explanation","Data comes first, with a new explanation","The rule comes first, with a different set of fields"],
     "questions": [
-      {"prompt":"In A, the data comes first, and there’s an explanation as well. In B, the rule comes first, and there’s no explanation at all. What should be added to A and B in order to check only the order, while keeping the explanations the same?","answers":[1],"explanation":"Compare the new version with A. Both versions contain the same explanation, but they differ in the arrangement of the blocks."}
+      {"prompt":"In A, the data comes first, and there’s an explanation as well. In B, the rule comes first, and there’s no explanation at all. What should be added to A and B to check only the order, while keeping the explanations the same?","answers":[1],"explanation":"Compare the new version with A. Both versions contain the same explanation, but they differ in the arrangement of the blocks."}
     ]
   },
   "parse-before-score": {
@@ -235,15 +235,15 @@
     ]
   },
   "extra-field": {
-    "options": ["Add only the rank line","Add the rank and change the certification","Add the rank and remove the rule","Move the blocks without adding the rank"],
+    "options": ["Add only the rating line","Add the rating and change the certificate field","Add the rating and remove the rule","Reorder the blocks without adding the rating"],
     "questions": [
-      {"prompt":"It seems that the line “Rank 5” affects the decision regarding the certification. What would be the best way to create a second entry for the card without this line?","answers":[0],"explanation":"One added line isolates the change that needs to be tested. The rest of the fields and instructions remain unchanged."}
+      {"prompt":"You suspect that the line “Rating 5” affects a decision about a certificate. Your first product record has no such line. How should the second record differ?","answers":[0],"explanation":"One added line isolates the change that needs to be tested. The rest of the fields and instructions remain unchanged."}
     ]
   },
   "divergence-score": {
     "options": ["false, false","false, true","true, true","true, false"],
     "questions": [
-      {"prompt":"After the overall prefix in A, the values of true and false are -1.470 and -1.953, respectively. In D, these values are -2.246 and -0.421, respectively. Which of the two labels leads in A and D, respectively?","answers":[3],"explanation":"The value that is closer to zero is the better one. In A, this value is -1.470 for true, and in D, it’s -0.421 for false."}
+      {"prompt":"After the shared prefix, the logprobs for true and false are -1.470 and -1.953 in A, and -2.246 and -0.421 in D. Which label leads in each run?","answers":[3],"explanation":"The higher logprob wins the comparison. In A, true leads at -1.470. In D, false leads at -0.421."}
     ]
   },
   "unknown-type": {
@@ -259,9 +259,9 @@
     ]
   },
   "diagnose-rule": {
-    "options": ["Choosing a random seed","The response scheme","Input assembly and truncation","Number of generations"],
+    "options": ["Choosing a random seed","The response schema","Input assembly and truncation","Number of generations"],
     "questions": [
-      {"prompt":"Short cards pass through, but long ones cause errors. In the long request sent out, the last two lines with the forbidden characters are missing. What needs to be corrected first?","answers":[2],"explanation":"The loss of the rule becomes apparent even before generation starts. After correcting the issue, check whether those lines are still present in the input."}
+      {"prompt":"The classifier handles short records correctly but fails on long ones. The actual request for a long record is missing the last two lines that specify a prohibition. What should you fix first?","answers":[2],"explanation":"The rule is already missing before generation begins. After the fix, verify that both lines reach the model."}
     ]
   },
   "paired-draw-count": {

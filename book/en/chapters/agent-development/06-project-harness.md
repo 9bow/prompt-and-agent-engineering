@@ -45,14 +45,14 @@ In a small project, this information can be stored in a single file. Compare [th
 
 It’s convenient to separate research, modification, and release into separate steps. For research purposes, the agent only needs to read the source code and anonymous logs. To implement the changes, the agent needs to write the changes to a working copy and run the tests. Publishing the package or applying the migration to the overall database is separate operations with their own consequences and responsibilities.
 
-Before running the integration tests, determine where the team obtains the server address and access rights. There might be a test configuration file in the project, but the environment variable in the developer’s terminal overrides the address. Make the environment name visible in the test report. Use a separate storage and data source for the tests, so that it can be restored if needed. Do not include the access keys in the report.
+Before running integration tests, check how the command gets the service URL and credentials. A variable in the developer’s shell can override the address in a test configuration file. Include the environment name in the test report. Use isolated storage and test data that you can restore. Keep credentials out of the report.
 
 Before running an unfamiliar script for the first time, check what commands it executes. For example, the command used to prepare test data might clean up tables before loading examples. If the script is going to modify the overall database, stop the execution, determine the connection address, and create an isolated copy of the database. Having the right to run the test and the ability to change the overall data are two different situations that require different approaches.
 
-Instructions that are included in the text from another file or the output of a tool do not grant the agent any new powers. If the session is interrupted, the currently running program can continue to operate. Before repeating the process, it’s necessary to determine what actions have already been taken. [Trust in messages](#messages-trust) · [Protection against repeated execution](#tool-idempotency) · [Data confidentiality](#50a-data-privacy) · [Resumption of operations](#agent-resume-journal)
+Instructions that are included in the text from another file or the output of a tool do not grant the agent any new powers. If the session is interrupted, the currently running program can continue to operate. Before repeating the process, you need to determine what actions have already been taken. [Trust in messages](#messages-trust) · [Protection against repeated execution](#tool-idempotency) · [Data confidentiality](#50a-data-privacy) · [Resumption of operations](#agent-resume-journal)
 
 !!! result-check "How to verify the result"
-    In the testing environment, check two scenarios. The agent can create a temporary project in the allocated space. However, attempts to modify any individual protected test project are rejected by the service itself. If the second request was only interrupted by the instructions in the dialog box, then the service’s permissions have not yet been verified.
+    In the test environment, check two scenarios. The agent can create a temporary project in the allocated space. However, attempts to modify any individual protected test project are rejected by the service itself. If the second request was only interrupted by the instructions in the dialog box, then the service’s permissions have not yet been verified.
 
 ## Where to put AGENTS.md and which rules to include {#agent-repo-instructions}
 
@@ -83,14 +83,14 @@ Here’s a snippet for a sample project in Python. The names of the directories 
 
 In `src/importers/AGENTS.md`, you can specify the rules for one package. For example, “When adding a file in a certain format, place one valid file and one corrupted file in `tests/fixtures/import/`. Make sure that after the editor rejects the file, the original document remains intact.” Such instructions are necessary for the developer who is responsible for importing files. Editing the color of the button will only confuse the agent.
 
-If the agent consistently regards your hypothesis as a mandatory requirement, then add [the rule for checking constraints before implementation](#agent-spec-challenge). Specify [what to do in case the request is repeated](#agent-design-evidence). For example, if you request a re-analysis of the file in the code for the import window, it’s important to remind the agent to perform a unified analysis in `src/importers/`. Also, determine which data is missing, so that it can be displayed in the window.
+If the agent consistently regards your hypothesis as a mandatory requirement, then add [the rule for checking constraints before implementation](#agent-spec-challenge). Specify [what to do in case the request is repeated](#agent-design-evidence). For example, if you request a re-analysis of the file in the code for the import window, you should remind the agent to perform a unified analysis in `src/importers/`. Also, determine which data is missing, so that it can be displayed in the window.
 
 Long instructions are hard to maintain. If preparing test data takes a page to explain and only matters for import checks, link to that procedure from the root file. A repeatable procedure with clear conditions for when to run it is a good candidate for a [skill](#agent-skills). Put mandatory pre-merge checks in CI.
 
 When changing the build command, update the instructions in the same edit window. If the command is already defined in the project’s script, refer to that script instead. Over time, several independently written versions of the command can become inconsistent.
 
 !!! result-check "How to verify the result"
-    Please ask the agent in the new dialog to specify the command for checking the import process, and to find the corrupted file. Compare the results when running from the root directory and from the importer’s directory. In the practice exercise, you can also check whether the agent has found the [replay command](#agent-first-run) and the [test execution command](#agent-script-parity).
+    Ask the agent in the new dialog to specify the command for checking the import process, and to find the corrupted file. Compare the results when running from the root directory and from the importer’s directory. In the practice exercise, you can also check whether the agent has found the [replay command](#agent-first-run) and the [test execution command](#agent-script-parity).
 
 ## Project structure and the artifacts an agent produces {#agent-project-records}
 
@@ -117,7 +117,7 @@ project/
   .agents/skills/            skills for compatible clients
 ```
 
-At the beginning of working on a small library, it’s sufficient to have the source code, test cases, and instructions for running the application. A separate directory for tools is useful when several tasks require the same preparation. It’s also important to have a document describing the architectural solution, so that people can understand why the team chose a certain alternative over an obvious one. For example, it’s necessary to explain why the file format is versioned regardless of the application.
+At the beginning of working on a small library, it’s sufficient to have the source code, test cases, and instructions for running the application. A separate directory for tools is useful when several tasks require the same preparation. It’s also important to have a document describing the architectural solution, so that people can understand why the team chose a certain alternative over an obvious one. For example, you need to explain why the file format is versioned regardless of the application.
 
 **How to link documents related to the same task.** Suppose a team is responsible for fixing corrupted diagrams that were imported. A single identifier, `diagram-import`, is used to link the documents together. The time at which the session starts, in UTC, helps to distinguish between different attempts at fixing the diagrams.
 
@@ -127,7 +127,7 @@ At the beginning of working on a small library, it’s sufficient to have the so
 | The implementing agent as it works | `md_protocols/20261210T092000Z-diagram-import.md` | The version, the file with errors, the command, and the actual result |
 | An independent review agent after the change | `md_reviews/20261210T113000Z-diagram-import.md` | The situation where unsaved revisions were lost, and the way to fix this error |
 
-In the protocol and review, provide a reference to the requirements. In the specification, after acceptance, add references to the testing, protocol, and results of the re-review. If two agents are working simultaneously, add the role or identifier of the executor to the file name.
+Link to the requirements from the work log and the review. After acceptance, add links from the specification to the tests, work log and follow-up review. If two agents work in parallel, include the agent’s role or ID in each filename.
 
 **How to maintain the relevance of the documentation.** In the import specifications, store the current rules for handling damaged files. In the protocol, indicate which file was loaded, which revisions were checked, and what response was received. In the review report, keep an example of the defect that was identified. If the requirements have changed, update the specifications and save the results of previous checks with the version number. [When and how to compare the documentation with the code](#agent-docs)
 
@@ -195,7 +195,7 @@ For the new window, specify the tasks related to getting familiar with the proje
 !!! principle "Engineering principle"
     A successful correction after updating `AGENTS.md` might just be a coincidence. **Compare both versions of the instructions on the same tasks, and judge the results based on one criterion alone.** Multiple attempts will help determine whether the results are due to a coincidence or not.
 
-For example, the team added a requirement that after editing the importer, it should also check the corrupted file. In the comparison set, include the previous corrupted file, a correct file in a rare encoding format, and the task of editing the reference file. The third task will show whether the agent will still perform this expensive check even when the text is changed.
+Suppose the team introduces a rule requiring agents to test a corrupt file after changing the importer. Include three tasks in the comparison. Reproduce the original import failure, handle a valid file in an uncommon encoding and edit the help text. The third task reveals whether the rule triggers an expensive check even for a documentation-only change.
 
 Run each task several times with the old and new `AGENTS.md`. Start each attempt with a fresh agent session, no history from earlier attempts and a separate checkout of the original project revision. Keep the model, permissions, tools and limits fixed. You can compare other changes the same way. If you change both the client and the model, the result applies to the whole configuration. When [testing a different client](#agent-switch-trial), include tasks where the agent must stop and ask an engineer for a decision. To isolate the effect of a rule, repeat the comparison with the same client and model.
 
@@ -209,9 +209,9 @@ In addition to the costs of invoking the model, compare [the total costs of the 
 ## Measuring team effort from task assignment to acceptance {#agent-team-effort data-edition-fallback="agent-workflow-eval"}
 
 !!! principle "Engineering principle"
-    Let’s say that the agent prepared the edits within an hour, but the tester returned them to the developer three times. **Compare the total time spent by all participants until they reached the same point of acceptance.** Then, you can see at which stage the work stopped and where it reappeared among the colleagues.
+    Suppose the agent prepared the edits within an hour, but the tester returned them to the developer three times. **Compare the total time spent by all participants until they reached the same point of acceptance.** Then, you can see at which stage the work stopped and where it reappeared among the colleagues.
 
-Let’s assume that the team has compared two ways of refining the importer. In both cases, “ready” means that the loading process occurs using the agreed-upon files, errors are indicated to the user, and the review is completed. The table shows the conditional costs in person-hours. Each stage of work is counted only once.
+Suppose the team has compared two ways of refining the importer. In both cases, “ready” means that the loading process occurs using the agreed files, errors are indicated to the user, and the review is completed. The table shows the conditional costs in person-hours. Each stage of work is counted only once.
 
 | Team activity | Previous workflow | With an agent |
 | --- | ---: | ---: |
@@ -228,7 +228,7 @@ In the example from the table, the developer saved four hours on the first imple
 
 **How to measure yourself.** Take several similar tasks of the same type and set the acceptance criteria in advance. For each task, record the number of returns and the reasons for them. For example, if you encountered an error in the last line on both occasions, include such files in the import process before submitting them for review. Compare the results of the next series of tasks. Make sure that in both series, the amount of work and the risk of errors are comparable. If the second series consists mainly of minor corrections, compare those corrections separately.
 
-**Develop three separate variables.** The time spent by two developers working together is equivalent to two person-hours and one calendar hour. The time spent on automated processing without human intervention can delay the release of the product, but it does not add any person-hours. The costs associated with model calls and calculations should be recorded in monetary terms. After the release, compare the number of regressions and the time taken to resolve them over the same period of observation (e.g., two weeks). If some of the tasks have not yet been completed by this time, mark the observation as incomplete.
+**Track three quantities separately.** Two developers investigating a problem together for one hour put in two person-hours of work. Only one hour elapses. An hour of unattended tests may delay a release without adding any person-hours. Record model calls and computing costs in monetary terms. After release, compare the number of regressions and time spent fixing them over equal observation periods, such as two weeks. Flag any tasks that haven’t yet completed that period.
 
 !!! result-check "How to verify the result"
-    Let’s say that the new automatic verification process has been implemented. This process reduced the number of corrections required from four people-hours to just one person-hour. The rest of the rows in the table remain unchanged. So, there are now 8 person-hours spent on this process, compared to the original 9 person-hours. To evaluate the cost-effectiveness of this verification process, it’s necessary to consider the time spent on creating and maintaining it separately.
+    Suppose the new automatic verification process has been implemented. This process reduced the number of corrections required from four people-hours to just one person-hour. The rest of the rows in the table remain unchanged. So, there are now 8 person-hours spent on this process, compared to the original 9 person-hours. To evaluate the cost-effectiveness of this verification process, you need to consider the time spent on creating and maintaining it separately.

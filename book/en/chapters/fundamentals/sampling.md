@@ -1,6 +1,6 @@
 # Choosing the next token {#sampling}
 
-[Logits](#logits) allow for comparing candidates based on their ranks. For random sampling, probabilities are needed. These probabilities can be calculated using [softmax](#softmax) after selecting the candidates.
+[Logits](#logits) let you rank candidate tokens. To sample at random you need probabilities. After filtering the candidates, you can use [softmax](#softmax) to convert their scores into probabilities.
 
 ## Greedy decoding and random sampling {#greedy-sampling}
 

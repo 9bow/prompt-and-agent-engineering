@@ -1,6 +1,6 @@
 # Concept map for decoding parameters {#vi-params}
 
-This map serves as a reference guide. When reading it for the first time, go to [Explanation of Decoding](#llamacpp). After getting familiar with the filters, return to the map to find the desired term or clarify the [order of operations in llama.cpp](#12-sampler-chain).
+Use this map as a reference. If you’re new to sampling, start with [how decoding works](#llamacpp). Once you know the filters, come back to look up a term or check [the order of operations in llama.cpp](#12-sampler-chain).
 
 **Parameter groups.** The map groups settings by purpose. Their position on the map says nothing about the order in which the decoder applies them. Logit bias (`logit_bias`) adds an offset to the logit for a particular token ID. The DRY penalty depends on the length of a repeated sequence. A grammar rules out invalid continuations. With greedy decoding, the remaining token with the highest score wins.
 
@@ -52,7 +52,7 @@ Grammar checks the validity of the selected token. If necessary, it participates
 
 ### How decoding parameters interact in llama.cpp {#decoding-interactions}
 
-The table shows the typical configuration of the common sampler, as well as a separate branch of Mirostat. The colors indicate compatible structural constraints and combinations. It’s important to consider the order in which these constraints are applied, or the overall narrowing of the choices available. In this separate branch, after the temperature is determined, [Mirostat v2](#mirostat-v1-vs-v2) takes action. It selects tokens based on the threshold of surprise, and updates this threshold after each selection.
+The table shows the standard sampler chain and the separate Mirostat branch. Color highlights compatible structural constraints and combinations where order or the combined effect of several filters matters. In the separate branch, [Mirostat v2](#mirostat-v1-vs-v2) runs after temperature scaling. It filters tokens using a surprisal threshold and updates that threshold after each selection.
 
 |  | [Temp](#21-temperature){.term-link} | [Top-K](#22-top-k){.term-link} | [Top-P](#23-top-p-nucleus-sampling){.term-link} | [Min-P](#24-min-p){.term-link} | [Grammar](#4-grammar-gbnf){.term-link} | [Rep.Pen](#51-repeat-penalty){.term-link} | [Mirostat](#72-mirostat){.term-link} |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -64,6 +64,6 @@ The table shows the typical configuration of the common sampler, as well as a se
 | **[Repeat Penalty](#51-repeat-penalty){.term-link}** | The penalty changes scores {.rel-cell-neutral} | The penalty can change which token leads {.rel-cell-neutral} | Probability mass changes {.rel-cell-neutral} | The threshold changes {.rel-cell-neutral} | Choose among valid candidates {.rel-cell-neutral} | - {.rel-cell-neutral} | This branch skips penalties {.rel-cell-neutral} |
 | **[Mirostat](#72-mirostat){.term-link}** | Apply temperature before Mirostat {.rel-cell-neutral} | This branch skips top-K {.rel-cell-neutral} | This branch skips top-P {.rel-cell-neutral} | This branch skips min-P {.rel-cell-neutral} | Compatible {.rel-cell-synergy} | This branch skips penalties {.rel-cell-neutral} | - {.rel-cell-neutral} |
 
-For example, if a penalty for repetition is applied before the Top-K, it can change the order of tokens based on their scores. This, in turn, can affect the choice made even when k = 1. If the structure is limited by grammar rules, the greedy algorithm will choose a permissible continuation. [Example with GBNF](#11-temperature00-top_k1-grammar)
+For example, if a penalty for repetition is applied before the Top-K, it can change the order of tokens based on their scores. This, in turn, can affect the choice made even when k = 1. If the structure is limited by grammar rules, greedy decoding will choose a permissible continuation. [Example with GBNF](#11-temperature00-top_k1-grammar)
 
 ---

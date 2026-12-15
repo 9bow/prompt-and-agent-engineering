@@ -42,7 +42,7 @@ When k is positive, the Top-K filter keeps only k tokens with the highest scores
 | 100+ | Up to k candidates are allowed. The level of restriction depends on the distribution and the vocabulary used. |
 | 0 | Disabled |
 
-> **Note:** Top-K is a simple, but crude filter. It doesn’t take into account the distribution pattern of the data. The same value of k can result in almost all of the probability mass being allocated to a single point during a peak, while only a small portion of the probability mass is allocated to areas with a flat distribution. For comparison, you can try [Min-P](#24-min-p){.term-link} or [Top-P](#23-top-p-nucleus-sampling){.term-link}.
+> **Note:** Top-K is a simple, but crude filter. It doesn’t take into account the distribution pattern of the data. The same value of k can result in almost all the probability mass being allocated to a single point during a peak, while only a small portion of the probability mass is allocated to areas with a flat distribution. For comparison, you can try [Min-P](#24-min-p){.term-link} or [Top-P](#23-top-p-nucleus-sampling){.term-link}.
 
 ---
 
@@ -54,7 +54,7 @@ When k is positive, the Top-K filter keeps only k tokens with the highest scores
 
 To apply top-P, sort the tokens in descending order of probability. Starting at the top, add the probabilities until the running total reaches or exceeds `p`. **Keep the token that brings the total up to or past the threshold** along with all the tokens before it. Discard the rest.
 
-For example, in three tokens, the probabilities are 0.6, 0.3, and 0.1. When `top_p = 0.8`, having only one leader is not sufficient. We add a second token, and we get `0.6 + 0.3 = 0.9`. Both tokens remain, although the sum exceeds 0.8. The third token is no longer needed.
+Suppose three tokens have probabilities 0.6, 0.3 and 0.1. With `top_p = 0.8`, the most likely token alone falls short of the threshold. Adding the second gives `0.6 + 0.3 = 0.9`. We keep both tokens even though their combined probability exceeds 0.8. We can drop the third.
 
 | top_p | Effect |
 | --- | --- |
@@ -102,10 +102,10 @@ The value of `min_p` determines the proportion of tokens that are leaders. When 
 | 0.01–0.05 | Light noise filtering |
 | 0.05–0.1 | The threshold is between 5% and 10% probability of being a leader. |
 | 0.1–0.3 | Aggressive filtering |
-| &gt;0.5 | When `min_p = 0.7`, there are still tokens that have a probability of not less than 70% from the probability of being leaders. When the estimates are close to each other, there can be many such tokens. |
+| &gt;0.5 | With `min_p = 0.7`, a token survives if its probability is at least 70% of the highest probability. Many tokens may qualify if the scores are close. |
 
 > **Example.** With `min_p = 0.1` and a leading token probability of 0.6, the threshold is 0.06. If the leading token has a probability of 0.2 instead, the same setting gives a threshold of 0.02.
 
 ---
 
-If you are configuring another selection method, please refer to the [Additional Sampel Reference Guide](#additional-samplers).
+If you are configuring another selection method, refer to the [Additional Sampel Reference Guide](#additional-samplers).

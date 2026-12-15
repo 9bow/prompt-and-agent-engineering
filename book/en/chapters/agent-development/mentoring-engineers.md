@@ -1,6 +1,6 @@
 # Helping engineers become independent in the age of AI {#agent-mentoring data-edition-fallback="agent-method-combine"}
 
-Imagine that you have become a mentor to a beginning developer. In her first month of work, she corrected several errors together with the agent. During the review process, she can explain every line of the code that has been revised. On the next task, it’s difficult for her to decide which file to start with for the investigation. In previous tasks, this decision was always made by the agent. How can we give her the opportunity to practice choosing the first step?
+Imagine you’re mentoring a junior developer. In her first month, she fixes several bugs with an agent. At review time she can explain every line she changed. On the next task she struggles to choose the first file to open. Until now, the agent has always made that decision. How can you give her practice choosing where to start?
 
 People become independent one task at a time. Someone can be comfortable reading code, need help selecting test data and be seeing the release procedure for the first time. A mentor needs to identify which decisions a junior colleague can make independently and which ones still need joint work.
 
@@ -11,7 +11,7 @@ People become independent one task at a time. Someone can be comfortable reading
 
 Suppose an employee submits a weekly timesheet. The application allows between 0 and 24 hours per day, inclusive. The employee enters 0 for the weekend and sees “Complete this field”. The learner’s task is to find where the system loses the distinction between zero and a missing value.
 
-**What the instructor will do.** Take a test version of the application, a fictional employee, and a week without any real records. Make sure that the defect is reproduced. Give the student the requirements and how to open the form. Allow the student to choose the input data and the locations for the first verification. Explain when it’s necessary to stop and call a colleague (for example, if the test version tries to send a report to the working system).
+**What the instructor will do.** Take a test version of the application, a fictional employee, and a week without any real records. Make sure that the defect is reproduced. Give the student the requirements and how to open the form. Allow the student to choose the input data and the locations for the first verification. Explain when you need to stop and call a colleague (for example, if the test version tries to send a report to the working system).
 
 **How to provide assistance in appropriate amounts.** Before giving any hints, ask the student to show what they have already checked and where there are difficulties. Start with the minimum amount of assistance that is necessary for the next step.
 
@@ -29,7 +29,7 @@ Suppose an employee submits a weekly timesheet. The application allows between 0
 If a student repeats the same actions without gaining any new knowledge, show them the first difficult step using another small example. Then, return to the original problem and let the student choose the continuation themselves. In urgent situations, an experienced developer can make the necessary corrections immediately, while the detailed explanation can be handled later.
 
 !!! result-check "How to verify the result"
-    Let’s assume that in the test application, the value of the form before being sent is equal to the number 0. The request is sent, but the time field is missing from the request body. Where should we look first? We need to trace the process from the state of the form until it is sent. The absence of the time field even before it is sent to the server provides a specific place where we can check for this issue. The exact reason for this is still unknown.
+    Suppose in the test application, the value of the form before being sent is equal to the number 0. The request is sent, but the time field is missing from the request body. Where should we look first? We need to trace the process from the state of the form until it is sent. The absence of the time field even before it is sent to the server provides a specific place where we can check for this issue. The exact reason for this is still unknown.
 
 ## Checking whether a new skill transfers to a different task {#agent-mentoring-assessment}
 
@@ -46,11 +46,11 @@ Notifications      0   -->  includes 0 -->  selects 15 minutes
 
 **Provide the student with the data gradually.** First, show them the complaint. When the student asks for the body of the request, show them the value. If they suggest checking the server’s work, tell them that the server has saved 0. When the student asks for the log of the background task, show them that it has read 0 and selected a command delay. Now, there’s a basis to check the condition for selecting a command delay in the background task. Editing the form of sending here won’t help at all.
 
-After analyzing the situation, ask the student to prepare a scenario in which a delay should indeed be applied to the command. Then, change the command settings from 15 minutes to 30 minutes. When the field is empty, a new delay is expected; when it’s zero, immediate sending is required. This check will also detect incorrect edits that state “send immediately whenever the field is empty”.
+After analyzing the situation, ask the student to prepare a scenario in which a delay should indeed be applied to the command. Then change the command settings from 15 minutes to 30 minutes. When the field is empty, a new delay is expected; when it’s zero, immediate sending is required. This check will also detect incorrect edits that state “send immediately whenever the field is empty”.
 
-**What should be written at the end of the session.** For the next meeting, it’s sufficient to write a brief description of the actions taken, any hints given, and the next task to be completed. For example: “I personally selected two entry points and localized the error to a background task. After receiving the hint, I checked the case with an empty field. Next time, I will choose to check the previous behavior myself.” The student should understand how the mentor will evaluate this step. There isn’t enough information to ask the agent about these details.
+**What to record after the session.** A short note about the work, the hint and the next task is enough for the next meeting. For example, “The developer chose two inputs independently and traced the bug to a background job. After a hint, they tried leaving the field empty. Next time, they’ll choose their own regression check.” Make sure the developer knows how the mentor will assess that step. Counting requests to the agent tells you none of this.
 
-When the developer can fix the bug themselves and knows how to verify the proposed fixes, they can provide more details to the agent. It’s useful to switch roles here as well. Let the developer review the proposed fixes and help the colleague understand the similar defects. The new powers to modify the working system need to be agreed upon separately.
+Once a developer can isolate a fault and verify a proposed fix independently, they can delegate more of the implementation to the agent. Then switch roles. Have the developer review someone else’s patch and help a colleague investigate a similar defect. Agree separately on any new permissions to change the production system.
 
 !!! result-check "How to verify the result"
-    Let’s assume that the student immediately found a familiar null check in the notification form. Then, he abandoned this hypothesis when he saw the request with a null value. Is this progress? Yes, the student has changed their plan based on the observed results. Ask him to show us at which stage the delay of 15 minutes first occurred, and how to verify both acceptable settings after making the changes.
+    Suppose the developer immediately suspects a familiar check for zero in the notification form. Then they see that the request actually contains a zero and drop that hypothesis. Is that progress? Yes. They changed course in response to evidence. Ask them to show where the 15-minute delay first appeared and how they would verify both valid settings after the fix.

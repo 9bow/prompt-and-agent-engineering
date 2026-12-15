@@ -10,7 +10,7 @@
       {
         "prompt": "The new window is composed of allowed fields and buttons. The “Cancel” button is highlighted, although in other windows for creating objects, the “Create” button is highlighted. Where can we find the reason for this discrepancy?",
         "answers": [2],
-        "explanation": "The color can strictly correspond to the theme, but the role of the main button has been assigned to another action. It’s not necessary to change the appearance of all main buttons for such corrections."
+        "explanation": "The color can strictly correspond to the theme, but the role of the main button has been assigned to another action. You don’t need to change the appearance of all main buttons for such corrections."
       },
       {
         "prompt": "The error message is displayed in a light-colored background, but it blends with the dark background. In the form’s code, a color was found that was copied from the light-colored background image. How can we ensure that the form takes into account any future changes to the error color scheme in the design system?",
@@ -62,7 +62,7 @@
       {
         "prompt": "The “Save” button becomes inactive until the server responds. How can we ensure that a quick double-click with the keyboard doesn’t create a second entry?",
         "answers": [2],
-        "explanation": "The screenshot will show the state of the button, but the keyboard handler might still send a duplicate request. It’s necessary to run the script and check its consequences."
+        "explanation": "The screenshot will show the state of the button, but the keyboard handler might still send a duplicate request. Run the script and check its consequences."
       },
       {
         "prompt": "The agent has access to the source code of the form, but it’s not possible to run the application or open the images within its environment. What conclusions can he draw at this point?",
@@ -119,13 +119,13 @@
       {
         "prompt": "The first audit checked 120 screens in the application and found 18 issues. The second audit checked 90 screens and found 10 issues. How can we determine which problems have actually been resolved?",
         "options": [
-          "It’s necessary to compare the states of the same screens, identify new problems and omissions separately",
+          "Compare the states of the same screens, identify new problems and omissions separately",
           "It’s also important to compare the ratio of number of issues to the number of screens that are still open in each audit",
-          "It’s necessary to verify whether the system has recorded tasks related to all 18 reported issues",
+          "Verify whether the system has recorded tasks related to all 18 reported issues",
           "It’s also important to compare the number of issues for each template, regardless of whether the screens are open or not"
         ],
         "answers": [0],
-        "explanation": "From the second audit, it seems that some problematic screens might have been overlooked. To get a detailed report of the specific corrections made, it’s necessary to have comparable states and a list of all the issues identified."
+        "explanation": "From the second audit, it seems that some problematic screens might have been overlooked. To get a detailed report of the specific corrections made, you need to have comparable states and a list of all the issues identified."
       }
     ]
   },

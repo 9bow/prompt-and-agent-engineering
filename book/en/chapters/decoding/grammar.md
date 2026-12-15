@@ -2,7 +2,7 @@
 
 ## 4.1 How a grammar restricts the choice of the next token {#41-grammar}
 
-GBNF describes the permissible strings. The decoder tracks the state of the parsed prefix, including any nested structures. A candidate is accepted if its text is compatible with this state. The output that follows the grammar rules adheres to those rules. If the process is interrupted externally, the client will only receive the prefix.
+GBNF describes which strings are valid. The decoder keeps track of how much of the grammar the generated prefix has matched, including any nested structures. It allows a candidate only if its text fits that state. A complete response must follow the grammar, but an interrupted request may leave the client with only a prefix.
 
 !!! analogy "Everyday analogy"
     Suppose a flight number must consist of two letters followed by three digits. After `AB`, the string `12` is a valid continuation, but `1X` breaks the format. The complete number `AB123` is well formed. You still need to consult the timetable to see whether the flight runs today.
@@ -14,7 +14,7 @@ The way in which the response scheme is transmitted depends on which API endpoin
 - For `/completion`, pass in `json_schema` or `grammar`. [Two complete requests](#103-classification-gbnf-json-schema) are described in §10.
 - For `/v1/chat/completions`, place the `response_format` field from the example below at the same level as `messages` in the request body.
 
-llama.cpp converts the supported portion of JSON Schema into a grammar. However, some limitations may be lost in this process. Please verify that the resulting object is valid using the validation tools provided by your schema. [Support for JSON Schema in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/grammars/README.md#json-schemas--gbnf)
+llama.cpp converts the supported portion of JSON Schema into a grammar. However, some limitations may be lost in this process. Verify that the resulting object is valid using the validation tools provided by your schema. [Support for JSON Schema in llama.cpp](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/grammars/README.md#json-schemas--gbnf)
 
 For this example, consider a separate classification task with three possible sentiment labels (`positive`, `negative` and `neutral`) and a required numeric field called `confidence`. The five-label task in Part 1, which includes `mixed`, needs its own schema.
 
@@ -47,16 +47,16 @@ GBNF grammar can limit the permissible continuations, both in a greedy selection
 
 ### What if the grammar rules out the most likely token? {#_8}
 
-Imagine that after `{"answer":` the candidate `maybe` receives the highest score. This field should be a boolean value. In the case of a grammar mask, `maybe` is excluded from the selection process. If a candidate has been tested before the mask, then llama.cpp will repeat the selection process with the mask. Neither of these approaches requires a positive temperature value. [Order of candidate evaluation](#11)
+Imagine that after `{"answer":` the candidate `maybe` receives the highest score. This field should be a boolean value. For a grammar mask, `maybe` is excluded from the selection process. If a candidate has been tested before the mask, then llama.cpp will repeat the selection process with the mask. Neither of these approaches requires a positive temperature value. [Order of candidate evaluation](#11)
 
 ### Validating JSON after generation {#_9}
 
-First, analyze the model’s response as JSON. Then, check the types of fields and the constraints of the schema. Finally, compare the values of the fields with the original data and the rules of the task. For example, if a product cannot be published according to its description, then the response `{"can_be_used":true}` will still pass the schema check, as there is only one required boolean field: `can_be_used`.
+First, analyze the model’s response as JSON. Then check the types of fields and the constraints of the schema. Finally, compare the values of the fields with the original data and the rules of the task. For example, if a product cannot be published according to its description, then the response `{"can_be_used":true}` will still pass the schema check, as there is only one required boolean field: `can_be_used`.
 
 ## 4.4 Debugging a GBNF grammar {#44-grammar}
 
 1. When a JSON is interrupted, check the reason for the interruption, `n_predict`, the available context, and the `stop` strings. Make sure that the application has collected all the parts of the streamed response.
-2. If the response is complete, but the fields do not meet expectations, please check the API address and the parameter names (`json_schema` for `/completion`, `response_format` for `/v1/chat/completions`). Also, ensure that the JSON Schema keywords are properly supported.
+2. If the response is complete, but the fields do not meet expectations, check the API address and the parameter names (`json_schema` for `/completion`, `response_format` for `/v1/chat/completions`). Also, ensure that the JSON Schema keywords are properly supported.
 3. If, during a separate check, the grammar rejects a valid line, leave aside one suspicious rule. For the rule “two letters and three digits”, verify that `AB123` is accepted, while `AB12` is rejected as an incomplete line. If both results are expected, return to the previous rule and repeat the check.
 4. If the types are correct, but the values are incorrect, then check the prompt and the data in the examples with known answers. The “top-K” extension itself does not correct such errors.
 

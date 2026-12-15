@@ -1,15 +1,15 @@
 # A closer look at measuring response quality {#eval-statistics}
 
-Please refer to this page if you need to determine the reliability of comparing two prompts, choose a metric for generating code, or decide which responses should be given to the person. In the [example with 100 customer inquiries](#eval-paired-holdout), the new version of the prompt corrected 15 responses from the model and corrupted 5 others. The average improvement was 10 percentage points.
+Use this section to judge how reliable a prompt comparison is, pick a metric for code generation or decide which answers need human review. In the [example with 100 support tickets](#eval-paired-holdout), the new prompt corrected 15 answers and introduced 5 errors. The net gain was 10 percentage points.
 
-**How stable is the improvement of the prompt?** Suppose you have already tested the old and new prompts with 100 customer inquiries each. For each inquiry, you have two results: whether the model answered correctly with the old prompt, and whether it answered correctly with the new prompt.
+**How stable is that estimate?** Suppose you tested the old and new prompts on the same 100 customer tickets. Each ticket gives you a pair of results. Did the model answer correctly with the old prompt? Did it answer correctly with the new one?
 
 In a paired bootstrap, pick a ticket at random, record both results for that ticket and return it to the pool. Draw 100 times in total. The same ticket may appear several times in the sample, while others may never appear. Calculate the difference in accuracy for this sample. The code below repeats the experiment 10,000 times and uses the resulting differences to estimate a 95% percentile bootstrap interval.
 
 !!! analogy "Everyday analogy"
-    Imagine a box containing 100 cards. On each card, there are two ratings for one piece of work, both according to the old and new scales. Pull out a card, write down both ratings, and put the card back. Do this 100 times. Some pieces of work will appear multiple times, while others won’t appear at all. But pairs of ratings will be preserved.
+    Imagine a box of 100 cards. Each card shows two scores for the same piece of work, one under the old scoring system and one under the new one. Draw a card, write down both scores and put it back. Repeat until you’ve made 100 draws. Some cards will come up several times and others won’t come up at all. The two scores always stay together.
 
-**For practice purposes.** Take [the comparison table for two prompts with 100 requests each](#eval-paired-holdout). On 70 requests, both prompts gave correct answers. On another 10 requests, both prompts made mistakes. These 80 requests contributed nothing to the difference in results. On the remaining 20 requests, the new prompt corrected 15 mistakes and added 5 correct answers. Save the code as `bootstrap.py`, and run `python3 bootstrap.py`. All the data is already included within the code; it uses standard Python 3.12 libraries.
+**For this exercise.** Take [the comparison table for two prompts with 100 requests each](#eval-paired-holdout). On 70 requests, both prompts gave correct answers. On another 10 requests, both prompts made mistakes. These 80 requests contributed nothing to the difference in results. On the remaining 20 requests, the new prompt corrected 15 mistakes and added 5 correct answers. Save the code as `bootstrap.py`, and run `python3 bootstrap.py`. All the data is already included within the code; it uses standard Python 3.12 libraries.
 
 ```python
 from random import Random
@@ -33,7 +33,7 @@ The range of +2 to +19 percentage points indicates how accurately the increase i
 
 ## Automated rubrics for an LLM judge {#53-eval-rubrics data-toc-label="Rubrics for an LLM judge"}
 
-Let’s say the operator is asking for information about the status of order A-17 in the store Passage. Please convey the question to the models, along with the verified response and a description of this order at the time of the request. If there is no information available, clearly state that fact. In this task, **the entire response** is accepted. The response should indicate the status of the order. The order number and store can be omitted, but if they are specified, they must match the information requested in the request. For additional details (such as delivery date), data for verification is also required.
+Suppose the operator is asking for information about the status of order A-17 in the store Passage. Convey the question to the models, along with the verified response and a description of this order at the time of the request. If there is no information available, clearly state that fact. In this task, **the entire response** is accepted. The response should indicate the status of the order. The order number and store can be omitted, but if they are specified, they must match the information requested in the request. For additional details (such as delivery date), data for verification is also required.
 
 ```
 Apply the conditions in order. Choose the first applicable decision.
@@ -90,7 +90,7 @@ accept
 !!! analogy "Everyday analogy"
     The courier checks the address. The package is addressed to house number 8, but the label indicates house number 6. Even if the packaging is perfect, it won’t help pass the inspection. And if the number on the label is blurred due to rain, then the address needs to be confirmed. In the first case, the discrepancy has been identified. In the second case, there’s still no data available for resolving the issue.
 
-Please ask two people to independently evaluate the same answers using the rules for the judge model. First, analyze the cases where people chose different solutions. Then, compare the solutions of the judge model with the agreed-upon evaluations of the people, especially in those situations where it’s difficult to decide between deviating from the standard answer and manual verification.
+Ask two people to independently evaluate the same answers using the rules for the judge model. First, analyze the cases where people chose different solutions. Then compare the solutions of the judge model with the agreed evaluations of the people, especially in those situations where it’s difficult to decide between deviating from the standard answer and manual verification.
 
 ## Choosing a metric for evaluating responses {#53-eval-metrics data-toc-label="Response quality metrics"}
 
@@ -109,7 +109,7 @@ Please ask two people to independently evaluate the same answers using the rules
 
 According to the formula, it can be seen that both unnecessary blocking and omitted violations increase the denominator. If the consequences of these errors vary significantly for your task, then when choosing a model, consider each type of error separately.
 
-Let’s say that the model has generated five solutions to a problem. Two of these solutions passed all the tests, while three of them contained errors in their calculations. If we choose two different solutions from these ten pairs, then there are only three pairs that consist of two unsuccessful solutions. The score for pass@2 is equal to `1 − 3/10 = 0.7`. In general, for n solutions and c successes, the score is given by `1 − C(n−c, k)/C(n, k)`, where the numerator is taken to be zero when n−c < k. For a set of problems, the scores are averaged over each problem. [HumanEval metric](https://arxiv.org/abs/2107.03374)
+Suppose the model has generated five solutions to a problem. Two of these solutions passed all the tests, while three of them contained errors in their calculations. If we choose two different solutions from these ten pairs, then there are only three pairs that consist of two unsuccessful solutions. The score for pass@2 is equal to `1 − 3/10 = 0.7`. In general, for n solutions and c successes, the score is given by `1 − C(n−c, k)/C(n, k)`, where the numerator is taken to be zero when n−c < k. For a set of problems, the scores are averaged over each problem. [HumanEval metric](https://arxiv.org/abs/2107.03374)
 
 Involve people where the cost of making mistakes is high, where standards are subjective, or where automatic verification only covers a portion of the results. For verifying the format, a validator is often sufficient. For the tone of the response and for referring to sources, determine in advance which cases need to be verified manually and by which category they fall under.
 
@@ -129,7 +129,7 @@ The table shows the conditional results of the classification of 100 requests. T
 | 0.85 | 40 | 32 | 80% |
 | 0.95 | 30 | 28 | 93.3% |
 
-If the model’s confidence score is not lower than the selected threshold, the application will automatically assign a label to the request. In other cases, the application will refrain from making a decision and will send the request for manual review (*abstention*). **Coverage** refers to the proportion of all requests that are resolved automatically.**Risk among those resolved** refers to the proportion of errors among those resolutions.
+The application assigns a label automatically if the score reaches the threshold. Below that threshold, it leaves the decision to a human reviewer (*abstention*). **Coverage** is the fraction of all requests handled automatically. **Risk** is the fraction of those automatic decisions that are wrong.
 
 To see where the first row of the next table comes from, set the threshold to 0.85. Both groups now qualify for automatic decisions. The group with a score of 0.85 has `40 − 32 = 8` errors. The group with a score of 0.95 has `30 − 28 = 2`. The system handles 70 of the 100 requests automatically. To estimate risk, divide the number of errors by those 70 automatic decisions.
 
@@ -138,7 +138,7 @@ To see where the first row of the next table comes from, set the threshold to 0.
 | 0.85 | 70/100 = 70% | 10/70 ≈ 14.3% | 30 |
 | 0.95 | 30/100 = 30% | 2/30 ≈ 6.7% | 70 |
 
-If false positives are particularly expensive, consider counting such errors separately among automatic errors. Determine a threshold, taking into account the acceptable risk and how many requests a person can handle before making a mistake. Set this threshold and confirm the result using a delayed test. In a small group, even one error can significantly affect the results (for example, by 5 percentage points in a group of 20 requests). After changing the model or the audience, it’s necessary to measure the calibration again. [Calibration of probabilities](https://proceedings.mlr.press/v70/guo17a.html), [Selective responses when changing domains](https://aclanthology.org/2020.acl-main.503/)
+If false positives are particularly expensive, consider counting such errors separately among automatic errors. Determine a threshold, taking into account the acceptable risk and how many requests a person can handle before making a mistake. Set this threshold and confirm the result using a delayed test. In a small group, even one error can significantly affect the results (for example, by 5 percentage points in a group of 20 requests). After changing the model or the audience, you need to measure the calibration again. [Calibration of probabilities](https://proceedings.mlr.press/v70/guo17a.html), [Selective responses when changing domains](https://aclanthology.org/2020.acl-main.503/)
 
 !!! analogy "Everyday analogy"
     **Choosing when to paint a fence.** The forecast gives a 90% chance of dry weather. To see what that prediction is worth, look at 100 days with the same forecast. How many actually stayed dry? If you only paint when the chance of dry weather is very high, you’ll postpone the job more often. The fraction of days you go ahead corresponds to coverage. The fraction of those painting days when rain ruins your work corresponds to risk.
