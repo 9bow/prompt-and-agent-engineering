@@ -1,7 +1,7 @@
-# Ideas clave de la primera parte {#_1}
+# Resumen de la primera parte {#_1}
 
-Cuando una respuesta es incorrecta, reconstruya lo que el modelo realmente vio. Una pregunta sobre la recolección en la tienda podría haber recibido una respuesta incorrecta porque un documento estaba desactualizado, el pasaje correcto se perdió al ensamblar el contexto, o la generación salió mal a pesar de la buena evidencia. Cada causa requiere una verificación diferente.
+Si el modelo se equivoca, reconstruye la entrada que recibió. Imagina que alguien pregunta cuántos días guarda una tienda un pedido pendiente de recogida. Quizá el documento esté desactualizado, la aplicación haya omitido la cláusula pertinente al preparar el prompt o el modelo la haya interpretado mal. Comprueba la fecha del documento y las condiciones vigentes de recogida. Busca la cláusula en la solicitud que recibió el modelo y compárala con la respuesta.
 
-[Parte 2](#llamacpp) sigue a la elección de una continuación. Incluso con entradas idénticas, importa qué continuaciones se permiten, cómo se selecciona el siguiente token y cuándo se detiene la generación.
+En la [segunda parte](#llamacpp) seguirás la generación paso a paso. Incluso con la misma entrada, el resultado depende de qué continuaciones se permitan, cómo se elija el siguiente token y cuándo se detenga la generación.
 
 ---

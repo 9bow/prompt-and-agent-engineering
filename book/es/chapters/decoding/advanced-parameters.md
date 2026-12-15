@@ -1,12 +1,12 @@
-# 7. Parámetros especializados {#7}
+# 7. Guía de parámetros de decodificación especializados {#7}
 
-## 7.1 Sesgo de logits {#71-logit-bias}
+## 7.1 Cómo ajustar la puntuación de un token concreto (logit bias) {#71-logit-bias}
 
 | Parámetro | Tipo | Finalidad |
 | --- | --- | --- |
-| `logit_bias` | Array de pares | En `/completion`, `[token_id, bias]` ajusta la puntuación de un token y `[token_id, false]` lo prohíbe. |
+| `logit_bias` | Arreglo de pares | En el método nativo `/completion`, la pareja `[token_id, bias]` cambia la puntuación del token. La pareja `[token_id, false]` desactiva el token. |
 
-Aplicado **Antes de [muestreo](#sampling){.term-link}**, cuando se modifican logits.
+El parámetro `logit_bias` añade un desplazamiento a la puntuación de un token especificado antes del decodificador [elige una continuación](#sampling).
 
 ```
 logit[token_id] += bias_value
@@ -14,59 +14,61 @@ logit[token_id] += bias_value
 
 | Sesgo | Efecto | Ejemplo cotidiano |
 | --- | --- | --- |
-| Valor positivo grande | Aumentar la puntuación de un token permitido | Poner un producto en una pantalla prominente |
-| De +5 a +10 | Preferencia fuerte | Promocionar la leche y descontarla |
-| De +1 a +3 | Preferencia leve | Mueva la leche más cerca de la copia del repositorio |
-| 0 | Sin cambios | Deja el estante como está |
-| De −1 a −3 | Penalización leve | Coloca la leche en un estante alto |
-| `false` en la API nativa | Excluir el token | Saque el artículo del estante |
+| Valor positivo alto | Sube la puntuación de un token permitido. | El producto ocupa un lugar destacado. |
+| +5..+10 | Preferencia marcada | La leche está en el expositor principal y tiene descuento. |
+| +1..+3 | Preferencia leve | La leche está un poco más cerca de la caja. |
+| 0 | Sin cambios | La leche sigue en su estante habitual. |
+| -1..-3 | Penalización leve | La leche está en el estante de arriba y cuesta alcanzarla. |
+| `false` en la API nativa | Se excluye el token. | No hay leche en el estante. |
 
-IDs depende del tokenizador. Por ejemplo, `"logit_bias": [[123, -2.0]]` baja la puntuación del token 123. Una palabra puede abarcar varias tokens o tener una variante que incluye un espacio principal. [Formato de parámetro llama-server](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
+El identificador que debes indicar en `logit_bias` depende del tokenizador del modelo. Por ejemplo, `"logit_bias": [[123, -2.0]]` reduce en dos puntos el logit del token 123. Una palabra puede dividirse en varios tokens o tener otro identificador si va precedida de un espacio. [Formato de los parámetros de llama-server](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
 
 ---
 
-## 7.2 Mirostat {#72-mirostat}
+## 7.2 Cómo regula Mirostat la información media por token {#72-mirostat}
 
-Mirostat utiliza la retroalimentación para adaptar el muestreo. Después de generar un token, compara la sorpresa `−log₂ p` de ese token con un `tau` promedio objetivo y actualiza su umbral. Una sorpresa promedio de cinco bits por token corresponde a perplejidad `2⁵ = 32`. Este es un objetivo de control. Una sola respuesta corta puede tener un promedio diferente. [Basu et al., Mirostat](https://arxiv.org/abs/2007.14966)
+Mirostat ajusta el muestreo a partir de los tokens que va eligiendo. Tras seleccionar un token de probabilidad p, compara su contenido de información (también llamado sorpresa o surprisal), `−log₂ p`, con la media objetivo `tau` y ajusta el umbral. Una media de 5 bits por token corresponde a una perplejidad de `2⁵ = 32`. El objetivo se aplica a una serie de pasos. Una respuesta breve puede alejarse bastante de esa media. [Basu et al., Mirostat](https://arxiv.org/abs/2007.14966)
 
 | Parámetro | Tipo | Finalidad |
 | --- | --- | --- |
-| `mirostat` | int | Modo 0 = desactivado, 1 = v1, 2 = v2 |
-| `mirostat_tau` | float | Objetivo significa sorpresa, por defecto 5 bits por token |
+| `mirostat` | int | Modo (0 = desactivado, 1 = v1, 2 = v2) |
+| `mirostat_tau` | float | Información media que se busca mantener. El valor predeterminado es de 5 bits por token. |
 | `mirostat_eta` | float | Tasa de adaptación (0.1) |
 
 ### Comparación de Mirostat v1 y v2 {#mirostat-v1-vs-v2}
 
-- **v1** estima la forma de la distribución y selecciona un recuento de candidatos k.
-- **v2** filtra los candidatos por el umbral de sorpresa actual y ajusta ese umbral después del sorteo.
+- **v1** estima la forma de la distribución y elige cuántos candidatos conservar (k).
+- **v2** filtra los candidatos según el umbral de información actual y ajusta ese umbral después de cada elección.
 
-### Compatibilidad {#_10}
+**¿Qué probabilidad se usa para ajustar el umbral?** En llama.cpp, Mirostat v2 vuelve a normalizar las probabilidades después de filtrar los candidatos. Para ajustar el umbral usa la probabilidad del token elegido en esa nueva distribución. Imagina dos candidatos con probabilidades de 0,75 y 0,25. Si solo queda el primero, su probabilidad pasa a ser `0.75 / 0.75 = 1`. La información que se usa para ajustar el umbral es de `−log₂ 1 = 0` bits.
 
-Para `mirostat = 1` o `2`, el muestreador común construye una rama “temperature → Mirostat” separada. Las cadenas ordinarias top-K, top-P y min-P no se ejecutan en esa rama. Una gramática activa todavía comprueba la validez del token. Una restricción estricta puede dejar una sola opción. [Construcción de las dos ramas](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/sampling.cpp)
+### Cómo interactúa Mirostat con otros muestreadores de llama.cpp {#_10}
+
+En el sampler común, cuando `mirostat = 1` o `2`, se crea una rama separada llamada «temperatura → MiroStat». La secuencia habitual de operaciones relacionadas con top-K, top-P y min-P no se realiza en esta rama. Con una gramática activa, la validez del token todavía se verifica. Con restricciones estrictas, la elección puede limitarse a solo una opción. [Construcción de ambas ramas](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/sampling.cpp)
 
 ---
 
-## 7.3 DRY (Don't Repeat Yourself) {#73-dry-dont-repeat-yourself}
+## 7.3 Penalización por repetir secuencias de tokens (DRY, Don't Repeat Yourself) {#73-dry-dont-repeat-yourself}
 
 | Parámetro | Tipo | Finalidad |
 | --- | --- | --- |
-| `dry_multiplier` | float | Multiplicador de penalidades (0 desactiva DRY) |
-| `dry_base` | float | Base de la penalización exponencial (1.75) |
-| `dry_allowed_length` | int | Repetir la longitud por debajo de la cual no se aplica ninguna penalización |
-| `dry_penalty_last_n` | int | Ventana retrospectiva |
-| `dry_sequence_breakers` | Conjunto de cuerdas | Un separador como una nueva línea termina una coincidencia. Un separador puede abarcar múltiples tokens. |
+| `dry_multiplier` | float | Multiplicador de penalización (0 = desactivado) |
+| `dry_base` | float | Base de la penalidad exponencial (1.75) |
+| `dry_allowed_length` | int | La duración de la repetición que no conlleva ninguna penalización |
+| `dry_penalty_last_n` | int | Ventana de retroceso |
+| `dry_sequence_breakers` | Arreglo de cadenas de texto | La coincidencia termina en el separador, por ejemplo, cuando se traduce una línea de texto. El separador puede ocupar varios tokens. |
 
-DRY detecta **secuencias repetidas** (n-gramos) y los penaliza exponencialmente. Mientras que [repeat_penalty](#51-repeat-penalty){.term-link} actúa sobre tokens individuales, DRY responde a **Patrones de repetición**.
+DRY identifica las **secuencias repetitivas** (n-gramas) y las penaliza de manera exponencial. A diferencia de [repeat_penalty](#51-repeat-penalty){.term-link}, DRY no funciona con tokens individuales, sino con **patrones repetitivos**.
 
 !!! analogy "Analogía cotidiana"
-    Un editor ve “por qué” varias veces en una página. Puede pertenecer a varias oraciones diferentes. Si el escritor comienza una vez más un largo discurso con “por qué en este día en particular”, la frase repetida ahora merece atención. Del mismo modo, DRY tiene en cuenta la longitud de la secuencia repetida.
+    El editor nota que la palabra «why» aparece varias veces en la página. Puede ser apropiada en diferentes oraciones. Si el autor comienza una oración larga con «why exactly on this day», el editor notará la repetición de esta palabra a lo largo de toda la oración. Así, DRY tiene en cuenta la longitud de las secuencias repetidas.
 
-Trate de textos representativos. ¿La configuración frena las repeticiones no deseadas mientras conserva las citas y expresiones fijas necesarias?
+Verifica el texto de ejemplo para ver si la penalización reduce las repeticiones no deseadas y si preserva las citas necesarias y las expresiones consistentes.
 
 ---
 
-## 7.4 Penalizaciones y saltos de línea {#74-penalties-n-}
+## 7.4 Penalizaciones por repetir tokens de salto de línea {#74-penalties-n-}
 
-En la revisión examinada, el CLI común no tiene ninguna bandera `no_penalize_nl`. Si el formato requiere nuevas líneas, expréselas en la gramática. Para detener el seguimiento de repetición DRY en un límite de línea, use `dry_sequence_breakers`. Esta configuración se aplica específicamente a DRY.
+En el commit `7de1119` de llama.cpp, la interfaz de línea de comandos no admite la opción `no_penalize_nl`. Si el formato exige saltos de línea, puedes especificarlos en la gramática. Si quieres que DRY deje de buscar secuencias repetidas al final de cada línea, usa `dry_sequence_breakers`. Este ajuste solo afecta a DRY.
 
 ---

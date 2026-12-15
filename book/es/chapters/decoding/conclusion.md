@@ -1,8 +1,8 @@
-# 14. Conclusiones para la práctica {#14}
+# 14. Qué comprobar después de ajustar el decodificador {#14}
 
-1. Para la salida legible por máquina, defina una [Esquema o gramática](#42-json-schema), inspeccione la razón de parada y analice el objeto.
-2. Para evaluar el valor seleccionado, comience con una línea de base y compare las etiquetas con las respuestas de referencia. Greedy decodificación funciona con o sin restricciones estructurales.
-3. Al ajustar los filtros, considere [orden de etapas](#12-sampler-chain). La temperatura antes de top-P y la temperatura después de top-P pueden producir diferentes conjuntos candidatos.
-4. Grabe la versión del modelo, el tiempo de ejecución y la solicitud completa. Con el muestreo aleatorio, repita las comparaciones usando los mismos conjuntos de semillas.
+1. Si el programa va a leer la respuesta, define un [esquema o una gramática](#42-json-schema), comprueba por qué se detuvo la generación y analiza el objeto devuelto.
+2. Para clasificar entradas, empieza con la configuración básica. Compara las etiquetas del modelo con las de referencia, por ejemplo, las decisiones que ya hayan tomado los moderadores. Puedes usar decodificación voraz con o sin restricciones de formato.
+3. Al configurar los filtros, ten en cuenta el [orden de las etapas](#12-sampler-chain). Ajustar la temperatura antes de top-P puede dejar un conjunto de candidatos distinto del que obtendrías al ajustarla después.
+4. Para comparar configuraciones de decodificación, guarda las versiones del modelo y del programa que lo ejecuta, junto con la solicitud completa y todos los parámetros de generación. Si usas muestreo aleatorio, repite las pruebas con las mismas semillas en cada configuración.
 
-En [Parte 3](#llm) mantenemos la configuración de decodificación fija y reordenamos los bloques prompt. ¿Cambiará la etiqueta seleccionada? Véase [Apéndice A](#appendix-a) para los parámetros individuales.
+En la [tercera parte](#llm) mantendremos fijos los parámetros de decodificación y cambiaremos el orden de los bloques del prompt. ¿Cambiará la etiqueta que elige el modelo? Puedes consultar los detalles de cada parámetro en el [apéndice A](#appendix-a).

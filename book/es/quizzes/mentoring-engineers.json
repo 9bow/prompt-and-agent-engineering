@@ -1,0 +1,80 @@
+{
+  "mentoring-steps": {
+    "options": [
+      "Prepara un formulario de prueba vacío y espera a que el estudiante indique los valores",
+      "Enumera los valores en ambos extremos y pídele al estudiante que ejecute las comprobaciones",
+      "Generar un conjunto completo de comprobaciones y eliminar los resultados esperados de ellas",
+      "Elegir el valor de entrada más indicativo de lo incorrecto y pídele al estudiante que encuentre una solución"
+    ],
+    "questions": [
+      {
+        "prompt": "El mentor quiere enseñarle a su colega cómo elegir los valores límite para verificar el rango de 0 a 24, incluyendo esos valores. ¿Qué se debe asignar al «agente» para que el estudiante pueda tomar esta decisión?",
+        "answers": [0],
+        "explanation": "Elegir los valores de entrada y predecir el resultado son acciones diferentes. En este ejercicio, el estudiante elige los valores de entrada, mientras que el «agente» prepara el entorno para las comprobaciones."
+      },
+      {
+        "prompt": "La forma ha ingresado un valor de cero. El estudiante aún no sabe si la forma o el servidor rechaza esa solicitud. ¿Qué tipo de sugerencias pueden ayudar al estudiante a elegir la sección adecuada para investigar?",
+        "options": [
+          "«Compara las dos comprobaciones de valores en el controlador del servidor»",
+          "«Busca la condición que trata el cero como un valor vacío al enviar el formulario»",
+          "«¿Cómo averiguarías si se envió la solicitud y qué contenía?»",
+          "«Cambia la validación del campo en el formulario y comprueba si el fallo desaparece»"
+        ],
+        "answers": [2],
+        "explanation": "Observar la línea que separa al cliente del servidor puede ayudar a determinar la dirección de la búsqueda. Las otras sugerencias generalmente indican uno de los motivos para elegir un enfoque específico."
+      }
+    ]
+  },
+  "mentoring-assessment": {
+    "options": [
+      "Crear un valor en el campo de entrada",
+      "Transferir el valor desde el campo de entrada a la solicitud",
+      "Escribir el valor en la tabla de configuración",
+      "Cómo determina la tarea en segundo plano cuánto esperar antes de enviar la notificación"
+    ],
+    "questions": [
+      {
+        "prompt": "El usuario escribe 0 minutos, la solicitud contiene un 0 y el servidor lo guarda. La tarea en segundo plano lee el 0, pero espera 15 minutos. ¿Qué le pedirías a la persona que estás formando que investigara a continuación?",
+        "answers": [3],
+        "explanation": "El primer desvío conocido se produce después de leer el valor guardado. Aunque antes hubiera un fallo en el formulario, nada indica que esta vez haya que corregirlo allí."
+      },
+      {
+        "prompt": "Un cero indica que la notificación debe enviarse de inmediato. Un campo vacío indica que se aplica el tiempo de espera del equipo. ¿Qué prueba distinguiría una corrección válida de otra que interpreta todo campo vacío como un cero?",
+        "options": [
+          "Probar con un cero antes y después de cambiar el tiempo de espera del equipo de 15 a 30 minutos",
+          "Dejar el campo vacío con el tiempo de espera del equipo fijado en 30 minutos",
+          "Escribir 30 minutos cuando el tiempo de espera del equipo es de 15 minutos",
+          "Comprobar que, al volver a abrir el formulario, el campo sigue mostrando el cero introducido"
+        ],
+        "answers": [1],
+        "explanation": "Con un cero explícito, las dos implementaciones pueden comportarse igual. Si dejas el campo vacío y el equipo ha configurado 30 minutos, una esperará media hora y la otra enviará la notificación de inmediato."
+      }
+    ]
+  },
+  "mentoring": {
+    "options": [
+      "Mostrar el mismo defecto en otros datos y proporcionar un orden de comprobaciones preparado",
+      "Explicar por qué la corrección que propuso el mentor resolvió el fallo original",
+      "Proporciona el mismo síntoma, pero con una nueva causa; pregúntese desde dónde comenzar",
+      "Pedirle al estudiante que restaure el código corregido de memoria, sin usar un editor"
+    ],
+    "questions": [
+      {
+        "prompt": "El estudiante recita con confianza el análisis del defecto. ¿Cuál es la mejor tarea que se puede realizar para probar la capacidad de aplicar el método de investigación de forma independiente?",
+        "answers": [2],
+        "explanation": "La nueva causa requiere verificar la hipótesis y cambiar el plan en función de los resultados. Recordar la antigua corrección puede ser preciso, pero sin esta habilidad no se puede lograr."
+      },
+      {
+        "prompt": "En la última lección, el estudiante encontró el error por sí mismo. Pero después de arreglarlo, olvidó comprobar el comportamiento anterior de nuevo. ¿Qué tipo de información demostrará su progreso para la próxima tarea?",
+        "options": [
+          "El estudiante justificará su decisión de comprobar el comportamiento anterior",
+          "El estudiante limitará el número de veces que se llama al agente durante la realización de la tarea",
+          "El mentor proporcionará un conjunto de scripts antiguos y medirá la duración de su ejecución",
+          "El agente creará una comprobación para el comportamiento anterior, y el estudiante comparará dos versiones del código"
+        ],
+        "answers": [0],
+        "explanation": "Vale la pena dejar la solución al estudiante, quien necesitó ayuda antes. El número de llamadas y la velocidad de ejecución no indican qué caso elegiría él mismo."
+      }
+    ]
+  }
+}

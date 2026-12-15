@@ -1,16 +1,18 @@
-# Lista de verificación del prompt antes del lanzamiento {#14-}
+# Lista de verificación antes de publicar un prompt {#14-}
 
-<span id="15"></span>Decide qué características debe extraer el modelo y qué decisiones se pueden implementar en el código. Compara los dos prompts con los mismos registros.
+<span id="15"></span>Primero, decide qué atributos el modelo debe extraer y qué decisiones se pueden tomar en el código. Luego, compara los prompts antiguos y los nuevos con ejemplos de respuestas conocidas, como descripciones de fotos junto con las decisiones tomadas por los moderadores.
 
-- ¿Has definido las etiquetas esperadas para la aprobación, el rechazo y el caso de un dato desconocido?
-- Una vez aplicados la plantilla de chat y el límite de longitud, ¿puede el modelo ver tanto la regla como el registro?
-- Al probar el orden, ¿mantuviste fijos el texto de los bloques, los separadores, los roles de los mensajes y el formato de respuesta?
-- ¿Anotaste las versiones del modelo y del entorno de ejecución, los parámetros de decodificación y las semillas del muestreo aleatorio?
-- ¿Contaste por separado los resultados que no se pudieron interpretar, las aprobaciones erróneas y los rechazos erróneos?
-- ¿Con qué frecuencia se aprobó un registro que requería revisión humana? ¿Con qué frecuencia se devolvió `null` cuando los datos permitían decidir automáticamente?
-- ¿Hay casos con un único motivo de rechazo, sin ninguno y con datos incompletos?
-- ¿Indicaste el número de ejemplos y el denominador de cada métrica? Repetir un registro con distintas semillas mide la variabilidad de ese registro concreto.
+- ¿Se ha determinado cuándo se debe permitir la publicación (`true`), cuándo se debe prohibirla (`false`), o cuándo se debe dejar la decisión en manos del moderador (`null`)?
+- ¿Se han conservado las reglas para la publicación en el «request», así como todos los campos que describen la foto, después de aplicar la plantilla de chat y cortar la longitud del contenido?
+- ¿Cuando cambiaste el orden de los bloques en el prompt, el texto de los bloques, los separadores, los roles de los mensajes y el formato de las respuestas seguían siendo los mismos?
+- ¿Se han conservado las versiones del modelo y los tiempos de ejecución? ¿Se han conservado también los parámetros de decodificación y el conjunto de semillas para el muestreo aleatorio?
+- ¿Se han tenido en cuenta las respuestas que no pudieron ser procesadas como JSON, los permisos falsos y las prohibiciones falsas?
+- ¿Cuántas veces autorizó el sistema la publicación cuando debía solicitar una revisión manual? ¿Cuántas veces devolvió `null` pese a tener datos suficientes para decidir?
+- ¿El conjunto de pruebas incluye fotografías con una única base para la prohibición, sin ninguna característica de bloqueo, y con datos incompletos?
+- ¿Se indica cuántos ejemplos se usaron y cuál es el denominador de cada métrica? Repetir la generación con distintas semillas y la misma descripción permite medir la variación de las respuestas para esa foto concreta.
 
-<span id="16"></span>Si cambian a la vez el orden de los bloques y la frase explicativa, un cambio de etiqueta no basta para determinar la causa. Repasa las [cuatro variantes del experimento](#2).
+**¿Qué denominador hay que elegir?** En el experimento con cuatro descripciones de fotos, dos exigían revisión manual porque se desconocía el valor de `Violence`. Cuando faltaba el campo, el modelo devolvió `true` y autorizó la publicación. ¿Qué proporción de las revisiones obligatorias se omitió? Una de dos, el 50 %. ¿Qué proporción del total de registros representó ese error? Uno de cuatro, el 25 %. El mismo error da lugar a dos porcentajes porque las preguntas son distintas.
 
-<span id="17"></span>Guarda el prompt elegido junto con las respuestas de referencia y las condiciones de ejecución. Continúa con la [primera tarea del agente](#agent-development) o consulta los [ejemplos de clasificación](#9_1) y la [guía de estructura del prompt](#appendix-a_1) para un caso concreto.
+<span id="16"></span>Si a la vez que cambias el orden de los bloques eliminas la explicación sobre la foto, ya no sabrás a cuál de los dos cambios atribuir la nueva etiqueta. Para separar ambos efectos, compara [las cuatro variantes del experimento](#2).
+
+<span id="17"></span>Guarda el prompt seleccionado, junto con las consultas de prueba, las respuestas esperadas y la configuración del modelo. Puede pasar a la [primera tarea del agente](#agent-development). Para analizar un caso en particular, existen [ejemplos de métodos de clasificación](#9_1) y [información sobre el formato de la solicitud](#appendix-a_1).

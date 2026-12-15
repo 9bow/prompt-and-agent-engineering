@@ -1,53 +1,55 @@
-# Guía de consulta para corregir fallos de clasificación {#appendix-a_1}
+# Cómo diagnosticar errores de clasificación {#appendix-a_1}
 
-| Elemento | Qué especificar | Cómo comprobarlo |
+| Elemento | ¿Qué se debe especificar? | Cómo verificarlo |
 | --- | --- | --- |
-| Artículo 5 | Condición, prioridad y rama “de lo contrario” | Un par de discos con diferentes etiquetas esperadas |
-| Entrada | Un bloque separado, tipos de campo y valores permitidos | Valores conocidos, ausentes y contradictorios |
-| Formato de respuesta | Tipos de campo y esquema de objetos | Analizar la respuesta completada con un validador |
-| Ejemplos | Registros de ambas clases con respuestas de referencia | Evaluar en otros registros |
-| Posición de bloque | Un orden fijo dentro del mensaje | Una comparación emparejada que intercambia los bloques textualmente |
+| Regla | Condiciones, prioridades y alternativas | Dos registros con etiquetas diferentes de lo esperado. |
+| Datos de entrada | Un bloque separado, tipo y valores permitidos para los campos. | Valores conocidos, ausentes y contradictorios |
+| Formato de respuesta | Esquema de objetos y tipos de campos | Valida la respuesta completa. |
+| Ejemplos | Registros de ambas clases con las respuestas correspondientes. | Evaluar en diferentes registros. |
+| Orden de los bloques | En qué orden aparecen dentro del mensaje | Compara los mismos textos en dos órdenes distintos. |
 
-## Reformulación de una regla {#appendix-b}
+## Cómo precisar la regla de clasificación en el prompt {#appendix-b}
 
-| Original | Posible edición | Qué comprobar |
+| Original | Posible revisión | Qué comprobar |
 | --- | --- | --- |
-| `This is a famous person` | `Famous person: YES` | ¿La fuente confirma el campo? |
-| `set to false if possible` | `If famous_person = YES, return false` | ¿Es realmente obligatoria la norma? |
-| Regla y entrada comparten un párrafo | Dos bloques claramente etiquetados | ¿Cambia la precisión cuando los intercambia? |
-| `It appears to be...` | `UNKNOWN` y una cita de la fuente | ¿Se preservó la incertidumbre? |
-| Una respuesta parecía buena | Una tabla de errores para ambas clases | ¿Cuántos ejemplos pertenecían a cada clase? |
+| `This is a famous person` | `Famous person: YES` | ¿Confirma la fuente el valor del campo? |
+| `set to false if possible` | `If famous_person = YES, return false` | Que la regla sea obligatoria o no |
+| La regla y la entrada comparten un mismo párrafo. | Dos bloques claramente etiquetados. | ¿Cambia la proporción de etiquetas correctas cuando estos bloques se reordenan? |
+| `It appears to be...` | `UNKNOWN` y la cita original | ¿Se conserva la incertidumbre de la fuente? |
+| Una de las respuestas me pareció buena. | Tabla de errores para ambas clases | Número de ejemplos en cada clase |
 
-## Errores frecuentes en los prompts {#13_1}
+## Errores frecuentes en los prompts de clasificación {#13_1}
 
-### Una regla perdida por truncamiento {#131_1}
+### Cómo puede desaparecer una regla al truncar el prompt {#131_1}
 
-Supongamos que una solicitud contiene una instrucción, un historial de conversaciones y un registro de producto. Cuando la entrada excede la ventana, la aplicación puede descartar parte del historial o rechazar la solicitud. Pruebe la entrada final cerca del límite de longitud, incluyendo tokens de plantilla de chat y espacio para la respuesta.
+Supongamos que una solicitud contiene instrucciones, historial de conversaciones y detalles del producto. Si la ventana de contexto se llena, la aplicación podría eliminar parte del historial o rechazar la solicitud. Cuenta los tokens en la entrada final, incluyendo los tokens especiales, y deja espacio suficiente para la respuesta.
 
-### Reglas contradictorias {#132_1}
+### Cómo resolver conflictos entre reglas de clasificación {#132_1}
 
-"Mostrar todos los productos en stock" y "ocultar productos sin certificado" dan decisiones opuestas para un producto en stock, no certificado. Establezca la prioridad, indique la etiqueta esperada para ese caso y agréguela a las pruebas.
+Las condiciones «mostrar todos los productos disponibles» y «ocultar los productos que no tienen certificado» proporcionan soluciones diferentes para los productos que están disponibles, pero no tienen certificado. Especifica la prioridad en este caso, indica la etiqueta que se espera utilizar para tales casos, y incluye esa información en las pruebas.
 
-### Una regla obligatoria expresada como preferencia {#133}
+### Cuando el modelo interpreta un requisito como una preferencia {#133}
 
-“Ocultar productos no certificados si es posible” deja espacio para excepciones. Si las excepciones no están previstas, especifique “cuando `Certification = NONE`, devuelva `display = false`”. Defina el comportamiento para un estado desconocido por separado.
+«Si es posible, oculta los productos sin certificado» deja margen para las excepciones. Si no las hay, escribe la condición exacta. «Devuelve `display = false` cuando `Certification = NONE`». Indica también cómo proceder cuando se desconoce el estado del certificado.
 
-## Qué ajustes comparar {#8-sampling}
+Al dar instrucciones a un agente, puedes [cometer el error contrario](#agent-design-brief). «Si falta el certificado, oculta el producto» describe el comportamiento esperado. «Añade una comprobación del certificado en cada pantalla» también decide dónde poner el código. Si aún no tienes claro dónde hacer la comprobación, pide al agente que busque la regla común de selección de productos y averigüe qué pantallas la usan.
 
-Cambiar el orden de bloques puede cambiar el logits sin procesar. El decodificador aplica entonces sus restricciones configuradas a los candidatos en cada paso.
+## Qué parámetros de decodificación conviene comparar tras un error de clasificación {#8-sampling}
 
-### Temperatura {#81-temperature}
+Cambiar de sitio las instrucciones y los datos del prompt puede alterar las puntuaciones iniciales (logits) de los posibles tokens siguientes. En cada paso de generación, el decodificador aplica a esas puntuaciones los ajustes elegidos, como la temperatura y el filtro top-K.
 
-Con una temperatura positiva y un conjunto fijo de candidatos, la reducción de T fortalece la ventaja del token líder. Si la etiqueta incorrecta conduce, una T inferior puede reforzar el error. En llama.cpp decodificación ordinario, T = 0 selecciona un máximo entre los candidatos restantes.
+### Cómo influye la temperatura en la selección de etiquetas {#81-temperature}
 
-### Top-K y Min-P {#82-top-k-min-p}
+Supón que cada etiqueta corresponde a un único token. Si la temperatura `T` es positiva y el conjunto de candidatos se mantiene fijo, reducir `T` hace más probable la etiqueta con mayor puntuación. Si va en cabeza la etiqueta incorrecta, bajar la temperatura puede reforzar el error. Con T = 0, el decodificador estándar de llama.cpp elige el candidato de mayor puntuación entre los que quedan.
 
-Top-K limita a los candidatos por rango. Min-P establece un umbral relativo a la probabilidad del token principal. En ese paso no se puede seleccionar un token excluido. Incluso si ambas etiquetas permanecen disponibles, sus frecuencias dependen de toda la distribución y los ajustes.
+### Cómo restringen top-K y min-P la selección de tokens durante la clasificación {#82-top-k-min-p}
 
-### Gramática GBNF {#83-gbnf-grammar}
+Top-K limita el número de candidatos por orden de puntuación. Min-P fija un umbral relativo a la probabilidad más alta. Si un filtro descarta un token, el decodificador ya no puede elegirlo en ese paso. Si ambas etiquetas siguen disponibles (por ejemplo, `true` y `false`), la frecuencia con que aparece cada una depende de la distribución de probabilidad y de los parámetros de muestreo.
 
-Una gramática solo puede permitir un objeto con un campo `can_be_used` booleano. Tanto `true` como `false` tienen una forma válida. Compruebe el valor real contra las características de entrada. Greedy decodificación funciona con esta restricción. [Ejemplo GBNF](#104-json-gbnf)
+### Qué garantiza GBNF cuando el modelo selecciona una etiqueta {#83-gbnf-grammar}
 
-### Semilla y reproducibilidad {#84-seed}
+En la tarea de moderar las fotografías, la gramática GBNF solo permite objetos JSON con un campo lógico llamado `can_be_used` («Puede ser publicado»). Para gramáticas que aceptan tanto `true` como `false`, ambos valores son igualmente válidos en términos de forma. Verifica el valor de acuerdo con las reglas de publicación y las características de la fotografía. Por ejemplo, si `Famous person: YES`, entonces un valor de `true` violaría la regla, aunque el objeto pasara la verificación de forma. Greedy es compatible con tales restricciones. [Ejemplo utilizando GBNF](#104-json-gbnf)
 
-Una semilla establece el estado inicial de un generador de números pseudoaleatorios. No selecciona el token más probable. Utilice el mismo conjunto de semillas en ambas variantes de una comparación emparejada. Registra las opciones de compilación, hardware y inicio. Pure argmax no hace ninguna elección aleatoria entre tokens con puntuaciones desiguales.
+### Semillas y reproducibilidad en la clasificación {#84-seed}
+
+La semilla fija el estado inicial del generador de números pseudoaleatorios. El muestreador puede elegir un token distinto del más probable. Compara ambas versiones con el mismo conjunto de semillas y anota la versión del ejecutable, el hardware y los parámetros de ejecución. Si los logits son distintos, argmax elige el mayor sin recurrir al azar.

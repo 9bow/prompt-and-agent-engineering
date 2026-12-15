@@ -1,0 +1,28 @@
+{
+  "review-depth": {
+    "options": [
+      "Eliminar el archivo de la comparación y verificar la tasa de similitud con otros archivos",
+      "Determinar la causa de la discrepancia y las condiciones necesarias para que el campo faltante sea recuperado",
+      "Reverifique la respuesta del cliente, asegurándose de que la fecha esté claramente indicada",
+      "Analizar el comportamiento del cliente cuando no hay campo para la fecha"
+    ],
+    "questions": [
+      {
+        "prompt": "El cambio implica 900 líneas de código del cliente de API. Después de la regeneración, solo hay una línea que difiere. Esta línea contiene la fecha en la que el campo faltaba. ¿Qué dos acciones son necesarias antes de aceptar el resultado?",
+        "answers": [1, 3],
+        "explanation": "Un cambio manual puede alterar el procesamiento de todas las respuestas anteriores. Identifica las razones de este cambio y reproduzca la situación en la que la sustitución funciona."
+      },
+      {
+        "prompt": "El agente cambió una línea de la secuencia de comandos para la operación de eliminación. El desarrollador verificó la sintaxis del código. ¿Qué nivel de revisión debe elegirse, cuando es difícil deshacer una eliminación incorrecta?",
+        "options": [
+          "Revisar varios de los primeros registros adecuados y comparar el tiempo que toma el script para realizar la operación",
+          "Comparar el número total de registros seleccionados con la evaluación del autor",
+          "Analizar las condiciones, verificar la composición de la muestra y el método de restauración",
+          "Probar la operación sin errores en copias donde todos los registros cumplen con los criterios de eliminación"
+        ],
+        "answers": [2],
+        "explanation": "El número de líneas en el proceso de edición no refleja con precisión las consecuencias. Dos muestras del mismo tamaño pueden contener registros diferentes. Asegurarse de que los datos que no pueden ser eliminados se conserven adecuadamente."
+      }
+    ]
+  }
+}

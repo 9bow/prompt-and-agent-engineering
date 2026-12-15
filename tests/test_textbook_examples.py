@@ -93,6 +93,18 @@ class EnglishEngineeringExamples(RussianEngineeringExamples):
     missing = "Order not found"
 
 
+class SpanishEngineeringExamples(RussianEngineeringExamples):
+    chapters = BOOK / "es/chapters/agent-development"
+    packing = "En preparación"
+    missing = "Pedido no encontrado"
+
+
+class SimplifiedChineseEngineeringExamples(RussianEngineeringExamples):
+    chapters = BOOK / "zh/chapters/agent-development"
+    packing = "打包中"
+    missing = "未找到订单"
+
+
 class RussianTextbookExamples(unittest.TestCase):
     language = "ru"
     shipped = "Отправлен"
@@ -125,37 +137,59 @@ class RussianTextbookExamples(unittest.TestCase):
     def test_skill_matches_command_output_and_exit_codes(self):
         chapter = self.agents / "05-skills.md"
         skill, = listings(chapter, "markdown")
-        if self.language in ("ru", "en"):
-            script, = listings(chapter, "python")
-            (self.work / "tools").mkdir()
-            (self.work / "tools/check_keys.py").write_text(script, encoding="utf-8")
-            (self.work / "locales").mkdir()
-            dictionaries = re.findall(r'`(\{"save":.*?\})`', chapter.read_text(encoding="utf-8"))
-            en, ru = dictionaries
-            (self.work / "locales/en.json").write_text(en, encoding="utf-8")
-            translated = self.work / "locales/ru.json"
-            translated.write_text(ru, encoding="utf-8")
-            command, = re.findall(r"^ +python3 (tools/check_keys\.py .+)$", skill, re.M)
-            args = [sys.executable, *command.split()]
-            self.assertEqual(self.run_example(*args).stdout, "missing: []\nextra: []\n")
-            renamed = ru.replace('"cancel"', '"close"')
-            translated.write_text(renamed, encoding="utf-8")
-            self.assertEqual(self.run_example(*args, expected_code=1).stdout,
-                             "missing: ['cancel']\nextra: ['close']\n")
-            translated.write_text(ru[:-1], encoding="utf-8")
-            unreadable = self.run_example(*args, expected_code=1)
-            self.assertFalse(unreadable.stdout)
-            self.assertIn("JSONDecodeError", unreadable.stderr)
-            return
+        script, = listings(chapter, "python")
+        (self.work / "tools").mkdir()
+        (self.work / "tools/check_keys.py").write_text(script, encoding="utf-8")
+        (self.work / "locales").mkdir()
+        dictionaries = re.findall(r'`(\{"save":.*?\})`', chapter.read_text(encoding="utf-8"))
+        en, ru = dictionaries
+        (self.work / "locales/en.json").write_text(en, encoding="utf-8")
+        translated = self.work / "locales/ru.json"
+        translated.write_text(ru, encoding="utf-8")
+        command, = re.findall(r"^ +python3 (tools/check_keys\.py .+)$", skill, re.M)
+        args = [sys.executable, *command.split()]
+        self.assertEqual(self.run_example(*args).stdout, "missing: []\nextra: []\n")
+        renamed = ru.replace('"cancel"', '"close"')
+        translated.write_text(renamed, encoding="utf-8")
+        self.assertEqual(self.run_example(*args, expected_code=1).stdout,
+                         "missing: ['cancel']\nextra: ['close']\n")
+        translated.write_text(ru[:-1], encoding="utf-8")
+        unreadable = self.run_example(*args, expected_code=1)
+        self.assertFalse(unreadable.stdout)
+        self.assertIn("JSONDecodeError", unreadable.stderr)
 
-        self.write_orders()
-        commands = re.findall(r"^ +python3 orders\.py --store (\w+) --number ([\w-]+)$", skill, re.M)
-        self.assertEqual(commands, [("depot", "A-17"), ("passage", "A-17"), ("passage", "B-04")])
-        expected = re.findall(r'[«“]([^»”]+)[»”] \((\d+)\)', skill)
-        for (store, number), (status, code) in zip(commands, expected, strict=True):
-            result = self.run_example(sys.executable, "orders.py", "--store", store, "--number", number,
-                                      expected_code=int(code))
-            self.assertEqual(result.stdout, status + "\n")
+    def test_order_quiz_inputs_distinguish_the_documented_bug(self):
+        quizzes = json.loads((self.chapters.parent / "quizzes/agents.json").read_text(encoding="utf-8"))
+        group = quizzes["padded"]
+        first, second = group["questions"]
+        # A space inside the quotes is part of the argument passed to orders.py.
+        cases = []
+        for option in first["options"]:
+            match = re.fullmatch(r"(passage|depot) · «([^»]+)»", option)
+            self.assertIsNotNone(match, option)
+            cases.append(match.groups())
+
+        def outcomes():
+            return [subprocess.run(
+                [sys.executable, "orders.py", "--store", store, "--number", number],
+                cwd=self.work, text=True, capture_output=True, timeout=10,
+            ) for store, number in cases]
+
+        source = self.write_orders()
+        original = outcomes()
+        self.assertTrue(all(result.returncode == 0 for result in original))
+        patch, = listings(self.agents / "09-acceptance.md", "diff")
+        before, after = re.findall(r"^[-+] ( +key = .+)$", patch, re.M)
+        self.assertEqual(source.count(before), 1)
+        (self.work / "orders.py").write_text(source.replace(before, after), encoding="utf-8")
+        changed = [i for i, result in enumerate(outcomes()) if result.returncode == 1]
+        self.assertEqual(changed, first["answers"])
+        case, = changed
+        self.assertEqual(cases[case], ("passage", " a-17 "))
+        self.assertEqual(original[case].stdout.strip(), self.shipped)
+        answers = [group["options"][i] for i in second["answers"]]
+        self.assertTrue(any(" a-17 " in option for option in answers))
+        self.assertTrue(any(self.shipped in option and "0" in option for option in answers))
 
     def test_decoding_quizzes_match_the_examples(self):
         quizzes = json.loads((self.chapters.parent / "quizzes/decoding.json").read_text(encoding="utf-8"))
@@ -223,10 +257,7 @@ class RussianTextbookExamples(unittest.TestCase):
         source = self.write_orders()
         tests, = listings(self.agents / "07-consolidating-scripts.md", "python")
         (self.work / "test_orders.py").write_text(tests, encoding="utf-8")
-        if self.language in ("ru", "en"):
-            commands, _, _ = listings(self.agents / "07-consolidating-scripts.md", "sh")
-        else:
-            commands, = listings(self.agents / "growing-the-harness.md", "sh")
+        commands, _, _ = listings(self.agents / "07-consolidating-scripts.md", "sh")
         catalog, single, suite = commands.splitlines()
         names = self.run_example("sh", "-c", catalog)
         self.assertFalse(names.stderr)

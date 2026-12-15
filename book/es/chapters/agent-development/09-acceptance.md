@@ -1,15 +1,15 @@
-# Cómo verificar un cambio desde el punto de vista del usuario {#agent-acceptance}
+# Pruebas de aceptación desde la perspectiva del usuario {#agent-acceptance}
 
 !!! principle "Principio de ingeniería"
-    Las pruebas pasan. ¿Puede el usuario completar la tarea? **Recorre el flujo real del usuario con sus permisos y un resultado conocido de antemano.** Una llamada interna puede pasar por alto errores en la entrada, la selección de datos o la presentación.
+    Supongamos que cada prueba se pasa. ¿Puede el usuario realmente completar la tarea? **Intenta esto con los permisos del usuario y a través de la misma interfaz, como un formulario de búsqueda o una línea de comandos. Decide de antemano qué debería ver el usuario.** Un llamado directo a una función interna puede pasar por alto errores en el manejo de la entrada, la selección de registros o la visualización.
 
-**Antes de empezar.** Copie `orders.py` y [test_orders.py](#agent-script-parity) en una carpeta separada. Empieza con `python3 -m unittest -v test_orders`. Las cuatro pruebas deben pasar. En el diff, reemplace la línea marcada `-` por la marcada `+`. Terminar con la implementación de trabajo y mantener las cinco pruebas.
+**Para este ejercicio.** Copia `orders.py` y [test_orders.py](#agent-script-parity) en una carpeta separada. Empieza por ejecutar `python3 -m unittest -v test_orders`. Cuatro pruebas deben pasar. Para modificar el código, lee las líneas con `-` y `+` como reemplazos de las líneas antiguas. Al final de este capítulo, vuelve a la implementación correcta y guarda las cinco pruebas.
 
-Su agente informa que pasan cuatro pruebas automatizadas. El soporte quiere saber si la solución puede enviarse. Vuelva a la incidencia. El cliente dio el número A-17 y el operador seleccionó Passage. ¿Qué estado verá el operador en la versión que está a punto de lanzar?
+Volvamos a la tarea educativa de buscar un pedido adecuado. El agente informa que se han superado cuatro pruebas automatizadas. El equipo de soporte pregunta si se puede publicar la solución del problema. El comprador se llama A-17, y el operador eligió «Passage». ¿Qué estado tendrá la versión que vamos a publicar?
 
-## Lo que ve el operador {#agent-order-criteria}
+## Qué debe ver el operador al consultar un pedido {#agent-order-criteria}
 
-Utilice la [servicio de orden](#agent-order-example) corregida. El operador ha seleccionado una tienda a la que puede acceder. Antes de ejecutar las comprobaciones, anote las respuestas esperadas de los registros del pedido. Ahora ejecute los comandos en el directorio que contiene `orders.py` y compare cada resultado con la tabla.
+En el ejemplo utilizado en el tutorial, el operador busca los pedidos a través de la línea de comandos. Considera la versión corregida de [program orders.py](#agent-order-example). El operador ya ha seleccionado uno de los almacenes disponibles. Para aceptar los pedidos, anota de antemano las respuestas esperadas de los registros de pedidos. Ahora, ejecuta los comandos en la carpeta que contiene `orders.py`, y compara los resultados reales con cada línea del código.
 
 | Comando | Mensaje mostrado al operador | Código de salida |
 | --- | --- | ---: |
@@ -18,19 +18,21 @@ Utilice la [servicio de orden](#agent-order-example) corregida. El operador ha s
 | `python3 orders.py --store depot --number b-04` | En preparación | 0 |
 | `python3 orders.py --store passage --number B-04` | Pedido no encontrado | 1 |
 
-Lee las últimas dos filas juntas. El primero confirma que B-04 existe en Depot y que los espacios en el número almacenado no impidieron una coincidencia. “Pedido no encontrado” en Passage ahora prueba el límite entre las tiendas. Si B-04 estuviera ausente de los datos por completo, la misma respuesta le diría muy poco sobre ese límite.
+Lee juntas las dos últimas filas. La primera confirma que B-04 existe en Depot y que los espacios en el número guardado no impiden encontrarlo. La respuesta «Pedido no encontrado» en Passage permite comprobar si la búsqueda respeta la tienda seleccionada. Si B-04 no existiera en ninguna de las dos tiendas, obtendrías esa misma respuesta incluso sin filtrar por tienda.
 
-!!! result-check "Cómo verificar el resultado"
-    Prueba un caso habitual y otro que deba quedar sin resultado. Contrasta la respuesta visible y la señal de éxito o fallo con los requisitos.
+!!! result-check "Cómo comprobar el resultado"
+    Busca el B-04 en ambas tiendas. Compara el mensaje y el código de salida con la tabla. El pedido no está presente en Passage; por lo tanto, un código de salida de 1 indica que la verificación se realizó con éxito.
 
-## Evidencias para la aceptación {#agent-acceptance-evidence}
+## Cómo documentar que la búsqueda de pedidos funciona {#agent-acceptance-evidence}
+
+Al probar la búsqueda de pedidos en local, anota la versión del código y los cambios pendientes de commit. En un entorno compartido de preproducción, [vincula la solicitud de prueba con la versión del servicio que la atendió](#agent-stage-delivery). De lo contrario, podrías estar dando por válida una versión anterior.
 
 !!! principle "Principio de ingeniería"
-    Una lectura puede devolver la respuesta correcta y alterar los datos. **Guarda una copia independiente del estado antes de la llamada y compárala con el estado posterior.** La respuesta y el número de registros pueden ocultar un cambio en un solo campo.
+    Una consulta puede devolver la respuesta correcta y a la vez modificar otro pedido. **Antes de llamar a la función de búsqueda, guarda una copia independiente de la lista de pedidos. Después de la llamada, compara la lista completa con la copia.** Si cambia el estado de un pedido, el número total de pedidos seguirá siendo el mismo.
 
-Guardar un registro de aceptación Markdown, por ejemplo `md_protocols/20261210T111000Z-order-status-acceptance.md`. Para cada comando, registre la revisión del programa, la entrada, la salida esperada y real, y el código de salida. También puede presentar los cuatro escenarios como un [funcionamiento automatizado](#agent-script-parity). El [especificación](#agent-spec-example) hace otra promesa: ver un estado conserva los datos del pedido. Un programa podría imprimir la respuesta correcta mientras cambia un registro diferente. Además, cada invocación CLI en nuestro prototipo comienza con una nueva lista.
+Guarda los resultados de aceptación en un archivo Markdown, por ejemplo, `md_protocols/20261210T111000Z-order-status-acceptance.md`. Para cada comando, anota la versión del programa, la entrada, la salida esperada, la salida real y el código de salida. También puedes [automatizar los cuatro casos](#agent-script-parity). La [especificación](#agent-spec-example) exige algo más. Consultar el estado de un pedido debe dejar intactos todos los registros. El programa podría mostrar la respuesta correcta y, al mismo tiempo, modificar otro pedido. En este prototipo, cada ejecución vuelve a crear la lista desde cero.
 
-Guarde este fragmento como `check_readonly.py` junto a `orders.py` y ejecute `python3 check_readonly.py`. La búsqueda y la comparación de datos ahora se ejecutan en el mismo proceso. Una instantánea tomada antes de la llamada le permite detectar un cambio incluso cuando la respuesta es correcta.
+Guarda este fragmento junto con `orders.py`, bajo el nombre de `check_readonly.py`. Luego, ejecuta `python3 check_readonly.py`. El script llama a `find_status` y compara la lista de pedidos `ORDERS` con su copia original, en un único proceso Python. Esto permite detectar cambios en la memoria antes de que el programa termine.
 
 ```python
 from copy import deepcopy
@@ -45,91 +47,106 @@ for store, number, expected in [
     if actual != expected:
         raise AssertionError((store, number, expected, actual))
     if ORDERS != before:
-        raise AssertionError("Order records changed during lookup")
-print("Order records were preserved after both a hit and a miss")
+        raise AssertionError("La consulta ha modificado los registros de pedidos")
+print("Order records unchanged after a hit and a miss")
 ```
 
-Repita con `python3 -O check_readonly.py`. Bajo optimización [Python elimina las declaraciones `assert`](https://docs.python.org/3/using/cmdline.html#cmdoption-O), incluyendo llamadas dentro de ellos. Aquí la búsqueda se ejecuta en su propia línea, y las condiciones `if` comprueban tanto el resultado como los registros en cualquier modo.
+Vuelve a ejecutar el control con `python3 -O check_readonly.py`. En el modo optimizado, [Python elimina las sentencias `assert`](https://docs.python.org/3/using/cmdline.html#cmdoption-O), incluyendo cualquier llamada dentro de ellos. Aquí la búsqueda se ejecuta en una línea separada. Las instrucciones `if` comprueban el resultado y verifican que los registros estén intactos en ambos modos.
 
-Ha revisado cuatro solicitudes a través de la CLI y ha verificado que dos llamadas a la función conservan los registros. Si la versión también incluye un formulario web, ábralo en un entorno de prueba utilizando una cuenta de operador. Seleccione Passage, escriba A-17, inspeccione el código de la tienda que se envió y lea el estado **en la pantalla**. El prototipo local cubre la búsqueda y la línea de comandos. El formulario y los permisos de usuario necesitan su propio escenario.
+Las cuatro ejecuciones de `orders.py` comprueban los resultados del comando de búsqueda. Las dos llamadas a `find_status` desde `check_readonly.py` confirman que la lista de pedidos sigue intacta. Si la entrega también incluye un formulario web, entra en el entorno de pruebas con la cuenta del operador y abre el formulario. Selecciona «Passage», escribe «A-17», comprueba el código de la tienda y lee el estado **en pantalla**. El prototipo local solo incluye la función de búsqueda y la interfaz de línea de comandos. Para comprobar el formulario y los permisos del usuario hace falta otro escenario de prueba.
 
-!!! result-check "Cómo verificar el resultado"
-    En una copia de prueba, modifica un campo entre la captura y la comparación sin alterar el número de registros. Comprueba que se detecta la diferencia.
+!!! result-check "Cómo comprobar el resultado"
+    En una copia de `check_readonly.py`, añade `ORDERS[0] = ("depot", "A-17", "Canceled")` justo antes de `if ORDERS != before:`, con la misma sangría. Cada pedido se guarda en una tupla. Para cambiar un campo sustituimos la tupla completa. El número de registros queda intacto.
 
-## Cómo poner a prueba las propias comprobaciones de aceptación {#agent-independent-verification}
+    Ejecuta `python3 check_readonly.py`. Hemos buscado pedidos en Passage y hemos cambiado su estado en Depot. El resultado de la búsqueda sigue siendo el mismo, pero al comparar toda la lista, debería indicar «El estado de los pedidos ha cambiado después de la búsqueda». Elimina el marcador de posición y asegúrate de realizar la comprobación nuevamente.
+
+## Cómo comprobar si las pruebas de aceptación detectan un fallo de búsqueda {#agent-independent-verification}
 
 !!! principle "Principio de ingeniería"
-    La prueba y el programa pueden cometer el mismo error. **Obtén el resultado esperado del requisito y de los datos originales sin usar el código que se comprueba.** Así un fallo de implementación deja intacta la referencia.
+    Si la prueba calcula el estado esperado del pedido utilizando la misma función de búsqueda que se utiliza para verificarlo, podría devolver una respuesta incorrecta como correcta. **Se debe obtener el resultado esperado a partir de los datos de entrada y de los requisitos, independientemente del código que esté siendo probado.** En este caso, cualquier error en la implementación no afectará el resultado del benchmark.
 
-Un operador en Passage copia un número de pedido de un recibo. El campo de búsqueda contiene `' a-17 '` (las comillas marcan los límites). El orden existe. El [Especificación de búsqueda](#agent-spec-example) exige las mismas reglas de comparación en ambas tiendas. ¿Podrían nuestros controles atrapar un error en esta combinación en particular?
+Supongamos que un operador en Passage copia el número del pedido desde un recibo. El campo de búsqueda ahora contiene `' a-17 '`. El pedido existe. La [especificación de búsqueda](#agent-spec-example) define el mismo procedimiento de comparación para ambas tiendas. Veamos si nuestras verificaciones de aceptación detectan algún error en esta combinación de condiciones.
 
-En un directorio separado, coloque los [orders.py](#agent-order-example), [test_orders.py con cuatro pruebas](#agent-script-parity) y [check_readonly.py](#agent-acceptance-evidence) en funcionamiento. Encuentra `key = number_key(number)` **dentro de `find_status`**. Para este experimento, reemplace solo esa línea:
+Copia en una carpeta aparte la versión que funciona de [orders.py](#agent-order-example), [test_orders.py con sus cuatro pruebas](#agent-script-parity) y [check_readonly.py](#agent-acceptance-evidence). Localiza la línea `key = number_key(number)` **dentro de `find_status`**. Para este ejercicio, sustituye únicamente esa línea por código equivalente.
 
 ```diff
 -    key = number_key(number)
 +    key = number_key(number) if store == "depot" else number.casefold()
 ```
 
-En Passage, la búsqueda alterada ahora mantiene los espacios circundantes que el operador ingresó. Predecir el resultado de cada comando antes de ejecutarlo.
+Ahora, en Passage, al realizar búsquedas, los espacios ingresados por el operador también se conservan. Antes de ejecutar cada comando, es posible predecir el resultado de ese comando.
 
-| Comando | Versión de trabajo | Versión con la línea alterada |
+| Comando | Versión en funcionamiento | Versión con la línea modificada |
 | --- | --- | --- |
-| `python3 -m unittest -v test_orders` | Cuatro pruebas pasan | Las mismas cuatro pruebas pasan |
-| `python3 check_readonly.py` | Registros preservados | Registros preservados |
-| `python3 orders.py --store passage --number ' a-17 '` | “Enviado”, salida 0 | “Pedido no encontrado”, salida 1 |
+| `python3 -m unittest -v test_orders` | Todos los 4 pruebas pasan. | Las mismas cuatro pruebas pasan. |
+| `python3 check_readonly.py` | Los registros no han cambiado. | Los registros no han cambiado. |
+| `python3 orders.py --store passage --number ' a-17 '` | «Enviado», código de salida 0 | «Pedido no encontrado», código de salida 1 |
 
-Las pruebas existentes ingresan un número con espacios solo en Depot. En Passage usan un número sin espacios. La comprobación de solo lectura pregunta si los registros han cambiado. Registre ambas versiones, la entrada y los resultados en el registro de aceptación Markdown en `md_protocols/`.
+Las pruebas existentes ingresan el número con espacios únicamente en el Depot. En el Passage, el número se ingresa sin espacios. El script `check_readonly.py` verifica si los registros relacionados con los pedidos han cambiado después de la búsqueda. Se registran tanto las versiones de `orders.py`, como el comando utilizado para encontrar el número con espacios, así como las respuestas del programa, en formato Markdown en el directorio `md_protocols/`.
 
-**¿De dónde debería obtener el resultado esperado la quinta prueba?** Supongamos que la prueba deriva el código de salida esperado del mismo `find_status` roto. La función devuelve `None`, por lo que la prueba espera el código de salida 1. Compare dos comprobaciones para `passage / " a-17 "`.
+**¿De dónde deberíamos tomar la referencia para la quinta prueba?** Supongamos que la prueba calcula el código esperado basándose en el resultado de la función `find_status`. Esta función devolverá `None`, y la prueba asumirá que debemos esperar a que se ejecute el código 1. Para `passage / " a-17 "`, comparemos las dos formas de verificarlo.
 
-```{.text .ascii-diagram role="img" aria-label="La consulta con espacios falla. Una prueba que calcula el resultado esperado con la misma función pasa. La especificación y el registro exigen Enviado y código 0, por lo que la prueba independiente detecta el fallo."}
-passage / " a-17 "  -->  Pedido no encontrado, salida 1
+```{.text .ascii-diagram role="img" aria-label="El error genera el código de salida 1. El valor esperado, calculado mediante el mismo procedimiento, también es 1, y por lo tanto el test pasa. La especificación para A-17 requiere un valor de 0 y “Enviado”. Por lo tanto, un test independiente falla."}
+passage / " a-17 "  -->  “Pedido no encontrado”, código 1
   |
   +--> Resultado esperado obtenido del mismo find_status
-  |    Pedido no encontrado, salida 1 --> la prueba no detecta el fallo
+  |    “Pedido no encontrado”, código 1  --> la prueba no detecta el fallo
   |
-  +--> Resultado esperado según la especificación y la ficha de A-17
-       Enviado, salida 0        --> la prueba detecta el fallo
+  +--> Resultado previsto según la especificación y el pedido A-17
+       “Enviado”, código 0             --> la prueba detecta el fallo
 ```
 
-La especificación dice ignorar los espacios circundantes. El registro Passage para A-17 dice “Enviado”. Compruebe tanto el texto como el código de salida 0.
+La especificación exige ignorar los espacios al principio y al final del número de pedido. En Passage, el estado de A-17 es «Enviado». Comprueba que se muestre ese mensaje y que el código de salida sea 0.
 
-### Una quinta prueba para Passage {#agent-regression-suite}
+### Una quinta prueba para los espacios al principio y al final del número de pedido {#agent-regression-suite}
 
-Agregue este método al final de la clase `OrderLookupTests` en el [Archivo original de cuatro pruebas](#agent-script-parity). Mantenga la línea alterada en `orders.py` para la primera ejecución.
+En la versión experimental de `orders.py`, la función `find_status` almacena espacios al final de los números de los pedidos cuando se realiza la búsqueda en la tienda Passage. Cuatro pruebas anteriores han superado este problema. Se debe mantener este problema en el código hasta que se realice nuevamente la primera prueba. Añade el método que se indica a continuación al final de la clase `OrderLookupTests`, en el archivo [test_orders.py](#agent-script-parity) con las cuatro pruebas.
 
 ```python
     def test_spaces_in_passage_input(self):
         self.check_lookup("passage", " a-17 ", "Enviado", 0)
 ```
 
-Ejecutar `python3 -m unittest -v test_orders`. Solo falla la nueva prueba: el comando de búsqueda salió con el código 1 en lugar de 0. Restaurar `key = number_key(number)` y ejecutar la suite de nuevo. Los cinco ya pasaron. Copie el `test_orders.py` actualizado del experimento en su proyecto junto con el `orders.py` en funcionamiento y vuelva a ejecutar las pruebas allí. Utilice esta suite para comprobar los cambios posteriores.
+Ejecuta `python3 -m unittest -v test_orders`. De los cinco pruebas, solo el nuevo falla. El orden de búsqueda devuelve el código 1 en lugar de 0. Restaura la línea `key = number_key(number)` y ejecuta la prueba nuevamente. Ahora, todos los cinco pruebas han sido ejecutados. Mueve el archivo `test_orders.py` actualizado desde la copia experimental al proyecto de trabajo, junto con el archivo `orders.py` corregido. Ejecuta las pruebas allí nuevamente. Con este conjunto de pruebas, puede verificar los siguientes cambios.
 
-!!! result-check "Cómo verificar el resultado"
-    Comprueba que la prueba falla por la infracción de la regla y pasa tras la corrección. Un fallo de preparación del entorno no demuestra que la prueba detecte el defecto.
+!!! result-check "Cómo comprobar el resultado"
+    Abre el informe `unittest` para `test_spaces_in_passage_input`. La prueba debe fallar porque la búsqueda en Passage maneja mal los espacios iniciales o posteriores en el número de pedido. Si falla al importar el módulo, nunca llega tan lejos como la búsqueda.
 
-### ¿Quién verifica al verificador? {#agent-verifier-audit}
+### Cómo evaluar las propias pruebas de aceptación {#agent-verifier-audit}
 
 !!! principle "Principio de ingeniería"
-    Una prueba demasiado estricta puede rechazar una solución válida. **Verifica el comportamiento acordado y deja margen para distintas implementaciones válidas.** Así el algoritmo interno puede cambiar sin alterar los criterios de aceptación.
+    Una prueba demasiado estricta puede rechazar una solución correcta. **Se debe verificar el comportamiento descrito en las especificaciones. Por ejemplo, si solo es importante tener un estado para el pedido, entonces está aceptable utilizar tanto una búsqueda por fuerza bruta como una búsqueda basada en índices.** En este caso, cambiar el algoritmo internamente no requiere reescribir los criterios de aceptación.
 
-Dale al implementador la especificación y las pruebas regulares. Antes de la aceptación, seleccione una entrada adicional y elabore la respuesta esperada de los registros de origen. Puede delegar esto a un agente en una sesión separada. Verifique la expectativa contra el acuerdo del operador.
+Dale al agente responsable de la aceptación las especificaciones y las pruebas existentes. Las cinco pruebas ya cubren todas las combinaciones posibles de los dos números de tienda y los números de pedido A-17 y B-04. Para una verificación independiente, variar una condición de entrada más además de las permitidas por las especificaciones. En una sesión separada, pídele a otro agente que determine el estado esperado a partir de los registros de pedido originales. Compara esa respuesta con las reglas de búsqueda acordadas con el operador.
 
-Utilice una copia de trabajo limpia para probar **la versión que pretendes lanzar**. El verificador suministra entradas y lee el código de salida y salida. Mantenga las referencias y el informe bajo su control. El programa que se está probando puede escribir en su propio directorio de trabajo.
+**Se realiza la prueba con dos espacios.** En el directorio que contiene los archivos `orders.py` y `test_orders.py`, busca el valor `b-04` en Depot, teniendo dos espacios a cada lado. En Bash, las comillas preservan los espacios en los argumentos. Imprime el código de salida inmediatamente después de la búsqueda.
 
-Si un agente propone una respuesta esperada diferente, verifique con el propietario del requisito si la regla ha cambiado.
+```sh
+python3 orders.py --store depot --number '  b-04  '
+echo $?
+```
 
-| Cómo puede fallar el control | Cómo atraparlo antes de su lanzamiento |
+Según la especificación, ni los espacios en los extremos ni las diferencias entre mayúsculas y minúsculas deben afectar a la búsqueda. El pedido B-04 de Depot está «En preparación». El comando debe mostrar ese texto y terminar con el código 0.
+
+**¿Detectan las cinco pruebas que solo se recorta parte de los espacios?** En una copia aparte, con Python 3.9 o posterior, busca `number_key` y sustituye `text.strip().casefold()` por `text.removeprefix(" ").removesuffix(" ").casefold()`. La expresión nueva quita como máximo un espacio de cada extremo. Ejecuta `python3 -m unittest -v test_orders` y repite la búsqueda con dos espacios a cada lado. Las cinco pruebas pasan, pero la búsqueda muestra «Pedido no encontrado» y termina con el código 1. Restaura `text.strip().casefold()` y comprueba que el caso adicional vuelva a funcionar. Conserva las cinco pruebas originales para los próximos ejercicios.
+
+Prueba **la versión que tiene intención de lanzar** en una carpeta limpia del código fuente. Por ejemplo, eche un vistazo al commit de Git correspondiente sin realizar ninguna modificación local. Haz que el ejecutor de pruebas envíe el número de pedido a `orders.py`, capture el estado y el código de salida, y compara ambos con los valores esperados. Dale al programa sometido a prueba una carpeta separada para sus archivos. Esa carpeta no debe tener ninguna forma de cambiar las respuestas esperadas o el informe final.
+
+Si el agente sugiere que el estado esperado del pedido debería cambiarse durante las pruebas, pídele al responsable del soporte que confirme si las reglas para la búsqueda han cambiado, o si el propio pedido ha cambiado.
+
+| ¿Cómo puede fallar la comprobación? | Cómo detectarlo antes de su lanzamiento |
 | --- | --- |
-| Acepta un programa con un defecto conocido | Ejecutar ambas versiones del experimento. La consulta de control debe distinguirlos. |
-| Rechaza un programa correcto | Suponga que la búsqueda construye un índice por tienda y número por adelantado. Si la especificación promete el estado correcto, tanto un índice como una exploración de fila deben pasar. Requerir un recuento de llamadas interno particular necesita una justificación separada. |
+| Se aceptó un programa que tenía un error conocido. | Busca `" a-17 "` en Passage con las dos versiones. La defectuosa mostrará «Pedido no encontrado» y la corregida mostrará «Enviado». |
+| Se rechazó un programa correcto. | Imagina que el mecanismo de búsqueda crea un índice basado en la tienda y en el número de veces que se debe llamar a una función determinada. Si la especificación promete un estado correcto, entonces la prueba debe tener en cuenta tanto el índice como la lista de elementos que se están probando. La necesidad de llamar a una función un cierto número de veces debe ser justificada por separado. |
 
-Un caso adicional válido se deriva de un acuerdo con el usuario. Si la especificación no dice nada sobre scripts internos, una prueba oculta con una nueva regla de script impone un requisito después del hecho. Un caso perdido tampoco te dice nada sobre la intención del desarrollador. *Hacking de recompensas* significa obtener una puntuación alta aprovechando el mecanismo de evaluación mientras que el objetivo subyacente permanece insatisfecho. Una brecha entre los resultados públicos y los resultados retenidos es una razón para investigar.
+El acuerdo con el usuario permite decidir si una prueba adicional es justa. Si la especificación no dice nada sobre los guiones dentro del número de pedido, una prueba oculta que imponga una regla sobre ellos introduce un requisito a posteriori. Que se haya omitido un caso tampoco revela las intenciones del autor. El término *reward hacking* describe cómo se puede aprovechar la forma de evaluar para conseguir una puntuación alta sin resolver la tarea real. Una diferencia entre los resultados de las pruebas públicas y los de las reservadas justifica investigar la causa.
 
 !!! analogy "Analogía cotidiana"
-    Después de una reparación de maleta, alguien levanta la caja vacía por su mango, luego rueda la caja cargada sobre sus ruedas. Ambos controles pasan, sin embargo, el mango se desprende cuando levantan la caja cargada. Un cliente espera razonablemente levantarlo con sus pertenencias dentro. Esa combinación pertenece al control. El color de los tornillos no influye en la resistencia del mango.
+    Imagina que acabas de reparar una maleta. La levantas vacía por el asa, la llenas y la llevas rodando. Ambas pruebas salen bien. Sin embargo, al levantarla llena, el asa se afloja. Quien compra una maleta espera poder levantarla con todo el equipaje dentro. Para comprobar si el asa resiste esa carga, hay que levantar la maleta llena. El color de los tornillos no influye en la resistencia del asa.
 
-Anexar la revisión y el resultado real al registro de aceptación en `md_protocols/` y dar soporte a un breve resumen. La misma nota corta te ayudará si necesitas abrir una sesión nueva. [Qué mantener en contexto](#agent-context) · [Cómo registrar resultados verificados](#agent-work-journal)
+Registra la revisión probada y la respuesta real en el registro de aceptación, en la carpeta `md_protocols/`. Envía un resumen breve a los departamentos de soporte. Si otro agente toma el control, dele el [contexto de la tarea](#agent-context) y el [registro de las comprobaciones completadas](#agent-work-journal).
 
-!!! result-check "Cómo verificar el resultado"
-    Considera otra implementación con el mismo comportamiento. Si la prueba la rechaza, identifica el requisito incumplido o elimina la restricción innecesaria.
+Hemos determinado qué es lo que devuelve el programa. El siguiente capítulo muestra [cómo verificar si las pruebas del agente detectarían una respuesta incorrecta](#agent-test-audit).
+
+!!! result-check "Cómo comprobar el resultado"
+    Imagina reemplazar el bucle sobre los pedidos por una búsqueda por índice. Si la prueba comienza a fallar, a pesar de que los mensajes y los códigos de salida se mantienen iguales, ¿qué requisito realmente se está verificando? Si la especificación deja que el algoritmo de búsqueda sea decidido por el desarrollador, eliminen la dependencia de esa opción en la prueba.

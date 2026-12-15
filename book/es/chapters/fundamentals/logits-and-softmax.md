@@ -1,41 +1,45 @@
 # De los logits a las probabilidades {#logits-softmax}
 
-## Logits {#logits}
+## Los logits como puntuaciones de los posibles tokens siguientes {#logits}
 
-Tras aplicar la [atención](#8-attention-self-attention) y las demás transformaciones, el modelo usa la representación de la última posición para calcular los **logits**, una puntuación por cada token del vocabulario.
+Después de las [capas de atención](#8-attention-self-attention) y otras transformaciones, el modelo tiene una representación de la última posición. Utiliza esta representación para calcular los **logits**, que son puntuaciones numéricas para cada token del vocabulario.
 
-Un vocabulario de 32 000 tokens da lugar a 32 000 puntuaciones. Pueden ser negativas. Por ejemplo, si son −1 y −4, el modelo favorece al primer token.
+Con un vocabulario de 32 000 tokens, el modelo produce 32 000 logits en cada paso de generación. Los logits pueden ser negativos. Por ejemplo, dadas las puntuaciones de -1 y -4, el modelo favorece al primer token.
 
 !!! analogy "Analogía cotidiana"
-    Un jurado ha anotado tres puntuaciones, 9.5, 3.2 y −1.7. Está claro quién va primero. Para elegir al ganador por sorteo en función de las puntuaciones, hay que convertirlas antes en probabilidades.
+    Imagina un panel de jueces que anota puntuaciones de 9.5, 3.2 y -1.7. Ya se puede adivinar quién está por delante. Para elegir al ganador al azar, basándose en estas puntuaciones, primero es necesario convertir los mismos en probabilidades.
 
-[Softmax](#softmax) convierte los logits finitos en probabilidades que suman 1 y conserva el orden de los candidatos. Durante la generación, la [temperatura](#21-temperature), el [sesgo de logits](#71-logit-bias) y la [penalización por repetición](#51-repeat-penalty) pueden modificar los propios logits. El [orden de las operaciones](#12-sampler-chain) depende de la configuración.
+[Softmax](#softmax) convierte logits finito en probabilidades que suman 1 y preserva la clasificación de los candidatos. Durante la generación, [temperatura](#21-temperature), [sesgo de logits](#71-logit-bias) y [Sanciones de repetición](#51-repeat-penalty) pueden cambiar el logits ellos mismos. La configuración determina [El orden de las operaciones](#12-sampler-chain).
 
-## Softmax {#softmax}
+## Cómo convierte softmax las puntuaciones de los tokens en probabilidades {#softmax}
 
-Softmax convierte los [logits](#logits){.term-link} finitos en **probabilidades** positivas cuya suma es 1.
+Softmax convierte los [logits](#logits){.term-link} finitos en **probabilidades** positivas, cuyo sumatorio es igual a 1.
 
 ```
 P(token_i) = exp(logit_i) / Σ exp(logit_j)
 ```
 
-A mayor logit, mayor probabilidad. La diferencia entre dos logits determina el cociente de sus probabilidades. Sumar 7 a todos los logits multiplica el numerador y cada término del denominador por el mismo factor, `exp(7)`. Ese factor se cancela y las probabilidades se mantienen.
+Cuanto mayor sea el logit, mayor será la probabilidad. Para saber **cuántas veces más probable es que un candidato sea más probable que otro**, se divide la probabilidad de cada candidato entre sí. Cada candidato tiene el mismo denominador de softmax, por lo que esto se cancela. Consideremos A y B, con logits de 3 y 2 respectivamente.
+
+`P(A) / P(B) = exp(3) / exp(2) = exp(3 − 2) = exp(1) ≈ 2.72`.
+
+Añadir otro candidato con un logit finito aumenta el denominador. Las probabilidades de que tanto A como B ocurran disminuyen, pero su relación permanece igual. Todo depende únicamente de la diferencia entre los dos logits.
+
+Añadir 7 a cada logit multiplica el numerador y cada término del denominador por el mismo factor, `exp(7)`. Este factor se cancela, dejando las probabilidades sin cambios.
 
 !!! analogy "Analogía cotidiana"
-    Ana tiene tres boletos para un sorteo y Bruno tiene uno. Si duplicas los boletos de cada uno, sus probabilidades siguen siendo ¾ y ¼. La **exponencial** de cada puntuación equivale al número de boletos. Sumar la misma cantidad a todos los logits multiplica el número de boletos de cada participante por el mismo factor.
+    Imagina que Ana tiene tres boletos para un sorteo y Boris tiene uno. Si duplicamos el número de boletos de cada uno, sus probabilidades de ganar siguen siendo ¾ y ¼. En softmax, la **exponencial de cada logit** hace las veces de número de boletos. Sumar la misma constante a todos los logits multiplica todos esos recuentos por el mismo factor.
 
-Cuando T > 0, se divide cada puntuación por la temperatura T. Si los candidatos son los mismos, T < 1 acentúa la ventaja de los primeros y T > 1 aplana la distribución. Al acercarse T a cero, la probabilidad se concentra en los máximos. En la decodificación normal de llama.cpp, T = 0 activa la selección voraz.
+Cuando la temperatura T es positiva, el decodificador divide el logit de cada token por T. Para un conjunto fijo de candidatos, T < 1 acentúa la ventaja de los que van en cabeza y T > 1 aplana la distribución. A medida que T se acerca a cero, la probabilidad se concentra en los candidatos con la puntuación máxima. En la configuración habitual de llama.cpp, T = 0 activa la decodificación voraz.
 
-En la cadena llama.cpp predeterminada, la temperatura viene después de top-P. Moviéndolo antes de que el filtro pueda cambiar qué tokens sobreviven. [Ejemplo numérico](#12-sampler-chain)
+En llama.cpp, la temperatura predeterminada se establece después de «top-P». Mover la temperatura antes de este filtro podría cambiar los tokens que realmente permanecerán en el conjunto. [Ejemplo numérico](#12-sampler-chain)
 
 ```text
 texto → tokenizador → ID → vectores → capas → logits de la siguiente posición
-                                                       ↓
-                              restricciones y ajustes de la puntuación
-                                      ├─ voraz → candidato de mayor puntuación
+                                 restricciones y ajustes de las puntuaciones
+                                      ├─ voraz → candidato mejor puntuado
                                       └─ muestreo → distribución → sorteo
-                                                       ↓
-                            ID elegido → más texto → siguiente paso
+                             ID elegido → más texto → siguiente paso
 ```
 
-Para la decodificación voraz basta con comparar puntuaciones, ya que softmax conserva su orden. El muestreo aleatorio necesita probabilidades. Para ver el orden de los filtros y cuándo se recalculan las probabilidades, consulta la [cadena de muestreo del entorno de ejecución](#12-sampler-chain).
+Para una selección cuidadosa, es suficiente comparar las puntuaciones. La función softmax mantiene el orden de estas puntuaciones. En el caso de una selección aleatoria, se necesitan probabilidades. Para obtener más detalles sobre el orden de los filtros y el recálculo de las probabilidades, véase [la cadena de latencia específica](#12-sampler-chain).

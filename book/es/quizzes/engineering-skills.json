@@ -1,0 +1,132 @@
+{
+  "skill-priorities": {
+    "options": [
+      "Cuánto tiempo tardó cada controlador en leer el recuento",
+      "¿Cuántas veces se ha asignado el mismo casillero para el mismo período?",
+      "Si ambos clientes ven cero taquillas disponibles después de la reserva",
+      "¿Cuántas taquillas están libres después de un reinicio?"
+    ],
+    "questions": [
+      {
+        "prompt": "Dos controladores de solicitudes ven el mismo armario disponible. Cada uno confirma una reserva y guarda un recuento de cero taquillas libres. Una prueba comprueba solo el recuento final. ¿Qué más debería comprobar?",
+        "answers": [1],
+        "explanation": "Las escrituras simultáneas pueden hacer que el conteo parezca correcto. Dos reservas activas para el mismo casillero y ranura de tiempo exponen la violación."
+      },
+      {
+        "prompt": "Para reproducir el error, ambos controladores deben leer el valor inicial antes de que cualquiera de ellos cambie ese valor. ¿Qué observación confirma que esto ocurrió?",
+        "options": [
+          "Ambos clientes enviaron solicitudes en el mismo milisegundo",
+          "En el registro de actividad, ambas operaciones se completaron en el mismo tiempo",
+          "El servidor registró ambos valores antes de que se realizara la primera operación de escritura",
+          "Ambas solicitudes fueron enviadas a instancias diferentes del servicio"
+        ],
+        "answers": [2],
+        "explanation": "Los timestamps de las solicitudes y el número de servidores no indican el orden en el que se realizaron las operaciones en la base de datos. Es necesario conocer cuándo cada controlador leyó y escribió el valor compartido."
+      }
+    ]
+  },
+  "skill-practice": {
+    "options": [
+      "Preparar una plantilla de comando para múltiples versiones del profiler",
+      "Medir nuevamente el mismo conjunto de parámetros en un conjunto de datos más grande",
+      "Comparar la lista de llamadas lentas con el informe de una versión anterior",
+      "Diferenciar entre la lectura prolongada de datos y el tiempo de espera del servicio, basándose en las mediciones"
+    ],
+    "questions": [
+      {
+        "prompt": "El ingeniero puede ejecutar el profiler, pero generalmente pide al agente que determine por qué la búsqueda se ha desacelerado. ¿Qué tarea está siendo entrenada con la habilidad faltante?",
+        "answers": [3],
+        "explanation": "El diagnóstico requiere identificar las posibles causas. Ejecutar la herramienta es útil cuando está claro qué resultados afectarán el resultado final."
+      },
+      {
+        "prompt": "El operador debe decidir, en un plazo de unos minutos, si es seguro realizar una reimportación del proceso de importación interrumpido. ¿Cómo se debe prepararse para esta decisión?",
+        "options": [
+          "Se deben verificar los resultados después de una operación de escritura parcial en las copias de los datos",
+          "Se deben recopilar las instrucciones necesarias para cada formato, según la lista de referencia del operador",
+          "Se deben comparar las duraciones de dos importaciones exitosas en una base de datos vacía",
+          "Se debe manejar la situación en la que el archivo original se pierda después de que el proceso de descarga se interrumpa"
+        ],
+        "answers": [0],
+        "explanation": "La principal incertidumbre radica en los registros ya procesados. Realizar una reimportación después de una operación de escritura parcial nos permite verificar si habrá algos huecos o duplicados en los resultados."
+      }
+    ]
+  },
+  "core-skills": {
+    "options": [
+      "Comparar las condiciones para realizar la operación en la documentación de la versión actual de la base de datos",
+      "Tomar como referencia otra solicitud de otro proyecto que utilice una base de datos diferente",
+      "Replique el orden peligroso de ejecución de las dos consultas utilizando datos de prueba",
+      "Comparar el tiempo necesario para dos ejecuciones consecutivas bajo condiciones normales de carga"
+    ],
+    "questions": [
+      {
+        "prompt": "Un desarrollador percibe un riesgo cuando dos solicitudes actualizan la misma fila de la base de datos al mismo tiempo. No están seguros de cómo maneja la versión de la base de datos en uso este caso. ¿Qué dos acciones les ayudarán a elegir una solución?",
+        "answers": [0, 2],
+        "explanation": "Las promesas precisas del sistema y la verificación de la secuencia correcta de eventos se complementan mutuamente. Las ejecuciones consecutivas no indican ninguna interacción entre las dos consultas simultáneas."
+      },
+      {
+        "prompt": "El agente escribió el convertidor de fechas. Como desarrollador, ¿puede demostrar que entiende cómo manejar datos de entrada incorrectos por sí mismo?",
+        "options": [
+          "Enumere los parámetros de la llamada a la función en memoria",
+          "Predecir y determinar quién será responsable de manejar las fechas incorrectas",
+          "Comparar la estructura del convertidor con la de los módulos vecinos del proyecto",
+          "Demuestre que el formato de las fechas es consistente en varias exportaciones exitosas"
+        ],
+        "answers": [1],
+        "explanation": "El resultado predicho conecta los datos de entrada con el proceso de toma de decisiones. Las similitudes externas en el código y los casos exitosos no revelan cómo se maneja el error."
+      }
+    ]
+  },
+  "independence": {
+    "options": [
+      "Para evaluar la independencia del desarrollador, todavía es necesario medir el tiempo que se tardó en ingresar el comando",
+      "Se puede considerar que el agente ha completado por completo su tarea de determinar los motivos de la falla",
+      "El desarrollador eligió y verificó las hipótesis por sí mismo",
+      "Este ejemplo demuestra que el desarrollador está listo para manejar cualquier incidente de forma independiente"
+    ],
+    "questions": [
+      {
+        "prompt": "El propio desarrollador eligió los dos motivos de la falla y decidió qué eventos comparar. El agente recordó al equipo el proceso de lectura del diario de registros. Después de iniciar el proceso, el desarrollador rechazó uno de los motivos. ¿Cuál es la conclusión basada en esto?",
+        "answers": [2],
+        "explanation": "Se sabe en qué etapa se necesitaba la guía. La decisión sobre qué comparar y cómo interpretar los resultados fue tomada por el propio desarrollador. Todavía es demasiado pronto para generalizar esto a todos los incidentes."
+      },
+      {
+        "prompt": "Después de varias correcciones en un módulo conocido, un desarrollador se da cuenta de que solo puede sugerir las causas de un fallo después de leer la respuesta del agente. ¿Cómo puede probar su capacidad para diagnosticar fallos de forma independiente?",
+        "options": [
+          "Escribir hipótesis y pruebas antes de recibir consejos sobre problemas similares",
+          "Después de analizar la situación, cierre el cuadro de diálogo y restaure la secuencia de sugerencias del agente",
+          "Comparar el número de solicitudes enviadas al agente durante semanas, con diferentes conjuntos de problemas",
+          "Pedirle a otro agente que evalúe la completitud del informe en relación con el fallo anterior"
+        ],
+        "answers": [0],
+        "explanation": "Empieza a analizar sus propias hipótesis varias veces. Repetir la explicación que ya se ha leído ayuda a probar otra capacidad."
+      }
+    ]
+  },
+  "reading-docs": {
+    "options": [
+      "Se envían dos bytes con la confirmación del final de la solicitud en la primera llamada",
+      "Se envían tres bytes con la confirmación del final de la solicitud en la segunda llamada",
+      "Se envían seis bytes con la confirmación del final de la solicitud en la tercera llamada",
+      "Se envían seis bytes con la confirmación del final de la solicitud en la cuarta llamada"
+    ],
+    "questions": [
+      {
+        "prompt": "De acuerdo con el contrato de flujo de red, se permite un bloque corto. Cuando la longitud de la solicitud es positiva, se devuelve una respuesta vacía. Para solicitudes de 4 bytes, las respuestas son «ab», «c», «def». Después de eso, se devuelve una respuesta vacía. ¿Qué debería recibir el importador?",
+        "answers": [3],
+        "explanation": "Se enviaron tres respuestas no vacías, lo que suma 2 + 1 + 3 = 6 bytes. Solo en la cuarta llamada se indicó que el proceso había terminado."
+      },
+      {
+        "prompt": "El agente se refiere al ejemplo de lectura de un archivo local. La aplicación utiliza el mismo método para manejar el flujo de datos en red. Después de que se envíe la primera parte de los datos, se indica que ha pasado el tiempo de espera. ¿Cómo podemos determinar si la descarga puede considerarse exitosa?",
+        "options": [
+          "Comparar la longitud de la parte enviada con la longitud del último bloque en el ejemplo del agente",
+          "Comparar el contrato del flujo de datos en red en esta versión, y reproduzca la situación de tiempo límite",
+          "Repetir el proceso de lectura del archivo local con el mismo tamaño de búfer",
+          "Comparar los nombres de los argumentos de ambos métodos, así como la longitud de la parte guardada"
+        ],
+        "answers": [1],
+        "explanation": "Tener el mismo nombre del método no garantiza que el significado de la respuesta sea el mismo. En el contrato descompuesto, el final del tiempo de espera no significa el fin del flujo de datos."
+      }
+    ]
+  }
+}

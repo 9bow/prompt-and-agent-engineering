@@ -1,196 +1,206 @@
 # Entrenamiento y adaptación de un modelo {#iii}
 
-Para una primera lectura, concéntrate en [La tarea que un modelo aprende durante el entrenamiento](#pretraining-next-token) y [Cómo los ejemplos de instrucciones cambian sus respuestas](#21-instruction-tuning-instruction-following). Luego pasa a [Definir tu propia tarea](#task-acceptance). Los métodos de adaptación a continuación son útiles al elegir o ajuste fino un modelo.
+En la primera lectura, fíjate en [qué aprende un modelo durante el preentrenamiento](#pretraining-next-token) y [cómo cambian sus respuestas al entrenarlo con ejemplos de instrucciones](#21-instruction-tuning-instruction-following). Después, pasa a [definir tu propia tarea](#task-acceptance). Vuelve a los métodos de entrenamiento y adaptación cuando necesites elegir un modelo o ajustarlo.
 
-## Aprender a predecir el siguiente token (pérdida, loss) {#pretraining-next-token}
+## Cómo aprende un modelo a predecir el siguiente token {#pretraining-next-token}
 
-Durante la **preentrenamiento** autorregresiva, un modelo aprende a continuar con el texto. El texto en sí proporciona los tokens de destino, una forma de *Aprendizaje auto-supervisado*. Supongamos que “Snow falls tonight” es exactamente tres tokens. El **entradas** para pérdidas informáticas son los dos primeros tokens ("Snow", "falls"). Los **objetivos** son los tokens que los siguen ("falls", "tonight"). Las probabilidades a continuación son ilustrativas.
+En el **preentrenamiento** autorregresivo, el modelo aprende a continuar un texto. El propio texto proporciona los tokens que debe predecir. Esta forma de obtener ejemplos de entrenamiento se llama *aprendizaje autosupervisado*. Supongamos que «Snow falls tonight» se divide en exactamente tres tokens. Para calcular la pérdida, tomamos los dos primeros («Snow», «falls») como **entradas** y los que les siguen («falls», «tonight») como **objetivos**. Las probabilidades de la tabla son ilustrativas.
 
-| Texto visible en esta posición | Siguiente token real | Probabilidad asignada | Pérdida en bits |
+| Prefijo visible | Token que viene a continuación | Probabilidad que le asigna el modelo | Pérdida en bits |
 | --- | --- | --- | --- |
 | Snow | falls | 1/2 | −log₂(1/2) = 1 |
 | Snow falls | tonight | 1/8 | −log₂(1/8) = 3 |
 
-Incluso si el modelo hubiera preferido “derretimientos” en la primera posición, ve el prefijo true “Snow falls” en la segunda posición de entrenamiento. Este es *El forzamiento docente*. Un máscara causal permite que ambas posiciones se calculen en una pasada sin mirar hacia adelante en el siguiente token.
+Durante el entrenamiento con «Snow falls tonight», el modelo podría preferir «melts» después de «Snow». Aun así, para predecir la tercera palabra recibe el prefijo real «Snow falls». Esta técnica se llama *teacher forcing*. La máscara causal permite calcular las dos predicciones en una sola pasada sin que ninguna posición vea el token que le corresponde predecir.
 
-Con un token objetivo conocido, la pérdida en una posición es `−log p`, donde `p` es la probabilidad asignada a ese token. Una probabilidad más baja da una pérdida mayor. Esto es entropía cruzada para un objetivo conocido, o probabilidad logarítmica negativa (NLL). Durante el entrenamiento, el optimizador utiliza el gradiente de pérdida para ajustar los pesos del modelo.
+Si cada posición del texto de entrenamiento tiene un solo token objetivo, su pérdida (loss) es `−log p`, donde `p` es la probabilidad que el modelo asigna a ese token. Cuanto menor es la probabilidad, mayor es la pérdida. Es la entropía cruzada con un objetivo codificado como vector one-hot, también llamada log-verosimilitud negativa (NLL).
 
-**De la pérdida a [perplejidad](#12-perplexity).** Con logaritmos base-2 la pérdida media en la tabla es `(1 + 3) / 2 = 2` bits. Elevar 2 a ese poder da 4. Con los logaritmos naturales la pérdida media es `ln 4` nats. La operación inversa da el mismo resultado, `exp(ln 4) = 4`. [Modelado de lenguaje causal](https://huggingface.co/docs/transformers/tasks/language_modeling), [calcular perplejidad](https://huggingface.co/docs/transformers/perplexity)
+**¿Cómo aprende el modelo a partir de la pérdida?** Los pesos del modelo son valores ajustables, como los coeficientes que transforman un vector de entrada en una consulta Q. El gradiente indica cómo variaría la pérdida si modificáramos ligeramente cada peso. El optimizador usa esa información para ajustar los pesos para reducir la pérdida.
 
-**¿Qué cambia en SFT y generación?** El ajuste fino supervisado puede usar pares de respuesta instruction-reference. Después de “Nombrar la precipitación en ‘Snow falls tonight,’” la respuesta objetivo podría ser “nieve”. En la capacitación de solo finalización, los tokens de pregunta proporcionan contexto mientras que la pérdida se calcula en los tokens de respuesta. En el tiempo de inferencia ordinario, no hay un objetivo de referencia o actualización de peso. El decodificador selecciona un nuevo token, que se une al prefijo para el siguiente paso. [Modos SFT](https://huggingface.co/docs/trl/sft_trainer)
+Aquí «peso» tiene dos sentidos. Los coeficientes que intervienen en el cálculo de Q quedan almacenados en el modelo entrenado. En cambio, los pesos de atención, como 3/4 y 1/4 en el apartado 8, se calculan de nuevo para cada entrada.
+
+**De la pérdida a la [perplejidad](#12-perplexity).** Con logaritmos en base 2, la pérdida media de la tabla es `(1 + 3) / 2 = 2` bits. Al elevar 2 a esa potencia obtenemos 4. Con logaritmos naturales, la pérdida media es `ln 4` nats. La operación inversa da el mismo resultado, `exp(ln 4) = 4`. [Modelado causal del lenguaje](https://huggingface.co/docs/transformers/tasks/language_modeling) y [perplejidad](https://huggingface.co/docs/transformers/perplexity)
+
+**¿Qué cambia entre el ajuste fino supervisado (SFT) y la generación?** En el SFT puedes entrenar al modelo con pares de instrucciones y respuestas de referencia. Por ejemplo, a «¿Qué tipo de precipitación se menciona en “Esta noche nevará”?» le corresponde «nieve». Si calculas la pérdida solo sobre la respuesta, la pregunta aporta contexto y únicamente los tokens de la respuesta cuentan para la pérdida. Durante la generación habitual no hay respuesta de referencia y los pesos se mantienen fijos. Cada token elegido por el decodificador pasa a formar parte del prefijo del paso siguiente. [Modalidades de SFT](https://huggingface.co/docs/trl/sft_trainer)
 
 ```text
-posición             1                  2
-entrada              Snow               falls
-prefijo visible      Snow               Snow falls
-objetivo del corpus  falls              tonight
-pérdida              −log₂ P(falls)     −log₂ P(tonight)   (según el prefijo)
+posición         1                   2
+entrada          Snow                falls
+prefijo visible  Snow                Snow falls
+objetivo         falls               tonight
+pérdida          −log₂ P(falls)      −log₂ P(tonight)   (dado el prefijo)
 ```
 
 !!! analogy "Analogía cotidiana"
-    **Una tira de papel que cubre un ejercicio de dictado.** Un estudiante ve “Nieve” y apuesta por posibles continuaciones. El maestro revela la palabra real, “falls”. Cuanto menor sea la apuesta, mayor será la pérdida. Para la siguiente apuesta, el estudiante ve "Snow falls". Al escribir una historia de forma independiente, el estudiante continúa con las palabras que ellos mismos han escrito.
+    **Imagina que tapas el resto de una frase.** Un estudiante ve «Snow» y reparte sus apuestas entre las posibles palabras siguientes. El profesor destapa «falls». Cuanto menos haya apostado el estudiante por esa palabra, más pierde. Ahora vuelve a apostar con «Snow falls» a la vista. Cuando escriba su propio relato, tendrá que continuar a partir de las palabras que él mismo haya elegido.
 
 ---
 
-## 21. Ajuste y seguimiento de instrucciones {#21-instruction-tuning-instruction-following}
+## 21. Cómo enseñar al modelo a seguir instrucciones (instruction tuning) {#21-instruction-tuning-instruction-following}
 
-Un modelo base aprende a continuar con el texto. Una pregunta puede obtener una respuesta, otra pregunta en una lista o alguna otra continuación plausible. **Afinación de instrucciones** es un entrenamiento adicional que enseña al modelo a seguir instrucciones.
+Un modelo base aprende a continuar el texto que recibe. Ante una pregunta, puede responderla, añadir otra a la lista o generar cualquier otra continuación plausible. El **ajuste para seguir instrucciones** entrena al modelo con ejemplos de lo que se espera que haga cuando recibe una instrucción.
 
-**Por ingeniería de prompts.** Con un modelo de chat afinado, utilice el formato de mensaje que vio durante el entrenamiento. [Aplicando un plantilla de chat](#30-prompt-template-chat-template)
+**Qué implica para tus prompts.** Si usas un modelo de chat, presenta los mensajes en el formato que se utilizó durante el entrenamiento. [Cómo aplicar la plantilla de chat](#30-prompt-template-chat-template)
 
 ---
 
-## 22. RLHF, DPO y PPO {#22-rlhf-dpo-ppo}
+## 22. Aprendizaje a partir de preferencias humanas (RLHF, DPO y PPO) {#22-rlhf-dpo-ppo}
 
-Supongamos que dos respuestas abordan la misma pregunta. Un revisor prefiere el que indica la política de devolución del producto correctamente. Dicho par de preferencias puede usarse de diferentes maneras.
+Supongamos que un revisor compara dos respuestas a la misma pregunta y prefiere la que describa con precisión la política de devolución. Existen varias formas de entrenar un modelo utilizando ese par de datos.
 
-- En la **RLHF** clásica, las comparaciones humanas entrenan un modelo de recompensa. Obtiene nuevas respuestas, y un algoritmo de aprendizaje de refuerzo como **PPO** actualiza el modelo que las produce.
-- **DPO** ajusta directamente la fuerza con que la política favorece la respuesta elegida sobre la rechazada, en relación con un modelo de referencia. Los pares de preferencias etiquetados son suficientes para este objetivo, sin un modelo de recompensa separado o un bucle RL que genere nuevas respuestas. [DPO paper](https://arxiv.org/abs/2305.18290)
+- En el **aprendizaje por refuerzo con retroalimentación humana (RLHF)** clásico, las personas comparan pares de respuestas. Sus preferencias sirven para entrenar un modelo de recompensa que puntúa respuestas nuevas. Un algoritmo de aprendizaje por refuerzo como **PPO** usa esas puntuaciones para actualizar el modelo que genera las respuestas.
+- **DPO entrena directamente al modelo con pares de respuestas.** En cada par se indica cuál prefirió el evaluador. El objetivo es favorecer esa respuesta frente a la descartada, tomando como referencia las probabilidades de otro modelo. El método original prescinde de un modelo de recompensa independiente y de la generación de nuevas respuestas en cada ronda de aprendizaje por refuerzo. [Artículo sobre DPO](https://arxiv.org/abs/2305.18290)
 
 !!! analogy "Analogía cotidiana"
-    Podría entrenar a un juez sobre las preferencias de los comensales y luego hacer que el juez marque nuevos platos. O puede mostrar los pares de recetas de cocina e indicar cuál prefieren los comensales cada vez. Ambos enfoques dependen de lo que los comensales valoran.
+    Según las evaluaciones de los probadores, un juez puede ser entrenado para asignar puntuaciones a los nuevos platos. Otra opción es mostrar al chef un par de recetas, y luego ver qué receta se prefería en cada caso. Ambas procedimientos dependen de lo que realmente valoraron los probadores.
 
-El ajuste de preferencias cambia las respuestas y rechazos típicos. Una solicitud individual puede producir un error.
+El entrenamiento de las preferencias influye en las respuestas que un modelo tiende a dar y en las solicitudes que tiende a rechazar. Aun así, es posible que cometa errores en cualquier solicitud dada.
 
 ---
 
-## 23. Ajuste fino, LoRA y QLoRA {#23-fine-tuning-lora-qlora}
+## 23. Ajuste fino y adaptadores (LoRA y QLoRA) {#23-fine-tuning-lora-qlora}
 
-**Ajuste fino** es una formación adicional sobre datos especializados.
+El **ajuste fino** consiste en seguir entrenando un modelo ya entrenado con datos elegidos para una tarea o un ámbito concreto.
 
-- **ajuste fino completo** actualiza todos los pesos de modelo base entrenables. Todos los pesos, gradientes, estado del optimizador y cálculos intermedios necesitan memoria. Un modelo pequeño puede caber en un dispositivo. Para uno grande, los requisitos del dispositivo dependen del tamaño, la precisión, las longitudes de secuencia y la memoria disponible.
-- **LoRA (adaptación de bajo rango)** entrena actualizaciones de bajo rango para capas seleccionadas mientras congela los pesos base. El tamaño del adaptador depende del rango, el recuento de capas y las dimensiones de la matriz.
-- **QLoRA** entrena adaptadores en la parte superior de pesos cuantificados congelados. Sus autores demostraron el entrenamiento de adaptadores para un modelo de 65 mil millones de parámetros en un GB GPU 48. Los requisitos también dependen de la longitud de la secuencia y del tamaño del lote. [Dettmers et al., QLoRA](https://arxiv.org/abs/2305.14314)
+- El **ajuste fino completo** actualiza todos los pesos del modelo base. Para entrenarlo hace falta memoria para los pesos, los gradientes, el estado del optimizador y los resultados intermedios. Para un modelo pequeño puede bastar un solo dispositivo. En modelos más grandes, el número de dispositivos depende del tamaño del modelo, la precisión numérica, la longitud de las secuencias y la memoria disponible.
+- **LoRA (Low-Rank Adaptation)** mantiene fijos los pesos del modelo base y entrena pares de matrices que introducen ajustes de bajo rango en las capas elegidas. El tamaño del adaptador depende del rango, del número de capas y de las dimensiones de las matrices.
+- **QLoRA** mantiene fijos los pesos cuantizados del modelo base mientras se entrenan los adaptadores. Los autores consiguieron entrenar un adaptador para un modelo de 65 000 millones de parámetros en una sola GPU de 48 GB. La memoria necesaria depende también de la longitud de las secuencias y del tamaño del lote. [Dettmers et al., QLoRA](https://arxiv.org/abs/2305.14314)
 
-En una capa lineal con LoRA, la misma entrada `x` sigue dos trayectorias. La matriz base `W` permanece congelada. Actualizaciones de entrenamiento `A` y `B`. Para simplificar, ajuste la escala del adaptador a 1. La desactivación de un adaptador separado deja solo el camino superior.
+En una capa lineal con un adaptador LoRA, la entrada `x` toma dos caminos. La matriz base `W` se mantiene fija, mientras que el entrenamiento actualiza `A` y `B`. Para simplificar el ejemplo, establecemos el factor de escalado para la actualización en 1. Al desactivar el adaptador, solo queda el camino superior en el diagrama.
 
-```{.text .ascii-diagram role="img" aria-label="Una rama aplica la matriz fija W a la entrada. La otra aplica primero A y luego B. La capa suma los dos resultados."}
-           +--> W (fija) ------> W x ------+
-           |                               |
-Entrada x -+                               +--> (+) --> salida
-           |                               |
-           +--> A --> B -------> B (A x) --+
-                matrices entrenables
+```{.text .ascii-diagram role="img" aria-label="Una de las ramas aplica la matriz congelada W a la entrada. La otra rama aplica primero A y luego B. Las dos ramas se suman en el resultado final."}
+         +--> W (fija) --------> W x ------+
+         |                                 |
+Entrada x+                                +--> (+) --> salida
+         |                                 |
+         +--> A --> B ---------> B (A x) --+
+          matrices entrenables
 ```
 
-!!! analogy "Analogía cotidiana"
-    Sobre un plano de la ciudad colocas una lámina transparente con desvíos temporales. La ruta a la estación cambia aunque el plano siga intacto. Un desvío obsoleto puede incluso alargar el trayecto. Un adaptador LoRA también puede empeorar el resultado de una tarea conocida sin modificar los pesos de base.
+**¿Cuántos parámetros hay que entrenar?** Supongamos que tanto la entrada como la salida de una capa son vectores de 100 componentes. La matriz `W` contiene `100 × 100 = 10 000` coeficientes. En la rama inferior del diagrama, la matriz `A` reduce el vector de 100 componentes a 4 y la matriz `B` vuelve a ampliarlo a 100. Así podemos sumar la corrección a la salida de la rama superior.
 
-Primero defina las respuestas y comprobaciones esperadas. Proporcione una fuente actual si falta información. Si el modelo malinterpreta el formato, aclarar la instrucción y dar ejemplos. Cuando el mismo error persiste en casos representativos, considere probar ajuste fino. Las instrucciones y los ejemplos en contexto siguen siendo útiles después de la adaptación.
+El adaptador solo tiene `100 × 4 + 4 × 100 = 800` parámetros entrenables. La dimensión intermedia de 4 limita a 4 el rango de la matriz de actualización. La capa sigue usando los 10 000 pesos originales para calcular la salida, pero esos pesos permanecen fijos durante el entrenamiento del adaptador.
+
+!!! analogy "Analogía cotidiana"
+    Imagina que se ha aplicado una capa transparente sobre el mapa de la ciudad, con indicaciones de rutas alternativas temporales. La ruta hacia la estación de tren ha cambiado, aunque nada se ha eliminado del propio mapa. Una ruta alternativa obsoleta puede incluso prolongar el viaje. De manera similar, un adaptador LoRA separado puede empeorar los resultados en situaciones donde los pesos subyacentes permanecen inmutables.
+
+Antes de entrenar el modelo adicionalmente, prepara las preguntas de prueba y las respuestas esperadas. Si el modelo carece de datos relevantes, proporciónale la información necesaria (por ejemplo, las políticas de retorno actuales). Si la respuesta no sigue el formato requerido, aclare las instrucciones y muestra un ejemplo de una respuesta correcta. Cuando el modelo comete el mismo error repetidamente en los datos de prueba, podrá determinarse si es necesario realizar más entrenamiento. Las instrucciones y ejemplos presentes en las preguntas de prueba son útiles incluso después de que el modelo haya sido adaptado.
 
 ---
 
-## 24. Cuantización (GGUF, GPTQ, AWQ, EXL2) {#24-quantization-gguf-gptq-awq-exl2}
+## 24. Cuantización de pesos, GGUF, GPTQ, AWQ y EXL2 {#24-quantization-gguf-gptq-awq-exl2}
 
-La cuantificación reduce la precisión de las representaciones numéricas, como los pesos del modelo, para ahorrar memoria y acelerar potencialmente la inferencia.
+La cuantización reduce la precisión numérica de los pesos del modelo, para ahorrar memoria y, potencialmente, acelerar la inferencia.
 
 | Formato o método | Finalidad |
 | --- | --- |
-| GGUF | Un contenedor para pesos y metadatos. Los tensores pueden tener diferentes tipos, incluyendo F16 y tipos cuantificados. |
-| GPTQ | Cuantificación del peso después del entrenamiento con una aproximación del error |
-| AWQ | Cuantificación de peso informada por estadísticas de activación |
-| EXL2 | Formato ExLlamaV2 con tasas de bits flexibles |
+| GGUF | Contenedor para pesos y metadatos. Puede almacenar tensores de varios tipos, incluyendo tensores de tipo F16 y tensores cuantificados. |
+| GPTQ | Usa las entradas de la capa en los ejemplos de calibración para estimar cómo afectará el redondeo de los pesos a la salida. Cada vez que cuantiza un peso, ajusta los restantes para reducir el error. |
+| AWQ | Se utilizan estadísticas de activación para identificar los canales que son particularmente sensibles a los errores de redondeo. Además, se eligen las escalas de los canales antes de la cuantificación. |
+| EXL2 | Formato: ExLlamaV2. Para diferentes partes del modelo, se pueden elegir diferentes profundidades de bits y especificar el número promedio de bits por peso. |
 
-Las etiquetas como Q8, Q5 y Q4 se refieren a familias de esquemas con diferente precisión. El tamaño real y la velocidad también dependen de los factores de escala, la mezcla de tipos de tensor y los núcleos informáticos disponibles.
+**¿Qué es la activación?** Se refiere a los valores que recibe o calcula una capa durante el procesamiento de una entrada específica. Por ejemplo, en varios ejemplos, uno de los números de entrada a menudo resulta ser mayor de lo esperado. Cuando este número se multiplica por el peso, incluso un pequeño error de redondeo puede afectar significativamente el resultado. Tanto GPTQ como AWQ utilizan ejemplos de entradas. La característica distintiva de AWQ es que determina la escala adecuada para cada componente del vector de entrada.
+
+Las etiquetas Q8, Q5 y Q4 designan familias de métodos de cuantización con distintas precisiones. El espacio que ocupa el modelo y su velocidad de ejecución también dependen de los factores de escala, de la combinación de tipos de tensores y de las operaciones que admite el hardware.
 
 !!! analogy "Analogía cotidiana"
-    Redondear las longitudes de la tabla al centímetro más cercano hace que una lista de materiales sea más simple. Esa precisión puede ser suficiente para un estante, pero deja una articulación que no encaja. Compruebe el trabajo real para el que se utilizarán las mediciones.
+    Si las dimensiones de los paneles se registran con arreglo a los centímetros más cercanos, la documentación se vuelve más sencilla. Para un estante, tal precisión puede ser suficiente. Sin embargo, la unión entre dos componentes no estará perfectamente alineada. Consulta la tarea específica para la cual se requieren las mediciones.
 
-Compare las versiones originales y cuantificadas en entradas idénticas, especialmente código y tareas que requieren valores exactos. Medir la memoria y la latencia en el hardware de destino.
+Compara la versión original con la versión cuantificada en algunos ejemplos. Esto es especialmente importante para los códigos y las tareas que requieren valores precisos. Además, mide el uso de la memoria y la latencia en el hardware objetivo.
 
 ---
 
-## 25. Destilación {#25-distillation}
+## 25. Destilación de conocimiento {#25-distillation}
 
-En la destilación, un estudiante aprende a reproducir el comportamiento de un modelo de maestro. La destilación clásica utiliza la distribución de probabilidad del profesor. En la destilación a nivel de secuencia, el estudiante entrena en respuestas completas generadas por el maestro. Este último requiere solo pares prompt - respuestas. [Kim y Rush, destilación de conocimiento a nivel de secuencia](https://aclanthology.org/D16-1139/)
+En la destilación de conocimiento, un modelo «alumno» aprende a imitar a un modelo «profesor». En la versión clásica, el alumno aprende de las distribuciones de probabilidad del profesor. En la destilación a nivel de secuencia, aprende de los textos que genera el profesor. Para esta segunda variante basta con disponer de pares de solicitudes y respuestas. [Kim y Rush, Sequence-Level Knowledge Distillation](https://aclanthology.org/D16-1139/)
 
 !!! analogy "Analogía cotidiana"
-    El profesor elige la respuesta A. Con esa letra, el alumno no sabe cuánto dudó el profesor entre A y B. Tanto un reparto del 51% y el 49% como uno del 99% y el 1% sitúan a A en primer lugar, pero valoran de forma muy distinta la alternativa B.
+    Supongamos que el profesor elige la respuesta A. Solo basándose en esa elección, el estudiante no puede determinar cuán cerca estuvo B de ganar. Las distribuciones del 51 % y 49 %, o del 99 % y el 1 %, tienen el mismo ganador, pero asignan probabilidades muy diferentes a las alternativas.
 
 ---
 
 ## 26. Mezcla de expertos (MoE) {#26-mixture-of-experts-moe}
 
-En una arquitectura de mezcla de expertos, el modelo contiene varias subredes de expertos, pero solo un subconjunto está activo para cada token en una capa de expertos. Esto soporta un gran recuento total de parámetros con un menor coste de cálculo por token.
+Un modelo de mezcla de expertos (MoE) contiene varias subredes llamadas «expertos». En una capa MoE dispersa, solo algunos de ellos procesan cada token. Así, un modelo con muchos parámetros puede mantener un coste de cálculo moderado por token.
 
 !!! analogy "Analogía cotidiana"
-    Un hospital grande tiene muchos especialistas. Cada paciente visita los dos o tres que necesita. El hospital tiene una amplia experiencia, pero un pequeño equipo maneja cada caso.
+    Imagina un gran hospital con docenas de especialistas. Cuando un paciente llega, es remitido a 2 o 3 médicos que son realmente los más adecuados para manejar ese caso en particular, en lugar de a todos los médicos del hospital. La competencia general del hospital es impresionante, pero cada caso es manejado por un pequeño equipo de expertos.
 
-En Mixtral 8× 7B, el router en cada capa de MoE selecciona dos de ocho expertos para cada token. Las capas compartidas también funcionan. El recuento de parámetros activos, la memoria necesaria para todos los pesos y la latencia medida son cantidades distintas. [Arquitectura mixtral](https://arxiv.org/abs/2401.04088)
+En cada capa MoE de Mixtral 8×7B, un enrutador elige dos de los ocho expertos para procesar cada token. También intervienen las capas compartidas. Conviene distinguir cuántos parámetros se activan por token, cuánta memoria hace falta para guardar todos los pesos y cuánto tarda el usuario en recibir la respuesta. [Arquitectura de Mixtral](https://arxiv.org/abs/2401.04088)
 
 ---
 
-## 27. Olvido catastrófico {#27-catastrophic-forgetting}
+## 27. Olvido catastrófico durante el ajuste fino {#27-catastrophic-forgetting}
 
-Cuando el entrenamiento en nuevos datos degrada las capacidades aprendidas anteriormente, el modelo exhibe **El olvido catastrófico**. Esto es importante durante el [ajuste fino](#23-fine-tuning-lora-qlora){.term-link}.
+Durante [ajuste fino](#23-fine-tuning-lora-qlora){.term-link}, un modelo puede **perder habilidades** que previamente funcionó bien. Una pérdida severa de capacidades anteriores se llama olvido catastrófico.
 
-**Lo que cambia [LoRA](#23-fine-tuning-lora-qlora).** Los pesos base permanecen fijos durante el entrenamiento del adaptador. Un adaptador activo cambia la salida de la capa, por lo que las habilidades anteriores pueden deteriorarse. Si el adaptador está separado y el modelo base no cambia, la desactivación restaura el modelo original. [Experimentos sobre el olvido con LoRA](https://arxiv.org/abs/2405.09673)
+**¿Qué cambia al usar [LoRA](#23-fine-tuning-lora-qlora)?** Los pesos del modelo base permanecen fijos durante el entrenamiento, pero al activar el adaptador cambian las salidas de las capas en las que interviene. El modelo puede rendir peor en tareas que antes resolvía bien. Si guardas el adaptador por separado y conservas intacto el modelo base, puedes desactivarlo para recuperar el comportamiento original. [Experimentos con LoRA](https://arxiv.org/abs/2405.09673)
 
-Compare el modelo con y sin el adaptador en dos conjuntos de validación. Utilice uno para la nueva tarea de clasificar incidencias y el otro para la habilidad anterior de extraer números de pedido. Si la extracción empeora, agregue otros ejemplos de esa tarea al entrenamiento y vuelva a ejecutar la comparación en los mismos conjuntos de validación. Reserve ejemplos separados de ambas tareas para el [Evaluación final](#eval-paired-holdout).
+Compara el mismo modelo con el adaptador activado y desactivado en dos conjuntos de validación. Usa uno para la tarea nueva, clasificar incidencias, y otro para una habilidad previa, extraer números de pedido. Si empeora la extracción, incorpora al entrenamiento otros ejemplos de esa tarea y repite la comparación con los mismos conjuntos de validación. Reserva ejemplos de ambas tareas para la [evaluación final](#eval-paired-holdout).
 
 ---
 
 ## 28. Sobreajuste y subajuste {#28-overfitting-underfitting}
 
-- **Sobreajuste.** El modelo funciona bien en ejemplos de entrenamiento, pero notablemente peor en ejemplos no vistos de la misma distribución.
-- **Subajuste.** El modelo ha aprendido muy poco del patrón subyacente y las luchas, incluso en los ejemplos de entrenamiento.
+- **Sobreajuste.** El modelo funciona bien con los datos de entrenamiento, pero su rendimiento empeora considerablemente con ejemplos nuevos de la misma distribución.
+- **Subajuste.** El modelo ha aprendido demasiado poco del patrón subyacente para poder funcionar bien, incluso con los ejemplos de entrenamiento.
 
 !!! analogy "Analogía cotidiana"
-    Un estudiante reconoce las preguntas de práctica memorizadas, pero lucha cuando son reformuladas. Esta brecha entre tareas familiares y nuevas se asemeja a sobreajuste. Si incluso las preguntas familiares son difíciles, verifique cuánto material ha aprendido el estudiante.
+    Imagina a un estudiante que puede resolver problemas de práctica comunes, pero se encuentra en dificultades cada vez que el examinador reformula los mismos problemas. Esa situación se asemeja al fenómeno del sobreajuste. Un estudiante que tiene dificultades incluso con problemas comunes puede necesitar seguir aprendiendo el método subyacente.
 
-**Diferenciar sobreajuste de un cambio en los datos.** Supongamos que un modelo [afinado](#23-fine-tuning-lora-qlora) en corto incidencias en ruso comete errores en la producción. Primero pruébelo en una muestra independiente de incidencias similar con la misma configuración. Una gran brecha en el rendimiento del entrenamiento sugiere sobreajuste. Si le va bien en la nueva muestra, pero falla principalmente en incidencias bilingue largo, verifique cómo ha cambiado la combinación de solicitudes. Ambos problemas pueden ocurrir juntos. [Condiciones para comparar conjuntos de datos](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting)
+**¿Sobreajuste o cambio en los datos?** Supongamos que [ajustas un modelo](#23-fine-tuning-lora-qlora) con incidencias breves en ruso y observas errores en producción. Primero, evalúalo con incidencias independientes del mismo tipo y con la misma configuración. Una gran diferencia entre el rendimiento en entrenamiento y en esa prueba apunta al sobreajuste. Si el modelo supera la prueba pero falla en incidencias largas y bilingües, comprueba cómo han cambiado los idiomas y la longitud de las consultas reales. Ambos problemas pueden coexistir. [Cómo comparar los datos de entrenamiento y de prueba](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting)
 
 ---
 
-## 29. Pruebas de referencia como MMLU, HumanEval y GSM8K (saturación, benchmark saturation) {#29-benchmark-mmlu-humaneval-gsm8k}
+## 29. Comparación de modelos con pruebas de referencia como MMLU, HumanEval y GSM8K {#29-benchmark-mmlu-humaneval-gsm8k}
 
-Las pruebas estandarizadas miden diferentes capacidades del modelo:
+Pruebas estándar de las capacidades del modelo
 
-| Prueba de referencia | Qué mide |
+| Prueba de referencia | Lo que mide |
 | --- | --- |
-| MMLU | Conocimiento en 57 materias, desde la física hasta la ley |
-| HumanEval | Generación de código Python |
-| GSM8K | Problemas verbales de matemáticas en la escuela primaria |
-| HellaSwag | Finalización de sentido común |
+| MMLU | Conocimiento en 57 temas diferentes, desde la física hasta el derecho. |
+| HumanEval | Generación de código en Python |
+| GSM8K | Problemas de matemáticas escolares |
+| HellaSwag | Sentido común |
 | ARC | Razonamiento científico |
-| TruthfulQA | La veracidad en las preguntas que invitan a conceptos erróneos comunes |
+| TruthfulQA | Resistencia a las alucinaciones |
 
-**En la práctica.** Un prueba de referencia da una amplia indicación de capacidad. Una puntuación MMLU más alta no le indica qué modelo genera JSON válido de manera más confiable en las entradas *su*. Pruebe con sus propios datos.
+**Al diseñar un prompt.** Las pruebas de referencia miden el rendimiento medio del modelo en determinadas tareas. Falta averiguar cómo funciona en *tu* aplicación. Un modelo con mejor puntuación en MMLU puede dar peores resultados al generar JSON. Pruébalo siempre con tus propios datos.
 
-**pruebas de referencia adicional usado en 2024-2025**
+**Pruebas modernas (2024–2025):**
 
-| Prueba de referencia | Qué mide |
+| Prueba de referencia | Lo que mide |
 | --- | --- |
-| GPQA | Preguntas de posgrado en física, química y biología |
-| MATH / AMC | Desafiando la competencia matemática |
-| Banco SWE | Solución de problemas reales de los repositorios GitHub |
-| LiveBench | Actualiza las tareas para reducir la superposición con los datos de entrenamiento |
-| Chatbot Arena | Recopila las preferencias de los participantes sobre las respuestas a su prompts |
-| IFEval | Cumplimiento de las instrucciones verificables |
-| BigCodeBench | Generación de código mediante bibliotecas y APIs |
+| GPQA | Preguntas relacionadas con los estudios de posgrado en física, química y biología. |
+| MATH / AMC | Problemas matemáticos complejos (de nivel olímpico) |
+| SWE-bench | Corrección de errores reales en repositorios de GitHub |
+| LiveBench | Actualiza las tareas para reducir el solapamiento con los datos de entrenamiento. |
+| Chatbot Arena | Recoge las preferencias de los participantes al comparar dos respuestas a una misma consulta. |
+| IFEval | Grado de cumplimiento de las instrucciones |
+| BigCodeBench | Generando código que utiliza bibliotecas y API’s |
 
-**Saturación prueba de referencia.** Si casi todos los candidatos resuelven 99 de 100 tareas, las puntuaciones totales ofrecen poca ayuda para elegir un modelo. Inspeccione qué tareas pierde cada modelo y agregue ejemplos difíciles de su servicio. No hay umbral 90% universal. El tamaño de la muestra, la variación en las puntuaciones y las diferencias que importan para su tarea cuentan.
+**Saturación de una prueba de referencia (benchmark saturation).** Si casi todos los modelos resuelven 99 de 100 tareas, la puntuación final apenas te ayuda a elegir. Compara los casos concretos en los que falla cada modelo y añade ejemplos más difíciles de tu aplicación. El 90 % no es un umbral universal de saturación. Ten en cuenta el tamaño de la muestra, la variabilidad de los resultados y las diferencias que importan en tu tarea.
 
-**Contaminación de datos.** Una tarea vista durante el entrenamiento puede inflar la capacidad aparente para resolver nuevas tareas. Nuevas preguntas reducen este riesgo. Los usuarios de la arena pueden seguir haciendo preguntas familiares. Para su propio sistema, mantenga un conjunto conjunto reservado separado y supervise la superposición con los datos de ajuste. [LiveBench](https://arxiv.org/abs/2406.19314), [Chatbot Arena](https://arxiv.org/abs/2403.04132)
+**Contaminación de los datos de evaluación.** Si un problema ya apareció en el entrenamiento, el resultado puede llevarte a sobreestimar la capacidad del modelo para resolver problemas nuevos. Renovar las tareas reduce ese riesgo. En Arena, los usuarios pueden plantear preguntas conocidas o inéditas. Reserva un conjunto independiente para evaluar tu sistema y comprueba si alguno de sus ejemplos también aparece en los datos de ajuste. [LiveBench](https://arxiv.org/abs/2406.19314), [Chatbot Arena](https://arxiv.org/abs/2403.04132)
 
 ---
 
-## 29a. Cómo influyen los datos de entrenamiento en el modelo {#29a-training-data}
+## 29a. Cómo influyen los datos de entrenamiento en el comportamiento del modelo {#29a-training-data data-toc-label="29a. Datos de entrenamiento"}
 
-Los datos de entrenamiento influyen en qué idiomas, hechos, estilos de resolución de problemas y sesgos reproduce un modelo. Una respuesta específica también depende de la arquitectura, el objetivo de entrenamiento, el ajuste de preferencias, el contexto disponible y decodificación.
+Los datos de entrenamiento afectan los idiomas, los hechos, los métodos de solución y las suposiciones que el modelo tiende a reproducir con más frecuencia. La arquitectura, los objetivos de entrenamiento, las preferencias, el contexto disponible y el proceso de decodificación también influyen en las respuestas específicas que produce el modelo.
 
-**Términos para saber**
+**Conceptos clave:**
 
-- Un **Corte del conocimiento** establece un límite de tiempo para el conocimiento de entrenamiento. No implica un conocimiento completo de eventos anteriores. Un hecho actual todavía puede alcanzar el modelo en el prompt o desde una fuente externa.
-- Un **Impuesto tokenización** es el espacio de contexto adicional que un tokenizador particular usa para texto comparable. Compara los recuentos de tokens para las traducciones de los mismos mensajes. Los resultados dependen del lenguaje, corpus y tokenizador. El recuento de tokens por sí solo no mide la calidad de la respuesta.
-- **Contaminación de datos** ocurre cuando los ejemplos de prueba [prueba de referencia](#29-benchmark-mmlu-humaneval-gsm8k) entran en el conjunto de entrenamiento. Esta superposición puede inflar las estimaciones de rendimiento en nuevas tareas. Una coincidencia por sí sola no puede establecer si el modelo recordó una respuesta almacenada.
-- **Sesgo de datos.** Si determinados puntos de vista políticos, contextos culturales o estilos de escritura dominan el material de entrenamiento, un modelo puede reproducir sus patrones. Esos patrones reflejan los datos y el proceso de capacitación.
+- La **fecha de corte del conocimiento** indica hasta qué momento se supone que llega la información de entrenamiento. Nada garantiza que el modelo conozca todos los hechos anteriores a esa fecha. Puedes aportar datos más recientes en la propia solicitud o recuperarlos de fuentes externas.
+- **Coste de tokenización.** Toma mensajes equivalentes en distintos idiomas y cuenta cuántos tokens produce el mismo tokenizador en cada idioma. El resultado depende del idioma, del corpus y del tokenizador. El número de tokens por sí solo no mide la calidad de la respuesta.
+- **Contaminación de los datos.** Si el entrenamiento incluye ejemplos del [conjunto de evaluación](#29-benchmark-mmlu-humaneval-gsm8k), la puntuación puede sobrestimar la capacidad del modelo para resolver tareas nuevas. Que un ejemplo aparezca en ambos conjuntos no demuestra que el modelo recordara la respuesta.
+- **Bias en los datos** - Si los datos de entrenamiento contienen más textos con ciertas opiniones políticas, contextos culturales o estilos específicos, entonces el modelo reproducirá esos patrones. Esto no representa una «opinión» del modelo; es simplemente un reflejo estadístico de los datos de entrenamiento.
 
-**En la práctica**
+**Para el ingeniero de prompts:**
 
-- Compare prompts en sus idiomas de trabajo en las mismas tareas. Registrar la longitud de entrada, los errores y el costo.
-- Para conocer los hechos actuales, proporcione una fuente fechada y verifique la respuesta en su contra. Un error no establece si el modelo vio el hecho durante el entrenamiento.
+- Prueba prompts equivalentes en los idiomas que usas a diario y compara los resultados en las mismas tareas. Anota la longitud de la entrada, los errores y el coste.
+- Si la respuesta depende de datos actualizados, envíe el documento junto con la fecha de publicación (por ejemplo, una nueva lista de precios). Luego, verifica la respuesta basándose en esa información. No basta con un solo error para determinar si el hecho se ha encontrado durante el proceso de entrenamiento.
 
-Un corpus mayor no garantiza que una respuesta específica sea true. Datos fundamentales en los que el usuario confía en una fuente disponible y comprueba que respalda la conclusión. [Fundamentación en fuentes respuestas en evidencia](#39-grounding)
+Por muchos datos que haya visto el modelo, una respuesta concreta puede ser falsa. Si un dato importa para la decisión del usuario, cita una fuente que pueda consultar y comprueba que respalda la conclusión. [Cómo fundamentar una respuesta en fuentes verificables](#39-grounding)
 
 ---

@@ -1,0 +1,106 @@
+{
+  "rule-examples": {
+    "options": [
+      "Crear archivos PDF en la misma carpeta temporal donde se guardan las tablas",
+      "Mantener el acceso al archivo PDF original hasta que la nueva versión esté lista",
+      "Transferir el archivo PDF al sistema de almacenamiento de archivos y configurarlo adecuadamente",
+      "Ocultar el enlace al archivo PDF original hasta que la nueva versión esté lista"
+    ],
+    "questions": [
+      {
+        "prompt": "El servicio publica archivos y tablas. Los archivos se almacenan en un sistema de almacenamiento cerrado, mientras que las tablas se guardan en una carpeta temporal. Ambos métodos aseguran que la versión original se conserve hasta que la nueva versión esté lista. ¿Cuál es la regla general para exportar archivos a PDF?",
+        "answers": [1],
+        "explanation": "Los métodos para preparar los archivos son diferentes. Ambas soluciones protegen a los usuarios de recibir informes incompletos. Esta característica también se puede verificar para los archivos PDF."
+      },
+      {
+        "prompt": "El agente necesita encontrar una plantilla para guardar el borrador en caso de fallo de red. ¿Qué se debe agregar a la solicitud «estudiar el editor de notas» para preparar reglas para otros editores?",
+        "options": [
+          "Crea una regla basada en el código para el salvamento automático en el editor, con el mayor número de usuarios posible",
+          "Encontrar un lugar de almacenamiento común para los editores y describir cómo almacenan los datos cuando el sistema funciona normalmente",
+          "Elegir el editor más reciente y colocar su intervalo de salvamento automático en las reglas generales",
+          "Comparar los métodos de recuperación en diferentes editores, identifique cualquier limitación y los problemas que puedan surgir durante las pruebas"
+        ],
+        "answers": [3],
+        "explanation": "Determina qué datos se conservarán durante un fallo de red y en qué condiciones será posible restaurar esos datos. Incluso un editor popular puede solo guardar datos cuando el sistema funciona normalmente o cuando se requiere acceso al servidor."
+      }
+    ]
+  },
+  "rule-exceptions": {
+    "options": [
+      "Su uso está respaldado por la solución existente, y ha sido probada en la versión lanzada",
+      "Todos los tres controladores se han convertido a esta función en la última actualización del prototipo",
+      "Produce los mismos resultados que cambiar directamente el estado de la tarea, cuando todo está completo como se esperaba",
+      "El autor lo ha incluido en la biblioteca común, y todos los controladores lo utilizan"
+    ],
+    "questions": [
+      {
+        "prompt": "Los doce controladores antiguos cambian directamente el estado de la tarea. En los tres nuevos controladores, hay una función general para cambiar entre estados. ¿De acuerdo con qué evidencia, esta función debe ser recomendada para el próximo agente?",
+        "answers": [0],
+        "explanation": "La solución existente explica el alcance de su aplicación, y las pruebas en escenarios reales confirman su funcionalidad. Solo tener código nuevo no es suficiente."
+      },
+      {
+        "prompt": "En el proyecto, se decidió mantener temporalmente siete atajos antiguos a la interfaz común. Después de más modificaciones, todavía existen siete de esos atajos. ¿Cómo podemos determinar si en un paquete se eliminó un atajo antiguo, mientras que en otro paquete se agregaron nuevas funciones?",
+        "options": [
+          "Comparación del número total de llamadas a la interfaz común en dos versiones",
+          "Comparación del número de excepciones para cada paquete antes y después de los cambios",
+          "Comparación de las ubicaciones donde se producen las llamadas con una lista de excepciones específicas permitidas",
+          "Comprobación de que todos los accesos directos todavía se encuentran en los directorios con código antiguo"
+        ],
+        "answers": [2],
+        "explanation": "Dos cambios pueden compensarse entre sí en el contador. La lista, vinculada a la ubicación de la llamada, revelará tanto el acceso directo añadido como la excepción eliminada."
+      }
+    ]
+  },
+  "rule-adoption": {
+    "options": [
+      "Describir el algoritmo de publicación en una nueva habilidad para que el agente lo implemente por su cuenta",
+      "Especificar en AGENTS.md las condiciones para la aplicación, la función, los ejemplos y el orden de verificación",
+      "Guardar ejemplos de cómo se llama a la función general en el historial de diálogos completado",
+      "Añadir un requisito para verificar cada nuevo algoritmo de publicación"
+    ],
+    "questions": [
+      {
+        "prompt": "En el proyecto, ya existe una función verificada para la publicación. Para el nuevo exportador, es suficiente utilizar solo un orden de verificación. El agente sigue escribiendo su propia versión de la función una y otra vez, ya que no conoce la función existente. Entonces, ¿por dónde deberíamos comenzar?",
+        "answers": [1],
+        "explanation": "La dificultad surgió al intentar encontrar una función ya existente. Una breve instrucción ayuda a encontrarla y verificar los resultados, sin duplicar el algoritmo."
+      },
+      {
+        "prompt": "El equipo adoptó la regla «Publicar una exportación solo después de haber terminado de escribirla». ¿Qué dos tareas indicarían cuando un nuevo agente debería aplicar esta regla, y dónde se detiene su aplicación?",
+        "options": [
+          "Repliquen la tarea original de crear un PDF con un ejemplo de código listo para usar",
+          "Probar la funcionalidad de la función general en dos formatos ya transferidos",
+          "Añadir un nuevo formato descargable, sin especificar el nombre de la función general",
+          "Implemente un flujo de trabajo en el que las nuevas grabaciones aparezcan de inmediato"
+        ],
+        "answers": [2, 3],
+        "explanation": "Una nueva exportación sirve para probar si el agente puede aplicar la regla en otro caso. Un flujo de eventos revelará si el agente también puede aplicarla en escenarios con requisitos diferentes."
+      }
+    ]
+  },
+  "reusable-rules": {
+    "options": [
+      "Una lista de módulos, ordenada según la frecuencia con la que cada opción se utiliza",
+      "Se sugiere que el tercer módulo sea considerado una excepción, según lo indicado en la documentación",
+      "Referencias tanto a los requisitos como a un ejemplo de solicitud, donde los resultados son diferentes",
+      "Se aplica una regla general a dos implementaciones idénticas, sin tener en cuenta la tercera opción"
+    ],
+    "questions": [
+      {
+        "prompt": "Los dos módulos realizan la misma verificación de acceso. El tercer módulo omite esta verificación. La política actual exige una verificación, pero la documentación permite excepciones a esta regla. La tarea del agente es preparar las reglas sin realizar ninguna modificación. ¿Cuál es el resultado deseado para el desarrollador?",
+        "answers": [2],
+        "explanation": "Discutir los conflictos es más sencillo cuando hay resultados diferentes para la misma solicitud. Sin permiso, no es posible declarar automáticamente la tercera opción como una regla o una excepción."
+      },
+      {
+        "prompt": "La verificación automática confirmó que el nuevo exportador llama a la función de publicación general. ¿Cómo podemos asegurarnos de que el usuario no reciba un archivo incompleto, especialmente cuando el informe ya existe?",
+        "options": [
+          "Descargar el informe mientras se está escribiendo, después de un fallo y después de publicarlo correctamente. Comparar el contenido de las descargas",
+          "Contar el número de llamadas a la función de publicación y comparar ese número con el del exportador estándar",
+          "Descargar la versión más reciente después de una repetición exitosa, y verificar que todas las líneas coincidan con los datos originales",
+          "Revisar el registro de escritura y buscar un archivo temporal en un directorio privado durante la exportación"
+        ],
+        "answers": [0],
+        "explanation": "Incluso una función correcta puede ser llamada demasiado pronto. En los dos primeros casos, el usuario debe recibir la versión original del informe. En el último caso, el usuario debe recibir la versión nueva."
+      }
+    ]
+  }
+}

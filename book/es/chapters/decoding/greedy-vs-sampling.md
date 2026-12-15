@@ -1,40 +1,36 @@
-# 3. Decodificación voraz y muestreo aleatorio {#3-greedy-vs-sampling}
+# 3. Decodificación voraz y muestreo aleatorio en llama.cpp {#3-greedy-vs-sampling}
 
-## Modo voraz {#greedy}
+## Cómo activar la decodificación voraz {#greedy}
 
-```
-temperature = 0.0
-# o bien
-top_k = 1
-```
+En la cadena de muestreo estándar de llama.cpp, se establece `temperature = 0` para una decodificación voraz. El decodificador elige el token que obtiene la mayor puntuación **de entre los candidatos que alcanzan el umbral de temperatura**.
 
-En la cadena ordinaria, cualquiera de los ajustes selecciona un líder entre los candidatos que sobreviven máscaras y transformaciones. Si cambia el orden de filtrado, compruebe qué etapa selecciona el máximo.
+La selección también puede resolverse antes. Con `top_k = 1` queda un solo candidato tras aplicar top-K. Si hay un único líder y el resto de parámetros conservan sus valores predeterminados, ambas vías dan el mismo resultado. Si top-K deja varios candidatos y antes de ajustar la temperatura se aplica el muestreo típico o XTC, estos filtros pueden eliminar al líder inicial. En el apartado 9.1 veremos un ejemplo.
 
 !!! analogy "Analogía cotidiana"
-    En cada cruce, un navegante elige el tramo más corto de la carretera. Esas opciones locales pueden sumar un largo desvío. El mejor token en este paso tampoco necesita conducir a la mejor respuesta completa.
+    El navegador en cada intersección elige el camino más corto. Esta secuencia de decisiones puede llevar a un desvío largo. Por lo tanto, el mejor «token» en el paso actual no garantiza un resultado exitoso en general.
 
-### Ventajas {#_6}
+### Cuándo conviene usar la decodificación voraz {#_6}
 
-- Una línea base conveniente para comparar prompts.
-- Con puntuaciones fijas y un máximo único, la elección es independiente del `seed`, el valor inicial para el generador de números aleatorios.
+- La selección voraz puede utilizarse como modo básico para comparar dos prompts.
+- Si las puntuaciones son fijas, todos los pasos previos a la selección voraz son deterministas y hay un único candidato con la mayor puntuación, el resultado no depende de la semilla (`seed`) del generador de números aleatorios.
 
-### Limitaciones {#_7}
+### Limitaciones de la decodificación voraz {#_7}
 
-- Puede repetir una frase inútil o seleccionar la etiqueta incorrecta.
-- Si las ejecuciones difieren, compare las versiones en tiempo de ejecución y las puntuaciones en la primera divergencia. Compruebe si hubo un máximo único.
-- Con [GBNF](#4-grammar-gbnf), la gramática restringe la elección. La calidad de los valores dentro del formato necesita una verificación separada.
+- La decodificación desesperada puede repetir una frase inapropiada o seleccionar una etiqueta incorrecta.
+- Si, bajo la misma solicitud, el descodificado resulta diferente en cada caso, encuentra la primera posición en la que los tokens difieren. Compara las versiones del programa utilizadas para ejecutar el modelo y las puntuaciones de los tokens en esa posición. ¿Los dos tokens compartían la misma primera posición?
+- En [GBNF](#4-grammar-gbnf), la elección está limitada por las reglas gramaticales. Por ejemplo, si la gramática permite el uso de dos etiquetas, se debe verificar los datos originales para determinar si el modelo ha elegido la etiqueta correcta.
 
-### Semilla {#seed}
+### Cómo afecta la semilla a la reproducibilidad {#seed}
 
-| Parámetro | Tipo | Valor predeterminado |
+| Parámetro | Tipo | Valor por defecto |
 | --- | --- | --- |
 | `seed` | int | -1 (aleatorio) |
 
-Un `seed` fijo inicializa el proceso de selección aleatoria. Para la reproducibilidad, también registre el modelo, la plantilla, la compilación del software, el hardware y los ajustes de procesamiento por lotes. El argmax puro no utiliza sorteo aleatorio.
+El `seed` inicializa el generador de números pseudoaleatorios utilizado para el muestreo. Para reproducir una carrera, también registre el modelo, plantilla de chat, llama.cpp build, tipo de dispositivo y parámetros de lote. El argmax puro no hace ningún sorteo al azar.
 
 !!! analogy "Analogía cotidiana"
-    Una semilla es como un número de reparto en un juego de cartas. Con el mismo procedimiento de barajar y repartir 42, todos pueden jugar la misma mano. Una semilla elegida al azar da un trato fresco.
+    Imagina un programa que reparte cartas. Si partes de la misma baraja en el mismo orden y usas el mismo algoritmo para barajar con la semilla 42, puedes reproducir el reparto. En otro programa, el número 42 por sí solo no te dice en qué orden saldrán las cartas. Para reproducir el resultado también necesitas conocer las condiciones de ejecución.
 
-La versión `llama.cpp`, el backend (CPU, CUDA, Metal) y el tamaño del lote pueden afectar la reproducibilidad incluso con el mismo `seed`.
+Incluso si mantienes fija la semilla (`seed`), la versión de `llama.cpp`, la plataforma de cálculo (CPU, CUDA o Metal) y el tamaño del lote pueden afectar a la reproducibilidad de los resultados.
 
 ---

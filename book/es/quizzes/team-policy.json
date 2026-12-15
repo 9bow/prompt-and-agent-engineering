@@ -1,0 +1,106 @@
+{
+  "team-data": {
+    "options": [
+      "Dejar el registro en su lugar y eliminar los nombres de las reuniones del texto de su solicitud",
+      "Preguntar al modelo si necesita los nombres que ya se han adjuntado en el registro",
+      "Eliminar el registro y verificar todos los datos antes de enviarlo",
+      "Permitir que el cliente solo pueda leer el horario durante la investigación"
+    ],
+    "questions": [
+      {
+        "prompt": "Para el cliente externo, se ha acordado un esquema abierto y archivos ficticios. Un registro con los nombres de las reuniones cerradas se adjunta automáticamente a la solicitud. ¿Cómo deberíamos proceder según las reglas del equipo?",
+        "answers": [2],
+        "explanation": "Estas condiciones se aplican a todo lo que se transmita. La restricción sobre la escritura no impide que el modelo reciba los datos que han sido leídos."
+      },
+      {
+        "prompt": "En los archivos falsos, el error desaparece. Solo la persona que posee los datos tiene el derecho de acordar la operación con el cronograma original. ¿Qué debe preparar el desarrollador para continuar la investigación?",
+        "options": [
+          "Se necesita una descripción de las diferencias y una forma aceptable de verificarlas",
+          "Se necesita una copia del cronograma, pero bajo un nombre diferente, en el directorio de ejemplos falsos",
+          "Se necesita un fragmento corto del archivo original para el primer intento de uso del modelo",
+          "Se necesita una versión de la solicitud que prohíba citar el cronograma original en la respuesta"
+        ],
+        "answers": [0],
+        "explanation": "Se necesita otra clase de datos. Renombrar, reducir el tamaño del fragmento y restringir la respuesta no amplía los permisos acordados anteriormente."
+      }
+    ]
+  },
+  "team-ownership": {
+    "options": [
+      "El agente encargado de la revisión elige la implementación que requiere menos cambios en el código",
+      "El responsable de la función consulta con los usuarios sobre el resultado esperado de un conflicto específico",
+      "La persona que realiza las correcciones acepta el resultado que se utiliza comúnmente en pruebas anteriores",
+      "El ingeniero de lanzamiento compara el tiempo necesario para llevar a cabo ambas implementaciones en el cronograma de pruebas"
+    ],
+    "questions": [
+      {
+        "prompt": "Dos agentes discrepan sobre qué hacer cuando alguien cambia a mano la hora de una reunión y después vuelve a importar el archivo original. No hay ninguna regla que indique si hay que restaurar la hora del archivo. ¿A quién le corresponde tomar esa decisión y cómo?",
+        "answers": [1],
+        "explanation": "La comparación técnica no determina qué obligación es más importante para los usuarios. Después de llegar a un acuerdo, el ingeniero puede probar la implementación."
+      },
+      {
+        "prompt": "El equipo acordó mantener las transferencias manuales y mostrar los conflictos que pudieran surgir. El agente sugiere que se mantengan todas las reuniones existentes sin cambios. ¿Qué tipo de comprobaciones detectarán una modificación excesivamente extensa?",
+        "options": [
+          "Dos transferencias manuales en días diferentes, con la carga de los datos originales nuevamente",
+          "Se crean dos reuniones nuevas con nombres diferentes, pero con la misma hora de inicio",
+          "Se compara el número de reuniones antes y después de volver a cargar el mismo archivo",
+          "El conflicto en las transferencias y la actualización de las reuniones sin tener que edición manual"
+        ],
+        "answers": [3],
+        "explanation": "El primer caso comprueba si la transferencia se ha guardado y reporta cualquier conflicto que pueda surgir. El segundo caso demuestra que cambiar la hora del archivo sigue siendo válido."
+      }
+    ]
+  },
+  "team-deadlines": {
+    "options": [
+      "Visualización verificada sin ningún cambio en los datos, en un plazo de 90 minutos",
+      "Visualización verificada y grabación completa, en un plazo de más de 100 minutos, incluyendo las pruebas iniciales",
+      "Visualización y grabación completas, en un plazo de 70 minutos antes de comenzar la grabación",
+      "Ejecución completa en 85 minutos, con el mismo ingeniero trabajando en paralelo"
+    ],
+    "questions": [
+      {
+        "prompt": "Un ingeniero dedica 20 minutos a preparar los datos, 50 minutos a implementar el proceso de visualización y otros 20 minutos a verificar los resultados. La grabación y procesamiento de los datos ocupa adicionalmente 80 minutos. Quedan todavía 100 minutos antes de que comience la reunión. ¿Cuál es la evaluación general de este proceso?",
+        "answers": [0],
+        "explanation": "Los tres primeros pasos toman 20 + 50 + 20 = 90 minutos. Para lograr el resultado completo, se necesitan 170 minutos. La evaluación asume que una persona trabaja de forma secuencial."
+      },
+      {
+        "prompt": "Durante el lanzamiento piloto, el ingeniero de pruebas trabajó junto a un agente para arreglar los formularios comunes. Mientras tanto, un colega que no utilizó a un agente fue el primero en modificar el cálculo de las tarifas. ¿Cómo podemos hacer que la siguiente serie de pruebas sea más útil para evaluar la herramienta?",
+        "options": [
+          "Comparar el tiempo promedio que cada participante necesita para modificar el archivo",
+          "Asignar más tareas a los ingenieros dentro del mismo módulo de distribución",
+          "Comparar ambos escenarios en tareas similares, utilizando un criterio de evaluación común",
+          "Dividir el tiempo requerido en el número de solicitudes enviadas al agente y en el número de solicitudes de ayuda recibidas"
+        ],
+        "answers": [2],
+        "explanation": "La complejidad de las tareas y el conocimiento del proyecto afectan los resultados. La comparación entre ambos escenarios ayuda a reducir los efectos de estas diferencias."
+      }
+    ]
+  },
+  "team-policy": {
+    "options": [
+      "Comparar la lista de cambios propuestos con el cronograma planificado",
+      "Confirmar que las reuniones han sido actualizadas en los calendarios de trabajo",
+      "Conceder al agente-revisor permiso para incluir la grabación de todos los participantes",
+      "Verificar el calendario antes y después de la revisión, para asegurarse de que no haya cambios adicionales"
+    ],
+    "questions": [
+      {
+        "prompt": "En el panel de control, el agente completó la grabación antes de lo previsto. Para la demostración de hoy, solo se ha acordado realizar la revisión. ¿Qué dos resultados deben presentarse antes de esta fecha límite?",
+        "answers": [0, 3],
+        "explanation": "Es importante que tanto la lista de cambios propuestos como la ausencia de grabaciones sean correctos. La disponibilidad de código adicional no aumenta el alcance acordado de la demostración."
+      },
+      {
+        "prompt": "Un ingeniero cerró menos tareas que un colega esta semana, pero también desarrolló una herramienta de comprobación para todo el equipo. ¿Cómo se puede evaluar el valor de esa contribución?",
+        "options": [
+          "Comparar el número de comprobaciones realizadas con el número de tareas completadas durante esa semana",
+          "Determinar dónde las nuevas comprobaciones ayudaron al equipo a encontrar errores",
+          "Evaluar la duración de las conversaciones con el ingeniero durante la preparación de los datos para las comprobaciones",
+          "Comparar los cambios en el proceso de importación y en las comprobaciones automáticas"
+        ],
+        "answers": [1],
+        "explanation": "Ve cómo el trabajo del ingeniero influyó en las decisiones posteriores. La cantidad de código y el número de tareas completadas no indican necesariamente el impacto de este trabajo."
+      }
+    ]
+  }
+}

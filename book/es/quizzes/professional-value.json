@@ -1,0 +1,80 @@
+{
+  "value-decisions": {
+    "options": [
+      "Cambios que ocurren el lunes por la mañana, antes del inicio de la nueva verificación",
+      "Correcciones realizadas una hora antes de la verificación confirmada del viernes",
+      "Un desvío de los resultados ocurrió el viernes por la noche, después de que se completara la verificación",
+      "Cambios que ocurren el domingo por la noche, 12 horas antes de que se abra la lista"
+    ],
+    "questions": [
+      {
+        "prompt": "El laboratorio quiere ver todos los cambios que han ocurrido desde la última verificación. El empleado completó la verificación el viernes por la mañana, y la próxima verificación comenzará el lunes. ¿Cuál de estas situaciones indicaría un error en la lista, solo en las últimas horas?",
+        "answers": [2],
+        "explanation": "El desvío del viernes ocurrió después de la última verificación, pero ha pasado más de un día desde entonces. La ventana de calendario no considerará esto como un error."
+      },
+      {
+        "prompt": "Un documento apareció en la exportación de ayer, pero no está en la exportación de hoy. Es posible que los usuarios hayan cambiado algún filtro. ¿Qué puede reportar el programa legítimamente si solo cuenta con esos dos archivos?",
+        "options": [
+          "La fila falta en la segunda exportación. Es necesario investigar la causa",
+          "El documento fue retirado entre las exportaciones. Actualice su estado",
+          "Un nuevo filtro excluyó el documento. Elimínelo de la lista de cambios realizados",
+          "El documento fue eliminado del almacenamiento. Restaurelo desde la versión anterior"
+        ],
+        "answers": [0],
+        "explanation": "Los archivos solo indican que el contenido difiere. Para encontrar la causa, se necesitan más pruebas, como un historial de retiros y los ajustes del filtro."
+      }
+    ]
+  },
+  "value-evidence": {
+    "options": [
+      "El tiempo promedio aumentó en 12 minutos",
+      "El tiempo promedio disminuyó en 4 minutos",
+      "El tiempo promedio aumentó en 1 minuto",
+      "El tiempo promedio disminuyó en 3 minutos"
+    ],
+    "questions": [
+      {
+        "prompt": "Antes del cambio, se necesitaban 180 minutos para realizar 12 comparaciones. Después del cambio, se necesitaron 192 minutos para realizar 16 comparaciones. ¿Cómo cambió el tiempo promedio necesario para realizar una comparación en estos dos grupos?",
+        "answers": [3],
+        "explanation": "Anteriormente, el tiempo promedio era de 180 / 12 = 15 minutos. Después del cambio, el tiempo promedio fue de 192 / 16 = 12 minutos. El tiempo total aumentó, pero el tiempo promedio disminuyó en 3 minutos."
+      },
+      {
+        "prompt": "Después de enviar el informe, el tiempo promedio necesario para la verificación se redujo. En el segundo grupo, hubo menos discrepancias en los registros. ¿Qué nos ayuda a evaluar la contribución del informe en sí?",
+        "options": [
+          "Calcular cuántos días se necesitaron para desarrollar el informe en sí",
+          "Comparar el tiempo y los errores en conjuntos de datos con similar complejidad",
+          "Aumentar el número de verificaciones simples realizadas con el informe, y recálcule el tiempo promedio",
+          "Comparar la velocidad de preparación de los archivos, sin tener en cuenta el tiempo que invierten los empleados"
+        ],
+        "answers": [1],
+        "explanation": "La dificultad de las entradas puede alterar el tiempo medio. Comprueba también si faltan datos en los informes para descartar que el supuesto ahorro de tiempo se deba a una pérdida de calidad."
+      }
+    ]
+  },
+  "professional-value": {
+    "options": [
+      "La comparación automática tarda mucho tiempo en esperar al archivo de exportación",
+      "La mayor parte de la mañana es dedicada a que los empleados encuentren las diferencias entre los dos archivos que ya se han descargado",
+      "Los empleados repiten el proceso de comparación porque no pueden entender por qué ciertas líneas faltan",
+      "Después de una pausa, es difícil para el usuario recordar la fecha de la última comparación realizada"
+    ],
+    "questions": [
+      {
+        "prompt": "Un usuario quiere que las exportaciones se ejecuten dos veces más rápido. ¿Qué observación apoya más la necesidad de centrarse en el tiempo que se necesita para generar el archivo?",
+        "answers": [0],
+        "explanation": "En el primer caso, el tiempo de espera retrasa directamente la siguiente operación. En los otros casos, vale la pena investigar las razones del trabajo manual y de las comparaciones repetidas."
+      },
+      {
+        "prompt": "El ejemplo que fue cuidadosamente probado por el ingeniero reveló un defecto antes de su lanzamiento. ¿Cómo se debe describir esto en el informe de trabajo?",
+        "options": [
+          "Estime las pérdidas evitadas durante un año, calculadas por incidente potencial",
+          "El número de líneas de prueba adicionales debe indicarse como una medida de los defectos evitados",
+          "También es importante describir el cambio que provocó la detección, así como los errores confirmados",
+          "La disminución en el número de solicitudes durante el mes puede atribuirse a la implementación de este ejemplo"
+        ],
+        "answers": [2],
+        "explanation": "El defecto reutilizado y identificado puede ser confirmado a través del historial de pruebas. El daño anual y las razones para el cambio en el número de solicitudes requerirían un análisis de datos por separado."
+      }
+    ]
+  }
+}

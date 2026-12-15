@@ -1,0 +1,184 @@
+{
+  "cycle-timing": {
+    "options": [
+      "12 minutos",
+      "15 minutos",
+      "17 minutos",
+      "21 minutos"
+    ],
+    "questions": [
+      {
+        "prompt": "Una construcción dura 4 minutos. Una vez que termina, comienzan las pruebas de API y las pruebas de la interfaz de usuario, que duran respectivamente 6 y 9 minutos. Después de que ambos conjuntos de pruebas pasen, la comprobación del entorno de prueba dura 2 minutos. ¿Cuántos minutos pasan desde el inicio de la construcción hasta el final de la comprobación?",
+        "answers": [1],
+        "explanation": "Los conjuntos de pruebas se ejecutan en paralelo, por lo que el conjunto de pruebas de la interfaz de usuario más lento determina cuándo puede comenzar la comprobación del entorno de prueba. El tiempo total es 4 + 9 + 2 = 15 minutos."
+      },
+      {
+        "prompt": "El tiempo desde que envías un cambio hasta que recibes el resultado ha pasado de 8 a 20 minutos. Según el registro del ejecutor de CI, desde el primer comando hasta el final de las pruebas siguen pasando 8 minutos. ¿Qué intervalo revisarías primero?",
+        "options": [
+          "Entre la instalación de las dependencias y el inicio de las pruebas",
+          "Entre la primera y la última prueba del importador",
+          "Entre la entrada de la tarea en la cola y el inicio de su ejecución",
+          "Entre la lectura del archivo y la escritura de la última página"
+        ],
+        "answers": [2],
+        "explanation": "Los 12 minutos adicionales no aparecen en los tiempos de ejecución de los comandos. Empieza por medir la espera en la cola. Si es breve, mide también cuánto se tarda en recoger y publicar los resultados."
+      }
+    ]
+  },
+  "affected-tests": {
+    "options": [
+      "Prueba la función, la importación y la exportación, así como el escenario de exportación nocturna",
+      "Comprueba la función y la importación, donde se detectó el primer error",
+      "Ejecuta las comprobaciones en los módulos donde el código fuente ha sido modificado",
+      "Ejecuta las pruebas únicamente para las llamadas directas a la función en los procesos de importación y exportación"
+    ],
+    "questions": [
+      {
+        "prompt": "Tanto la importación como la exportación utilizan una función de normalización de fechas. Una tarea de exportación nocturna la llama indirectamente a través del módulo de exportación. ¿Qué comprobaciones debes realizar antes de cambiar el formato de las fechas?",
+        "answers": [0],
+        "explanation": "Cambiar el resultado de la exportación afecta también a la tarea nocturna. Las listas de archivos editados y los llamadores directos pueden pasar por alto esta dependencia."
+      },
+      {
+        "prompt": "Después de que se agregó un nuevo tipo de evento, la selección basada en los informes de cobertura previos resultó en un conjunto vacío. Algunos suscriptores viven en otro proyecto. ¿Qué dos pasos ayudarían a evitar una laguna en las pruebas?",
+        "options": [
+          "Se recomienda volver a ejecutar la selección basada en el mismo informe, después de compilar el nuevo código",
+          "Se debe encontrar a los suscriptores basándose en el esquema del evento y verificar su compatibilidad",
+          "Se considera que la creación del evento por parte del emisor es suficiente para pasar la prueba",
+          "Se debe extender el proceso de pruebas y agregar una prueba para el nuevo tipo de evento"
+        ],
+        "answers": [1, 3],
+        "explanation": "El historial de las pruebas anteriores no cubre el nuevo camino de ejecución. Una ejecución local completa podría no incluir suscriptores externos; estos deben ser verificados por separado."
+      }
+    ]
+  },
+  "cycle-cache": {
+    "options": [
+      "Copiar todo el proyecto y guardar los archivos de los paquetes descargados",
+      "Aumentar el número de descargas simultáneas durante la instalación",
+      "Instalar los paquetes antes de copiar el archivo de las dependencias",
+      "Copiar el archivo de las dependencias, instalar los paquetes y añadir los archivos fuente"
+    ],
+    "questions": [
+      {
+        "prompt": "El proceso de construcción copia todo el proyecto y luego instala los paquetes necesarios. Para instalar los paquetes, es suficiente tener el archivo que contiene las dependencias. ¿Cómo podemos evitar la reinstalación del paquete después de realizar cambios en solo una línea de la interfaz?",
+        "answers": [3],
+        "explanation": "Con este orden de operaciones, realizar cambios en la interfaz no afecta las entradas del paso de instalación. Al almacenar los archivos de los paquetes en caché, se ahorra tiempo en la transferencia de datos. Sin embargo, el paso de instalación puede realizarse nuevamente."
+      },
+      {
+        "prompt": "La imagen de contenedor se construye casi de inmediato después de una actualización de la biblioteca. ¿Cómo se puede verificar si la construcción rápida reutilizó accidentalmente la versión antigua?",
+        "options": [
+          "Comparar las dimensiones de las dos imágenes y el número de capas en cada imagen",
+          "Verificar la versión instalada dentro de la imagen y repetir la construcción con una caché vacío",
+          "Comparar el tiempo necesario para la primera y segunda ejecución del proceso de construcción",
+          "Verificar la versión indicada en el archivo de dependencias del ramo"
+        ],
+        "answers": [1],
+        "explanation": "El archivo de dependencias indica qué fue solicitado. Al inspeccionar la imagen, se puede saber qué fue instalado. Una construcción limpia revela las dependencias que existen en el estado en caché."
+      }
+    ]
+  },
+  "test-environments": {
+    "options": [
+      "Una copia de la base de datos después de agregar manualmente las etiquetas durante el proceso de actualización",
+      "Una base de datos vacía de la versión anterior, con la migración aplicada",
+      "Una copia de la base de datos de la versión anterior, con las etiquetas conocidas, antes de la migración",
+      "Una base de datos vacía para la nueva versión, con ejemplos de los nuevos dibujos"
+    ],
+    "questions": [
+      {
+        "prompt": "La migración del esquema debe conservar las etiquetas de los dibujos existentes. ¿Con qué base de datos debe comenzar el agente para probar la migración?",
+        "answers": [2],
+        "explanation": "Comenzar con valores conocidos, ejecutar la migración y comparar los resultados. Comenzar con una base de datos actualizada evita el paso que realmente necesitas probar."
+      },
+      {
+        "prompt": "Dos ejecuciones cargan simultáneamente el documento con el mismo nombre. A veces, la segunda prueba lee los resultados de la primera. ¿Cómo podemos preservar la ejecución paralela y distinguir entre los resultados?",
+        "options": [
+          "Podemos dividir los datos por el identificador de la ejecución, y leer los resultados basados en el número de la tarea",
+          "Antes de leer, dé a la segunda prueba un tiempo de espera adicional",
+          "Comparar solo el nombre del último documento que se cargó",
+          "Antes de cada ejecución, limpiar todos los documentos del catálogo compartido"
+        ],
+        "answers": [0],
+        "explanation": "Vincular objetos y respuestas a una ejecución específica elimina la ambigüedad. Una pausa no determina el orden en que se completan las cosas. Además, la limpieza puede eliminar datos no deseados."
+      }
+    ]
+  },
+  "stage-delivery": {
+    "options": [
+      "La versión de la API respondió a la solicitud de carga del archivo",
+      "El registro de la transferencia de la imagen 18 a una máquina virtual",
+      "El testeo de la versión 18 en el entorno de CI fue exitoso",
+      "La versión del proceso que ejecutó la tarea se registró en el registro, junto con el identificador del archivo y los detalles de la tarea"
+    ],
+    "questions": [
+      {
+        "prompt": "La versión 18 de la API aceptaba archivos en el estado de preproducción. Los trabajadores antiguos y nuevos leían los archivos desde la misma cola de procesamiento. ¿Qué podría confirmar que la versión 18 procesó correctamente el archivo de prueba?",
+        "answers": [3],
+        "explanation": "Diferentes procesos pueden aceptar solicitudes y ejecutar tareas. Compara el identificador de la tarea con la versión real del proceso que la ejecutó."
+      },
+      {
+        "prompt": "Las pruebas de la API y de la interfaz en ambas máquinas virtuales deben realizarse con la misma imagen. Ambas máquinas utilizan la misma plataforma. ¿Cómo se prepara el proceso de entrega?",
+        "options": [
+          "Se debe crear una imagen para cada máquina virtual a partir de la misma rama",
+          "Se debe obtener una imagen verificada para ambas máquinas virtuales, utilizando el mismo «digest». Se comparan las instancias en ejecución con esta imagen",
+          "Se envía un comando a ambas máquinas virtuales para descargar la versión «latest» al inicio de la prueba",
+          "Se crean dos imágenes durante el proceso de CI; se comparan únicamente los números de versión del código fuente"
+        ],
+        "answers": [1],
+        "explanation": "El número de versión indica el código fuente, mientras que el «digest» indica el contenido de la imagen. Comparar las instancias en ejecución asegura además que el proceso de entrega haya reemplazado con éxito la versión."
+      }
+    ]
+  },
+  "cycle-harness": {
+    "options": [
+      "12",
+      "16",
+      "20",
+      "24"
+    ],
+    "questions": [
+      {
+        "prompt": "Un ingeniero dedicó cuatro horas a mejorar el sistema de control. Cada iteración permite ahorrar 12 minutos, tiempo durante el cual no podían trabajar en otras tareas. Ignorando los costes de mantenimiento, ¿cuántas iteraciones se necesitarán para alcanzar un punto de equilibrio?",
+        "answers": [2],
+        "explanation": "Cuatro horas son 240 minutos. Con un ahorro de 12 minutos por cada ejecución, el punto de equilibrio se alcanza con 240 / 12 = 20 ejecuciones."
+      },
+      {
+        "prompt": "Una ejecución completa de la prueba ahora tarda la mitad del tiempo. ¿Qué experimento demuestra mejor si el conjunto de pruebas más rápido aún puede detectar un error conocido que causa la pérdida de una página durante la importación?",
+        "options": [
+          "Ejecutar ambos conjuntos de pruebas contra una versión funcional y una versión con el error conocido",
+          "Comparar el tiempo promedio necesario para diez ejecuciones exitosas",
+          "Asegurarse de que el número de archivos con pruebas en el repositorio sea el mismo",
+          "Comparar el tamaño de los registros y el número de tareas creadas por el sistema de control de cambios"
+        ],
+        "answers": [0],
+        "explanation": "Ambos conjuntos de pruebas deben pasar en la versión funcional, y deben detectar la página faltante en la versión defectuosa. Contar los archivos de prueba no indica qué comprobaciones se realizaron."
+      }
+    ]
+  },
+  "feedback-cycle": {
+    "options": [
+      "El tiempo necesario para revisar completamente la versión final sigue siendo el mismo",
+      "El tiempo necesario para decidir si son necesarias más revisiones también sigue sin cambiar",
+      "El tiempo que se necesita para implementar la versión en el entorno de preproducción sigue siendo el mismo",
+      "El tiempo total necesario para las pruebas sigue sin cambiar"
+    ],
+    "questions": [
+      {
+        "prompt": "Una prueba rápida en dos páginas reveló un defecto después de solo 10 segundos, en lugar de los 15 minutos esperados. El tiempo total necesario para las pruebas en el entorno de preproducción sigue siendo de 30 minutos. ¿Qué ha mejorado?",
+        "answers": [1],
+        "explanation": "El agente puede corregir defectos específicos más rápidamente. El tiempo necesario hasta que la versión sea aceptada sigue siendo el mismo."
+      },
+      {
+        "prompt": "El equipo aceleró el proceso de despliegue utilizando una base lista y una caché. ¿Qué dos comprobaciones deben tenerse en cuenta para evaluar la reproducibilidad del proyecto por parte del nuevo desarrollador?",
+        "options": [
+          "Comparar la velocidad de dos procesos de despliegue con la misma base lista",
+          "Comparar el número de líneas en los registros de ambos procesos de despliegue rápido",
+          "Construya la aplicación utilizando una base limpia, sin paquetes en caché",
+          "Crear una base desde cero y ejecutar el escenario de prueba"
+        ],
+        "answers": [2, 3],
+        "explanation": "Un despliegue limpio revelará cualquier dependencia que falte. Crear una base y ejecutar el escenario de prueba asegurará que todas las configuraciones necesarias todavía estén presentes en la construcción lista."
+      }
+    ]
+  }
+}

@@ -1,13 +1,13 @@
-# Parte 3. Cómo influye el orden del prompt en la respuesta {#llm}
+# Parte 3. Cómo afecta el orden del prompt a la respuesta {#llm}
 
-## ¿Qué estamos comparando? {#_11}
+## ¿Qué prompts de moderación de fotos vamos a comparar? {#_11}
 
-Un clasificador a veces permite publicar una foto de una persona famosa aunque la regla lo prohíba. ¿Cambia el resultado si ponemos la regla antes de los datos? En una primera lectura, sigue la [comparación de las cuatro variantes](#2), la [plantilla de trabajo](#11_1) y la [lista de verificación](#14-).
+Supongamos que las reglas de moderación de tu aplicación prohíben publicar fotos de personas famosas, pero el clasificador a veces las permite. ¿Cambiaría su decisión si pusieras la regla antes de la descripción de la foto? Empieza por [comparar cuatro variantes del prompt](#2), prueba la [plantilla de clasificación](#11_1) y repasa la [lista de comprobación](#14-).
 
-Para medir el efecto del orden, usa las mismas descripciones de fotos en las dos versiones. Mantén fijos el modelo, los roles de los mensajes, los separadores y el texto de la regla. Intercambia solo los bloques de la regla y la descripción. Después, compara las dos decisiones para cada foto.
+Para medir el efecto del orden, prepara dos solicitudes por foto. En la primera, coloca la regla que prohíbe publicar fotos de personas famosas antes de la descripción. En la segunda, coloca esa misma regla después de la descripción. Conserva el modelo, los roles de los mensajes, los separadores y el texto de cada bloque. Compara ambas respuestas con la decisión que tomó de antemano el equipo de moderación.
 
-## Cuándo implementar la condición en el código {#1-llm}
+## Cuándo conviene aplicar en el código una regla de publicación de fotos {#1-llm}
 
-Si `famous_person` se conoce de manera confiable y es la única razón para bloquear la publicación, la aplicación puede calcular `can_be_used = not famous_person`. La misma entrada siempre dará la misma respuesta. Si la función todavía tiene que ser extraída de una descripción, el modelo puede ayudar allí. Compruebe por separado qué hecho extrajo y qué etiqueta de la aplicación asignada a partir de ese hecho.
+Si ya conoces el valor booleano de `famous_person` y esa es la única condición que impide publicar la foto, la aplicación puede calcular `can_be_used = not famous_person`. Con la misma entrada se obtiene siempre la misma decisión. Si hace falta extraer ese dato de una descripción, puedes pedirle al modelo que lo haga. Evalúa por separado la extracción de los hechos y la decisión que toma la aplicación a partir de ellos.
 
-En la [siguiente ejemplo](#2), le pedimos deliberadamente al modelo que aplique la regla también, para que podamos medir cuán sensible es su respuesta al orden de las palabras.
+En el [siguiente ejemplo](#2), dejamos que el modelo decida si se puede publicar una foto. Así podemos observar qué ocurre cuando intercambiamos la posición de la regla y la descripción.

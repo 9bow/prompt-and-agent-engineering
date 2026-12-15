@@ -1,0 +1,211 @@
+{
+  "system-drift": {
+    "options": [
+      "El contenido del informe semanal depende del período de exportación",
+      "Al editar el precio en el catálogo, su valor cambia en todos los lugares donde se muestra",
+      "El producto tiene un identificador que le permite ser localizado en el catálogo",
+      "El desarrollador puede ver el precio actual del producto en la tarjeta del producto"
+    ],
+    "questions": [
+      {
+        "prompt": "Anteriormente, la aplicación leía el precio del catálogo cada vez que se abría. Luego, un agente creaba informes semanales en los cuales el precio se copiaba durante el proceso de preparación. ¿Qué supuestos deberían reevaluarse?",
+        "answers": [1],
+        "explanation": "El informe ya preparado almacena su propia copia. Primero, determine si el precio debe reflejar el momento en que se creó el informe o el estado actual del catálogo."
+      },
+      {
+        "prompt": "El servicio prepara el correo electrónico de antemano, junto con un enlace al webinar. Después de reemplazar el enlace, la página del webinar muestra una nueva dirección. ¿Cómo podemos verificar si el participante recibirá un nuevo enlace, si el correo electrónico ya está preparado?",
+        "options": [
+          "Cambiar el enlace antes de preparar el correo electrónico y verificar la página",
+          "Preparar el correo electrónico y envíelo sin modificar la dirección",
+          "Después de cambiar el enlace, abra la página en dos navegadores diferentes",
+          "Cambiar el enlace antes de enviar el correo electrónico y verificar que el correo electrónico recibido sea correcto"
+        ],
+        "answers": [3],
+        "explanation": "Cambiar los datos entre estos dos pasos ayuda a asegurar que tanto la página como el correo electrónico preparado se hayan modificado adecuadamente. Las verificaciones separadas para estas funciones no cubren esta conexión.",
+        "draftRevision": 2
+      }
+    ]
+  },
+  "review-capacity": {
+    "options": [
+      "4",
+      "5",
+      "7",
+      "8"
+    ],
+    "questions": [
+      {
+        "prompt": "Al comienzo de la semana, se esperan tres cambios. Durante los próximos cuatro días, los agentes informarán sobre cinco cambios nuevos cada día. El equipo completará la revisión de cuatro cambios. ¿Cuántos cambios quedan al final del cuarto día, asumiendo que no se retirarán ningún cambio?",
+        "answers": [2],
+        "explanation": "En cuatro días, se han reportado 20 cambios, y 16 de ellos han sido aceptados. Tres de los cambios originales se han añadido, además de otros cuatro cambios más. Se espera que siete cambios sean revisados."
+      },
+      {
+        "prompt": "Un agente es responsable de cancelar la reserva, mientras que otro agente se encarga de enviar el mensaje de confirmación nuevamente en caso de cualquier fallo. Sus archivos no se superponen entre sí. ¿Qué debe acordarse antes de implementar este enfoque paralelo?",
+        "options": [
+          "¿Qué se debe hacer en relación con el envío de los mensajes de confirmación después de que la reserva sea cancelada?",
+          "¿Con qué orden deben publicarse los informes sobre las pruebas locales?",
+          "¿Cómo se deben dividir los archivos entre las dos copias de trabajo?",
+          "¿Qué agente debería ser el primero en completar los preparativos para su sucursal?"
+        ],
+        "answers": [0],
+        "explanation": "Ambas tareas afectan la situación de un solo mensaje de confirmación. Sin una regla general, las pruebas locales pueden seguir realizándose, pero el usuario recibirá un correo electrónico sobre la cancelación de la reserva."
+      }
+    ]
+  },
+  "understanding-signals": {
+    "options": [
+      "Para encontrar el manejo adecuado, el desarrollador especifica el nombre de la clase en el editor",
+      "La misma prueba tomó diferentes cantidades de tiempo en dos versiones del software",
+      "El agente renombró más variables locales de lo que se esperaba",
+      "Al cambiar los aranceles, el desarrollador olvida tener en cuenta el recálculo durante la noche"
+    ],
+    "questions": [
+      {
+        "prompt": "¿Qué observación indica con mayor fuerza un error en la comprensión que el desarrollador tiene de las relaciones entre los diferentes componentes del sistema?",
+        "answers": [3],
+        "explanation": "La omisión recurrente de los procesos dependientes hace imposible predecir las consecuencias de manera completa. Simplemente, encontrar el nombre de la clase o el número de variables renombradas no revela este error."
+      },
+      {
+        "prompt": "Para elegir el idioma del informe, el agente ofrece una nueva opción. Sin embargo, el idioma del usuario ya está almacenado en su perfil. ¿Cómo podemos distinguir entre esta nueva opción y cualquier duplicado?",
+        "options": [
+          "Comparar los nombres de los campos en las dos tablas de configuración",
+          "Determinar cuándo es necesario que el idioma del informe sea diferente al idioma del perfil",
+          "Especificar cuánto tiempo el agente continuará transfiriendo los ajustes a la nueva tabla",
+          "Calcular cuántos componentes leen el idioma actual del perfil"
+        ],
+        "answers": [1],
+        "explanation": "Por ejemplo, si el informe debe estar en un idioma extranjero, entonces el idioma del informe puede ser independiente del idioma de la interfaz. El número de usuarios y el coste de transferir los ajustes no determinan esta necesidad."
+      }
+    ]
+  },
+  "architecture-map": {
+    "options": [
+      "Cuando cada componente lee las configuraciones, ¿cómo se actualiza su copia de datos?",
+      "En qué orden desarrollaron los equipos la función de importación y el formulario web",
+      "¿En qué directorios se encuentran los archivos que contienen los nombres de las configuraciones?",
+      "¿Cuántos documentos se procesan al día por cada componente?"
+    ],
+    "questions": [
+      {
+        "prompt": "El formulario web y la importación de datos utilizan las mismas configuraciones para los límites. Después de cambiar la configuración, el formulario aplica el nuevo límite, mientras que el manejo de datos aplica el límite anterior hasta que se reinicie nuevamente. ¿Qué se debe agregar al mapa del sistema para explicar esta discrepancia?",
+        "answers": [0],
+        "explanation": "La fuente de código general no garantiza la actualización simultánea de las copias de datos. Es necesario distinguir entre la lectura de datos en cada solicitud y una sola lectura al inicio del proceso."
+      },
+      {
+        "prompt": "Según el mapa del servicio, cuando se cancela una suscripción, los correos electrónicos preparados no cambian. También deben cesar las obligaciones relacionadas con el envío de correos electrónicos. ¿Qué dos acciones pueden ayudar a determinar el comportamiento real del sistema?",
+        "options": [
+          "Reemplé el antiguo esquema por el comportamiento deseado",
+          "Verificar si el procesador comprueba el estado de la suscripción antes de enviar el correo electrónico",
+          "En la fase de prueba, compruebe qué sucede con los correos electrónicos en espera después de la cancelación de la suscripción",
+          "Comparar las fechas en las que el esquema y sus requisitos fueron modificados por última vez"
+        ],
+        "answers": [1, 2],
+        "explanation": "El código muestra posibles verificaciones, pero la ejecución real de estas verificaciones es lo que determina si el correo electrónico se envía o no. La fecha del documento no confirma que el comportamiento real haya sido implementado."
+      }
+    ]
+  },
+  "system-inventory": {
+    "options": [
+      "Comparar el número de llamadas encontradas en ambos informes",
+      "Dar por hecho que las conclusiones sobre la rama actual también describen la versión publicada",
+      "Replique el escenario en una sola versión, con las mismas configuraciones generales",
+      "Pedirle a un tercer agente que evalúe la fiabilidad de ambos informes"
+    ],
+    "questions": [
+      {
+        "prompt": "Dos agentes están discutiendo si el método antiguo de exportación todavía se utiliza. Un agente está analizando la versión actual, mientras que el otro está examinando la versión publicada con configuraciones de exportación diferentes. ¿Dónde deberíamos comenzar a comparar sus hallazgos?",
+        "answers": [2],
+        "explanation": "Dado que el código y las configuraciones difieren, ambos agentes pueden describir sistemas diferentes de manera precisa. Las condiciones comunes nos permiten investigar cualquier diferencia significativa entre ellos."
+      },
+      {
+        "prompt": "Para cada solicitud de creación de informes, se identificaron dos tareas en la cola. Un agente considera que esto representa un procesamiento doble, mientras que otro agente lo considera como una forma de llevar un registro histórico. ¿Cómo podemos verificar este resultado?",
+        "options": [
+          "Comparar las fechas en las que se crearon los dos registros en la cola",
+          "Contar el número de líneas en la base de datos que contienen el número de la solicitud",
+          "Verificar si los parámetros de las dos tareas son los mismos",
+          "Determinar qué tareas están permitidas y cuáles ya han sido iniciadas"
+        ],
+        "answers": [3],
+        "explanation": "Una tarea que aún está en la cola puede seguir siendo procesada, incluso después de ser cancelada. Las condiciones bajo las cuales se inician las tareas, así como los eventos relacionados con ellas, ayudan a distinguir entre el registro histórico y el procesamiento doble."
+      }
+    ]
+  },
+  "rebuild-understanding": {
+    "options": [
+      "Solo la tarea 15 es elegible, ya que llegó última",
+      "Solo la tarea 16 es elegible, ya que está actual",
+      "Ambas tareas son elegibles, ya que se refieren al mismo documento",
+      "Ninguna de las dos tareas es elegible, ya que llegaron en orden inverso"
+    ],
+    "questions": [
+      {
+        "prompt": "Las tareas de impresión 15 y 16 se refieren al mismo documento. El trabajador puede imprimir solo la tarea marcada como actual. La tarea 16 se convierte en la tarea actual antes de que se realicen las comprobaciones. Luego, el trabajador recibe la tarea 16, seguida por la tarea 15. ¿Qué se deduce de esta regla?",
+        "answers": [1],
+        "explanation": "La comprobación utiliza el ID de la tarea actual. El orden de llegada no cambia ese ID. Si la impresión realmente tuvo éxito, todavía se necesita una confirmación separada."
+      },
+      {
+        "prompt": "El registro indica que el controlador ha recibido una solicitud y la ha enviado al servicio de correo electrónico. No hay un estado final para el correo electrónico en el registro. ¿Qué se puede considerar como una acción confirmada?",
+        "options": [
+          "El controlador ha enviado la solicitud, pero el estado de entrega sigue siendo desconocido",
+          "El destinatario ha recibido el correo electrónico, pero la lectura aún no ha sido confirmada",
+          "El servicio de correo electrónico ha rechazado el correo electrónico; se requiere realizar un intento nuevo",
+          "No se realizará ningún intento nuevo, ya que el controlador ya ha completado el proceso de entrega"
+        ],
+        "answers": [0],
+        "explanation": "La última acción observada es el envío de la solicitud. Para informar sobre la entrega, el rechazo o el intento, se necesita información sobre los pasos siguientes."
+      }
+    ]
+  },
+  "development-pace": {
+    "options": [
+      "Transferir el cálculo al formulario, de acuerdo con el diagrama existente",
+      "Duplicar el cálculo para el segundo cliente y comparar los resultados",
+      "Aplazar la integración hasta que todos los módulos del servidor sean revisados nuevamente",
+      "Corregir el diagrama y confirmar que el escenario de prueba está correcto"
+    ],
+    "questions": [
+      {
+        "prompt": "El diagrama de la aplicación indica que el resultado final se calcula a través del formulario. Al probar el código y ejecutarlo, se constató que, en efecto, es el servidor quien calcula el resultado, tal como se requiere según las especificaciones. ¿Qué se debe hacer antes de conectar al segundo cliente?",
+        "answers": [3],
+        "explanation": "Se encontraron discrepancias en la documentación. La implementación cumple con los requisitos. El diagrama actual y el ejemplo de prueba permitirán que el segundo cliente utilice adecuadamente las funciones de cálculo del servidor."
+      },
+      {
+        "prompt": "Antes de agregar el segundo canal de entrega, se descubrió que, en algunos casos, el recordatorio antiguo se enviaba después de que la reunión ya había sido movida. ¿Qué dos tareas pueden realizarse hasta que se determine la causa del problema?",
+        "options": [
+          "Conectar el nuevo canal a la cola actual para todos los usuarios",
+          "Probar el prototipo de la nueva notificación utilizando datos preparados",
+          "Seguir el envío y reenvío de las reuniones movidas",
+          "Permitir el reenvío automático de las tareas antiguas al nuevo canal"
+        ],
+        "answers": [1, 2],
+        "explanation": "El prototipo no requiere un envío real. La investigación ayuda a determinar la causa del problema. Conectar un nuevo canal de entrega podría extender el problema al segundo canal también."
+      }
+    ]
+  },
+  "system-understanding": {
+    "options": [
+      "Comparar el número de cambios en el catálogo y en los servicios de cálculo de descuentos",
+      "Asegurarse de que los precios coincidan en todos las pantallas antes del recálculo",
+      "Prediga dónde cambiarán los precios y compare las rutas de actualización",
+      "Comparar los esquemas de precios en el catálogo con los de los socios que ofrecen descargas"
+    ],
+    "questions": [
+      {
+        "prompt": "El equipo está planeando implementar el recálculo de precios durante la noche. En solo un mes, los agentes ya han implementado descuentos en el sitio web, el catálogo móvil y para los socios a través de servicios de descarga. ¿Cómo se puede verificar que las personas comprendan las implicaciones antes de implementar esto?",
+        "answers": [2],
+        "explanation": "Un pronóstico para cada consumidor ayuda a identificar cualquier dependencia no cubierta o datos duplicados. Un ejemplo estático, con precios sin cambios, no revelará ninguna diferencia en los tiempos de actualización."
+      },
+      {
+        "prompt": "Después de que se complete el proceso de inventario, el desarrollador puede enumerar todos los servicios. ¿Cómo podemos asegurarnos de que comprendan las interacciones entre estos servicios al revisar el cronograma?",
+        "options": [
+          "Comparar la previsión para los nuevos eventos con el registro de lanzamiento",
+          "Comparar la lista de servicios con los nombres de los directorios en el repositorio",
+          "Leer nuevamente los informes proporcionados por los agentes sobre la entrada de cada servicio",
+          "Pedirle al agente que complete el mapa con enlaces a todos los archivos relacionados con los servicios"
+        ],
+        "answers": [0],
+        "explanation": "La previsión y verificación independientes en el nuevo escenario requieren la integración de múltiples componentes. Una lista completa de archivos o servicios no demuestra esta capacidad."
+      }
+    ]
+  }
+}

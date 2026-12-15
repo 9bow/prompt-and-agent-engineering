@@ -241,11 +241,12 @@ class KnowledgeChecks(unittest.TestCase):
             localStorage.setItem(prefix + 'agent-spec', JSON.stringify({
                 answers: {'spec-acceptance-case.1-v2': [0]}, graded: ['spec-acceptance-case.1-v2']}));
         }""")
-        for language in ("ru", "en"):
+        for language, summary in (
+                ("ru", "Тем изучено: 2 из {total}"), ("en", "Topics completed: 2 of {total}"),
+                ("es", "Temas completados: 2 de {total}"), ("zh", "已完成 2/{total} 个主题")):
             page.goto(f"{self.base}/{language}/book.html")
             total = page.locator(".knowledge-panel").count()
-            summary = "Тем изучено: 2 из" if language == "ru" else "Topics completed: 2 of"
-            expect(page.locator(".progress-count")).to_have_text(f"{summary} {total}")
+            expect(page.locator(".progress-count")).to_have_text(summary.format(total=total))
             self.assertEqual(page.locator("#learningProgress progress").evaluate("bar => bar.value"), 2)
             expect(page.locator("#mistakesTotal")).to_have_text("3")
             page.locator('[id="agent-spec"]').locator("..").locator(":scope > .knowledge-panel .knowledge-action").click()
@@ -262,7 +263,7 @@ class KnowledgeChecks(unittest.TestCase):
                     const id = decodeURIComponent(link.hash.slice(1));
                     return document.getElementById(id)?.id;
                 }))""")
-            editions.append([route for route in routes if all(key in SHARED_SECTIONS for key in route)])
+            editions.append(routes)
             for route in routes:
                 self.assertTrue(route)
                 self.assertNotIn(None, route)
@@ -274,13 +275,12 @@ class KnowledgeChecks(unittest.TestCase):
                 self.assertEqual(self.page.locator(f'#app .concept-group a[href="#{section}"]').count(), 1)
             self.assertIn(["agent-feature-milestones", "agent-order-criteria", "agent-entropy-routine"], routes)
             self.assertIn(["agent-review-input", "agent-review-example", "agent-review-decision"], routes)
-            if language in ("ru", "en"):
-                self.assertIn(["agent-compact", "agent-compact-check"], routes)
-                self.assertIn(["agent-docs-timing", "agent-docs-rules", "agent-docs-audit"], routes)
-                self.assertIn(["agent-done-criteria", "agent-diminishing-returns", "agent-iteration-budget",
-                               "agent-good-enough-rules"], routes)
-                self.assertIn(["agent-growth-timing", "agent-growth-boundaries", "agent-growth-lab",
-                               "agent-growth-migration"], routes)
+            self.assertIn(["agent-compact", "agent-compact-check"], routes)
+            self.assertIn(["agent-docs-timing", "agent-docs-rules", "agent-docs-audit"], routes)
+            self.assertIn(["agent-done-criteria", "agent-diminishing-returns", "agent-iteration-budget",
+                           "agent-good-enough-rules"], routes)
+            self.assertIn(["agent-growth-timing", "agent-growth-boundaries", "agent-growth-lab",
+                           "agent-growth-migration"], routes)
         for edition in editions[1:]:
             self.assertEqual(edition, editions[0])
 
@@ -378,10 +378,11 @@ class KnowledgeChecks(unittest.TestCase):
         page.wait_for_url(url)
         expect(chapter.locator(".topic-learned")).to_have_count(9)
 
-    def test_topic_links_in_shared_and_partially_translated_chapters(self):
+    def test_topic_links_keep_the_same_section_in_every_edition(self):
         page = self.page
         local = json.loads((DIST.parent / "book/ru/quiz-sections.json").read_text(encoding="utf-8"))
-        for source, translated in (("ru", "en"), ("en", "ru")):
+        languages = ("ru", "en", "es", "zh")
+        for source in languages:
             page.goto(f"{self.base}/{source}/book.html")
             for section in local:
                 with self.subTest(source=source, section=section):
@@ -391,14 +392,15 @@ class KnowledgeChecks(unittest.TestCase):
                     fallback = heading.get_attribute("data-edition-fallback") or heading.locator(
                         "xpath=ancestor::article/h1").get_attribute("data-edition-fallback")
                     self.assertIn(fallback, SHARED_SECTIONS)
-                    for language in (translated, "es", "zh"):
+                    for language in languages:
+                        if language == source:
+                            continue
                         link = page.locator(f'a.edition-link[hreflang="{language}"]')
-                        target = section if language == translated else fallback
-                        expect(link).to_have_attribute("href", f"{self.base}/{language}/book.html#{target}")
+                        expect(link).to_have_attribute("href", f"{self.base}/{language}/book.html#{section}")
         page.goto(f"{self.base}/en/book.html#agent-spec-challenge")
         page.locator('a.edition-link[hreflang="es"]').click()
-        page.wait_for_url("**/es/book.html#agent-research-plan")
-        expect(page.locator("#agent-research-plan")).to_be_visible()
+        page.wait_for_url("**/es/book.html#agent-spec-challenge")
+        expect(page.locator("#agent-spec-challenge")).to_be_visible()
 
     def test_growth_quiz_revision_preserves_credit_without_prefilling_old_choices(self):
         page = self.page
@@ -438,17 +440,16 @@ class KnowledgeChecks(unittest.TestCase):
                     self.assertTrue(diagram.get("description"))
                     self.assertTrue(diagram["fits"])
             sections = [diagram["section"] for diagram in diagrams]
-            if language in ("ru", "en"):
-                self.assertIn("agent-trace-behavior", sections)
-                self.assertIn("agent-compact", sections)
-                self.assertIn("agent-docs-timing", sections)
-                self.assertIn("agent-improvement-loop", sections)
-                self.assertEqual(sections.count("agent-diminishing-returns"), 2)
-                self.assertIn("agent-quality-gates", sections)
-                self.assertIn("agent-iteration-budget", sections)
-                self.assertIn("agent-growth-boundaries", sections)
-                self.assertIn("agent-growth-migration", sections)
-            editions.append([key for key in sections if key in SHARED_SECTIONS])
+            self.assertIn("agent-trace-behavior", sections)
+            self.assertIn("agent-compact", sections)
+            self.assertIn("agent-docs-timing", sections)
+            self.assertIn("agent-improvement-loop", sections)
+            self.assertEqual(sections.count("agent-diminishing-returns"), 2)
+            self.assertIn("agent-quality-gates", sections)
+            self.assertIn("agent-iteration-budget", sections)
+            self.assertIn("agent-growth-boundaries", sections)
+            self.assertIn("agent-growth-migration", sections)
+            editions.append(sections)
         for edition in editions[1:]:
             self.assertEqual(edition, editions[0])
 
@@ -485,13 +486,9 @@ class KnowledgeChecks(unittest.TestCase):
                 self.assertEqual([kind for _, kind, _ in chapter], ["principle", "check"] * (len(chapter) // 2))
                 for section, _, valid in chapter:
                     self.assertTrue(valid, (language, section))
-            # All sections passed the structural checks above. A shared chapter can
-            # also have local subsections awaiting translation.
-            shared = [[step for step in chapter if step[0] in SHARED_SECTIONS] for chapter in layout]
-            shared = [chapter for chapter in shared if chapter]
             if baseline is None:
-                baseline = shared
-            self.assertEqual(shared, baseline, language)
+                baseline = layout
+            self.assertEqual(layout, baseline, language)
 
     def test_reading_paths_and_chapter_navigation(self):
         editions = []
@@ -512,9 +509,7 @@ class KnowledgeChecks(unittest.TestCase):
                 analogies: [...a.querySelectorAll('.analogy')].map(box =>
                     box.closest('section, article').firstElementChild.id)
             }))""")
-            # Compare common chapters and check all actual neighbours below.
-            editions.append([(c["id"], c["track"], c["analogies"]) for c in chapters
-                             if c["id"] in SHARED_SECTIONS])
+            editions.append([(c["id"], c["track"], c["analogies"]) for c in chapters])
             ids = [chapter["id"] for chapter in chapters]
             for i, chapter in enumerate(chapters):
                 with self.subTest(language=language, chapter=chapter["id"]):
@@ -564,10 +559,9 @@ class KnowledgeChecks(unittest.TestCase):
                 self.assertEqual(page.evaluate("getComputedStyle(document.documentElement).overflowY"), "hidden")
                 topics = dialog.locator("details")
                 self.assertTrue(topics.first.get_attribute("open") is not None)
-                if lang in ("ru", "en"):
-                    expect(dialog.locator("details[open]")).to_have_count(topics.count())
-                    topics.nth(1).locator("summary").click()
-                    expect(topics.nth(1).locator("ul")).to_be_hidden()
+                expect(dialog.locator("details[open]")).to_have_count(topics.count())
+                topics.nth(1).locator("summary").click()
+                expect(topics.nth(1).locator("ul")).to_be_hidden()
                 topics.nth(1).locator("summary").click()
                 expect(topics.nth(1).get_by_text("Artificial Analysis · Coding Agents", exact=True)).to_be_visible()
                 urls = dialog.locator("a").evaluate_all("links => links.map(a => a.href)")
@@ -846,13 +840,11 @@ class KnowledgeChecks(unittest.TestCase):
         expect(dialog.locator('.knowledge-result[data-result="incorrect"]')).to_have_count(1)
         dialog.locator('[type="submit"]').click()
         expect(page.locator('#mistakesTotal')).to_have_text("2")
-        page.goto(f"{self.base}/en/book.html#agent-method-fit")
-        panel.locator('.knowledge-action').click()
-        expect(dialog.locator('input:checked')).to_have_count(1)
-        expect(dialog.locator('.knowledge-result[data-result="incorrect"]')).to_have_count(1)
-        page.goto(f"{self.base}/es/book.html#agent-method-fit")
-        panel.locator('.knowledge-action').click()
-        expect(dialog.locator('input:checked, .knowledge-result[data-result]')).to_have_count(0)
+        for language in ("en", "es", "zh"):
+            page.goto(f"{self.base}/{language}/book.html#agent-method-fit")
+            panel.locator('.knowledge-action').click()
+            expect(dialog.locator('input:checked')).to_have_count(1)
+            expect(dialog.locator('.knowledge-result[data-result="incorrect"]')).to_have_count(1)
         page.goto(f"{self.base}/ru/book.html#agent-method-fit")
         panel.locator('.knowledge-action').click()
         for field, answer in zip(dialog.locator("fieldset").all(), [1, 2, 0], strict=True):

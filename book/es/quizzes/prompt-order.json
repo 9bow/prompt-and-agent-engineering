@@ -1,273 +1,273 @@
 {
   "classification-contract": {
-    "options": ["Permitir el uso","Enviar para revisión humana","Prohibir el uso","Volver a intentar como un error de sintaxis"],
+    "options": ["¿Cómo se debe conceder permiso para utilizar la solicitud?","¿Cómo se envía la solicitud a alguien para que la revise?","¿Cómo se prohíbe el uso de la solicitud?","¿Las solicitudes repetidas deben considerarse como errores sintácticos?"],
     "questions": [
-      {"prompt":"Los cinco controles requeridos permiten su uso. El campo Face visible opcional está ausente. ¿Qué debe hacer el servicio?","answers":[0],"explanation":"La cara visible está fuera de las cinco condiciones requeridas. Su ausencia no impide la aprobación.","revision":2},
-      {"prompt":"Ninguna condición conocida bloquea el registro, y falta un campo requerido. El clasificador devolvió el valor acordado null. ¿Qué hace la aplicación a continuación?","answers":[1],"explanation":"El contrato asigna null a la revisión humana para que se pueda verificar el hecho faltante.","revision":2}
+      {"prompt":"Existen cinco condiciones obligatorias que determinan si se puede conceder o no una solicitud. El campo «Face visible» no se considera una de estas condiciones obligatorias. ¿Cómo debe manejar un servicio tales solicitudes?","answers":[0],"explanation":"«Face visible» no forma parte de las cinco condiciones obligatorias. Ignorar este campo no impide la concesión del permiso.","revision":2},
+      {"prompt":"No hay restricciones conocidas. El atributo requerido está ausente. El clasificador ya ha devuelto el valor acordado, que es «null». ¿Qué sucede a continuación en la aplicación?","answers":[1],"explanation":"Según el contrato, «null» es un resultado separado. Este resultado es manejado por una persona que puede especificar el atributo que falta.","revision":2}
     ]
   },
   "rule-witness": {
-    "options": ["La regla activada y el campo correspondiente en el registro de origen","Un porcentaje de confianza sin una referencia al campo de origen","Solo la confirmación del validador de que el tipo JSON es válido","Un resumen de todas las reglas sin identificar la condición que disparó","Una explicación usando un disco similar que recibió la misma etiqueta"],
+    "options": ["El nombre de la regla que se activó, junto con el campo correspondiente en la entrada original","El nivel de confianza del modelo, expresado como porcentaje, sin hacer referencia al campo original","Solo el mensaje del validador respecto al tipo JSON aceptable","Un resumen de todas las reglas, sin indicar cuál de ellas se activó","Una explicación para las entradas similares que tienen la misma etiqueta final"],
     "questions": [
-      {"prompt":"Un operador disputa el rechazo de un registro particular. ¿Qué evidencia en la respuesta del modelo puede el operador verificar directamente contra ese registro?","answers":[0],"explanation":"Un campo y una regla vinculan el registro de entrada a la razón del rechazo."}
+      {"prompt":"El operador cuestionó la prohibición aplicada a una entrada específica. ¿Qué evidencia de la respuesta del modelo puede compararse directamente con esta entrada?","answers":[0],"explanation":"El campo y la regla proporcionan una conexión verificable entre la entrada original y la razón del rechazo."}
     ]
   },
   "factorial-inference": {
-    "options": ["Prueba la hipótesis en nuevos registros etiquetados","Obtener copias repetidas de estos registros","Transferir la puntuación a un conjunto no probado","Elija un pedido de una respuesta exitosa"],
+    "options": ["Verificar la hipótesis utilizando ejemplos recién marcados","Evaluar la calidad de estos ejemplos cuando se reproducen","Transferir la evaluación a otro conjunto de ejemplos, sin ningún retraso","Seleccionar una secuencia en la que se pueda elegir una sola respuesta correcta"],
     "questions": [
-      {"prompt":"Poner la regla primero dio las etiquetas esperadas en dos discos. ¿Qué siguiente paso apoya esa evidencia?","answers":[0],"explanation":"Dos registros muestran un resultado específico. Prueba más casos etiquetados para ver si se mantiene.","revision":2},
-      {"prompt":"Los cuatro prompts se prueban en registros etiquetados. ¿Cómo se deben informar los errores para que cada tipo de falla permanezca visible?","answers":[2],"explanation":"Las prohibiciones perdidas, las negativas injustas y las fallas de análisis tienen costos diferentes. Una tasa de error los oculta.","options":["Compare las longitudes medias de las respuestas en todas las variantes","Combina todos los fracasos en una sola tasa","false separado permite, denegaciones de false y errores de análisis","Cuenta los errores solo entre las etiquetas analizadas"],"revision":2}
+      {"prompt":"En los dos casos en que se aplicó la regla al principio, se obtuvieron los marcadores esperados. ¿Cuál es el siguiente paso, basado en este resultado?","answers":[0],"explanation":"Los dos ejemplos demuestran un efecto específico. Se necesitan ejemplos recién marcados para verificar la estabilidad de este efecto.","revision":2},
+      {"prompt":"Pruebas cuatro variantes de un prompt con registros etiquetados. ¿Cómo presentarías los errores para que se vea el coste de cada tipo de fallo?","answers":[2],"explanation":"En el caso de un permiso no obtenido, una negativa incorrecta o un fallo en el análisis, existen diferentes consecuencias. La proporción total de errores oculta estas diferencias.","options":["Comparar la longitud promedio de las respuestas para cada opción","Combine todos los errores en una sola categoría","Separar las fallas relacionadas con permisos falsos, restricciones y otros tipos de errores entre sí","Contar solo los errores que hayan sido analizados adecuadamente"],"revision":2}
     ]
   },
   "order-test": {
-    "options": ["Intercambiar solo la regla completa y los bloques de entrada","Mantenga constantes los roles, separadores y valores de entrada","Retire la explicación solo de la segunda prompt","Cambiar tanto el modelo como el orden prompt","Compara diferentes registros en las dos carreras"],
+    "options": ["Intercambia los bloques completos de reglas y datos","Preserva los roles, separadores y valores de entrada","Elimina la explicación del segundo prompt","Cambia el modelo, junto con el orden de los bloques","Utiliza registros diferentes para las dos ejecuciones"],
     "questions": [
-      {"prompt":"Desea averiguar si poner una regla de publicación antes o después de una descripción de la foto cambia la decisión. ¿Cómo preparar los dos prompts para esta comparación?","answers":[0,1],"explanation":"Mueve los bloques intactos. De lo contrario, la redacción o el formato pueden cambiar junto con el orden."},
-      {"revision":2,"prompt":"Está probando si poner la regla antes o después de una descripción de la foto afecta la decisión de publicación. ¿Qué otros cambios le impedirían aislar el efecto del orden de bloques?","options":["Mueva toda la regla y la descripción sin cambiar su texto","Da a ambas versiones los mismos registros","Eliminar una aclaración de la regla solo en la segunda versión","Ejecutar la segunda versión en un modelo diferente","Dar a las dos versiones diferentes conjuntos de fotos"],"answers":[2,3,4],"explanation":"Cambia solo las posiciones de los bloques. Mantenga el texto de la regla, el modelo y el conjunto de fotos iguales."}
+      {"prompt":"Desea saber si poner la regla antes o después de una descripción de la foto afecta la decisión de publicación. ¿Cómo preparar los dos prompts?","answers":[0,1],"explanation":"Deberíamos intercambiar los bloques completos de datos entre sí. De lo contrario, el contenido o el formato de los datos de entrada podrían cambiar junto con el orden."},
+      {"revision":2,"prompt":"Quieres aislar el efecto de colocar la regla antes o después de la descripción de la foto. ¿Qué otros cambios podrían interferir con esa comparación?","options":["Intercambia los bloques de texto de la regla y la descripción, manteniendo su contenido","Utiliza los mismos registros para ambas variantes","Elimina la explicación de la foto solo en la segunda variante","Ejecuta la segunda variante en un modelo diferente","Utiliza un conjunto de fotos para la primera variante y otro para la segunda"],"answers":[2,3,4],"explanation":"Para medir el efecto del orden, cambia solo las posiciones de los bloques. Mantén el mismo texto de la regla, el modelo y el conjunto de fotos."}
     ]
   },
   "rule-code": {
-    "options": ["Evaluar el campo en código","Extraer la característica de la descripción","Etiquetas agregadas por votación","Decidir basado en la longitud de la descripción"],
+    "options": ["Verificar el campo utilizando una condición en el código","Extraer el atributo de la descripción","Combine las etiquetas de múltiples ejecuciones mediante votación","Tomar una decisión basada en la longitud de la descripción"],
     "questions": [
-      {"prompt":"Un sistema ascendente ya suministraba un booleano fiable y la regla de decisión es fija. ¿Cómo debería aplicarlo la aplicación?","answers":[0],"explanation":"Una regla determinista sobre un valor verificado puede ser implementada y probada como una función.","revision":2},
-      {"prompt":"Un servicio tiene una regla contra la publicación de fotos de personas famosas. Todavía no hay un campo de “persona famosa”, solo una descripción de la foto. ¿Qué puede hacer un modelo antes de que el código aplique la regla?","answers":[1],"explanation":"El modelo puede convertir la prosa en un campo. La aplicación entonces aplica la regla especificada.","revision":2}
+      {"prompt":"Se ha obtenido un campo booleano confiable. La regla de toma de decisiones es definitivamente una relación uno-a-uno. ¿Cómo se puede aplicar esta regla?","answers":[0],"explanation":"Se puede aplicar una condición uno-a-uno al valor verificado. Esto se puede probar utilizando una función regular.","revision":2},
+      {"prompt":"El servicio prohíbe la publicación de fotos de personas famosas. Todavía no existe un campo para ingresar el nombre de la persona famosa; solo se proporciona una descripción textual de la foto. ¿Qué parte de la tarea puede ser asignada al modelo antes de verificar las reglas en el código?","answers":[1],"explanation":"El modelo puede convertir el texto libre en un formato que pueda ingresarse como campo. Luego, la aplicación aplica las reglas establecidas.","revision":2}
     ]
   },
   "factorial": {
     "options": ["Comparar A con D","Comparar A con C","Comparar D con B","Comparar C con B","Comparar A con B"],
     "questions": [
-      {"prompt":"Cuatro prompts difieren de dos maneras. A pone los datos primero, con una nota. B pone la regla primero, sin una nota. C pone los datos primero, sin una nota. D pone la regla primero, con una nota. ¿Qué pares cambian solo el orden?","answers":[0,3],"explanation":"A y D incluyen la explicación. C y B lo omiten. Dentro de cada par solo cambia el orden."},
-      {"prompt":"Los datos vienen primero en A (con una nota) y C (sin una). La regla viene primero en D (con una nota) y B (sin una). ¿Qué pares prueban el efecto de la nota mientras mantienen el orden de los bloques fijo?","answers":[1,2],"explanation":"Los datos son lo primero en A y C, la regla en D y B. Cada par aísla la explicación."}
+      {"prompt":"Cuatro prompts varían de dos maneras. A pone los datos primero e incluye una explicación. B pone la regla primero y omite la explicación. C pone los datos primero sin una explicación. D pone la regla primero con una explicación. ¿Qué pares cambian solo el orden?","answers":[0,3],"explanation":"A y D incluyen ambas la explicación. Tanto C como B lo omiten. Dentro de cada par, solo cambia el orden."},
+      {"prompt":"En A, los datos vienen primero, junto con las explicaciones. En C, los datos vienen primero, pero sin ninguna explicación. En D, la regla viene primero, junto con las explicaciones. En B, la regla viene primero, pero sin ninguna explicación. ¿Qué pares permitirán determinar si la explicación tiene efecto cuando el orden de los bloques se mantiene sin cambios?","answers":[1,2],"explanation":"En A y C, los datos vienen primero. En D y B, la regla viene primero. En cada par, se puede probar el efecto de la explicación por separado."}
     ]
   },
   "reproduce": {
-    "options": ["Guardar la entrada real","Configuración de modelo de registro, plantilla y decodificación","Guardar solo las etiquetas de referencia","Registrar la longitud de respuesta promedio"],
+    "options": ["Se deben conservar los datos de entrada reales","Se deben registrar el modelo, la plantilla y los parámetros de generación","Solo se debe mantener la lista de etiquetas válidas","Se debe registrar la longitud promedio de las respuestas"],
     "questions": [
-      {"prompt":"¿Qué debe viajar con la tabla de etiquetas para que el experimento sea repetible?","answers":[0,1],"explanation":"La entrada reproduce la solicitud. La revisión del modelo, la plantilla y la configuración definen las condiciones de la etiqueta.","revision":2},
-      {"prompt":"Dos ingenieros consiguen diferentes sellos en un disco con Famous person: NO. ¿Qué deben comparar para detectar una línea en blanco que falta o una diferencia en las instrucciones enviadas al modelo?","answers":[0],"explanation":"La solicitud enviada exactamente revela una línea en blanco que la plantilla sin rellenar puede omitir.","options":["Entrada renderizada con espacio en blanco original","Lista de campos antes de la representación de plantillas","Etiqueta analizada tras generación","Total de tokens de entrada"],"revision":2}
+      {"prompt":"¿Qué se debe incluir en la tabla de etiquetas para garantizar la reproducibilidad del experimento?","answers":[0,1],"explanation":"La entrada permite realizar consultas repetidas, mientras que el modelo, la plantilla y los ajustes determinan las condiciones bajo las cuales se puede generar una etiqueta.","revision":2},
+      {"prompt":"Dos ingenieros obtienen etiquetas distintas para una ficha que indica «Famous person: NO». ¿Qué registro deberían comparar para detectar si falta una línea en blanco o si las instrucciones enviadas al modelo son distintas?","answers":[0],"explanation":"La solicitud enviada al modelo indica si había una línea en blanco. Un template por sí solo no puede indicarnos qué ocurrió cuando la aplicación insertó los datos.","options":["Los datos de entrada se generan con espacios entre los campos","La lista de campos antes de insertarlos en la plantilla","La etiqueta extraída de la respuesta generada","El número total de tokens de entrada"],"revision":2}
     ]
   },
   "seen": {
-    "options": ["Entradas después de renderizado y truncado","Fuentes de plantilla sin datos","Los personajes cuentan solos","Versiones de editor de texto"],
+    "options": ["Las entradas que recibe el modelo tras aplicar la plantilla y el truncamiento","El código de las plantillas sin los datos","Solo se tienen en cuenta las longitudes de los valores de entrada","Versiones del editor de texto"],
     "questions": [
-      {"prompt":"Dos solicitudes parecen idénticas en el editor, pero se comportan de manera diferente. ¿Qué representación debería comparar?","answers":[0],"explanation":"Las plantillas y los límites de longitud pueden cambiar una solicitud después de editarla.","revision":2},
-      {"prompt":"Los registros muestran que el contexto fue acortado. ¿Cuál es la prueba más directa de la hipótesis de la regla perdida?","answers":[1],"explanation":"Busque la regla en los tokens enviados reales. Puede haber sido truncado después de editar.","options":["Comparar las longitudes medias de salida","Encuentra la regla en la entrada final","Encontrar la regla en la plantilla original","Comparar los recuentos de filas de la tabla de origen"],"revision":2}
+      {"prompt":"En el editor, dos prompts parecen idénticos, pero dan resultados distintos. ¿Qué conviene comparar?","answers":[0],"explanation":"La plantilla y el límite de longitud pueden alterar el texto que recibe el modelo aunque en el editor ambos prompts parezcan iguales.","revision":2},
+      {"prompt":"El registro muestra que se recortó el contexto. ¿Qué comprobarías para saber si se perdió una regla concreta?","answers":[1],"explanation":"Busca el texto de la regla en los tokens que realmente recibió el modelo. Que aparezca en la plantilla original no significa que haya sobrevivido al recorte.","options":["Comparar las longitudes promedio de las respuestas","Encontrar la regla misma en la entrada final","Encontrar la regla en la plantilla antes de la compilación","Comparar el número de registros en la tabla original"],"revision":2}
     ]
   },
   "fields": {
-    "options": ["UNKNOWN","NO","YES","Omita el campo"],
+    "options": ["UNKNOWN","NO","YES","Saltar este campo"],
     "questions": [
-      {"prompt":"Un campo acepta YES, NO o UNKNOWN. Un informe dice “posiblemente presente”. ¿Cómo se debe preservar explícitamente la incertidumbre?","answers":[0],"explanation":"“Posiblemente” no establece ni presencia ni ausencia. UNKNOWN mantiene esa incertidumbre.","revision":2}
+      {"prompt":"El campo puede tomar los valores YES, NO o UNKNOWN. El informe indica que es posible la presencia de algo. ¿Cómo podemos preservar esta ambigüedad?","answers":[0],"explanation":"La palabra «posible» no confirma ni la presencia ni la ausencia de algo. UNKNOWN preserva esta ambigüedad.","revision":2}
     ]
   },
   "prefix-diag": {
-    "options": ["Usar exactamente el mismo prefijo generado a través del colon","Identifica el primer token de continuación diferente","Comparar logits después de diferentes prefijos de salida","Ignorar espacios al determinar el token IDs","Inferir logits crudo del booleano final solo"],
+    "options": ["Determinar el mismo prefijo de salida, hasta el punto correspondiente","Encontrar el primer token que difiera entre las continuaciones","Comparar los logits después de diferentes prefijos de salida","Ignorar los espacios al determinar los IDs de los tokens","Restaure los logits originales, basándose únicamente en el tag final"],
     "questions": [
-      {"prompt":"Dos series producen true y false para un campo JSON. ¿Qué dos pasos le permiten comparar su logprobs en la misma posición?","answers":[0,1],"explanation":"Usa un prefijo de salida compartido. Tenga en cuenta los espacios al localizar el primer token diferente ID."},
-      {"prompt":"En una ejecución, el dos puntos es seguido por el token \"-true\". En el otro es seguido por un token de espacio, luego “true”. ¿Dónde divergen primero las secuencias ID? ? denota un espacio.","answers":[1],"explanation":"En una ejecución, el espacio es parte de la palabra token. En el otro ocupa una posición propia. El texto coincide, pero la primera IDs después del colon difiere.","options":["En el token de colon","En la primera token después del colon","En el cierre de la abrazadera","Las secuencias ID son idénticas."],"revision":3}
+      {"prompt":"Compara las continuaciones de «true» y «false» para un campo, en formato JSON, en dos ejecuciones diferentes. ¿Qué dos pasos pueden ayudar a comparar sus logprobs en la misma posición?","answers":[0,1],"explanation":"Para fines de comparación, se necesita un prefijo de salida común. Considera los espacios al encontrar el primer ID diferente."},
+      {"prompt":"En una ejecución, el símbolo «:» es seguido por el token «␠true». En otra ejecución, es seguido por un token de espacio y luego «true». ¿Dónde difieren los IDs de los tokens? El símbolo ␠ representa un espacio.","answers":[1],"explanation":"En una ejecución, el espacio forma parte del token que representa la palabra. En otra ejecución, el espacio ocupa una posición independiente. El texto es idéntico, pero los IDs de los primeros tokens después del token «:» difieren.","options":["En el token que contiene el token «:»","En el primer token después del token «:»","En la llave de cierre","Las secuencias de IDs son las mismas"],"revision":3}
     ]
   },
   "unknown-rule": {
-    "options": ["Rechazar el registro","Refiérase a un humano","Aprobar el récord","Reintentar como un error de formato"],
+    "options": ["Rechazar la publicación","Pedir una revisión humana","Aprobar la publicación","Repetir la solicitud como si hubiera un error de formato"],
     "questions": [
-      {"prompt":"La publicación está prohibida si una foto incluye a una persona famosa. Un conocido actor es fotografiado y cualquier otro control pasa. ¿Qué debe hacer el clasificador?","answers":[0],"explanation":"Una condición de bloqueo confirmada es suficiente. Otros controles de aprobación no lo anulan.","revision":2},
-      {"prompt":"No se detectó ningún motivo de rechazo, pero un campo obligatorio vale UNKNOWN. ¿Qué opción respeta la regla de tres resultados?","answers":[1],"explanation":"UNKNOWN indica que falta una comprobación obligatoria. Sin un motivo de rechazo confirmado, corresponde una revisión humana.","revision":2}
+      {"prompt":"Según la regla del ejemplo, no se puede publicar una foto en la que aparezca una persona famosa. En la foto se reconoce a un actor famoso y se cumplen los demás requisitos. ¿Qué corresponde hacer?","answers":[0],"explanation":"Basta con que se cumpla una de las condiciones que impiden publicar la foto. Superar las demás comprobaciones no anula esa prohibición.","revision":2},
+      {"prompt":"No se encontraron restricciones. Sin embargo, el campo «UNKNOWN» es obligatorio. ¿Cómo se puede guardar una solución con tres posibles resultados?","answers":[1],"explanation":"«UNKNOWN» deja sin resolverse una verificación necesaria. Si no hay reglas que impidan la publicación de la solución, se necesita un tercer resultado: una revisión humana.","revision":2}
     ]
   },
   "sentiment": {
-    "options": ["Sentimiento positivo","Sentimiento negativo","Enviar para revisión","Publicar de inmediato","Sentimiento neutral"],
+    "options": ["Opinión positiva","Opinión negativa","Enviar a revisión manual","Publicar de inmediato","Opinión neutra"],
     "questions": [
-      {"prompt":"El editor revisa las publicaciones que contienen “maldita sea” y publica el resto inmediatamente. Un comensal escribe: “¡Maldita sea, delicioso! Volveré mañana.” ¿Cómo debería el sistema etiquetar el sentimiento del comensal y manejar la publicación?","answers":[0,2],"explanation":"El comensal alaba la comida. “Maldita” desencadena de forma independiente la revisión manual."},
-      {"prompt":"El café solo envía comentarios que contienen “maldita sea” a un moderador. Una nueva reseña dice: “¡Muy sabroso! Volveré mañana.” ¿Cuál es su sentimiento y decisión de publicación?","answers":[0,3],"explanation":"La revisión es positiva. Carece de la palabra marcada y va directamente a la publicación."}
+      {"prompt":"Un editor revisa los comentarios que contienen «damn», sin distinguir mayúsculas de minúsculas. Los demás se publican de inmediato. Un cliente escribe «Damn good! I’ll be back tomorrow!» («¡Buenísimo! ¡Mañana vuelvo!»). ¿Qué opina de la comida y qué debe hacerse con la reseña?","answers":[0,2],"explanation":"El cliente elogia la comida. La palabra «Damn» activa la revisión manual."},
+      {"prompt":"La cafetería solo exige revisión manual cuando aparece «damn». Un cliente escribe «Very good! I’ll be back tomorrow!» («¡Muy bueno! ¡Mañana vuelvo!»). ¿Qué opina de la comida y qué debe hacerse con la reseña?","answers":[0,3],"explanation":"La opinión es positiva. Como no aparece la palabra «damn», la reseña se puede publicar de inmediato."}
     ]
   },
   "product": {
-    "options": ["Esconderse porque falta la certificación","Mostrar debido a la alta calificación","Mostrar porque el artículo está almacenado","Mostrar con una advertencia de certificación"],
+    "options": ["Ocultarla debido a la falta de un certificado","Mostrarla debido a la alta puntuación del producto","Mostrarla porque el producto está en stock","Mostrarla con una nota indicando que se necesita un certificado"],
     "questions": [
-      {"prompt":"Una tienda lista el té solo si tiene un certificado. Un té está en stock y clasificado 4.8 de 5, pero no tiene certificado. ¿Debería la tienda mostrarlo?","answers":[0],"explanation":"La certificación es obligatoria. Una calificación alta y un stock no pueden compensar su ausencia.","revision":2},
-      {"prompt":"El primer prompt dice “Ocultar productos sin certificado.” El segundo dice “Mostrar solo productos certificados que estén en stock”. ¿Qué condición adicional debe verificar al comparar sus salidas?","answers":[1],"explanation":"La segunda instrucción agrega disponibilidad de existencias. Pruébalo con un artículo certificado pero agotado.","options":["Calificación mínima","Disponibilidad de existencias","Fecha de emisión del certificado","Categoría de producto"],"revision":2}
+      {"prompt":"El store solo muestra el té cuando existe un certificado disponible. El té está en stock, con una puntuación de 4.8 de 5. Sin embargo, no hay ningún certificado disponible. ¿Deberíamos mostrar esta información al cliente?","answers":[0],"explanation":"Un certificado es obligatorio. Una alta puntuación y la presencia del producto no compensan la falta de un certificado.","revision":2},
+      {"prompt":"El primer prompt dice \"Ocultar productos sin certificado\". El segundo dice \"Mostrar solo los productos certificados que están en stock\". ¿Qué nueva condición se debe comprobar al comparar las respuestas?","answers":[1],"explanation":"En la segunda instrucción relacionada con el certificado, se ha añadido la disponibilidad como una condición a verificar. Para verificar esto, tome un producto certificado pero que no esté disponible en stock.","options":["Calificación mínima","Disponibilidad en stock","Fecha de emisión del certificado","Categoría del producto"],"revision":2}
     ]
   },
   "parcel": {
     "options": ["INSPECT","ACCEPT","HOLD","REJECT"],
     "questions": [
-      {"prompt":"El mostrador de recogida acepta cajas con sellos intactos, sujeta aquellas con sellos rotos e inspecciona aquellas cuyos sellos no han sido revisados. El vendedor tiene una clasificación 4.9 de 5 y el sello no se ha comprobado. ¿Qué etiqueta se aplica?","answers":[0],"explanation":"El sello no ha sido comprobado. INSPECT solicita esa verificación independientemente de la calificación del vendedor.","revision":2},
-      {"prompt":"El mostrador acepta paquetes con sellos intactos, inspecciona aquellos con sellos no controlados y sostiene aquellos con sellos dañados. Una inspección encuentra que el sello está roto. ¿Qué etiqueta se aplica?","answers":[2],"explanation":"Una lágrima confirma el daño. HOLD se aplica porque se conoce la condición del sello.","revision":2}
+      {"prompt":"Un punto de recogida acepta las cajas con el precinto intacto, retiene las que tienen el precinto dañado e inspecciona las que aún no se han comprobado. El vendedor tiene una valoración de 4,9 sobre 5. El precinto de esta caja sigue sin comprobarse. ¿Qué etiqueta le corresponde?","answers":[0],"explanation":"El precinto sigue sin comprobarse. La etiqueta INSPECT indica que hay que revisarlo, sea cual sea la valoración del vendedor.","revision":2},
+      {"prompt":"Las cajas que tienen los sellos intactos son aceptadas. Aquellas que no tienen sellos verificados son enviadas para ser inspeccionadas. Las que están dañadas se retrasan en su procesamiento. Durante la inspección, se encontró una rotura en el sello. ¿Qué etiqueta se debe aplicar a este caso?","answers":[2],"explanation":"Una rotura en el sello confirma que hay daño. El estado del producto se establece como «HOLD», ya que se sabe el estado del sello.","revision":2}
     ]
   },
   "hard-rule": {
-    "options": ["Ocultar si no está certificado","Prefiere artículos certificados","Menor prioridad si no está certificado","Utilice la certificación para romper los lazos de calificación"],
+    "options": ["Si no hay certificado, entonces el producto debe quedar oculto","Es preferible utilizar productos que cuenten con certificados","La prioridad de los productos sin certificados debe reducirse","Los certificados deben tenerse en cuenta cuando las calificaciones son iguales"],
     "questions": [
-      {"prompt":"Un producto debe estar oculto siempre que falte la certificación. ¿Cómo debe expresar esto la instrucción?","answers":[0],"explanation":"\"Ocultar si no está certificado\" define una sola acción incluso para artículos altamente calificados.","revision":2},
-      {"prompt":"¿Qué prueba distingue más directamente un veto obligatorio de una preferencia?","answers":[1],"explanation":"Un candidato fuerte tiene una condición de bloqueo. La aprobación demostraría que sus méritos anulan la regla.","options":["Un registro altamente calificado sin violaciones","Un récord altamente calificado con una condición de bloqueo","Un récord de baja calificación con dos condiciones de bloqueo","Un registro no calificado sin violaciones conocidas"],"revision":3}
+      {"prompt":"El producto debe quedar oculto siempre que no haya un certificado. ¿Cómo se debe especificar esta condición?","answers":[0],"explanation":"La condición «si no hay certificado, entonces ocultar el producto» especifica una acción definida, incluso cuando la calificación es alta.","revision":2},
+      {"prompt":"¿Qué prueba es la mejor manera de distinguir entre las prohibiciones obligatorias y las preferencias?","answers":[1],"explanation":"Para un registro atractivo, solo hay una prohibición. Si se pasa por alto esa prohibición, entonces las otras ventajas realmente superan la regla.","options":["Un registro con una alta calificación, pero sin ninguna infracción","Un registro con una alta calificación y una sola prohibición","Un registro con una baja calificación y dos prohibiciones","Un registro sin calificación alguna, y sin ninguna infracción conocida"],"revision":3}
     ]
   },
   "decision-table": {
-    "options": ["false","null","true","Omita el campo","Devuelve la cadena \"desconocido\""],
+    "options": ["false","null","true","Eliminar el campo","Devuelva la cadena de texto «unknown»"],
     "questions": [
-      {"prompt":"Se prohíbe usar la imagen si aparece una persona famosa. El registro indica Famous person=YES y Violence=UNKNOWN. ¿Qué valor corresponde a can_be_used?","answers":[0],"explanation":"Un bloque conocido tiene prioridad. Otro valor desconocido no puede anular false."},
-      {"prompt":"El contrato admite true, false y null. No hay personas famosas, el campo Violence no se ha verificado y los demás controles se superan. ¿Qué valor corresponde a can_be_used?","answers":[1],"explanation":"La violencia es necesaria. Sin bloqueo conocido y esta comprobación pendiente, null aplaza la decisión."}
+      {"prompt":"Está prohibido publicar una imagen en la que aparezca una persona famosa. La ficha indica Famous person=YES y Violence=UNKNOWN. ¿Qué valor debe tener el campo can_be_used?","answers":[0],"explanation":"La presencia de una persona famosa ya basta para prohibir la publicación. El valor desconocido del otro atributo no cambia la decisión. El resultado es false."},
+      {"prompt":"El contrato admite true, false y null. Sabemos que en la foto no aparece ninguna persona famosa. Falta comprobar el campo Violence y las demás condiciones se cumplen. ¿Qué valor corresponde a can_be_used?","answers":[1],"explanation":"Hay que verificar el campo Violence. Mientras falte ese dato y no se haya confirmado ninguna prohibición, null indica que la decisión sigue pendiente."}
     ]
   },
   "classification-error": {
-    "options": ["Una aprobación false","Un rechazo false","Una respuesta inconmensurable","Un rechazo correcto","Una correcta aprobación"],
+    "options": ["Autorización incorrecta","Rechazo incorrecto","Respuesta que no se puede interpretar","Rechazo correcto","Autorización correcta"],
     "questions": [
-      {"prompt":"La referencia es false para un bloqueador confirmado, pero el modelo devuelve JSON válido con true. ¿Cómo debería clasificar esto el registro de ejecución?","answers":[0],"explanation":"El valor true permite su uso a pesar de una prohibición de referencia. El JSON analiza correctamente."},
-      {"prompt":"La referencia es false, pero la generación terminó después de la abrazadera de apertura. ¿Qué contador captura ese fracaso por separado?","answers":[2],"explanation":"Un corsé de apertura no contiene booleano extraíble. Registre un fallo de análisis primero."},
-      {"prompt":"Todos los campos obligatorios son conocidos y las reglas permiten su uso. El modelo devuelve JSON válido con false. ¿Qué contador de errores debería incluir este registro?","answers":[1],"explanation":"La referencia permite su uso. El false devuelto rechaza un registro elegible."}
+      {"prompt":"La regla prohíbe publicar la imagen. Se esperaba false, pero el modelo devolvió un JSON válido con el valor true. ¿Cómo clasificarías el resultado?","answers":[0],"explanation":"La aplicación puede leer el JSON. El error está en la decisión. El valor true permite publicar una imagen que la regla prohíbe."},
+      {"prompt":"El valor de referencia es false, pero la generación se interrumpió justo después de la llave de apertura. ¿En qué contador registrarías este fallo?","answers":[2],"explanation":"Una llave de apertura no basta para extraer una etiqueta booleana. Primero hay que registrar que no se pudo analizar la respuesta."},
+      {"prompt":"Se conocen todos los atributos obligatorios y está permitido usar la imagen. El modelo devuelve un JSON válido con false. ¿Cómo clasificarías el resultado?","answers":[1],"explanation":"Según la referencia, el uso está permitido. Al devolver false, el modelo rechaza una imagen que sí se puede usar."}
     ]
   },
   "counterfactual": {
-    "options": ["Cambiar solo el orden de los bloques","Cambiar la explicación por sí sola","Cambiar el modelo junto con el orden","Cambiar los valores de campo estructurados"],
+    "options": ["Cambiar solo el orden de los bloques","Cambiar solo la descripción","Cambiar a la vez el modelo y el orden de los bloques","Cambiar los valores de los campos estructurados"],
     "questions": [
-      {"prompt":"¿Qué edición emparejada investiga si mover la regla antes de que los datos cambien esta etiqueta?","answers":[0],"explanation":"Comparar dos órdenes de los mismos bloques con todas las demás condiciones fijadas.","revision":2},
-      {"prompt":"La descripción puede cebar la respuesta incluso con los mismos campos estructurados. ¿Qué contraste prueba esa explicación?","answers":[1],"explanation":"Mantenga fijos los campos y el orden de bloques para estudiar el efecto de reemplazar la explicación.","revision":2}
+      {"prompt":"¿Cuál es la mejor alternativa para verificar si mover las reglas antes de los datos afecta la etiquetación de esta entrada?","answers":[0],"explanation":"¿Comparar dos arreglos de los mismos bloques bajo condiciones fijas?","revision":2},
+      {"prompt":"La descripción puede influir en el resultado, incluso cuando se utilizan los mismos campos estructurales. ¿Cómo podemos verificar esta explicación?","answers":[1],"explanation":"Dejen los campos y el orden de los bloques sin cambiarlos. Así, los cambios en la etiqueta pueden considerarse como resultado de la sustitución de la descripción original.","revision":2}
     ]
   },
   "label-scores": {
-    "options": ["La probabilidad logarítmica de un token dado un prefijo","Frecuencia de una etiqueta completa a través de carreras","Exactitud de la decisión sobre los datos de referencia","Suma de probabilidades logarítmicas para la respuesta completa"],
+    "options": ["El logaritmo de la probabilidad de que el token siguiente sea «true», dado el prefijo actual","La frecuencia de la etiqueta completa en una serie de generaciones","La proporción de decisiones correctas en el conjunto de referencia","La suma de las probabilidades logarítmicas de la respuesta completa"],
     "questions": [
-      {"prompt":"El servidor devolvió un logprob para el token true en un paso. ¿Qué describe ese número?","answers":[0],"explanation":"Un logprob anota una posible siguiente token condicionada por la historia hasta ahora.","revision":2},
-      {"prompt":"Un prompt corrió 100 veces con diferentes semillas. En 62 corridas el valor analizado fue true. ¿Qué mide el 62/100?","answers":[1],"explanation":"Contar las etiquetas analizadas incluye toda la generación y el proceso de análisis. Produce una frecuencia empírica a través de las corridas.","revision":2}
+      {"prompt":"En un paso de generación, el servidor devuelve la logprob del token «true». ¿Qué representa ese valor?","answers":[0],"explanation":"La logprob corresponde a un token concreto en un paso de generación. La probabilidad está condicionada por el prefijo que el modelo ya ha recibido o generado.","revision":2},
+      {"prompt":"Ejecutas el mismo prompt 100 veces con distintas semillas. En 62 ocasiones, el valor que extraes de la respuesta es true. ¿Qué mide la fracción 62/100?","answers":[1],"explanation":"Es la frecuencia observada de respuestas que dieron la etiqueta true al terminar la generación y el análisis. Se mide sobre una serie de ejecuciones completas.","revision":2}
     ]
   },
   "transfer": {
-    "options": ["Ejecutar ambos pedidos en el nuevo modelo con las mismas entradas","Comparar A en el modelo antiguo con B en el nuevo","Pruebe el nuevo modelo solo en errores antiguos","Reutilizar frecuencias viejas sin volver a ejecutar"],
+    "options": ["Probar ambos órdenes de los bloques con las mismas entradas en el modelo nuevo","Comparar A en el modelo anterior con B en el nuevo","Probar el modelo nuevo solo con los casos en que falló el anterior","Reutilizar las tasas de error anteriores sin repetir el experimento"],
     "questions": [
-      {"prompt":"El modelo anterior lo hizo mejor con la regla primero. ¿Cómo saber si eso se traslada a otro modelo?","answers":[0],"explanation":"Las mismas entradas le permiten comparar ambos pedidos en el nuevo modelo en dificultad emparejada.","revision":2},
-      {"prompt":"¿Qué detalles pueden cambiar la secuencia de tokens real incluso si el texto visible de la solicitud no cambia?","answers":[1],"explanation":"La plantilla añade límites de mensaje. El tokenizador asigna la cadena renderizada a IDs.","options":["Tamaño y velocidad de la ventana","Tokenizador y plantilla de chat","Presupuesto de producción y semillas","Temperatura y orden del filtro"],"revision":2}
+      {"prompt":"En el modelo anterior dio mejores resultados colocar la regla al principio. ¿Cómo comprobarías si ocurre lo mismo con otro modelo?","answers":[0],"explanation":"Al probar los dos órdenes con las mismas entradas en el modelo nuevo, mantienes constante la dificultad de las tareas.","revision":2},
+      {"prompt":"¿Qué información es importante para reproducir los tokens de entrada, incluso cuando el texto visible se mantiene sin cambios?","answers":[1],"explanation":"La plantilla añade límites alrededor de los mensajes. El tokenizador convierte la cadena de texto recibida en un ID.","options":["Tamaño y velocidad de la ventana","Tokenizador y plantilla de chat","Presupuesto de la respuesta y valor inicial","Temperatura y orden de los filtros"],"revision":2}
     ]
   },
   "conflicting-rules": {
-    "options": ["En stock, sin certificado","En stock, con certificado","Fuera de stock, sin certificado","Fuera de stock, con un certificado","Altamente calificado y certificado, stock desconocido"],
+    "options": ["Producto en stock, sin certificado","Producto en stock, con certificado","Producto agotado, sin certificado","Producto agotado, con certificado","Producto bien valorado y con certificado, sin datos de existencias"],
     "questions": [
-      {"prompt":"Las instrucciones dicen \"Mostrar todos los productos en stock\" y \"Ocultar productos sin certificado\". ¿Qué producto debe discutir con el propietario del catálogo para establecer qué regla tiene prioridad?","answers":[0],"explanation":"Un elemento no certificado en existencia activa tanto la regla de visualización como la regla de ocultación."}
+      {"prompt":"Las instrucciones dicen «Muestra todos los productos en stock» y «Oculta los productos sin certificado». ¿Qué caso deberías plantearle a la persona responsable del catálogo para aclarar qué regla tiene prioridad?","answers":[0],"explanation":"Si hay existencias pero falta el certificado, una regla exige mostrar el producto y la otra exige ocultarlo."}
     ]
   },
   "rule-priority": {
-    "options": ["Dar prioridad a las existencias y esperar visualización","Dar prioridad al veto y esperar esconderse en el conflicto","Prueba de ocultación solo cuando está fuera de stock","Prueba mostrando un artículo certificado en stock"],
+    "options": ["Dar prioridad a las existencias y esperar que se muestre el producto","Dar prioridad a la prohibición y esperar que se oculte el producto en caso de conflicto","Comprobar que solo se oculte el producto cuando no queden existencias","Comprobar que se muestre un producto en stock con certificado"],
     "questions": [
-      {"prompt":"El propietario del catálogo confirma que un producto no certificado debe estar oculto incluso cuando está en stock. ¿Cómo registrarías la decisión en el prompt y la prueba?","answers":[1],"explanation":"Indique la prioridad de veto y pruebe el caso donde ambas reglas se aplican.","revision":2}
+      {"prompt":"La persona responsable del catálogo aclara que hay que ocultar los productos sin certificado, aunque estén en stock. ¿Cómo recogerías esta decisión en el prompt y en la prueba?","answers":[1],"explanation":"Explicita qué regla tiene prioridad y ponla a prueba con un producto en stock que carezca de certificado.","revision":2}
     ]
   },
   "order-record-pair": {
-    "options": ["Para cada foto, obtenga una decisión con cada pedido","Revisa la primera foto cuatro veces con la regla primero","Pruebe solo el primer orden en la primera foto y solo el segundo orden en la segunda foto, dos veces cada uno","Para cada pedido, pruebe solo una foto que el modelo haya clasificado erróneamente anteriormente.","Ejecutar una orden cuatro veces y comparar esas carreras"],
+    "options": ["Para cada foto, necesitamos una solución para cada secuencia","La primera foto debe ser probada cuatro veces, con la regla colocada al principio","La segunda foto solo debe ser probada con la regla colocada al principio; la primera foto, en cambio, solo debe ser probada con la regla colocada al final. Esto se realiza dos veces para cada secuencia","Para cada secuencia, debemos probar solo la foto en la que el modelo cometió errores anteriormente","Necesitamos realizar cuatro ejecuciones de una secuencia y compararlas entre sí"],
     "questions": [
-      {"prompt":"Tienes dos fotos etiquetadas y dos prompts con la misma regla. Uno coloca la regla antes de la descripción de la foto y uno la coloca después. ¿Qué cuatro resultados le permiten comparar los pedidos en ambas fotos?","answers":[0],"explanation":"Cada foto necesita un par de decisiones. Luego puede ver si cambiar el orden de bloques cambia la etiqueta en el mismo registro."}
+      {"prompt":"Tienes dos fotos etiquetadas y dos prompts con la misma regla. En uno, la regla aparece antes de la descripción de la foto y en el otro, después. ¿Qué cuatro resultados necesitas para comparar el efecto del orden en ambas fotos?","answers":[0],"explanation":"Para cada foto, necesitamos un par de soluciones. Así, podemos ver si el etiquetado de la misma entrada ha cambiado después de reorganizar los bloques."}
     ]
   },
   "order-prefix-case": {
-    "options": ["El modelo marcó las etiquetas de manera diferente en esta carrera","El cabeza de atención responsable ha sido identificado","El truncamiento eliminó uno de los dos bloques","El swap mejoró la precisión de los datos invisibles"],
+    "options": ["En este ensayo, el modelo asignó puntuaciones distintas a las etiquetas al cambiar el orden de los bloques","El experimento identificó la cabeza de atención responsable del cambio","Uno de los bloques se perdió al truncar la entrada","Aumentó la proporción de etiquetas correctas en datos nuevos"],
     "questions": [
-      {"prompt":"El intercambio de dos bloques cambió las probabilidades del registro de etiquetas en la misma posición de salida. Ambos prompts caben en la ventana. ¿Qué conclusión apoya esta observación?","answers":[0],"explanation":"Las mediciones describen las puntuaciones para esta entrada. Identificar un mecanismo o estimar la precisión en otros ejemplos requiere evidencia separada.","revision":3}
+      {"prompt":"Al intercambiar dos bloques del prompt, cambian los logprobs de las etiquetas en la misma posición de la respuesta. Ambas versiones del prompt caben enteras en la ventana de contexto. ¿Qué puedes concluir?","answers":[0],"explanation":"Solo se midieron las puntuaciones para una entrada concreta. Para identificar la causa del cambio o saber si mejora la precisión en otros ejemplos hacen falta pruebas adicionales.","revision":3}
     ]
   },
   "release-checklist-case": {
-    "options": ["Un caso perdido y una decisión esperada","Tarjeta duplicada con campo confirmado","El mismo campo en dos posiciones prompt","Una nueva semilla en los mismos insumos completos"],
+    "options": ["Una ficha sin ese campo y la decisión esperada para ese caso","Una copia de una ficha con el campo confirmado","El mismo campo al principio y al final del prompt","Una semilla nueva para los mismos datos completos"],
     "questions": [
-      {"prompt":"Antes del lanzamiento, un clasificador solo se probó con un valor de certificado conocido. Las tarjetas de productos reales a veces omiten el campo. ¿Qué más debes preparar?","answers":[0],"explanation":"La entrada faltante ejerce una rama de regla separada. Defina su decisión esperada antes de anotar la respuesta.","revision":2}
+      {"prompt":"Solo has probado el clasificador con productos cuyo campo «certificado» tiene un valor conocido. En algunas fichas reales ni siquiera aparece ese campo. ¿Qué deberías añadir antes de publicar el clasificador?","answers":[0],"explanation":"La ausencia del campo activa otra rama de la regla. Para evaluar el resultado, primero necesitas saber qué decisión corresponde a esa rama.","revision":2}
     ]
   },
   "classification-fields-case": {
-    "options": ["Sentimiento positivo, enviar para revisión","Sentimiento negativo, enviar para revisión","Sentimiento positivo, publicar ahora","Sentimiento neutral, publicar ahora"],
+    "options": ["Reseña positiva, enviar a moderación","Reseña negativa, enviar a moderación","Reseña positiva, publicar de inmediato","Reseña neutra, publicar de inmediato"],
     "questions": [
-      {"prompt":"Un cliente elogia el café pero usa una palabra en la lista de revisión manual. La política de opinión y publicación se puntúa por separado. ¿Qué par de etiquetas se espera?","answers":[0],"explanation":"La alabanza determina el sentimiento. La palabra marcada determina la ruta de publicación."}
+      {"prompt":"Un cliente elogia el café, pero su reseña contiene una palabra que exige moderación manual. Las reglas separan el tono de la reseña de la decisión de publicarla. ¿Qué dos etiquetas corresponden?","answers":[0],"explanation":"El elogio determina que el tono sea positivo. La palabra de la lista indica que una persona debe revisar la reseña antes de publicarla."}
     ]
   },
   "truncated-rule-case": {
-    "options": ["Entrada final después del truncamiento","Plantilla antes de la sustitución","Primera etiqueta sin contexto","Longitud de respuesta media del modelo"],
+    "options": ["La entrada que recibió el modelo tras el recorte","Plantilla antes de la sustitución de variables","La primera marca, sin contexto","Longitud promedio de la respuesta del modelo"],
     "questions": [
-      {"prompt":"Un clasificador solo falla en descripciones largas. La fuente prompt incluye la regla antes de formatear. ¿Qué debe inspeccionar para ver si la regla alcanzó el modelo?","answers":[0],"explanation":"La aplicación puede truncar el texto entre la fuente prompt y la entrada enviada al modelo.","revision":2}
+      {"prompt":"Un clasificador falla solo con descripciones largas. La instrucción original contiene la regla antes de que se aplique la plantilla. ¿Qué debes verificar para asegurarte de que la regla llegue al modelo?","answers":[0],"explanation":"La aplicación puede truncar el texto que se encuentra entre la instrucción original y la entrada real del modelo.","revision":2}
     ]
   },
   "wrong-label-leads": {
-    "options": ["YES gana terreno","YES pierde terreno","Las etiquetas atan","NO avanza"],
+    "options": ["Aumentará la ventaja de «YES»","Disminuirá la ventaja de «YES»","Las dos etiquetas empatarán","«NO» pasará al primer puesto"],
     "questions": [
-      {"prompt":"La etiqueta de referencia es NO, pero YES actualmente lidera. El conjunto de candidatos es fijo. ¿Qué sucede cuando la temperatura positiva baja de 1 a 0.5?","answers":[0],"explanation":"El escalado amplifica la brecha existente. No recibe información adicional sobre la referencia.","revision":2}
+      {"prompt":"La etiqueta de referencia es «NO», pero el modelo da una puntuación más alta a «YES». El conjunto de candidatos se mantiene fijo. ¿Qué pasa con la diferencia entre los logits de ambas etiquetas al bajar la temperatura de 1 a 0,5?","answers":[0],"explanation":"Al dividir los logits por 0,5 en vez de por 1, se duplica la diferencia a favor de «YES». La temperatura no aporta información sobre la etiqueta correcta.","revision":2}
     ]
   },
   "excluded-label-case": {
-    "options": ["Cero","0.15","Uno de cada dos","Sólo depende de la semilla"],
+    "options": ["Cero","0.15","Una de las dos posibilidades","Depende únicamente del «seed»"],
     "questions": [
-      {"prompt":"Tres etiquetas de un solo token tienen probabilidades 0.50, 0.35 y 0.15. La tercera es correcta. El decodificador aplica top_k = 2 antes del muestreo. ¿Qué posibilidades tiene la etiqueta correcta en este paso?","answers":[0],"explanation":"El tercer marcador se excluyó por rango antes del sorteo."}
+      {"prompt":"Tres etiquetas de un solo token tienen probabilidades de 0.50, 0.35 y 0.15. El tercero es correcto. El decodificador aplica top_k = 2 y luego muestrea al azar. ¿Cuál es la probabilidad de elegir la etiqueta correcta en este paso?","answers":[0],"explanation":"La tercera etiqueta se excluye de la clasificación hasta que se realice una selección al azar."}
     ]
   },
   "boolean-schema-case": {
     "options": ["{\"accepted\":true}","{\"accepted\":false}","{\"accepted\":\"true\"}","{\"accepted\":}"],
     "questions": [
-      {"prompt":"Una caja con un sello roto debe recibir false. La gramática requiere un campo booleano aceptado. ¿Qué respuesta pasa la gramática pero falla la verificación de decisión?","answers":[0],"explanation":"El valor true tiene el tipo correcto, pero acepta una caja con un sello roto."}
+      {"prompt":"Para una caja con el precinto roto, el valor esperado es false. La gramática exige que el campo accepted sea booleano. ¿Qué respuesta cumple la gramática pero toma una decisión incorrecta?","answers":[0],"explanation":"El valor true es booleano, pero indica que se acepta la caja pese a que el precinto está roto."}
     ]
   },
   "paired-seed-case": {
-    "options": ["Repita 7, 11 y 19 en las mismas entradas","Elige tres números diferentes","Utilice solo la semilla de mejor rendimiento","Deshabilitar el muestreo solo para la segunda versión"],
+    "options": ["Usar también las semillas 7, 11 y 19 con las mismas entradas","Elegir tres semillas distintas de las anteriores","Usar solo la semilla que haya dado el mejor resultado","Desactivar el muestreo solo para el segundo orden de los bloques"],
     "questions": [
-      {"prompt":"Usted compara dos órdenes de bloque con el muestreo. Para la primera utilizaste semillas 7, 11 y 19. ¿Qué semillas debería usar para la segunda para hacer una comparación emparejada?","answers":[0],"explanation":"Cada resultado de la primera versión tiene un compañero con la misma entrada y semilla."}
+      {"prompt":"Quieres comparar dos maneras de ordenar los bloques del prompt con el muestreo activado. Para la primera usaste las semillas 7, 11 y 19. ¿Cómo elegirías las semillas de la segunda para poder comparar los resultados por pares?","answers":[0],"explanation":"Así puedes emparejar cada resultado de la primera versión con uno de la segunda que use la misma entrada y la misma semilla."}
     ]
   },
   "order-filter-confound": {
-    "options": ["Utilice el mismo top_k en X y Y","Mantenga diferentes valores top_k con una semilla compartida","Elevar top_k solo en Y","Repita X e Y con sus valores originales de top_k"],
+    "options": ["Establecer el mismo valor de top_k tanto en X como en Y","Mantener diferentes valores de top_k cuando se utiliza la misma semilla","Aumentar el valor de top_k únicamente en el Experimento Y","Replicar X y Y utilizando los mismos valores de top_k originales"],
     "questions": [
-      {"prompt":"En la ejecución X las reglas vienen primero y top_k = 1. En la carrera Y vienen último y top_k = 10. Todo lo demás es idéntico. ¿Cómo se puede aislar el efecto del orden?","answers":[0],"explanation":"Cambiar tanto el filtro como el orden de los bloques deja dos posibles explicaciones para diferentes respuestas.","revision":3}
+      {"prompt":"En el Experimento X, las reglas vienen primero, y top_k = 1. En el Experimento Y, las reglas vienen últimos, y top_k = 10. Todas las demás condiciones se mantienen iguales. ¿Cómo podemos determinar el impacto de solo el orden en que se aplican las reglas?","answers":[0],"explanation":"Mientras que el filtro cambia junto con el orden en que se aplican las reglas, existen dos posibles explicaciones para las diferencias en los resultados.","revision":3}
     ]
   },
   "conflicting-rules-case": {
-    "options": ["Prioridad en un conflicto","Orden de los artículos en el catálogo","Calificación media del producto para el grupo","Velocidad de visualización en la versión anterior"],
+    "options": ["Reglas de prioridad en caso de conflictos","El orden en el que los productos están listados en el catálogo","La calificación promedio del grupo de productos","La frecuencia con la que un producto fue exhibido en versiones anteriores"],
     "questions": [
-      {"prompt":"Las reglas dicen \"mostrar todo en stock\" y \"ocultar productos no certificados\". Un artículo está en stock y no está certificado. ¿Qué debe resolverse antes de experimentar con el orden de bloques?","answers":[0],"explanation":"Sin una decisión que resuelva el conflicto, no existe un criterio de referencia para evaluar las etiquetas obtenidas.","revision":2}
+      {"prompt":"Las reglas establecen que «todo lo que está en stock debe ser exhibido», y que los productos que no cuenten con un certificado deben quedar ocultos. Queda una cantidad restante del producto, pero no cuenta con ningún certificado. ¿Qué es necesario aclarar antes de intentar reorganizar las categorías de los productos?","answers":[0],"explanation":"Sin una política para resolver los conflictos, se obtendrán dos etiquetas, pero no habrá referencia para determinar cuál es la correcta.","revision":2}
     ]
   },
   "order-stage": {
-    "options": ["Valor del campo de origen","Característica extraída","Aplicación de la regla","Tipo de valor devuelto"],
+    "options": ["En el valor del campo original","En el resultado de extraer el atributo","Al aplicar la regla","En el tipo de dato devuelto"],
     "questions": [
-      {"prompt":"Una regla prohíbe la publicación de YES. Dado el mismo campo YES verificado, los datos primero devolvieron true y la regla primero devolvió false. ¿En qué se diferenciaron los resultados?","answers":[2],"explanation":"Ambas entradas tienen YES y ambas salidas son booleanas. Solo false aplica la regla correctamente."}
+      {"prompt":"La regla prohíbe publicar la imagen si el campo vale YES. Con los datos al principio, el modelo devuelve true. Con la regla al principio, devuelve false. Se ha comprobado que extrajo YES en ambos casos. ¿Dónde se produce la diferencia?","answers":[2],"explanation":"En ambos casos el modelo extrajo YES y devolvió un valor booleano. Solo la versión que devuelve false aplica bien la regla."}
     ]
   },
   "factor-pair": {
-    "options": ["Los datos primero sin explicación","Regla primero con la misma explicación","Datos primero con una explicación revisada","Regla primero con diferentes campos"],
+    "options": ["Los datos son lo primero, sin ninguna explicación","La regla viene primero, con la misma explicación","Los datos son lo primero, con una nueva explicación","La regla viene primero, con un conjunto diferente de campos"],
     "questions": [
-      {"prompt":"A pone los datos primero con una explicación. B pone la regla primero sin uno. ¿Qué variante adicional ordena los aislados mientras mantiene la explicación?","answers":[1],"explanation":"Compare la nueva versión con A. Ambos contienen la misma explicación y difieren en la colocación del bloque."}
+      {"prompt":"En A, los datos son lo primero, y también hay una explicación. En B, la regla es lo primero, y no hay ninguna explicación en absoluto. ¿Qué se debe agregar a A y B para verificar solo el orden, manteniendo las mismas explicaciones?","answers":[1],"explanation":"Compara la nueva versión con la A. Ambas versiones contienen la misma explicación, pero difieren en la disposición de los bloques."}
     ]
   },
   "parse-before-score": {
-    "options": ["Sintaxis JSON de análisis","Comprobación de la presencia de claves","Comprobar el tipo de campo","Comprobación de la ortografía clave"],
+    "options": ["Análisis sintáctico del JSON","Verificación de la presencia de claves","Verificación del tipo de campos","Comparación de la ortografía de las claves"],
     "questions": [
-      {"prompt":"El booleano false se espera. El modelo emite {\"can_be_used\":\"false\"}. JSON tiene éxito. ¿Qué paso detecta primero un fallo?","answers":[2],"explanation":"La clave existe, pero las comillas convierten false en una cadena. Validar el tipo antes de anotar la decisión."}
+      {"prompt":"El valor esperado es el booleano false. El modelo devuelve {\"can_be_used\": \"false\"} y el análisis sintáctico del JSON termina correctamente. ¿Qué comprobación detectará primero el error?","answers":[2],"explanation":"La clave está presente, pero las comillas convierten false en una cadena. Comprueba el tipo antes de evaluar la decisión."}
     ]
   },
   "extra-field": {
-    "options": ["Añadir solo la línea de calificación","Añadir la calificación y cambiar el certificado","Añadir la calificación y eliminar la regla","Reordena los bloques sin agregar la calificación"],
+    "options": ["Añadir únicamente la línea de calificación","Añadir la calificación y cambiar el campo relacionado con el certificado","Añadir la calificación y eliminar la regla correspondiente","Reordenar los bloques, sin añadir la calificación"],
     "questions": [
-      {"prompt":"Sospechas que la línea «Rating 5» afecta a la decisión sobre un certificado. ¿Qué ficha debes comparar con la original, que no incluye esa línea?","answers":[0],"explanation":"Agregar una línea aísla el cambio. Todos los demás campos y la instrucción permanecen fijos."}
+      {"prompt":"Sospechas que la línea «Rating 5» afecta una decisión relacionada con un certificado. Su primer registro de producto no contiene dicha línea. ¿Cómo debería diferir el segundo registro?","answers":[0],"explanation":"Una línea adicional permite aislar el cambio que debe ser probado. El resto de los campos e instrucciones permanecen sin cambios."}
     ]
   },
   "divergence-score": {
     "options": ["false, false","false, true","true, true","true, false"],
     "questions": [
-      {"prompt":"Después de un prefijo compartido, true y false tienen logprobs −1.470 and −1.953 en A, and −2.246 and −0.421 en D. ¿Qué etiquetas llevan en A y D respectivamente?","answers":[3],"explanation":"El valor más cercano a cero gana. A favorece a true at −1.470 y D favorece a false at −0.421."}
+      {"prompt":"Después del prefijo compartido, los valores de logprobs para «true» y «false» son -1.470 y -1.953, respectivamente, en A; y -2.246 y -0.421, en D. ¿Qué etiqueta tiene la ventaja en cada ejecución?","answers":[3],"explanation":"El logprob más alto gana la comparación. En A, «true» tiene la ventaja con un valor de -1.470. En D, «false» tiene la ventaja con un valor de -0.421."}
     ]
   },
   "unknown-type": {
     "options": ["{\"can_be_used\":null}","{\"can_be_used\":\"null\"}","{\"can_be_used\":false}","{}"],
     "questions": [
-      {"prompt":"El servicio espera null para un registro incompleto. ¿Qué respuesta incluye la clave pero escribe incorrectamente el valor como una cadena?","answers":[1],"explanation":"Las citas convierten \"null\" en una cadena. El null no citado es un valor JSON distinto. Un objeto vacío omite el campo."}
+      {"prompt":"El servicio espera que el valor sea «null» en el caso de una tarjeta incompleta. ¿En qué respuesta existe la clave, pero el valor está escrito incorrectamente como una cadena de texto?","answers":[1],"explanation":"Brazos. Los símbolos de comillas convierten «null» en una cadena de texto. Sin los símbolos de comillas, «null» representa un valor JSON separado. En un objeto vacío, este campo simplemente no existe."}
     ]
   },
   "seal-change": {
     "options": ["INSPECT → ACCEPT","INSPECT → HOLD","HOLD → ACCEPT","ACCEPT → INSPECT"],
     "questions": [
-      {"prompt":"Un sello no controlado requiere INSPECT, uno intacto ACCEPT y uno dañado HOLD. La inspección confirma que el sello está intacto. ¿Cómo cambia la etiqueta?","answers":[0],"explanation":"El sello era desconocido antes de la inspección. La confirmación de que está intacto permite la aceptación."}
+      {"prompt":"Si el precinto está sin comprobar, hay que inspeccionarlo (INSPECT). Si está intacto, se acepta la caja (ACCEPT). Si está dañado, se retiene (HOLD). La inspección confirma que el precinto está intacto. ¿Cómo cambia la etiqueta?","answers":[0],"explanation":"Antes de la inspección, el estado del sello era desconocido. Una vez confirmado que los sellos están intactos, la caja puede ser aceptada."}
     ]
   },
   "diagnose-rule": {
-    "options": ["Selección de semillas","Esquema de tipo de salida","Montaje de entrada y truncamiento","Número de reintentos de generación"],
+    "options": ["Elección de una semilla aleatoria","Esquema de respuesta","Asamblea de datos de entrada y truncamiento de datos","Número de generaciones"],
     "questions": [
-      {"prompt":"Pase de cartas cortas. Los largos fallan, y sus prompts presentados carecen de las dos últimas líneas con la prohibición. ¿Qué debe arreglar primero?","answers":[2],"explanation":"La regla desapareció antes de la generación. Después de la corrección, verifique esas líneas en la misma entrada."}
+      {"prompt":"El clasificador maneja correctamente los registros cortos, pero falla con los registros largos. La solicitud real para obtener un registro largo carece de las dos últimas líneas que indican una prohibición. ¿Qué deberías arreglar primero?","answers":[2],"explanation":"La regla ya falta antes de que comience la generación. Después del arreglo, verifica que ambas líneas lleguen al modelo."}
     ]
   },
   "paired-draw-count": {
     "options": ["15","20","30","60"],
     "questions": [
-      {"prompt":"Para 10 registros, compare dos órdenes de bloque usando tres semillas compartidos. Con una llamada por combinación, ¿cuántas llamadas son necesarias?","answers":[3],"explanation":"Cada registro requiere 2 × 3 = 6 ejecuciones. Diez registros requieren 60 llamadas."}
+      {"prompt":"Para cada uno de los 10 registros comparas dos órdenes de los bloques del prompt con las mismas tres semillas. Haces una llamada por combinación. ¿Cuántas llamadas necesitas en total?","answers":[3],"explanation":"Cada registro requiere 2 × 3 = 6 ejecuciones. Para diez registros se necesitan 60 en total."}
     ]
   }
 }

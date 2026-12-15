@@ -168,6 +168,9 @@ class EditionLinks(unittest.TestCase):
                             self.assertEqual(bank["questions"][ref]["options"],
                                              item.get("options", group["options"]))
         for language, bank in banks.items():
+            self.assertEqual(bank["sections"], banks["en"]["sections"], language)
+            self.assertEqual(bank["questions"].keys(), banks["en"]["questions"].keys(), language)
+            self.assertEqual(bank["previousKeys"], banks["en"]["previousKeys"], language)
             for ref, item in bank["questions"].items():
                 with self.subTest(lang=language, ref=ref):
                     original = banks["ru"]["questions"][ref]
@@ -187,7 +190,7 @@ class EditionLinks(unittest.TestCase):
                 for other, href in page.alternates.items():
                     self.assertEqual((paths[code].parent / href).resolve(), paths[other])
                 self.assertEqual(page.chapters, pages["ru"].chapters)
-                self.assertEqual(page.anchors - page.extra.keys(), pages["ru"].anchors - pages["ru"].extra.keys())
+                self.assertEqual(page.anchors, pages["ru"].anchors)
                 self.assertCountEqual(page.shared_targets, pages["ru"].shared_targets)
                 for link in page.links:
                     if link["href"].startswith("#"):

@@ -1,0 +1,158 @@
+{
+  "ui-composition": {
+    "options": [
+      "En el manejo compartido del botón Escape, que cierra el diálogo",
+      "En los ajustes de color, el color del botón principal está configurado para un tema oscuro",
+      "Esto también tiene que ver con la asignación de roles y la ubicación de los botones en la plantilla de la nueva ventana",
+      "También tiene que ver con el orden en el que se procesan los botones cuando se presiona la tecla Tab"
+    ],
+    "questions": [
+      {
+        "prompt": "La nueva ventana está compuesta por campos permitidos y botones. El botón «Cancelar» está resaltado, aunque en otras ventanas para la creación de objetos, el botón «Crear» está resaltado. ¿Dónde se encuentra la razón de esta discrepancia?",
+        "answers": [2],
+        "explanation": "El color puede corresponder estrictamente al tema, pero el rol del botón principal ha sido asignado a otra acción. No es necesario cambiar el aspecto de todos los botones principales para realizar tales correcciones."
+      },
+      {
+        "prompt": "El mensaje de error se muestra en un fondo de color claro, pero combina con el fondo oscuro. En el código del formulario, se encontró un color que se copió del fondo de color claro. ¿Cómo podemos asegurarnos de que el formulario tenga en cuenta cualquier cambio futuro en el esquema de colores del sistema de diseño?",
+        "options": [
+          "Podríamos utilizar el color que se utiliza en el proyecto para el mensaje de error, y luego comprobar ambos fondos",
+          "Otra opción sería elegir un color diferente a partir de la imagen de fondo oscuro del mismo formulario",
+          "También podríamos copiar los valores de color actuales de ambos fondos y seleccionarlos manualmente para el formulario",
+          "Sería mejor elegir un color que tenga un contraste suficiente para ambas opciones de fondo actuales"
+        ],
+        "answers": [0],
+        "explanation": "El token determina el rol del color, mientras que el fondo determina su valor real. Cuando se actualiza el esquema de colores, el formulario recibirá un nuevo valor del fondo. Los colores copiados tendrían que ser actualizados manualmente."
+      }
+    ]
+  },
+  "ui-brief": {
+    "options": [
+      "Una tabla para gestionar etiquetas, con opciones para búsqueda y eliminación en masa",
+      "Un panel para filtrar etiquetas, con un campo de entrada y indicaciones para guiar al usuario",
+      "Una ventana para eliminar etiquetas, junto con un botón de confirmación",
+      "Una ventana para crear carpetas, con una verificación para asegurarse de que el nombre no esté ya en uso, y una opción para guardar nuevamente"
+    ],
+    "questions": [
+      {
+        "prompt": "En la ventana de creación de etiquetas, el usuario ingresa un nombre y corrige cualquier error que pueda surgir debido a conflictos de nombres. ¿Qué se debe utilizar como plantilla para que el agente elija al momento de seleccionar la estructura de la ventana?",
+        "answers": [3],
+        "explanation": "Los pasos clave incluyen ingresar el nombre, verificar su unicidad y guardarlo nuevamente. Un nombre coincidente no garantiza que las acciones sean similares."
+      },
+      {
+        "prompt": "El equipo decidió reutilizar la plantilla para crear grupos. ¿Qué tipo de solución se necesita para asegurar que este enfoque cumpla con los requisitos para los grupos?",
+        "options": [
+          "El color del mensaje de error que utiliza la plantilla proviene del tema existente",
+          "Es necesario verificar el permiso para crear un grupo antes de guardarlo",
+          "La distancia entre los botones, según lo especificado en la plantilla general",
+          "El diseño del título en la ventana estándar para la creación de un objeto"
+        ],
+        "answers": [1],
+        "explanation": "La plantilla determina el aspecto y las operaciones generales. Las reglas para acceder al directorio y al grupo pueden diferir. Por lo tanto, copiar los controles de permisos para la carpeta es riesgoso."
+      }
+    ]
+  },
+  "ui-review": {
+    "options": [
+      "Comparar el estado del formulario antes y durante el período de espera",
+      "Asegurarse de que el botón se desactive cuando se utiliza la tecla Tab durante el período de espera",
+      "Retrase la respuesta, presione Enter nuevamente y compare las solicitudes con los datos que se han generado",
+      "Pulsar Intro dos veces y comprobar que el mensaje de éxito aparece una sola vez"
+    ],
+    "questions": [
+      {
+        "prompt": "El botón «Guardar» se vuelve inactivo hasta que el servidor responda. ¿Cómo podemos asegurarnos de que un doble clic rápido con el teclado no genere una segunda solicitud?",
+        "answers": [2],
+        "explanation": "La captura de pantalla mostrará el estado del botón, pero es posible que el manejo del teclado siga enviando solicitudes duplicadas. Ejecuta el script y verifique sus consecuencias."
+      },
+      {
+        "prompt": "El agente tiene acceso al código fuente de la forma en cuestión, pero no es posible ejecutar la aplicación ni abrir las imágenes dentro de su entorno. ¿Qué conclusiones puede sacar en este momento?",
+        "options": [
+          "En la nueva ventana, se muestra un color fijo en lugar del token de tema",
+          "En todos los temas compatibles, el error es claramente visible",
+          "Cuando el tamaño de la fuente se aumenta, los botones permanecen dentro de los límites de la ventana",
+          "Después de que el servidor deje de funcionar, el foco vuelve al campo cuando se ejecuta realmente la aplicación"
+        ],
+        "answers": [0],
+        "explanation": "La selección directa de colores es visible en el código fuente. Todavía necesitamos probar la legibilidad, el diseño en diferentes condiciones y el comportamiento real durante los fallos."
+      }
+    ]
+  },
+  "ui-golden": {
+    "options": [
+      "Podemos utilizar la imagen de exportación como imagen inicial, excluyendo los campos y el texto relacionados con los errores durante la comparación",
+      "Guardemos una captura de pantalla del fallo de la importación, después de que la prueba de manejo de errores API sea exitosa",
+      "Necesitamos preparar una imagen inicial basada en el modelo de ventana de importación vacía, con el mismo conjunto de campos",
+      "Debemos reproducir el error de importación, coincidir con su apariencia y guardar la imagen bajo las condiciones adecuadas para su ejecución"
+    ],
+    "questions": [
+      {
+        "prompt": "En la nueva ventana de importación, aún no hay una imagen inicial. La ventana de exportación utiliza el mismo modelo, pero con campos diferentes. ¿Cómo podemos obtener la primera imagen inicial para los casos de errores en la importación?",
+        "answers": [3],
+        "explanation": "El modelo nos ayuda a realizar la primera revisión. La imagen inicial indica el estado aprobado de una ventana específica. De lo contrario, los defectos aleatorios podrían convertirse en algo normal."
+      },
+      {
+        "prompt": "Después de mover las pruebas visuales a otra máquina en el entorno de CI, el aspecto de los caracteres en muchas pantallas ha cambiado. El texto y el código en las propias pantallas sigue siendo el mismo. ¿Qué deberíamos verificar primero?",
+        "options": [
+          "Los ajustes de las anchuras de los campos en los templates de las ventanas modificadas también han cambiado",
+          "El conjunto de fuentes, plataforma, escala y parámetros de renderización también han cambiado",
+          "¿Qué cantidad de píxeles se puede permitir que difieran entre pantallas?",
+          "El tiempo de espera para las respuestas API para cada una de estas pantallas también ha cambiado"
+        ],
+        "answers": [1],
+        "explanation": "La diferencia significativa en el aspecto del texto puede ser causada por el entorno circundante. Es necesario replicar las condiciones consistentes y repetir la comparación para evitar registrar las diferencias en el entorno como parte de los benchmarks."
+      }
+    ]
+  },
+  "ui-audit": {
+    "options": [
+      "Verificar si alguna etiqueta en esas pantallas excede el límite de longitud establecido para la traducción",
+      "Necesitamos agregar un margen separado para cada pantalla, especialmente cuando los subtítulos son largos",
+      "Debemos reproducir el defecto en toda la plantilla y verificar si hay algún cambio en el rendimiento de la traducción para diferentes usuarios",
+      "Es necesario acortar la traducción en una pantalla y aplicar el nuevo límite de longitud a las demás pantallas también"
+    ],
+    "questions": [
+      {
+        "prompt": "En 15 pantallas, una traducción larga se superpone a un botón. Las 15 comparten la misma plantilla. ¿Cómo averiguas si una sola corrección resolverá el problema de raíz?",
+        "answers": [2],
+        "explanation": "La plantilla general proporciona una hipótesis que puede ser probada. Si el problema radica en esta plantilla, entonces debemos probarla tanto en las pantallas problemáticas como en aquellas donde la traducción funcionó correctamente."
+      },
+      {
+        "prompt": "La primera auditoría revisó 120 pantallas en la aplicación y encontró 18 problemas. La segunda auditoría revisó 90 pantallas y encontró 10 problemas. ¿Cómo podemos determinar qué problemas realmente han sido resueltos?",
+        "options": [
+          "Es importante comparar los estados de las mismas pantallas, identificando los nuevos problemas y las omisiones por separado",
+          "También es importante comparar la proporción de problemas en relación con el número de pantallas que todavía están abiertas en cada auditoría",
+          "Es necesario verificar si el sistema ha registrado tareas relacionadas con los 18 problemas reportados",
+          "También es importante comparar el número de problemas para cada plantilla, independientemente de si las pantallas están abiertas o no"
+        ],
+        "answers": [0],
+        "explanation": "Según la segunda auditoría, parece que algunas pantallas problemáticas podrían haber sido pasadas por alto. Para obtener un informe detallado de las correcciones realizadas, es necesario tener estados comparables y una lista de todos los problemas identificados."
+      }
+    ]
+  },
+  "ui-consistency": {
+    "options": [
+      "Mover las tres implementaciones locales a un paquete de mensajes separado",
+      "Añadir un ejemplo del estado de error al catálogo y refiéralo en las reglas del proyecto",
+      "Guardar las instantáneas de las tres implementaciones locales como nuevas referencias",
+      "Crear otro componente con un nombre más detallado"
+    ],
+    "questions": [
+      {
+        "prompt": "En las tres nuevas formas, los desarrolladores han reescrito el mensaje de error que se muestra debajo del campo. El componente en general ya sabe cómo mostrar ese tipo de mensaje de error. Pero no hay ejemplos de este comportamiento en el catálogo. ¿Qué pasos podrían ayudar al siguiente agente?",
+        "answers": [1],
+        "explanation": "La funcionalidad necesaria ya existe. Verifica si puede ser utilizada por otro agente en una tarea nueva después de que el catálogo se actualice."
+      },
+      {
+        "prompt": "El equipo ha cambiado la forma en que se crean los objetos. ¿Cuáles son las dos verificaciones que se complementan entre sí? Si necesitamos detectar tanto la disposición de los botones como cualquier error en el manejo del evento Enter, ¿qué debemos verificar?",
+        "options": [
+          "Verificar que el módulo importe la biblioteca estándar de botones",
+          "Verificar si el objeto se guarda al hacer clic en el botón «Crear»",
+          "Comprobar que el estado del objeto coincida con los estándares aprobados",
+          "Enviar el formulario desde el teclado y verificar el resultado de la operación"
+        ],
+        "answers": [2, 3],
+        "explanation": "Al comparar las imágenes, se pueden detectar cualquier cambio visible. El manejo del evento Enter puede cambiar sin que se modifique la imagen en sí. Por lo tanto, se necesita un escenario de interacción separado."
+      }
+    ]
+  }
+}
