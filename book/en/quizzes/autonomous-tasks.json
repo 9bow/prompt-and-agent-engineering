@@ -1,0 +1,106 @@
+{
+  "autonomy-fit": {
+    "options": [
+      "The agent selects a command for each of the 400 files in sequence",
+      "The script initiates the conversion process, while the agent manually checks each result",
+      "The script compares all the results, and the agent identifies groups of discrepancies",
+      "The agent examines several examples and presents the findings to the entire collection"
+    ],
+    "questions": [
+      {
+        "prompt": "For 400 files, there’s a known set of conversion commands, a reference point, and rules for comparison. Only when there’s a discrepancy between the results do we need to conduct further analysis. How should the workload be distributed?",
+        "answers": [2],
+        "explanation": "The repetitive part has been identified, allowing for automatic comparison. Analyzing the agent’s behavior is useful for identifying the common causes of different errors."
+      },
+      {
+        "prompt": "What are the tasks that are ready for long-term use, without the need for intermediate solutions from the product owner?",
+        "options": [
+          "Verify the copies of the supported versions against agreed-upon standards",
+          "Determine, based on the frequency of requests, which customers should no longer receive support",
+          "Choose a new policy for resolving conflicts between two devices",
+          "Simplify the storage format, allowing for the deletion of fields that are rarely used"
+        ],
+        "answers": [0],
+        "explanation": "For archives, there are known areas, standards, and secure data. The other tasks involve decisions regarding the product’s obligations or potential data loss."
+      }
+    ]
+  },
+  "autonomy-coverage": {
+    "options": [
+      "Complete the task and postpone the testing of duplicates until the next target is reached",
+      "Raise the target to 95% and pick the longest uncovered functions",
+      "Repeat the measurement on the same tests and confirm the stability of the percentage",
+      "Add the testing of duplicates, and show the results with and without defects"
+    ],
+    "questions": [
+      {
+        "prompt": "The agent has achieved 92% of the target, which is 90%. Upon request, it is also necessary to detect duplicate entries on the page. This case has not yet been tested. Time remains in the budget. How should we proceed?",
+        "answers": [3],
+        "explanation": "The numerical threshold has been reached. The mandatory scenario is still open. Testing duplicates is useful, even if it doesn’t add any new lines to the code."
+      },
+      {
+        "prompt": "Coverage is at 89%. Exercising two more lines would meet the agreed target, but that requires a failure in an external library. The test environment cannot reproduce the failure yet. The agent may change neither the application nor the coverage settings. What should it submit for review?",
+        "options": [
+          "A report with the threshold set to 89% and a new check configuration for this package",
+          "The measured 89%, uncovered branches and steps to reproduce the failure once the environment is ready",
+          "A separate report that excludes failure handling from the denominator",
+          "A test that replaces the importer with a preset error response and an estimate of expected coverage"
+        ],
+        "answers": [1],
+        "explanation": "The blocked check remains incomplete. The developer needs the actual result and the missing prerequisite to decide how to proceed."
+      }
+    ]
+  },
+  "autonomy-run": {
+    "options": [
+      "At minute 85",
+      "At minute 95",
+      "At minute 110",
+      "At minute 120"
+    ],
+    "questions": [
+      {
+        "prompt": "The agent must finish 120 minutes after it starts. The final test run could take 25 minutes and the report another 10. By what minute should it stop editing to leave the full reserve?",
+        "answers": [0],
+        "explanation": "Both final operations are carried out sequentially. There are still 120 - 25 - 10 = 85 minutes left for the changes to be completed."
+      },
+      {
+        "prompt": "After the dialog is interrupted in the journal, the identifier of the running build is found. The result has not yet been recorded. What should be done before re-running the process?",
+        "options": [
+          "Roll back the last set of changes and start the process again",
+          "Restore the working copy and run the same build with a new number",
+          "Compare the code version and inquire about the status of the task with the saved number",
+          "Accept the last successful report for this branch as the result of the build"
+        ],
+        "answers": [2],
+        "explanation": "Interruption of the dialog does not determine the status of individual executors. The task may have been completed or it may still be running. It’s necessary to check this specific run and its version."
+      }
+    ]
+  },
+  "autonomy": {
+    "options": [
+      "Increase the waiting time for file opening and re-run the entire collection",
+      "Add a comparison with the reference table and repeat the test on both files",
+      "Divide the collection into smaller groups and apply the same criteria for evaluation",
+      "Ask the second agent to compare the code generated during both runs"
+    ],
+    "questions": [
+      {
+        "prompt": "After a trial run, the agent reported that both files were opened successfully. However, in one of the files, the table disappeared completely. The agent didn’t notice this absence of the table. What should be done before running the entire collection?",
+        "answers": [1],
+        "explanation": "The test revealed a weak acceptance criterion. First, prove that the corrected script can correctly handle files where the table is missing, while rejecting files where the table is present."
+      },
+      {
+        "prompt": "The nightly build may be terminated along with the deletion of the temporary machine. What two types of results need to be saved in a coordinated repository, so that colleagues can review and continue the unfinished work?",
+        "options": [
+          "A list of all files in the repository, without their versions",
+          "Just the total number of steps completed and the total time taken",
+          "The edits that need to be reviewed, including new files, along with the identifier of the original version",
+          "A log with commands, results, open questions, and task identifiers"
+        ],
+        "answers": [2, 3],
+        "explanation": "The changes themselves allow us to restore the reviewed version. The log connects it to the observations, showing what still needs to be done."
+      }
+    ]
+  }
+}

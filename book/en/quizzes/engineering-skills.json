@@ -1,0 +1,132 @@
+{
+  "skill-priorities": {
+    "options": [
+      "Compare the time it takes to read the remainder in both processors",
+      "Calculate how many slots are allocated to each client during the same period",
+      "Verify that both clients see a remainder of 0 after allocating slots",
+      "Re-read the number of free slots after restarting"
+    ],
+    "questions": [
+      {
+        "prompt": "Both processors see one free slot each. Each processor returns a confirmation and stores the remainder as 0. What checks did the command fail to perform, if the test only checked the remainder?",
+        "answers": [1],
+        "explanation": "In cases where there are conflicting records, the remainder may seem correct. This violation can be observed by looking at the two active uses of the same slot during one period."
+      },
+      {
+        "prompt": "To reproduce the defect, both processors must see the original remainder before any changes occur. What observation confirms that this happened in the experiment?",
+        "options": [
+          "Both clients sent requests at the same millisecond",
+          "In the log, both operations were completed in the same amount of time",
+          "The server recorded both reads before the first write operation",
+          "Both requests were sent to different instances of the service"
+        ],
+        "answers": [2],
+        "explanation": "The time of sending and the number of servers do not determine the order in which data is accessed. What’s important is the observed order of reading and writing the overall remainder."
+      }
+    ]
+  },
+  "skill-practice": {
+    "options": [
+      "Prepare a command template for multiple versions of the profiler",
+      "Re-measure the same set of parameters on a larger dataset",
+      "Compare the list of slow calls with the report from an earlier version",
+      "Distinguish between long data reading and service waiting time based on the measurements"
+    ],
+    "questions": [
+      {
+        "prompt": "The engineer is able to run the profiler, but usually, they ask the agent to determine why the search has slowed down. What task is being trained by the missing skill?",
+        "answers": [3],
+        "explanation": "Diagnostics requires identifying possible causes. Running the tool is useful when it’s clear which results will affect the outcome."
+      },
+      {
+        "prompt": "The operator must decide within a few minutes whether it’s safe to perform a re-import of the interrupted import process. How should one prepare for this decision?",
+        "options": [
+          "Check the results after a partial write operation on the data copies",
+          "Collect commands for each format in the operator’s reference list",
+          "Compare the durations of two successful imports on an empty database",
+          "Handle the situation where the original file is lost after the download process is interrupted"
+        ],
+        "answers": [0],
+        "explanation": "The main uncertainty lies in the already processed records. Performing a re-import after a partial write operation allows us to check whether there will be any gaps or duplicates in the results."
+      }
+    ]
+  },
+  "core-skills": {
+    "options": [
+      "Compare the conditions for performing the operation in the documentation of the current version of the database",
+      "Take a similar request from another project with a different database as a reference",
+      "Replicate the dangerous order of execution of the two queries using test data",
+      "Compare the time taken for two consecutive executions under normal load conditions"
+    ],
+    "questions": [
+      {
+        "prompt": "The developer noticed the risk of modifying a single line at the same time, but they don’t remember how the existing version of the database behaves. What two actions would give him a basis to choose the correct correction?",
+        "answers": [0, 2],
+        "explanation": "The system’s precise promises and checking the correct sequence of events complement each other. Consecutive executions do not indicate any interaction between the two simultaneous queries."
+      },
+      {
+        "prompt": "The agent wrote the date converter. As a developer, can one demonstrate that they understand how to handle incorrect input data on their own?",
+        "options": [
+          "List the parameters of the function call in memory",
+          "Predict and determine who will be responsible for handling incorrect dates",
+          "Compare the structure of the converter with that of neighboring modules in the project",
+          "Demonstrate a consistent date format across several successful exports"
+        ],
+        "answers": [1],
+        "explanation": "The predicted result connects the input data with the decision-making process. External similarities in code and successful cases do not reveal how the error is handled."
+      }
+    ]
+  },
+  "independence": {
+    "options": [
+      "To assess the developer’s independence, it’s still necessary to measure the time taken to input the command",
+      "It can be considered that the agent has fully completed its task of determining the reasons for the failure",
+      "The developer himself chose and verified the hypotheses",
+      "This example demonstrates that the developer is ready to handle any incident independently"
+    ],
+    "questions": [
+      {
+        "prompt": "The developer himself chose the two reasons for the failure and decided which events to compare. The agent reminded the team about the journal reading process. After starting the process, the developer rejected one of the reasons. What’s the conclusion based on this?",
+        "answers": [2],
+        "explanation": "It’s known at which stage the guidance was needed. The decision on what to compare and how to interpret the results was made by the developer himself. It’s too early to generalize this to all incidents."
+      },
+      {
+        "prompt": "After several corrections in the familiar module, the developer notices that he only provides reasons for the failure after reading the agent’s response. How can one verify the independence of this particular action?",
+        "options": [
+          "It’s useful to write down hypotheses and tests before getting hints from similar problems",
+          "After analyzing the situation, close the dialog box and restore the sequence of the agent’s suggestions",
+          "Compare the number of requests made to the agent over weeks with different problem sets",
+          "Ask a second agent to evaluate the completeness of the report regarding the previous failure"
+        ],
+        "answers": [0],
+        "explanation": "It’s useful to start analyzing from one’s own hypotheses several times. Replicating the explanation that has already been read helps to test another ability."
+      }
+    ]
+  },
+  "reading-docs": {
+    "options": [
+      "Two bytes with a confirmation of the end of the request on the first call",
+      "Three bytes with a confirmation of the end of the request on the second call",
+      "Six bytes with a confirmation of the end of the request on the third call",
+      "Six bytes with a confirmation of the end of the request on the fourth call"
+    ],
+    "questions": [
+      {
+        "prompt": "According to the network flow contract, a short block is allowed. When the length of the request is positive, an empty response is returned. For requests of 4 bytes, the responses are “ab”, “c”, “def”. After that, an empty response is returned. What should the importer receive?",
+        "answers": [3],
+        "explanation": "Three non-empty responses were sent, totaling 2 + 1 + 3 = 6 bytes. Only the fourth call indicated that the process was completed."
+      },
+      {
+        "prompt": "The agent refers to the example of reading a local file. The application calls the same method of the network stream. After the first portion of data is sent, it indicates that the waiting time has elapsed. How can we determine whether the download can be considered successful?",
+        "options": [
+          "Compare the length of the portion sent with the length of the last block in the agent’s example",
+          "Compare the contract of the network stream in this version and reproduce the timeout situation",
+          "Repeat the process of reading the local file with the same buffer size",
+          "Compare the names of the arguments for both methods, as well as the length of the saved portion"
+        ],
+        "answers": [1],
+        "explanation": "Having the same method name doesn’t guarantee the same meaning of the response. In the decomposed contract, the expiration of the waiting time doesn’t mean the end of the stream."
+      }
+    ]
+  }
+}

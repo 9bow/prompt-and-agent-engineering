@@ -1,11 +1,11 @@
-# Classification examples {#9_1}
+# Classification examples for reference {#9_1}
 
-## Example 1. Review sentiment and publication policy {#1_1}
+## Example 1. Review sentiment and the publication rule {#1_1}
 
-“Damn delicious! I’ll be back tomorrow.” The café owner wants to know whether the customer liked the food. The moderator needs a different decision: can the review be published immediately? For this example, the editor has put “damn” on the list of words requiring review.
+Consider two tasks involving the review “Damn good! I’ll be back tomorrow!” The café owner wants to know whether the guest enjoyed the food. The moderator needs to decide whether to publish the review immediately. In this example, the editor has put “damn” on the list of words that require review.
 
 !!! analogy "Everyday analogy"
-    A newspaper has its own rule. It holds letters that contain personal phone numbers until the numbers are removed. A reader thanks the editors and includes a phone number. Removing the number makes the letter eligible for publication. Its tone stays positive.
+    In newspapers, there’s a rule: letters with personal phone numbers are kept until the number is removed. The reader expresses gratitude to the editorial staff and leaves their phone number behind. When the number is removed, the letter can be published. The positive tone of the letter remains unchanged in this case.
 
 ```text
 ## RULES
@@ -16,30 +16,30 @@ otherwise set it to PUBLISH.
 Return only a JSON object with the three fields named above. Use a Boolean for contains_flagged_word.
 
 ## INPUT
-Review: Damn delicious! I’ll be back tomorrow.
+Review: Damn good! I’ll be back tomorrow!
 ```
 
-The expected response for the original review is:
+For the initial review, we expect this response:
 
 ```json
 {"author_sentiment": "POSITIVE", "contains_flagged_word": true, "publication": "REVIEW"}
 ```
 
-Replace “Damn delicious!” with “Very tasty!” and repeat the request. The expected response is:
+Replace “Damn good” with “Very good” and repeat the request. Expect the following response.
 
 ```json
 {"author_sentiment": "POSITIVE", "contains_flagged_word": false, "publication": "PUBLISH"}
 ```
 
-The customer is happy in both cases. To test order, swap RULES and INPUT without editing their text and compare all three fields separately.
+In both reviews, the guest enjoyed the food. Only the presence of “damn” and the publication decision changed. To test the effect of prompt order, swap RULES and INPUT for each review without changing the text. Compare the sentiment, the flagged word and the publication decision separately.
 
 ---
 
-## Example 2. Product filtering {#2_1}
+## Example 2. Filtering products {#2_1}
 
-**Task.** Decide whether to show a product on a website. A product without certification must be hidden even when everything else looks favorable.
+**Task:** Suppose the model decides whether to display the product on the website or not. According to the website’s rules, the product without a certificate should be hidden, even if all other conditions are met.
 
-**Version with a product description**
+**Product description**
 
 ```
 Product: Organic Green Tea
@@ -54,11 +54,11 @@ Task: Decide if this product should be displayed.
 Rule: Products without certification must NOT be displayed.
 ```
 
-The expected decision is to hide the product. A high rating does not override the missing certificate.
+According to the terms of the agreement, it is expected that the display will be prohibited. A high rating does not override the absence of a certification.
 
-**Version with an explicit rule list**
+**List of rules**
 
-The application has already checked that `Certification` and `In stock` contain valid values. It sends records with missing or unknown required fields for manual review before calling the model. Without that check, the `Otherwise` branch could incorrectly allow display.
+Here, the application has already checked that `Certification` and `In stock` are filled with valid values. Cards that lack any required fields or have unknown fields are sent for manual verification before the model is called. Otherwise, the `Otherwise` branch might incorrectly allow the display of those cards.
 
 ```
 ## DISPLAY RULES (apply strictly)
@@ -75,13 +75,13 @@ Reviews: 2,847
 Certification: NONE
 ```
 
-The second prompt adds an in-stock condition and removes the description. This illustrates a change to the requirements. To test order, keep both rules and all fields in both variants.
+In the second prompt, a condition regarding the availability of the product in stock was added, while the description of the product was removed. This is an example of how requirements can be edited. For experimentation with the order of items in both prompts, keep the conditions related to the certification and availability in stock, as well as all the fields of the product card.
 
 ---
 
-## Example 3. Accepting a parcel at a pickup counter {#3}
+## Example 3. Accepting an item at a pickup point {#3}
 
-A pickup counter accepts boxes only with an intact seal. The application receives the inspection result as a separate field. A high seller rating cannot substitute for an inspection.
+Let’s assume that the delivery point only accepts boxes with a solid seal. The application receives the results of the inspection for each individual field. A high score from the seller does not replace the inspection process.
 
 ```text
 ## RULES
@@ -95,6 +95,6 @@ Seller rating: 4.9
 Seal: UNKNOWN
 ```
 
-Expect `INSPECT`. For the second version, move INPUT ahead of RULES, keeping all fields and words. Run both versions with `BROKEN` and `INTACT` as well. The expected labels are `HOLD` and `ACCEPT`. If the field is already structured, ordinary code is a simpler, cheaper way to check these three branches. A model may help earlier, extracting the feature from a free-text inspection report.
+Expect `INSPECT`. For the second version, move INPUT before RULES without changing the fields or wording. Run both versions with `BROKEN` and `INTACT` as well. The reference answers are `HOLD` and `ACCEPT`, respectively. Once the field is structured, ordinary code can handle these three branches more cheaply and is easier to test. A model may help earlier, when extracting the condition from a free-form inspection report.
 
 ---

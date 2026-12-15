@@ -1,7 +1,7 @@
 # Part 2. Decoding parameters in `llama.cpp` {#llamacpp}
 
-For the calculations, recall that a [logit](#logits) is a token score before conversion to a probability and that probabilities sum to one. You only need a local setup to run the [requests in §10](#10).
+For the calculations, it is sufficient to know that [logit](#logits) represents the score of a token before it is converted into a probability. The sum of these probabilities equals one. It is necessary to install `llama-server` and download the model file only for repeating the requests in [§10](#10).
 
-A decoder can adjust scores and filter candidates before selecting a token. See [how it chooses](#3-greedy-vs-sampling), [how temperature and filters change the choice](#21-temperature), [where repetition comes from](#51-repeat-penalty), and [why generation stops](#6). The [JSON example](#11-temperature00-top_k1-grammar) shows how a valid prefix can end before the object is closed. To compare settings, use the [paired comparison procedure](#133-ab).
+Before selecting a token, the decoder can adjust scores and filter candidates. Follow [how it chooses a token](#3-greedy-vs-sampling), [how temperature and filters affect the choice](#21-temperature), [why text repeats](#51-repeat-penalty) and [what stops generation](#6). The [JSON example](#11-temperature00-top_k1-grammar) shows how a valid prefix can end abruptly before the closing brace. To compare settings, use a [paired evaluation](#133-ab).
 
-The reference defaults were checked against revision `7de1119`. The [prompt-order experiment](#2) records the actual server revision used, `8642541`. For your own binary, compare its `--help` output with your server’s active settings.
+The default values in the reference guide have been verified against the source code of llama.cpp using the command `7de1119`. In the [experiment with the prompt order](#2), the actual version of the server with the ID `8642541` is described. To compare the build results, compare the default values obtained from the `llama-server --help` command with the parameters you specified when running the server.

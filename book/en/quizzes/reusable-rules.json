@@ -1,0 +1,106 @@
+{
+  "rule-examples": {
+    "options": [
+      "Create PDFs in the same temporary folder as the tables",
+      "Keep access to the original PDF until the new version is ready",
+      "Transfer the PDF file to the archive storage system and reconfigure it accordingly",
+      "Hide the link to the original PDF until the new version is completed"
+    ],
+    "questions": [
+      {
+        "prompt": "The service publishes archives and tables. Archives are stored in a closed storage system, while tables are stored in a temporary folder. Both approaches ensure that the original version is preserved until the new version is completed. What is a general rule for exporting to PDF?",
+        "answers": [1],
+        "explanation": "The ways of preparing the file are different. Both solutions protect users from receiving incomplete reports. This feature can also be verified for PDFs."
+      },
+      {
+        "prompt": "The agent needs to find a template for saving the draft when there’s a network failure. What should be added to the request “study the note editor” in order to prepare rules for other editors?",
+        "options": [
+          "Create a rule based on the code for automatic saving in the editor, with the highest number of users",
+          "Find a common storage location for editors and describe how they store data when the system is operating normally",
+          "Choose the newest editor and move its automatic saving interval into the general rules",
+          "Compare the recovery methods in different editors, identify any limitations and tests"
+        ],
+        "answers": [3],
+        "explanation": "It’s necessary to determine which data will be preserved during a network failure and under what conditions it will be possible to restore those data. Even a popular editor may only save data when the system is operating normally or requires access to the server."
+      }
+    ]
+  },
+  "rule-exceptions": {
+    "options": [
+      "Its use is supported by the existing solution, and it has been tested in the released version",
+      "All three handlers have been switched to this function in the last prototype update",
+      "It produces the same results as directly changing the status, when everything is completed as expected",
+      "The author has included it in the common library, which is referenced by all handlers"
+    ],
+    "questions": [
+      {
+        "prompt": "The twelve old handlers directly change the status of the task. In the three new handlers, there’s a general function for switching between statuses. According to what evidence, this function should be recommended for the next agent?",
+        "answers": [0],
+        "explanation": "The existing solution explains the scope of application, and testing in real scenarios confirms its functionality. Just having new code isn’t enough."
+      },
+      {
+        "prompt": "In the project, it was decided to temporarily keep seven old shortcuts to the common interface. After further modifications, there are still seven such shortcuts. How can we determine that in one package, an old shortcut was removed, while in another package, new functions were added?",
+        "options": [
+          "Comparison of the total number of calls to the common interface in two versions",
+          "Comparison of the number of exceptions for each package before and after the changes",
+          "Comparing the locations where calls occur with a list of specific allowed exceptions",
+          "Checking that all shortcuts are still located in the directories with old code"
+        ],
+        "answers": [2],
+        "explanation": "Two changes can compensate for each other in the counter. The list, linked to the location of the call, will reveal both the added shortcut and the removed exception."
+      }
+    ]
+  },
+  "rule-adoption": {
+    "options": [
+      "Describe the algorithm for publishing in the new skill for independent implementation",
+      "Specify in AGENTS.md the conditions for application, the function, examples, and the verification command",
+      "Save examples of calling the general function in the completed dialog history",
+      "Add a requirement to verify each new publishing algorithm"
+    ],
+    "questions": [
+      {
+        "prompt": "In the project, there’s already a verified function for publishing. For the new exporter, it’s sufficient to use just one verification command. The agent keeps writing its own version of the function over and over again, since it doesn’t know about the existing function. So, where should we start?",
+        "answers": [1],
+        "explanation": "The difficulty arose when trying to find a ready-made function. A brief instruction helps to find it and verify the results without duplicating the algorithm."
+      },
+      {
+        "prompt": "The team adopted the rule “Publish an export only after writing it is complete”. Which two tasks would show a new agent when to apply this rule and where it stops applying?",
+        "options": [
+          "Replicate the original task of creating a PDF with a ready-made code example",
+          "Test the functionality of the general function on two already transferred formats",
+          "Add a new downloadable format without specifying the name of the general function",
+          "Implement a workflow where new recordings should appear immediately"
+        ],
+        "answers": [2, 3],
+        "explanation": "A new export tests whether the agent can apply the rule to another case. An event stream reveals whether the agent also applies it to a scenario with different requirements."
+      }
+    ]
+  },
+  "reusable-rules": {
+    "options": [
+      "A list of modules, sorted by the frequency of each option being used",
+      "It is suggested that the third module be considered an exception based on the documentation",
+      "References to both requirements and an example request, where the outcomes differ",
+      "A general rule applies to two identical implementations, without considering the third option"
+    ],
+    "questions": [
+      {
+        "prompt": "The two modules perform the same access check. The third module bypasses this check. The current policy requires a check, but the documentation allows for exceptions to this rule. The agent is tasked with preparing the rules without any modifications. What is the desired outcome for the developer?",
+        "answers": [2],
+        "explanation": "Discussing conflicts is simpler when there are different outcomes for the same request. Without permission, it’s not possible to automatically declare the third option as either a rule or an exception."
+      },
+      {
+        "prompt": "The automatic verification confirmed that the new exporter calls the general publishing function. How can we ensure that the user doesn’t receive an incomplete file, especially when the existing report already exists?",
+        "options": [
+          "Download the report during the recording process, after a failure, and after successful publication. Compare the contents of the reports",
+          "Count the number of calls to the publishing function and compare that number with that of the standard exporter",
+          "Download the latest version after a successful repetition, and verify that all lines match the original data",
+          "Check the write log and look for a temporary file in a private directory during export"
+        ],
+        "answers": [0],
+        "explanation": "Even a correct function can be called too early. In the first two cases, the user should receive the original version of the report. In the last case, the user should receive the new version."
+      }
+    ]
+  }
+}

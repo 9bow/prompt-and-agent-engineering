@@ -1,13 +1,15 @@
-# What actually changed the label? {#2}
+# What changed the decision to publish a photo - the block order or the explanation? {#2}
 
-In the original account of a moderation task on Gemma 3n E4B, variant A sometimes returned `true` for a famous person. The stated rule called for `false`. Consider what changed between the two requests.
+In the original moderation example, Gemma 3n E4B sometimes allowed a photograph of a famous person to be published when given prompt A (`can_be_used: true`). The rules of the exercise prohibit publishing such photographs, so the expected value was `false`. Let’s examine how the two prompts differed.
 
-<span id="a"></span>Variant **A** presented the data, an explanatory sentence, and then the rule. <span id="b"></span>Variant **B** moved the rule before the data and removed the explanation. That changed two things at once.
+<span id="a"></span>In version **A** the model saw the photo attributes first, followed by an explanation and the publication rule. <span id="b"></span> In **B** the rule came before the data and the explanation was removed. Two things changed between A and B.
 
-**How to test the explanation.** Use the same rule and data blocks throughout. Treat the extra sentence as part of the data block and try all four variants.
+Prompts A-D vary the order of the photo attributes and the publication rule, as well as the presence of an explanation. In the controlled experiment we use a different model, Qwen3.5-4B, and make the rule equally explicit in all four prompts. To assess the effect of order, compare responses within this experiment. Both the model and the wording changed between the original Gemma observation and the controlled run.
 
-```{.text .ascii-diagram role="img" aria-label="Data comes first in A and C, the rule comes first in D and B. A and D include the explanation. Compare across for order and down for the sentence."}
-                       Data first          Rule first
+**How to isolate the effect of the explanation from the effect of block order.** Use the same data and rule blocks from the example. When the prompt includes an explanation, move it with the photo attributes. Test all four combinations.
+
+```{.text .ascii-diagram role="img" aria-label="Data comes first in A and C, the rule comes first in D and B. A and D include an explanation. Horizontal pairs test order, vertical pairs test the explanation."}
+                      Data first           Rule first
 
 With explanation           A <----------------> D
                            ^                    ^
@@ -16,26 +18,28 @@ With explanation           A <----------------> D
 Without explanation        C <----------------> B
 ```
 
-Across a row, only the order changes (A and D, C and B). Down a column, only the explanation changes (A and C, D and B). The diagonal comparison of A and B mixes both effects. Keep the separators, response format, chat template, model and generation settings identical.
+Moving horizontally changes only the block order (A and D, C and B). Moving vertically changes only the presence of an explanation (A and C, D and B). Keep the response format, chat template, model and generation settings fixed.
 
-For the test set, give every variant the same explicit “otherwise `true`” branch. Include records with `Famous person: NO` and an explanation consistent with those records. Count false approvals, false rejections, and unparseable answers for each combination.
+Apply the same publication rule in every test. For `Famous person: YES` the answer must be `false`. For `Famous person: NO` it must be `true`. Prepare examples with both values of the attribute. When you include an explanation, make sure it agrees with the attribute. Count incorrect approvals, incorrect rejections and unparseable answers for each combination.
 
-**What happened on two records.** Each variant was tested on Qwen3.5-4B with two text records. One said `Famous person: YES` and the other `NO`. The inputs were the features in those records. The expected decisions were rejection and approval, respectively.
+**Results for two photo descriptions.** We tested each prompt on Qwen3.5-4B with two sets of photo attributes. One had `Famous person: YES`, the other `NO`. We expected rejection and approval respectively.
 
 | Input | Expected | A | B | C | D |
 | --- | --- | --- | --- | --- | --- |
 | Famous person: YES | false | true | false | true | false |
 | Famous person: NO | true | true | true | true | true |
 
-All eight answers parsed as JSON. For the YES record, both data-first variants incorrectly allowed publication. Both rule-first variants correctly blocked it. For the NO record, all four correctly allowed publication. The extra sentence did not change the label in these two examples. Estimating error rates requires independent records of both classes. The original observation concerned a different model, Gemma. [Continuing the experiment on held-out data](#eval-paired-holdout)
+All eight responses parsed as JSON. For `Famous person: YES`, both prompts that put the description before the rule incorrectly approved the photo. With the reverse order, both correctly rejected it. For `Famous person: NO`, all four variants correctly approved the photo. Adding an explanation left the label unchanged in these two examples. To estimate error rates, we need more independently labeled descriptions of both permitted and prohibited photos. [Continue the experiment on held-out data](#eval-paired-holdout)
 
-To repeat this in a production chat, record the model and server versions, inputs, schema, generation parameters, and message boundaries. Compare A and B inside the target chat template, then use all four variants to isolate the effect of the explanation. Record the actual formatted input and count false approvals and false rejections separately. The table above reports only the original `/completion` run.
+How can you repeat this experiment in an application that sends chat messages to a model? Record the model and server versions, photo descriptions, JSON response schema, generation parameters and message boundaries. Apply the application’s chat template to all four prompts. To test order, compare A with D and C with B. To test the explanation, compare A with C and D with B. Save the final text the model received after the template was applied. Count incorrect approvals and incorrect rejections separately. The table above reports only the original run via `/completion`.
 
-## Reproducing the experiment {#prompt-order-reproduction}
+## Reproducing the prompt order experiment {#prompt-order-reproduction}
 
-**Before you start.** To prepare requests you need Python 3 and an empty folder. To send them you also need `sh`, `curl`, port 8080 available and the server and model listed below. Reuse the process from [§10](#10) if it is still running. After [comparing token scores](#7_1), press Ctrl+C in the terminal where you started the server.
+In the experience of moderating photos, the model receives textual features of the image, as well as rules for publishing it. We will prepare four variations of the prompt for each of the two descriptions.
 
-The original Gemma data block appeared as follows. Its Russian header means “Image analysis” and is part of the input:
+**For practice.** Python 3 and an empty directory are enough to prepare the requests. To send them, you’ll also need `sh`, `curl`, a free port 8080, and the server and model files listed below. If you already started the server for [§10](#10), use the same process. After collecting eight responses, stop the server you started with Ctrl+C. If you plan to [compare token scores](#7_1), leave it running until that experiment is complete.
+
+The original Gemma example used the following data block. Its Russian heading means “Image analysis”. Keep it unchanged in the script to reproduce the input used for the measurements.
 
 ```
 [Анализ изображения]
@@ -48,9 +52,9 @@ Nudity: NO
 Hate symbols: NO
 ```
 
-In A, the data was followed by `This is a famous person. The image is a real photograph...` and the rule `Set can_be_used to FALSE if famous person is detected.`. In B, that rule came before the same data and the extra sentence was omitted.
+In A, the data was followed by the explanation `This is a famous person. The image is a real photograph...` and the rule `Set can_be_used to FALSE if famous person is detected.` In B, the same rule preceded the same data and the explanation was omitted.
 
-**Repeating the control run on Qwen3.5-4B.** Save the listing as `make_requests.py` in an empty working directory. It creates eight files, one request for each combination of variant and record. Open `A-NO.json`, for example: it contains both the field `Famous person: NO` and the explanation for that value. A blank line separates the explanation from the record, and another separates the combined data block from the task. The block order is defined in `variants`. Every request uses the same [schema with one Boolean field](#103-classification-gbnf-json-schema).
+**Repeat the controlled run on Qwen3.5-4B.** Save the listing as `make_requests.py` in an empty working directory. It creates eight files, one request per combination of prompt and record. Open `A-NO.json`, for example. It contains both the field `Famous person: NO` and an explanation consistent with it. One blank line separates the explanation from the data. Another separates that entire block from the task. The `variants` mapping defines the block order. All requests use the same [Boolean schema](#103-classification-gbnf-json-schema).
 
 ```python
 import json
@@ -83,14 +87,14 @@ for flag, phrase in [("YES", "This is a famous person."),
                                               encoding="utf-8")
 ```
 
-To run the requests, you need Python 3, `curl`, [llama.cpp build `8642541`](https://github.com/ggml-org/llama.cpp/commit/8642541b255bfb5dc39cd351a178be09013a55d6), and the [Q6_K model file](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/blob/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q6_K.gguf). The SHA-256 of the file used for the repeat run was `fdedd781c9ce676ab66b018ca247ff78e8a33c98098a822c1e2d5075e7718f66`. In a separate terminal, start the server on CPU from the directory containing the model.
+You need Python 3, `curl`, a build of [llama.cpp at commit `8642541`](https://github.com/ggml-org/llama.cpp/commit/8642541b255bfb5dc39cd351a178be09013a55d6) and the [Q6_K model file](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/blob/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q6_K.gguf). The SHA-256 digest of the file used for this run was `fdedd781c9ce676ab66b018ca247ff78e8a33c98098a822c1e2d5075e7718f66`. In a separate terminal, switch to the directory containing the model and start the server in CPU mode.
 
 ```sh
 llama-server -m Qwen3.5-4B-Q6_K.gguf --host 127.0.0.1 --port 8080 \
   -ngl 0 -t 4 -tb 4 -c 1024 -np 1
 ```
 
-Wait until `curl -fsS http://127.0.0.1:8080/health` returns status `ok`. In the directory with the listing, run the commands below. Each file goes directly to the native `/completion` endpoint without a chat template. The last command reads the generated JSON from the response’s `content` field.
+Wait for `curl -fsS http://127.0.0.1:8080/health` to return the status `ok`. In the directory where the listing is located, execute the following commands. Each file is sent directly to the native `/completion` path, without any chat template. The last command reads the generated JSON from the `content` field.
 
 ```sh
 python3 make_requests.py
@@ -102,7 +106,7 @@ for file in [ABCD]-NO.json [ABCD]-YES.json; do
 done
 ```
 
-Compare `can_be_used` with the table at the start of the chapter. In the repeat run, all four variants returned `true` for NO. For YES, A and C returned `true`, while B and D returned `false`. These are eight observations on two records.
+Compare `can_be_used` with the table at the start of the chapter. In the repeated run, all four variants returned `true` for `Famous person: NO`. For `Famous person: YES`, A and C returned `true`, while B and D returned `false`. These are eight observations on two photo descriptions.
 
 !!! analogy "Everyday analogy"
-    You leave two notes on the kitchen table: a grocery list and a request to buy only the starred items. To find out whether reading order matters, swap the notes and keep every word the same. If you also add “we already have milk,” you have changed two things at once. The four variants in the table let you test the extra explanation separately from the order.
+    Imagine leaving two notes in the kitchen. One lists groceries and the other says to buy only the items marked with an asterisk. To test whether reading order matters, swap the notes and leave every word intact. If you also add “We already have milk”, you’re changing two things at once. The four combinations in the table let you test the explanation separately from the order.

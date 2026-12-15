@@ -1,44 +1,104 @@
-# Budgeting tokens and context space {#agent-context}
+# How an agent uses tokens and context space {#agent-context}
 
 !!! principle "Engineering principle"
-    A long log can crowd the code and requirements out of context. **Provide the command, an excerpt around the first failure and a path to the full log.** The agent can start diagnosing the problem and read adjacent lines as needed.
+    If you enter the entire log of test execution into the request to the model, there may not be enough space in the contextual window for the code and conditions of the task. **Please provide the command, the portion around the first error, and the path to the complete log.** The agent will then be able to start the diagnosis process, and if necessary, read the subsequent lines as well.
 
-Suppose you open a fresh session to reproduce the complaint from the operator at Passage. What does the agent need from the earlier work? Give it the path to `orders.py`, the operator’s command, and the expected status. In that file it can read the lookup function, its caller, and both records numbered A-17. Open the full support history only if you have a question it can answer.
+Suppose a mobile application build starts failing in CI after a compiler upgrade. The log contains thousands of lines. The last hundred report that dependent stages were canceled. If you send the agent only the end of the log, it sees the consequences of the error. If you send the whole file, you may fill most of the context window before the agent even examines the relevant module.
 
-## The budget for one call {#agent-context-window}
+Give the agent a command to execute, the version of the compiler, the first relevant piece of error information, and the path to the complete log file. Also, specify which versions of the build process were still carried out. The subsequent context depends on the hypothesis. For incompatible dependencies, files with the versions of the packages are needed. For errors in the generated code, it’s useful to see the input scheme and the command used for generation.
 
-Instructions, tool descriptions, history, code, and tool results can all take up context space. Leave room for output too. Suppose our model has a shared 16,384-token window and our application sends the entire accumulated history without automatically shortening it.
+## Budgeting tokens for a single model call {#agent-context-window}
 
-| What uses space | Tokens |
+Every time the model is called, the agent client collects input data. The context window of the model can contain instructions, descriptions of tools, the history of dialogues, source code, and the results of tool calls. There is also a need for storage for output data. For the purpose of this example, we will use a model with a context window of 16,384 tokens. It is assumed that the program transmits all collected data without any automatic compression.
+
+| What takes up space | Tokens |
 | --- | ---: |
-| Instructions and tool descriptions | 1,600 |
-| Current task history | 2,400 |
-| Source excerpts and results already selected | 4,000 |
-| Reserved for the answer | 2,048 |
-| **Remaining for new input** | **6,336** |
+| Instructions and tool descriptions | 1 600 |
+| Current conversation history | 2 400 |
+| Selected source files and results | 4 000 |
+| Space reserved for the response | 2 048 |
+| **Space left for new input** | **6 336** |
 
-A 9,000-token log won’t fit in the remaining space. You can keep the full text output in `md_protocols/artifacts/20261210T101500Z-order-status-claude.log`. Put the command, exit code, lines around the first meaningful error, and a relative link to the `.log` file in the Markdown session log. The agent can find the first error in the file and read just the relevant range of lines. In practice, the *chat template* adds tokens of its own. Use the formatted input length and the chosen API’s limits. A model may have a separate output limit, and reasoning tokens may use part of the budget. [Context window](#11-context-window) · [Reasoning budget](#51-thinking-budget)
+A 9,000-token log won’t fit in the remaining space. Save the full output in `md_protocols/artifacts/build-42.log`. In the Markdown log, record the command, the exit code, a few lines around the first error and a relative link to the `.log` file. The agent can locate the first error and read just that range of lines. In practice, the *chat template* also takes up space. Count the input with that formatting included and check the API limits. The model may have a separate output limit, and reasoning tokens may use part of the budget. [Context window](#11-context-window) · [Reasoning budget](#51-thinking-budget)
 
 !!! result-check "How to verify the result"
-    Check that the input fits with room for a reply. Follow the reference in the summary to locate the original error.
+    Multiply the length of the request to the model by the reserve. Compare this sum with the size of the context window. Then, open the reference from the agent’s working log and find the first error that the agent reported in the full log.
 
-## The budget for the whole task {#agent-context-cost}
+## Counting tokens across an entire agent task {#agent-context-cost}
 
 !!! principle "Engineering principle"
-    A short answer may have taken a dozen costly attempts. **Track usage from assignment to acceptance across all calls, including other agents’ work.** This lets you compare approaches even when they take different numbers of retries.
+    A short answer may require dozens of expensive attempts. **Summarize the input and output tokens for all model calls, from the moment a task is assigned until the acceptance of the result, including calls to other agents.** This way, two approaches can be compared even when there are different numbers of attempts.
 
-The context window limits one call. Total usage grows with every call, including retries and parallel agents. Three attempts that each use 1,900 input and 300 output tokens consume 6,600 tokens. One prepared attempt with 3,600 input and 800 output tokens uses 4,400. These counts describe the work. Calculate monetary cost separately using the input, output, and cached-input rates. A cache hit can speed up processing a repeated prefix, but the prefix still occupies context space. [Token economics](#56-token-economics) · [Prompt caching](#37-prompt-caching)
+The context window limits a single call. Total usage grows with every call, including retries and calls from parallel agents. Suppose three attempts each use 1,900 input and 300 output tokens. That adds up to 6,600 tokens. A single well-prepared attempt with 3,600 input and 800 output tokens uses 4,400. These counts measure the amount of work. To calculate cost, apply the separate rates for input, output and cached input. A cache hit can speed up processing of a repeated prefix, but that prefix still occupies space in the window. [Token economics](#56-token-economics) · [Prompt caching](#37-prompt-caching)
 
-Search for the function by name and read it alongside its caller. In our prototype, see which store `main` passes to `find_status`, then check what the lookup compares it with. During diagnosis, before applying the fix, distinguish established facts from the open question in the Markdown session log `md_protocols/20261210T101500Z-order-status-claude.md`.
+**How to work with a large repository.** First, determine where the desired operation starts and which module produces the observed result. Then, open the function that is being called, its implementation, and the nearest test. Continue searching when specific questions arise (for example, where the value of the parameter comes from when running in CI). A reference to the directory and an explanation of its role are sometimes more useful than a long list of details.
 
-```text
-Given: depot and passage have different orders numbered A-17.
-Verified: the passage operator gets “Ready for pickup,” expected “Shipped.”
-Source: orders.py, the sample records and the call to find_status.
-Next step: check whether find_status compares the store code.
+If the research is divided among different agents, then each agent should be given the overall criteria and the corresponding code sections. One agent might have questions regarding compiler modifications, while another agent might have questions regarding model generators. In the main dialog box, it’s important to include the results that confirm the lines in the logs and the paths to the source code. Transferring the complete histories of both dialogues will once again take up a significant portion of the window space.
+
+**How to avoid repetitive work.** If the agent has to find the build command again in each conversation, specify it in the project’s rules. If it has to write scripts to analyze the log every time, add a command to harness that displays the first error and the path to the complete log. Compare the costs before and after making these changes on tasks with the same acceptance criteria.
+
+!!! result-check "How to verify the result"
+    According to the statistics for model calls, check the total number of tokens used for a given task. If an agent sends one file three times, consider all three transmissions. If cached tokens are already included in the total input, subtract them from the calculated total input. For each category of input and output, use your own service’s tariff.
+
+## When to compact a conversation and when to start a new one {#agent-compact data-edition-fallback="agent-context-window"}
+
+!!! principle "Engineering principle"
+    **Please assess how much space will be needed for the next step, and what additional information is still required from the correspondence.** A convenient time to compact the data is when one stage of the task is completed. At this point, the results can be written down in a concise manner. For continuing with the process, however, more new code or test results will be needed.
+
+In agents that support the command `/compact`, this command is entered in the dialog with the agent. The client compresses the history for subsequent model calls, while preserving the essential information about the current task. In some clients, this happens automatically as the window is filled with data. The exact content of the saved history depends on the client. Important restrictions should be noted in the project file in advance.
+
+**Example with the build log.** The agent has determined at which stage the client library stopped building. Now, it’s necessary to compare two versions of the API description. After several calls, the history has grown to 8,000 tokens. Suppose, after compacting, only 1,000 tokens remain. In this educational example, the instructions and necessary code snippets are preserved intact.
+
+```{.text .ascii-diagram role="img" aria-label="In a 16,384-token window, replacing the conversation with a summary leaves 7,736 tokens for new data instead of 736. Both cases reserve 2,048 tokens for the response."}
+16,384-token window            Before compact   After compact
+Instructions and tools             1,600           1,600
+Relevant source code               4,000           4,000
+Conversation history               8,000  ------>  1,000  summary
+Reserved for the response          2,048           2,048
+                                --------        --------
+Space for new data                   736           7,736
 ```
 
-Include the working revision and the path to the full output in the session log. When comparing ways to complete the same task, count tokens through to an accepted result, including retries. [Handing over work with a log](#agent-handoff)
+If all you need is to pass the agent 200 tokens from the last check and get its final answer, you have enough room. If comparing two schema versions takes another 3,000 tokens, the remaining 736 won’t suffice. After compaction, they will. **The same percentage of context in use can call for different decisions.**
+
+| What’s happening in the task | What to do |
+| --- | --- |
+| The agent compares the exact lines in two logs. The next request will be placed in the window. | Complete the comparison in the current dialog window. Save the row numbers and output before shortening the history. |
+| The research is complete. Now, the next step is to implement the same function. | If there isn’t enough space for the code and tests, [document the solutions](#agent-compact-check) and use `/compact`. |
+| After each abbreviation, the agent reads the entire log again. | Request only the relevant range of lines from the command. Otherwise the same log will fill the context window again. |
+| The agent confuses the versions, or returns to the previously dismissed reason, even after clarifying the situation. | Start a new dialogue with verified facts. The summary may contain the same erroneous hypothesis. |
+| It’s a disconnected task, or an independent review is required. | Open a new dialog box. Please send the requirements, the version to be checked, and the methods for conducting the checks to the reviewer. |
 
 !!! result-check "How to verify the result"
-    Reconcile all calls, including repeated use of the same text. If total input already includes cached tokens, subtract them before pricing ordinary input. Apply the service’s rates to each input and output category.
+    In this example, compaction freed up 7,000 tokens. Can you now include a 9,000-token build log while keeping the reserve for the response? You have 7,736 tokens available. Ask for the lines around the first error instead.
+
+## What to save before compaction and verify afterward {#agent-compact-check data-edition-fallback="agent-handoff"}
+
+!!! principle "Engineering principle"
+    **Before the editing of the story, keep the facts that are crucial for the subsequent editing in the non-dialogue section. After the editing is completed, compare the agent’s plan with these facts.** In a brief summary, it’s easy to overlook certain details or mistake the planned verification for something else.
+
+**Example of the content written in `md_protocols/build-42.md`.** The team is investigating an error that occurs during the generation of the client library. It’s important to keep track of the boundaries of the tasks assigned, and to specify which versions have been compared so far.
+
+```text
+Goal - restore client generation without changing the public API.
+Build 42, revision 829af17. No local changes yet.
+The first error in md_protocols/artifacts/build-42.log concerns created_at.
+Generation succeeds with the same compiler and the schema from build 41.
+The cause is still unknown. We have not tested the effect of caching.
+Next, compare the created_at field in api.yaml from builds 41 and 42.
+```
+
+**Instructions before compaction**
+
+> Updates to the task protocol. Record the objectives, constraints, decisions made, and their reasons. Indicate the version of the code, the files that have been changed, the commands executed, and the results. Separate the rejected hypotheses from the unverified ones. Keep the links to the original data, and indicate the next step.
+
+Read the text and check whether the mentioned files and versions are available to the agent. If important data exists only in the correspondence, save the relevant parts literally. After that, execute `/compact`. This command is necessary if the client supports it, and it helps to free up space for further operations.
+
+**First task after compaction**
+
+> Read the file `md_protocols/build-42.md`. Don’t make any changes yet. Compare the code version with the local edits made to the protocol. State that nothing needs to be changed, that the checks have already been carried out, and that what remains is still a hypothesis. Also, state what you will check further. If there are any discrepancies between the data, indicate those discrepancies.
+
+**Measuring savings.** Freeing up 7,000 tokens tells you how much room you gained in the context window. To estimate the cost of the task, include the calls used to produce the summary, any files the agent rereads and changes in the share of cached input. If you lose access to the conversation, the same log can help you [hand the work to another agent](#agent-handoff).
+
+!!! result-check "How to verify the result"
+    Let’s say that after compressing the conversation history (compacting it), the agent immediately requests a change to the `created_at` field in the public API. Stop the editing process. The protocol prohibits changing the API, and the successful generation with the old schema doesn’t explain any errors. First, compare the description of the field in both versions of the schema.

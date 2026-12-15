@@ -1,15 +1,15 @@
-# Checking a change from the user’s point of view {#agent-acceptance}
+# Acceptance testing from the user's perspective {#agent-acceptance}
 
 !!! principle "Engineering principle"
-    The tests passed. Can a user complete the task? **Follow the user’s actual path with the right permissions and an outcome you know in advance.** Calling an internal function can miss errors in input handling, data selection or presentation.
+    Let’s assume that all tests have passed. Can the user perform the task? **Perform the task with the user’s permissions, using the same methods that are available to them in the application (e.g., through a search form or command line). Determine in advance what results the user should see.** When calling the internal function, you can ignore any input errors, data selection errors, or display issues.
 
-**Before you start.** Copy `orders.py` and [test_orders.py](#agent-script-parity) into a separate folder. Start with `python3 -m unittest -v test_orders`. All four tests should pass. In the diff, replace the line marked `-` with the one marked `+`. End with the working implementation and keep all five tests.
+**For practice purposes.** Copy `orders.py` and [test_orders.py](#agent-script-parity) to a separate folder. Start by running `python3 -m unittest -v test_orders`. Four tests should pass. To modify the code, read the lines with `-` and `+` as replacements for the old lines. At the end of this chapter, return to the correct implementation and save all five tests.
 
-Your agent reports that four automated tests pass. Support wants to know whether the fix can ship. Go back to the ticket. The customer gave the number A-17 and the operator selected Passage. Which status will the operator see on the version you are about to release?
+Let’s return to the educational task of finding an order. The agent reports that four automated tests have been passed. The support team asks whether it’s possible to release the fix. The buyer named A-17, and the operator chose Passage. What status will the operator see for the version that you are going to release?
 
-## What the operator sees {#agent-order-criteria}
+## What the operator should see after looking up an order {#agent-order-criteria}
 
-Use the corrected [order service](#agent-order-example). The operator has selected a store they can access. Before running the checks, write down the expected answers from the order records. Now run the commands in the directory containing `orders.py` and compare each result with the table.
+In the example used in the tutorial, the operator searches for orders through the command line. Take the corrected version of [program orders.py](#agent-order-example). The operator has already selected one of the available stores. To accept the orders, write down the expected responses from the order records in advance. Now, execute the commands in the folder containing `orders.py`, and compare the actual results with each line of the code.
 
 | Command | Message shown to the operator | Exit code |
 | --- | --- | ---: |
@@ -18,19 +18,21 @@ Use the corrected [order service](#agent-order-example). The operator has select
 | `python3 orders.py --store depot --number b-04` | Being packed | 0 |
 | `python3 orders.py --store passage --number B-04` | Order not found | 1 |
 
-Read the last two rows together. The first confirms that B-04 exists at Depot and that spaces in the stored number did not prevent a match. “Order not found” at Passage now tests the boundary between the stores. If B-04 were absent from the data altogether, the same response would tell you very little about that boundary.
+The last two rows form a pair. The first confirms that B-04 exists at Depot and that spaces in the stored order number did not prevent a match. The “Order not found” result at Passage now tests whether the lookup respects the store boundary. If B-04 were absent from both stores, the same response would tell us very little about that boundary.
 
 !!! result-check "How to verify the result"
-    Try a normal case and a case that should return no result. Check both the visible response and the success or failure signal against the requirements.
+    Look up B-04 at both stores. Compare the message and exit code with the table. The order is missing from Passage, so an exit code of 1 there means the check passed.
 
-## Evidence for acceptance {#agent-acceptance-evidence}
+## Recording evidence that order lookup works {#agent-acceptance-evidence}
+
+During the local verification of the order, specify the verified code version and any uncommitted changes. On the overall staging environment, [link the test request with the version of the working service](#agent-stage-delivery). Otherwise, the successful acceptance may refer to an earlier version of the product.
 
 !!! principle "Engineering principle"
-    A read can return the right answer while changing stored data. **Take an independent snapshot before the call and compare it with the state afterwards.** A response and a row count can both miss a change to one field.
+    The request for status information can return the correct answer, and at the same time, it can also change the status of another order. **Save a separate copy of the list of orders before calling the search function, and compare the entire list after the call.** If the status of one item changes, the total number of orders remains unchanged.
 
-Save a Markdown acceptance log, for example `md_protocols/20261210T111000Z-order-status-acceptance.md`. For each command, record the program revision, input, expected and actual output, and exit code. You can also present the four scenarios as an [automated run](#agent-script-parity). The [specification](#agent-spec-example) makes another promise: viewing a status preserves the order data. A program could print the right answer while changing a different record. Also, each CLI invocation in our prototype starts with a fresh list.
+Save the acceptance results in a Markdown file such as `md_protocols/20261210T111000Z-order-status-acceptance.md`. Record the program version, input, expected and actual output, and exit code for each command. You can also [automate these four scenarios](#agent-script-parity). The [specification](#agent-spec-example) makes one more promise. Looking up an order must leave all order records unchanged. The program could print the right answer while modifying another record. In this prototype, each invocation recreates the list from scratch.
 
-Save this snippet as `check_readonly.py` next to `orders.py` and run `python3 check_readonly.py`. The lookup and data comparison now run in the same process. A snapshot taken before the call lets you detect a change even when the answer is correct.
+Save this fragment alongside `orders.py` as `check_readonly.py`. Then, run `python3 check_readonly.py`. The script calls `find_status` and compares the list of orders `ORDERS` with its original copy in a single Python process. This allows us to detect changes in memory before the program terminates.
 
 ```python
 from copy import deepcopy
@@ -46,90 +48,105 @@ for store, number, expected in [
         raise AssertionError((store, number, expected, actual))
     if ORDERS != before:
         raise AssertionError("Order records changed during lookup")
-print("Order records were preserved after both a hit and a miss")
+print("Order records unchanged after a hit and a miss")
 ```
 
-Repeat with `python3 -O check_readonly.py`. Under optimization [Python removes `assert` statements](https://docs.python.org/3/using/cmdline.html#cmdoption-O), including calls inside them. Here the lookup runs on its own line, and the `if` conditions check both the result and the records in either mode.
+Run the command `python3 -O check_readonly.py` again. In the optimization mode, [Python removes the `assert` statements](https://docs.python.org/3/using/cmdline.html#cmdoption-O), including those within them. Here, the search is performed as a separate line of code, and the `if` conditions are used to check the results and the preservation of the records in both modes.
 
-You have checked four requests through the CLI and verified that two function calls preserve the records. If the release also includes a web form, open it in a test environment using an operator account. Select Passage, enter A-17, inspect the store code that was sent, and read the status **on the screen**. The local prototype covers the lookup and command line. The form and user permissions need their own scenario.
+The four executions of `orders.py` verified the results of the search command. Two calls to `find_status` in `check_readonly.py` confirmed that the order list remained unchanged. If there’s also a web form included in the delivery package, open it in the test environment using the operator’s account. Select “Passage”, enter “A-17”, check the store’s code, and read the status **on the screen**. In the local prototype, there’s a search function and a command line interface. The functionality of the form and verifying user permissions require a separate script.
 
 !!! result-check "How to verify the result"
-    In a test copy, change one field between the snapshot and the comparison, keeping the row count constant. Verify that the preservation check reports the difference.
+    In a copy of `check_readonly.py`, insert `ORDERS[0] = ("depot", "A-17", "Canceled")` immediately before `if ORDERS != before:` at the same indentation level. Each order record is a tuple, so you replace the whole tuple to change one field. The number of records stays the same.
 
-## Testing the acceptance checks themselves {#agent-independent-verification}
+    Run `python3 check_readonly.py`. We searched for orders in Passage, and changed their status in Depot. The search result remains the same, but when comparing the entire list, it should indicate “The status of the orders has changed after the search.” Remove the placeholder and make sure the check is performed again.
+
+## Checking whether acceptance tests catch an order lookup bug {#agent-independent-verification}
 
 !!! principle "Engineering principle"
-    A test and the program can make the same mistake. **Derive the expected result from the requirement and source data independently of the code under test.** A bug in the implementation then leaves the reference answer intact.
+    If the test calculates the expected status of the order using the same search function that it checks, it may return an incorrect answer as correct. **Obtain the expected result from the requirements and input data, regardless of the code being tested.** In this case, any implementation errors will not affect the benchmark result either.
 
-An operator at Passage copies an order number from a receipt. The search field contains `' a-17 '` (the quotes mark the boundaries). The order exists. The [lookup specification](#agent-spec-example) calls for the same comparison rules in both stores. Would our checks catch a bug in this particular combination?
+Suppose an operator at Passage copies the order number from a receipt. The search field now contains `' a-17 '` (the quotes mark the boundaries of the input). The order exists. The [lookup specification](#agent-spec-example) defines the same comparison procedure for both stores. Let’s see whether our acceptance checks catch a bug in this particular combination of conditions.
 
-In a separate directory, place the working [orders.py](#agent-order-example), [test_orders.py with four tests](#agent-script-parity), and [check_readonly.py](#agent-acceptance-evidence). Find `key = number_key(number)` **inside `find_status`**. For this experiment, replace only that line:
+Place the working [orders.py](#agent-order-example), [test_orders.py with four tests](#agent-script-parity), and [check_readonly.py](#agent-acceptance-evidence) in a separate folder. Start from the line `key = number_key(number)` **within `find_status`**. For practice purposes, just replace it with its equivalent code.
 
 ```diff
 -    key = number_key(number)
 +    key = number_key(number) if store == "depot" else number.casefold()
 ```
 
-At Passage, the altered lookup now keeps any surrounding spaces the operator entered. Predict each command’s result before you run it.
+Now, in Passage, when searching, the spaces entered by the operator are also preserved. Before executing each command, it’s possible to predict the result of that command.
 
-| Command | Working version | Version with the altered line |
+| Command | Working version | Version with the modified line |
 | --- | --- | --- |
-| `python3 -m unittest -v test_orders` | Four tests pass | The same four tests pass |
-| `python3 check_readonly.py` | Records preserved | Records preserved |
-| `python3 orders.py --store passage --number ' a-17 '` | “Shipped,” exit 0 | “Order not found,” exit 1 |
+| `python3 -m unittest -v test_orders` | All 4 tests pass | The same 4 tests pass |
+| `python3 check_readonly.py` | Records unchanged | Records unchanged |
+| `python3 orders.py --store passage --number ' a-17 '` | “Shipped”, exit code 0 | “Order not found”, exit code 1 |
 
-The existing tests enter a number with spaces only at Depot. At Passage they use a number without spaces. The read-only check asks whether the records changed. Record both versions, the input and the results in the Markdown acceptance log in `md_protocols/`.
+The existing tests input the number with spaces only in the Depot. In Passage, the number is entered without spaces. The script `check_readonly.py` checks whether the records related to orders have changed after the search. Record both versions of `orders.py`, the command used to find the number with spaces, and the program’s responses in Markdown protocol format in `md_protocols/`.
 
-**Where should the fifth test get its expected result?** Suppose the test derives the expected exit code from the same broken `find_status`. The function returns `None`, so the test expects exit code 1. Compare two checks for `passage / " a-17 "`.
+**Where should we take the reference for the fifth test from?** Let’s say that the test calculates the expected code based on the output of the broken `find_status` function. This function will return `None`, and the test will assume that we need to wait for code 1. For `passage / " a-17 "`, compare the two ways of checking it.
 
-```{.text .ascii-diagram role="img" aria-label="The faulty lookup exits with 1. An expectation from the same lookup also yields 1, so that test passes. The specification and record require Shipped and exit 0, so an independent test fails."}
-passage / " a-17 "  -->  Order not found, exit 1
+```{.text .ascii-diagram role="img" aria-label="The bug produces exit code 1. An expected value computed by the same lookup also gives 1 and the test passes. The specification for A-17 requires 0 and Shipped, so an independent test fails."}
+passage / " a-17 "  -->  “Order not found”, exit code 1
   |
   +--> Expected result from the same find_status
-  |    Order not found, exit 1  --> test misses the bug
+  |    “Order not found”, exit code 1  --> test misses the bug
   |
-  +--> Expected result from the spec and A-17 record
-       Shipped, exit 0          --> test catches the bug
+  +--> Expected result from the spec and order A-17
+       “Shipped”, exit code 0          --> test catches the bug
 ```
 
-The specification says to ignore surrounding spaces. The Passage record for A-17 says “Shipped.” Check both the text and exit code 0.
+The specification says to ignore leading and trailing spaces in the order number. Passage lists A-17 as “Shipped”. Check both the message and exit code 0.
 
-### A fifth test for Passage {#agent-regression-suite}
+### A fifth test for spaces around the order number {#agent-regression-suite}
 
-Add this method at the end of the `OrderLookupTests` class in the [original four-test file](#agent-script-parity). Keep the altered line in `orders.py` for the first run.
+In the experimental copy of `orders.py`, the function `find_status` stores spaces at the ends of the order numbers when searching in the Passage store. Four previous tests have passed this flaw. Keep this flaw in the code until the first test is run again. Add the method below at the end of the `OrderLookupTests` class in the [test_orders.py file with the four tests](#agent-script-parity).
 
 ```python
     def test_spaces_in_passage_input(self):
         self.check_lookup("passage", " a-17 ", "Shipped", 0)
 ```
 
-Run `python3 -m unittest -v test_orders`. Only the new test fails: the lookup command exited with code 1 instead of 0. Restore `key = number_key(number)` and run the suite again. All five now pass. Copy the updated `test_orders.py` from the experiment back into your project alongside the working `orders.py` and rerun the tests there. Use this suite to check subsequent changes.
+Run `python3 -m unittest -v test_orders`. Out of the five tests, only the new one fails. The search command returns code 1 instead of 0. Restore the line `key = number_key(number)` and run the test again. Now, all five tests have been executed. Move the updated `test_orders.py` file from the experimental copy to the working project, alongside the corrected `orders.py` file. Run the tests there again. With this set of tests, you can verify the following changes.
 
 !!! result-check "How to verify the result"
-    Confirm that the test fails specifically because the rule is violated and passes after the fix. A setup failure proves nothing about that rule.
+    Open the `unittest` report for `test_spaces_in_passage_input`. The test should fail because the lookup at Passage mishandles leading or trailing spaces in the order number. If it fails while importing the module, it never gets as far as the lookup.
 
-### Who checks the verifier? {#agent-verifier-audit}
+### Checking the acceptance tests themselves {#agent-verifier-audit}
 
 !!! principle "Engineering principle"
-    An overly strict test can reject a valid solution. **Test the promised behavior while leaving room for valid implementation choices.** An internal algorithm change can then preserve the acceptance criteria.
+    A too strict test may reject a correct solution. **It’s important to verify the behavior described in the specification. For example, if it’s only important to have a status for the order, then it’s acceptable to have a brute-force search as well as an index-based search.** In this case, changing the algorithm internally doesn’t require rewriting the acceptance criteria.
 
-Give the implementer the specification and regular tests. Before acceptance, select an additional input and work out the expected answer from the source records. You can delegate this to an agent in a separate session. Check the expectation against the operator’s agreement.
+Give the agent responsible for acceptance the specification and the existing tests. The five tests already cover all four combinations of the two stores and order numbers A-17 and B-04. For an independent check, vary one more input condition allowed by the specification. In a separate session, ask another agent to derive the expected status from the original order records. Compare that answer with the lookup rules agreed with the operator.
 
-Use a clean working copy to test **the version you intend to release**. The verifier supplies inputs and reads the output and exit code. Keep the references and report under its control. The program being tested can write to its own working directory.
+**Testing with two spaces.** In the directory containing the working `orders.py` and `test_orders.py`, look up `b-04` at Depot with two spaces on each side. In Bash, quotes preserve the spaces in the argument. Print the exit code immediately after the lookup.
 
-If an agent proposes a different expected answer, check with the requirement owner whether the rule has changed.
+```sh
+python3 orders.py --store depot --number '  b-04  '
+echo $?
+```
 
-| How the check can fail | How to catch it before release |
+According to the specifications, trailing spaces and character cases have no effect on search results. In the Depot, the order B-04 is in the “Being packed” status. Expect this text and code 0.
+
+**Can the five tests catch incomplete whitespace handling?** In a separate copy using Python 3.9 or later, find `number_key` and replace `text.strip().casefold()` with `text.removeprefix(" ").removesuffix(" ").casefold()`. The new expression removes at most one space from each end. Run `python3 -m unittest -v test_orders` and repeat the lookup with two spaces. All five tests pass, but the lookup prints “Order not found” and exits with code 1. Restore `text.strip().casefold()` and check that the additional case passes again. Keep the original five tests for the exercises that follow.
+
+Test **the version you intend to release** in a clean checkout of the source code. For instance, check out the target Git commit without any local edits. Have the test runner pass the store and order number to `orders.py`, capture the status and exit code, and compare both with the expected values. Give the program under test a separate directory for its files. It must have no way to change the expected answers or the final report.
+
+If the agent suggested that the expected status of the order should be changed during testing, please ask the person responsible for support to confirm whether the rules for searching have changed, or whether the order itself has changed.
+
+| How the check can fail | How to detect it before release |
 | --- | --- |
-| It accepts a program with a known defect | Run both versions from the experiment. The control query should distinguish them. |
-| It rejects a correct program | Suppose the lookup builds an index by store and number in advance. If the specification promises the correct status, both an index and a row scan should pass. Requiring a particular internal call count needs a separate justification. |
+| Accepted a program with a known bug | Request for `" a-17 "` in both versions of the passage, as mentioned above. In the version with errors, we will get “Order not found”. In the corrected version, we will get “Shipped”. |
+| Rejected a correct program | Imagine that the search mechanism builds an index based on the store and the number. If the specification promises a correct status, then the test should consider both the index and the list of items being tested. The requirement to call a function a certain number of times needs to be justified separately. |
 
-A valid extra case follows from an agreement with the user. If the specification says nothing about internal hyphens, a hidden test with a new hyphen rule imposes a requirement after the fact. A missing case also tells you nothing about the developer’s intent. *Reward hacking* means obtaining a high score by taking advantage of the evaluation mechanism while the underlying goal remains unmet. A gap between public and held-out results is a reason to investigate.
+The agreement with the user determines whether an extra test case is fair. If the specification says nothing about internal hyphens in order numbers, a hidden test that imposes a new rule about hyphens adds a requirement after the fact. A missed case also tells you nothing about the author’s intentions. The term *reward hacking* describes getting a high score by taking advantage of the evaluation method while leaving the actual task unsolved. A gap between public and held-out test results is a reason to investigate.
 
 !!! analogy "Everyday analogy"
-    After a suitcase repair, someone lifts the empty case by its handle, then rolls the loaded case on its wheels. Both checks pass, yet the handle comes off when they lift the loaded case. A customer reasonably expects to lift it with their belongings inside. That combination belongs in the check. The color of the screws has no bearing on the handle’s strength.
+    Imagine that after the repairs, you lift an empty suitcase by its handle. Then, you fill it with items and roll it along on wheels. Both attempts were successful. However, when lifting the suitcase with the load, the attachment becomes loose. The buyer can expect that the suitcase can be lifted along with its contents. Lifting the suitcase with the load tests this combination. The color of the screws has no effect on the strength of the handle.
 
-Append the revision and actual result to the acceptance log in `md_protocols/` and give support a short summary. The same short note will help if you need to open a fresh session. [What to keep in context](#agent-context) · [How to record verified results](#agent-work-journal)
+Please write down the verified version and the actual response in the acceptance protocol, in the `md_protocols/` directory. Also, send a brief summary to the support team. If another agent will continue working on this task, they will need [the context of the task](#agent-context) and [the log of verifications](#agent-work-journal).
+
+We’ve established what the program returns. The next chapter shows [how to check whether the agent’s tests would detect a wrong answer](#agent-test-audit).
 
 !!! result-check "How to verify the result"
-    Consider another implementation with the same behavior. If the check rejects it, identify the violated requirement or remove the unnecessary constraint.
+    Imagine replacing a loop over the orders with an index lookup. If the test starts failing even though the messages and exit codes stay the same, which requirement does it actually check? If the specification leaves the search algorithm up to the developer, remove the test’s dependence on that choice.

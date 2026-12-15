@@ -1,10 +1,10 @@
-# 12. Choosing a starting mode by task {#12-summary}
+# 12. Choosing an initial decoding strategy {#12-summary}
 
-| What you need | Where to start | What to check |
+| Desired result | Where to start | What to verify |
 | --- | --- | --- |
-| A short label under a known rule | [Greedy decoding](#102-classification-extraction-grammar) | Label correctness and cases with insufficient data |
-| A machine-readable object | [A schema constraint](#103-classification-gbnf-json-schema) | Completion, field types, and agreement with the source |
-| Several phrasings | [Sampling at positive temperature](#101-chat-general) | Variety while preserving meaning |
-| A long passage with repetitions | [Test a repetition penalty](#51-repeat-penalty) | Repetition patterns and preservation of necessary words |
+| A label for one object (for example, whether a review can be published). | [Greedy decoding](#102-classification-extraction-grammar) | Agreement with the moderator’s decision and behavior when there is a lack of data |
+| A JSON object for software to process | [Schema-constrained generation](#103-classification-gbnf-json-schema) | Was it possible to fully understand the entire response? Are the types of fields correct? And do the values match those in the original data? |
+| Several alternative phrasings | [Sampling at a positive temperature](#101-chat-general) | Variety without changing the meaning |
+| Long text with repeated passages | [Checking the repetition penalty](#51-repeat-penalty) | Have the unwanted repetitions disappeared, and have the repeated names and terms been preserved? |
 
-The [configuration reference](#10) contains numerical settings for specific requests. For failures, consult the [symptom table](#132).
+The various settings for specific requests are compiled in the [reference configurations](#10). In case of a failure, please refer to the [symptom table](#132).

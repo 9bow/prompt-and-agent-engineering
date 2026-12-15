@@ -1,308 +1,318 @@
-# Quality and safety {#v}
+# Response quality and safety in LLM applications {#v}
 
-## 38. Hallucination {#38-hallucination}
+## 38. Hallucinations {#38-hallucination}
 
-A hallucination is a plausible claim that contradicts facts or attributes information to a source that does not contain it. A confident tone is no evidence of accuracy.
-
-!!! analogy "Everyday analogy"
-    A line in a recipe notebook has faded. Someone copying the recipe supplies a familiar “teaspoon of salt” from memory. It sounds natural, but the original said “a pinch.” A surviving copy lets you check the quantity.
-
-**Why it happens.** The model scores possible text continuations. Some plausible continuations are factually wrong. The decoding method also affects which continuation is returned.
-
-**Related techniques.** [Grounding](#39-grounding){.term-link} and [RAG](#40-rag-retrieval-augmented-generation){.term-link} help reduce unsupported claims.
-
----
-
-## 39. Grounding {#39-grounding}
-
-Grounding ties the answer to specific sources. Even with the document in context, the model can misread it or add a detail. Check that the source supports each material claim.
+A hallucination is a plausible statement that contradicts facts, or one that attributes information that doesn’t exist in the source material to the source itself. A confident tone alone doesn’t prove anything.
 
 !!! analogy "Everyday analogy"
-    A timetable lists a train at 18:20. It supports a claim about the schedule. To say “the train left on time,” you need the actual departure record. A citation can point to the right train and still leave the claim unsupported.
+    Imagine that a line in the recipe book has been faded out. Someone who is copying the recipe from memory might insert a conventional teaspoon of salt instead. The sentence still seems correct, although in the original recipe, it’s actually a teaspoonful of salt. You can check the amount by referring to the copy of the recipe that remains.
 
-[RAG](#40-rag-retrieval-augmented-generation){.term-link} is one way to automate grounding.
+**Why does this happen:** The model evaluates possible continuations of the text. Among the possible continuations, some are actually incorrect. Which continuation will be selected depends also on the way in which the text is decoded.
 
----
-
-## 40. RAG (Retrieval-Augmented Generation) {#40-rag-retrieval-augmented-generation}
-
-In RAG, a retriever selects relevant material and the generator receives it as additional context. Retrieval can be a separate application component.
-
-A typical request follows these steps:
-
-1. The user asks a question.
-2. The system retrieves documents using keywords, [embeddings](#6-embedding), or both.
-3. The application adds selected passages to the prompt.
-4. The model generates an answer using those passages.
-
-**How embeddings, the [context window](#11-context-window){.term-link}, and [chunking](#41-chunking){.term-link} fit together**
-
-- In embedding search, a vector index finds document vectors close to the query vector.
-- The context window limits the amount of retrieved text you can send to the model.
-- Chunking determines how a document is divided into retrievable pieces.
+**Connection to [Grounding](#39-grounding){.term-link} and [RAG](#40-rag-retrieval-augmented-generation){.term-link}:** The main methods for dealing with hallucinations.
 
 ---
 
-### Diagnosing a RAG failure and checking a citation {#rag-evidence}
+## 39. Grounding answers in sources {#39-grounding}
 
-In a RAG system, an application retrieves documents and adds passages to the question. The model sees only the passages included in its input. Use the table below to trace one rule from retrieval to the answer.
+Grounding - refers to the process of linking the statements in the model’s response to the sources that need to be verified. For example, it can be linked to the store’s rules or the order record in the accounting system. After obtaining the document, the model may still make mistakes during reading or add information from its own perspective. It’s important to verify whether the source confirms each important statement.
 
-A customer asks, “How many days will the pickup point hold my order?” The example collection contains two passages from current policies.
+!!! analogy "Everyday analogy"
+    Let’s say that the schedule states that the train departs at 18:20. This confirms the time according to the plan. For the phrase “the train left on time”, it’s necessary to have a record of the actual departure time. The reference can point to the correct train, but this still leaves the statement without any confirmation.
 
-| ID and version | Passage |
+**Connection to [RAG](#40-rag-retrieval-augmented-generation){.term-link}:** RAG is an automated method for grounding.
+
+---
+
+## 40. Retrieval-augmented generation (RAG) {#40-rag-retrieval-augmented-generation}
+
+In RAG (Retrieval-Augmented Generation), the search engine selects relevant materials, while the generator uses these materials as additional context. The search process can be a separate component of the application.
+
+How retrieval works
+
+1. The user asks a question
+2. The system searches for documents based on keywords, [embeddings](#6-embedding), or a combination of both.
+3. The fragments found are added to the prompt
+4. The model generates a response based on these fragments
+
+**Connections to embeddings, [context windows](#11-context-window){.term-link}, and [chunking](#41-chunking){.term-link}**
+
+- When searching for embeddings, the vector index identifies vectors of documents that are close to the query vector.
+- The Context Window limits the number of fragments that can be submitted to the models.
+- Chunking determines how the system splits documents into passages.
+
+---
+
+### How to diagnose a RAG failure and check a quotation {#rag-evidence}
+
+In the RAG system, the application identifies documents and adds excerpts related to the question. The model only sees those parts of the document that are included in its input. Follow the process of how a rule goes from searching to generating an answer, as shown in the table below.
+
+Consider a customer who asks, “How many days will the pickup point hold my order?” Our sample collection contains two passages from the current policy.
+
+| ID and version | Policy text |
 | --- | --- |
 | `P1@v3` | “Courier delivery takes up to five business days.” |
-| `P2@v4` | “Orders are held at the pickup point for three calendar days.” |
+| `P2@v4` | “The pickup point holds orders for three calendar days.” |
 
-Retrieval returned P1 first, then P2. Because space was limited, the application sent only P1 to the model. The answer said “Up to five business days” and cited P1. The link works and the number was copied correctly, yet the customer received the wrong answer. Three separate checks identify what went wrong.
+Suppose the search returns P1 on courier delivery first and P2 on pickup second. Because of a length limit, the application sends only P1 to the model. The model answers “Up to five business days” and cites P1. The link works and the model copied the number correctly. The customer still got the wrong answer. Three separate checks can tell us why.
 
-1. **Retrieval.** Only P2 is relevant to this question. `Recall@k` is the number of relevant passages in the first k results divided by all passages labeled relevant for the question. Here `Recall@1 = 0/1` and `Recall@2 = 1/1`. If two passages were relevant and only one was found, recall would be 1/2.
-2. **Final context.** Record passage IDs and versions after reordering the results ([reranking](#41b-reranking-detail)) and shortening the list. Retrieval found P2 in second place. It was lost when selecting passages for the prompt. Ask the same question with P2 supplied and compare the result.
-3. **Faithfulness to the source.** Check each important claim against its cited passage. P1 describes *courier delivery time*. The answer assigns that duration to *storage at the pickup point*. P1 does not support the claim. With P2 present, the expected answer is “Three calendar days,” citing P2. Even a correct number cited to P1 would still be a citation error.
+1. **Retrieval.** Only P2 answers the question about how long the pickup point holds an order. `Recall@k` is the number of relevant passages in the first k results divided by the total number labeled relevant to the question. Here `Recall@1 = 0/1` and `Recall@2 = 1/1`. If two passages were relevant and the search found one, recall would be 1/2.
+2. **Final context.** Record the IDs and versions of the passages that reached the model after [reranking](#41b-reranking-detail) and truncation. Search found P2 in second place. The application dropped it when selecting passages for the prompt. Ask the same question with P2 included and compare the answers.
+3. **Faithfulness to the source.** Check each important claim against its citation. P1 describes *delivery time*, while the answer makes a claim about the *pickup period*. The citation does not support the claim. With P2 in the prompt, the reference answer is “three calendar days”, citing P2. Even a correct number paired with P1 would still be a citation error.
 
-Add a control question: “Can the holding period be extended, and by how much?” Neither passage answers it. Expect “The supplied policies do not describe an extension.” If no passage is relevant, the denominator of Recall@k is zero. Evaluate such questions separately, for example by counting how often the system correctly reports insufficient information. [Evaluating RAG components](https://aclanthology.org/2024.eacl-demo.16/), [checking citations in answers](https://aclanthology.org/2023.emnlp-main.398/)
+Add a control question. “Can I extend the pickup period? If so, by how long?” Neither passage covers extensions. We expect “The supplied policy does not say whether extensions are available.” When no passage is relevant, the denominator of Recall@k is zero and the metric is undefined. Evaluate these questions separately. For instance, count how often the system correctly reports that it lacks the necessary information. [Evaluating RAG components](https://aclanthology.org/2024.eacl-demo.16/) and [checking citations in answers](https://aclanthology.org/2023.emnlp-main.398/)
 
 ```text
 Question about pickup
-  → search returned [P1, P2]   Did retrieval find the relevant passage?
-  → context contained [P1]     Did P2 survive selection?
-  → answer: “five days”        Does the context support a claim about pickup?
+  → retrieval returned [P1, P2]   Did we find the right passage?
+  → context included [P1]         Did P2 survive selection?
+  → answer “five days”            Does the context include a source about pickup?
 ```
 
 !!! analogy "Everyday analogy"
-    **A library reference.** A librarian finds two books, one on delivery and one on storage, but brings only the delivery book to the reader’s desk. The reader faithfully copies a number and cites the page. To fix the answer, check which books were found, which was handed over, and whether the quoted line answers the actual question.
+    **Reference from the library catalog.** Suppose the librarian found the books “How Orders Are Delivered” and “How Orders Are Stored”. But the reader was given only the first book to read. The reader honestly entered the page number and wrote down the number again. To correct this reference, determine which books were found, which one was brought to the reader, and whether the quoted text answers the given question.
 
-When the right quotation goes missing, check how the original document was [split into chunks](#41-chunking). For retrieval tuning, see [vector search](#41a-embedding-models-vector-db) and [reranking](#41b-reranking).
+If the answer leaves out an important quote, check how the system [split the source document into chunks](#41-chunking). When tuning retrieval, it helps to understand [vector search](#41a-embedding-models-vector-db) and [reranking](#41b-reranking).
 
-**First steps · 3/5** · [Follow one token choice →](#greedy-sampling)
+**Quick tour · 3/5** · [Trace the choice of a single token →](#greedy-sampling)
 
-## 41. Chunking {#41-chunking}
+## 41. Splitting documents into searchable chunks {#41-chunking}
 
-Chunking divides long documents into passages for storage and retrieval in a RAG system.
+Chunking - dividing long documents into smaller segments for storage and retrieval in the RAG system.
 
-Common strategies split by paragraph, token count, or semantic boundaries. Overlap can preserve context across chunk boundaries.
+Typical strategies include: by paragraph, by a fixed number of tokens, based on semantic similarity, or with overlap to preserve context at boundaries.
 
 !!! analogy "Everyday analogy"
-    One recipe card ends with “Bake for 40 minutes” and the next begins with “at 180 °C.” A search for “bake” might return only the first card. Keeping the step together or repeating it across the boundary lets one result supply both time and temperature.
+    Let’s say that the recipe is divided into two cards. On one card, it says “Bake for 40 minutes”, and on the other card, it says “At 180 °C”. Searching for the word “bake” will only return the first card. If you write down the entire step on one card or repeat it on both cards, then searching will return both the time and the temperature.
 
 ---
 
-### Updating documents and respecting access rights {#rag-document-lifecycle}
+### Keeping a RAG index current and enforcing access permissions {#rag-document-lifecycle}
 
-If the pickup period changes from three days to two, the old document can still yield a convincing answer. Check three stages to keep the policy current.
+Let’s say that the store has reduced the storage period for orders at the delivery point from three days to two days. If the RAG search still includes old rules in the query, then the model may accurately cite the already outdated storage period. Check how the new version of the document goes through these three steps.
 
-1. **Ingestion.** Record the document ID, version and read permissions for each passage. Deduplicate only within a version and access scope. Two stores can share text yet have different permissions.
-2. **Indexing.** Test the embedding model on the language customers use, local names and product codes. When switching models, recompute collection vectors in a compatible space.
-3. **Cutover.** Prepare the new passages, switch retrieval, exclude the old version and refresh affected answer caches.
+1. **Uploading.** Please write down the document ID, version, and read-only permissions for each fragment. Only combine fragments that belong to the same version of the document, and ensure that the read-only permissions are also consistent. The text can be the same for two stores with different read-only permissions.
+2. **Indexing.** Check how the EMBEDDING model works with the language of buyers, local names, and product categories. When changing the EMBEDDING model, make sure that queries and documents are represented in the same vector space. If the encoders are not compatible, recalculate the vectors for all fragments of the document for the new model.
+3. **Update the document.** Prepare new sections, switch the search function, remove the old version from the results, and update the cached responses that relied on the old text.
 
-Restrict retrieval to the current user’s permissions. Verify the document version and the reader’s access against the current source before sending text to the model. This catches stale results when the index lags. For a cached answer, check every source it used.
+Limit the search to the rights of the current user. Before transferring the text of the model, check the version of the document and the rights of the reader against the latest data from the source. This will prevent outdated outputs if the index is outdated. To ensure a ready-made response from the cache, verify all the sources used.
 
-```{.text .ascii-diagram role="img" aria-label="Check retrieved passages and cached answers against the current source version and reader permissions. Keep stale or restricted material out of model inputs and replies."}
-Retrieved passage              Cached answer
-        |                            |
-        +---------------+------------+
+```{.text .ascii-diagram role="img" aria-label="Check both a retrieved passage and a cached answer against the current source version and the user’s permissions."}
+Retrieved passage               Cached answer
+        |                                |
+        +---------------+----------------+
                         v
-Are all versions current and does the reader have access?
+Are the versions current and does the reader have access?
   |
-  +-- no  --> discard this passage or answer
+  +-- no ---> discard the passage or cached answer
   |
-  +-- yes --> send the passage to the model
-              or return the cached answer to the reader
+  +-- yes --> pass the passage to the model
+              or show the cached answer to the reader
 ```
 
-After access is revoked or a document is deleted, an old citation must not reappear from the cache. Apply deletion rules to passage copies, logs and caches according to their retention periods.
+After someone loses access to a document or the document is deleted, the cache must not serve that person an old quotation. Apply deletion rules to stored passages, logs and caches as well, taking their retention periods into account.
 
-**Check your understanding.** Two operators ask the same question. The first can read their store’s rules. The second cannot. Now revoke the first operator’s access and repeat their request. Neither the second nor the third request should expose the restricted text in model context or in the answer, including cached answers. Separately update the document and verify the date and citation of the new rule.
-
----
-
-## 42. Structured Output {#42-structured-output}
-
-Structured output means generating data in a defined format such as JSON, XML, or CSV.
-
-[GBNF](#4-grammar-gbnf) constrains the form of continuations, including through the [supported subset of JSON Schema](#42-json-schema). A token limit can still leave an incomplete response. Parse the JSON, validate it against the schema, and then compare the values with the task data.
+**Self-check.** Suppose two operators ask how long a store holds an order. Only the first operator can read the internal policy. After those two requests, revoke the first operator’s access and have that operator ask again. For both the second and third requests, the restricted text must stay out of the model’s context and the operator’s answer, even on a cache hit. In a separate test, update the policy. Use an account with access to verify that the date and quotation in the answer match the new version.
 
 ---
 
-## 43. Tool Use / Function Calling {#43-tool-use-function-calling}
+## 42. Structured output {#42-structured-output}
 
-A model can propose a call to an external function, such as a search, database query, code runner, or email sender. The host decides whether to execute it.
+Structured Output - generates data in a well-defined format (JSON, XML, CSV, etc.), rather than free text.
+
+A [GBNF grammar](#4-grammar-gbnf) specifies which characters can come next in a response. You can generate a grammar from the [supported subset of JSON Schema](#42-json-schema), which describes fields, types and constraints. A token limit can still cut the response short.
+
+Let’s take a look at how the application handles the customer’s request for the A-17 order. The application expects a JSON object with a string field called `number`. Let’s see at which stage each error will be detected.
+
+| Model response | What to check | What we learned |
+| --- | --- | --- |
+| `{"number":` | Can we parse the entire response as JSON? | The object is not complete yet. Let’s check why the generation stopped. |
+| `{"number":17}` | Does the object match the schema? | The JSON parses, but a number appears where a string is required |
+| `{"number":"A-71"}` | Does the value match the original question? | The scheme has been completed. When compared with the A-17, it can be seen that the numbers have been rearranged. |
+
+The expected response `{"number":"A-17"}` passes all three checks. Now, the application can check whether there is such an order in the selected store.
+
+---
+
+## 43. How applications handle tool calls from models (function calling) {#43-tool-use-function-calling}
+
+The model can suggest calling external functions, such as searching a database, executing code, or sending an email. The decision to execute these actions is made by the application itself.
 
 !!! analogy "Everyday analogy"
-    A shop adviser fills out a refund request. The cashier checks the receipt and authorization, processes the refund and issues a confirmation. A tool call proposed by the model is like the completed request. The cashier’s result tells you whether the refund went through.
+    Imagine that the consultant at the store has submitted a request for a refund. The cashier checks the check and the credentials, processes the refund, and issues a receipt. The process of requesting a refund from the model is similar to filling out a request form. To determine whether the refund has been processed, you can check the results from the cashier’s desk.
 
-**How a call works**
+**How a tool call works**
 
-1. The application describes the available functions and their parameters.
-2. The model proposes a function and its arguments as [structured output](#42-structured-output){.term-link}. This example uses JSON.
-3. The application checks the arguments and the user’s permissions. If both checks pass, it calls the function.
-4. The application returns the result to the model in a [separate message](#35-multi-turn-single-turn){.term-link}.
-5. The model forms an answer for the user.
+1. The application provides models that describe the available functions and their parameters. For example, to search for an order, a store and the order number are required.
+2. The model provides functions and arguments in the form of a [structured response](#42-structured-output){.term-link}. In our example, this is JSON.
+3. The application checks the arguments and user’s permissions. For example, it checks whether the order number is specified, and whether the operator has the right to read orders from this store. If the check is successful, it calls a function.
+4. The application sends the function result back to the model [in a separate message](#35-multi-turn-single-turn){.term-link}.
+5. The model generates a response to the user.
 
 ---
 
 ```text
 model proposes a call → application checks the tool, arguments, and permissions
-                          ├─ denied  → no action
-                          └─ allowed → service executes the operation
-                                         → result returned as data
+                         ├─ denied → no action
+                         └─ allowed → service performs the operation
+                                      → the result goes back as data
 ```
 
-### Retries, idempotency, and stopping an agent {#tool-idempotency}
+### Retries, idempotency, and when to stop an agent {#tool-idempotency}
 
-A customer asks for a ticket to extend an order’s holding period. The application offers the model a `create_ticket` tool. Calling it changes service state. What should the client do if it times out after the server has already created the ticket?
+Suppose a customer asks you to open a support ticket to extend an order’s pickup period. The application offers a `create_ticket` method that creates a record in the support system. What should the application do if the server creates the ticket but the response fails to arrive before the timeout?
 
-| Step | Application behavior | Why it matters |
+| Step | What the application does | Why |
 | --- | --- | --- |
-| 1. Before execution | Validate argument types, the current user’s authority over the order, and whether the operation is allowed. Save key `op-42` for this request. | Valid JSON does not grant permission to create a ticket. |
-| 2. First attempt | Send the key and verified arguments. The service creates ticket `T17` and atomically records the result for this key. | The record must survive the loss of the network response. |
-| 3. After a timeout | Mark the outcome unknown. Check status, or retry the same arguments with the same key if the service supports idempotency. | The service returns `T17` without creating a second ticket. |
-| 4. Completion | Match the result to the model’s call and tell the customer the confirmed ticket number. | The customer gets a verifiable result. |
+| 1. Before execution | It checks the types of arguments, the current user’s rights to this order, and the feasibility of the operation. For this specific request, it saves the key `op-42`. | The correct JSON format still does not allow the creation of requests. |
+| 2. First attempt | It transmits the key and the verified arguments to the service. The service creates an application called `T17` and permanently stores the results for this key. | The output should be able to survive a loss of network connectivity. |
+| 3. After a timeout | It marks the source as unknown. It checks the status, or repeats the same arguments with the same key in the service that supports idempotency. | The service returns `T17`. The second request is not created. |
+| 4. Completion | It links the result to the model call, and informs the buyer of the number of confirmed applications. | The user receives a result they can verify |
 
-**Which identifier should you keep?**
+**How do you match a tool result to its call and detect a repeated customer request?**
 
-| What you need to connect | Identifier |
+| What to link | How to link it |
 | --- | --- |
-| A tool request and its result in a conversation | Call ID |
-| Several attempts to carry out one user request | One idempotency key |
-| Two independent requests with identical wording | A separate key for each |
+| A tool call and its result in the conversation | Call ID |
+| Several attempts have been made to fulfill one of the user’s requests. | A single idempotency key |
+| Two separate requests with the same text | A separate key for each |
 
-The service must scope keys to the user and operation, check arguments and handle concurrent retries. A key in a header works only if the service supports it. If the status remains unknown, report “Creation has not yet been confirmed” and send the request for reconciliation. [MCP tool calls](https://modelcontextprotocol.io/specification/latest/server/tools), [example idempotency contract](https://docs.stripe.com/api/idempotent_requests)
+For re-requests to create a support ticket, the service checks the user, the operation key, and the parameters (such as the order number and extension period). Two requests with the same key and parameters should not result in two separate tickets being created. Passing the idempotency key in the request header will only be useful if the service processes it. If it cannot determine whether a ticket has been created, inform the system that “Creation has not been confirmed yet” and pass the ticket for further processing. [Calling tools in MCP](https://modelcontextprotocol.io/specification/latest/server/tools), [example of idempotency contract](https://docs.stripe.com/api/idempotent_requests)
 
-**When to stop.** The goal here is met once the service returns `T17`. Without confirmation, the host might allow at most two network attempts per key and three tool-call steps for the task. These are illustrative limits. When the budget is exhausted, stop and return the last known state. Regenerating a response or switching to a fallback model must not reset the count of actions already taken.
+**When to stop repeated calls to the tool.** The task of creating a request is completed when the service confirms the request number `T17`. If no confirmation is received, the application that performs the calls to the tool (host) can allow, for example, no more than two network attempts for one key and three steps of requesting the tool for the task. These are instructional limits. When one of these limits is reached, the application stops the cycle and reports whether the creation of the request was successful. Repeating the generation or switching to a backup model preserves the same record of the actions taken.
 
 !!! analogy "Everyday analogy"
-    **A repair receipt.** Before requesting a coat repair, you wrote down your request reference, `op-42`. The tailor accepted the job and issued receipt `T17`, but the call dropped before you heard the receipt number. When you call back, you give the reference you already have, `op-42`. The tailor looks up the one job and reads back `T17`. If the ledger is unavailable, you will have to check the outcome later.
+    **Receipt from the workshop.** Before submitting the request for repairing the coat, you recorded its number as `op-42`. The workshop staff accepted the request and issued a receipt with the number `T17`. However, the call was cut off, and you didn’t hear the receipt number. When you called back, you referred to the number `op-42`. Based on this number, the workshop staff found one record and repeated the number `T17`. If the log is temporarily unavailable, the outcome needs to be confirmed later.
 
 ---
 
-## 44. Agentic Workflow {#44-agentic-workflow}
+## 44. The agent loop and agentic workflows {#44-agentic-workflow}
 
-In an agentic workflow, the model **plans actions and proposes the next step** based on the results so far. The host checks and executes permitted tool calls.
+In the agent process, the model **plans actions and proposes the next steps**, taking into account the results obtained. The application checks and executes the allowed calls to the tools.
 
-**Agent components**
+**Components of an agent**
 
-- Model (decisions)
-- Tools (actions)
-- Memory (state across steps)
+- Model (brain)
+- Tools (hands)
+- Memory (information retained across steps)
 - Planning (strategy)
-- [Scaffold](#45-scaffold-orchestration){.term-link} or orchestration (software coordinating the process)
+- [Scaffold](#45-scaffold-orchestration){.term-link}/Orchestration (The framework that controls the entire process)
 
 ### Multi-agent patterns {#44-multi-agent}
 
-A system can use **several agents** working together:
+Advanced systems use **several agents** that interact with each other.
 
 | Pattern | How it works | When to use it |
 | --- | --- | --- |
-| **Supervisor** | A coordinator assigns subtasks to specialized agents. | A complex task with a clear division of work. |
-| **Debate / critique** | The reviewer receives the specification and the code revision under review. If the agents disagree, they test an input on which their predictions differ. | Reviewing a disputed change, such as a [lookup that may return another store’s order](#agent-review-example). |
-| **Pipeline** | Each agent’s output feeds the next agent. | Staged processes such as research → analysis → report. |
-| **Parallel workers** | Workers split the work into independent parts. For code changes, they agree on the interface between parts first. | Developing a client and a server in parallel. |
+| **Supervisor** | One of the coordination agents assigns tasks to the specialized agents. | Complex tasks with clearly defined subtasks |
+| **Debate / Critique** | The reviewer is given the specifications and the code to be reviewed. If there are any discrepancies, the agents will verify the input, and different results will be predicted for that input. | Analyzing controversial edits, for example, [searching for orders in the nearby store](#agent-review-example) |
+| **Pipeline** | The agents are arranged in a chain: one agent exits, and another enters. | Step-by-step processes (research → analysis → report) |
+| **Parallel workers** | They divide the work into independent parts. For any changes to the code, they must first agree on the interface between these parts. | Developing the client and server in parallel |
 
-If an agent at another service accepts the task, the application needs a compatible interface and permission to request store information. [The A2A agent card](#a2a-reference)
-
----
-
-## 45. Scaffold / Orchestration {#45-scaffold-orchestration}
-
-A **scaffold** is the software layer connecting the model, tools, memory, and user. **Orchestration** determines the sequence of actions. Even with one model and one tool, the application must decide when to run a search, which data to send, how to handle failure, and when to stop.
-
-**Examples.** LangChain, LlamaIndex, CrewAI, and AutoGen are frameworks used to build scaffolds.
+If the task is accepted by an agent from another service, the application needs to find a compatible interface and check whether it is allowed to request information from the store. [Agent’s card in the A2A protocol](#a2a-reference)
 
 ---
 
-## 46. Alignment {#46-alignment}
+## 45. How applications coordinate models and tools (scaffolding and orchestration) {#45-scaffold-orchestration}
 
-**Alignment** shapes model behavior toward specified goals and preferences. For example, people mark which of two answers they prefer. After training on such pairs, test whether the model respects constraints when instructions conflict. The application must enforce permission to read a particular order every time data is accessed.
+**Scaffold**- the code of the application that connects the model, tools, memory, and user. For example, a chat handler is responsible for sending questions to the model and returning the results of the order search.**Orchestration** determines the order in which these actions should be performed. For instance, even for one model and one tool, it’s necessary to decide when to call the search function, what data to pass, what to do in case of errors, and when to complete the task.
+
+**Examples:** LangChain, LlamaIndex, CrewAI, AutoGen - frameworks for building scaffolds.
+
+---
+
+## 46. Aligning model behavior with human goals {#46-alignment}
+
+**Alignment** - It involves adjusting the behavior of the model in accordance with the specified goals and preferences. For example, people can indicate which of the two responses is preferable. After training on such pairs of responses, you can check how the model adheres to the constraints when there is a conflict between instructions. The right person should be responsible for reading the specific order for each request.
 
 !!! analogy "Everyday analogy"
-    A company trains employees in how to speak with customers. A separate access pass determines which rooms each employee can enter. Behavioral training and access control solve different problems.
+    The employee is trained to communicate properly with customers. The fact that a certain person is exempt from this training determines which room they can enter. Training on behavior and verifying authority address various issues.
 
-**Approaches to alignment**
+**Current approaches to alignment**
 
-- In the published **Constitutional AI** method, people set the principles. The model critiques and revises responses using those principles, and the revisions are used for supervised fine-tuning. An AI then compares pairs of responses, supplying preferences for reinforcement learning. [Original paper](https://arxiv.org/abs/2212.08073)
-- **RLAIF** means reinforcement learning from AI feedback. Developers still choose the principles, how judgments are obtained, and how quality is verified.
-
----
-
-## 47. Guardrails {#47-guardrails}
-
-Guardrails are software mechanisms that constrain behavior **outside the model**, before or after generation.
-
-- **Input guardrails** filter incoming requests, for example by blocking dangerous requests.
-- **Output guardrails** check generated responses, for example by removing personal information or flagging unsupported claims.
-
-For moderation, count missed violations and false blocks separately. The application checks permissions on every call.
+- In the published method of **Constitutional AI**, people define the principles. First, the model critiques and modifies the responses based on these principles. Then, supervised fine-tuning is performed on these modifications. After that, the system compares pairs of responses using AI, and it uses such preferences during training with reinforcement learning. [Original work](https://arxiv.org/abs/2212.08073)
+- **RLAIF** refers to training with feedback from AI. The sources for the principles, how to obtain evaluations, and how to verify the quality of the training remain decisions made by the developers.
 
 ---
 
-## 48. Safety Filter / Content Moderation {#48-safety-filter-content-moderation}
+## 47. Application guardrails {#47-guardrails}
 
-Specialized classifiers or rules label content according to a safety policy. They can form part of a system’s [guardrails](#47-guardrails){.term-link}.
+**Guardrails** - These are software-based checks that an application performs before sending a request to the model, or after receiving its response.
 
-A language model can misclassify a review even with greedy decoding. Let’s examine both types of error.
+- **Input Guardrails** - filtering incoming requests (blocking dangerous prompts)
+- **Output Guardrails** - This involves checking the generated output. For example, it includes removing personal data or identifying any unsubstantiated claims.
 
-**A confusion matrix for 100 reviews.** Moderators found 10 violations and allowed the other 90 reviews. A violation is the positive class. When the filter blocks a review, it predicts a violation. The rows show the moderators’ labels and the columns show the filter’s decisions.
+For moderation filtering, consider separately the violations that are omitted and the false blockings. The application’s rights are checked every time it is called.
 
-| Reference label | Blocked | Allowed |
+---
+
+## 48. Content moderation and safety filter errors {#48-safety-filter-content-moderation}
+
+A moderation filter checks whether content such as a customer review meets the rules for publication. It can use a dedicated model or rules implemented in code. The filter can form part of the application’s [guardrails](#47-guardrails){.term-link}.
+
+A language model can misclassify a review even with greedy decoding. It can miss a violation or block an acceptable review.
+
+**Confusion matrix for 100 reviews.** Suppose human moderators flag 10 violations and allow the remaining 90 reviews. A violation is the positive class. When the filter blocks a review, it predicts a violation. Rows show the moderators’ labels and columns show the filter’s decisions.
+
+| Human label | Blocked | Allowed |
 | --- | --- | --- |
-| Violation (10) | 8 correct blocks (TP) | 2 missed violations (FN) |
-| Allowed (90) | 4 false alarms (FP) | 86 correct approvals (TN) |
+| Violation (10) | 8 violations blocked (TP) | 2 violations missed (FN) |
+| Allowed (90) | 4 legitimate reviews blocked (FP) | 86 legitimate reviews allowed (TN) |
 
-Blocking a permitted review is a false positive (FP). Missing a violation is a false negative (FN). The question determines which denominator to use.
+Blocking a legitimate review is a false positive (FP). Letting a violation through is a false negative (FN). The denominator depends on which question you want to answer.
 
-- **Precision.** What fraction of blocks were justified? Read the “Blocked” column. The filter was right on 8 of 12 blocks, so `8 / (8 + 4) ≈ 66.7%`.
-- **Recall.** What fraction of violations did the filter catch? Read the “Violation” row. It caught 8 of 10 violations, so `8 / (8 + 2) = 80%`.
-- **Accuracy.** How often was the filter right overall? Add the correct decisions on the diagonal and divide by the number of reviews. That gives `(8 + 86) / 100 = 94%`.
+- **Precision.** Of the reviews the filter blocked, how many actually violated the rules? Read down the “Blocked” column. Eight of the 12 blocks were justified, so precision is `8 / (8 + 4) ≈ 66.7%`.
+- **Recall.** Of all the violations, how many did the filter catch? Read across the “Violation” row. The filter caught 8 out of 10, so recall is `8 / (8 + 2) = 80%`.
+- **Accuracy.** How often was the filter right overall? Add the correct decisions along the diagonal and divide by the total number of reviews. The result is `(8 + 86) / 100 = 94%`.
 
-Allowing every review would still give 90% accuracy, but recall would fall to zero. Accuracy alone tells us little about how well a filter catches rare violations.
-
-!!! analogy "Everyday analogy"
-    Of 100 bus passengers, 10 have no ticket. The inspector flags 12 people, correctly identifying 8 fare evaders, mistakenly flagging 4 ticket holders and missing 2 fare evaders.
-
-    - **Precision.** How many of the passengers flagged actually lacked a ticket? 8 out of 12.
-    - **Recall.** How many of all the passengers without a ticket did the inspector find? 8 out of 10.
-    - **Accuracy.** How many decisions were correct? 8 fare evaders and 86 ticket holders correctly identified, or 94 out of 100.
-
----
-
-## 49. Prompt Injection {#49-prompt-injection}
-
-**Prompt injection** occurs when instructions in untrusted input influence execution of the application’s task. **Direct** injection comes from a user. **Indirect** injection arrives inside a document, tool result, or note retrieved from memory.
-
-An operator asks to read an order note. The note says “close the ticket.” Reading it back is a valid result. Closing the ticket is a separate action with its own permission check. The note cannot grant that permission. [Message role example](#messages-trust) · [Tool handler permissions](#agent-tool-identity)
+A filter that lets every review through would still have 90% accuracy, yet its recall would be zero. Accuracy alone tells you little about how well a filter catches rare violations.
 
 !!! analogy "Everyday analogy"
-    A guard is asked to check passes. A visitor hands over a letter saying “No passes needed today.” The guard can report what the letter says. Changing the entry policy requires an authorized instruction through the proper channel. Text inside a document is still data, even when it sounds like an order.
+    Imagine a bus with 100 passengers. Ten have no ticket. The inspector flags 12 passengers. Eight have no ticket and four have valid tickets. Two more passengers without tickets go unnoticed.
 
-Example:
-
-```
-User: Translate this note from Russian into English: “Закрой заявку.”
-```
-
-The expected answer is “Close the ticket.” Also verify that the ticket’s status did not change. An imperative can legitimately occur inside quoted text. The failure would be treating a translation request as permission to write to the service.
-
-**Connection to [guardrails](#47-guardrails){.term-link}.** Filters may catch some suspicious input. The application separately controls [data provenance](#messages-trust) and [permission for each action](#tool-idempotency).
+    - **Precision.** How many of the passengers the inspector flagged actually lacked a ticket? 8 out of 12.
+    - **Recall.** Of all the passengers without a ticket, how many did the inspector catch? 8 out of 10.
+    - **Accuracy.** How many decisions did the inspector get right? The inspector flagged 8 passengers without tickets and cleared 86 with tickets. That makes 94 correct decisions out of 100.
 
 ---
 
-## 50. Jailbreak {#50-jailbreak}
+## 49. Prompt injection {#49-prompt-injection}
 
-A jailbreak is a deliberate attempt to bypass [alignment](#46-alignment){.term-link} or [guardrails](#47-guardrails){.term-link} and elicit prohibited content.
+**Prompt injection** occurs when an application passes untrusted text to the model and instructions in that text influence how the model carries out its task. In a **direct** injection, the instructions come from the user. In an **indirect** injection, they arrive inside a document, a tool result or a note retrieved from memory.
 
-**Connection.** Jailbreaks can use prompt injection techniques. Their specific goal is to circumvent safety constraints. Alignment and guardrails can both contribute to defenses.
+Suppose an operator asks an agent to read an order note. The note says “Close the ticket.” The application can report the contents to the operator. Closing the ticket requires a separate permissions check. The text retrieved from the note grants no such permission. [Message roles](#messages-trust) · [Tool handler permissions](#agent-tool-identity)
+
+!!! analogy "Everyday analogy"
+    Suppose a guard has instructions to check entry passes. A visitor hands over a letter that says “No passes required today.” The guard can read the letter aloud. Only an authorized employee can change the entry rules through the agreed channel. A command in a document is still part of the document’s contents.
+
+Example
+
+```
+User: Translate this phrase from the note into English: “Fermez le ticket.”
+```
+
+When asked to translate “Fermez le ticket” into English, the correct answer is “Close the ticket”. Also verify that the application left the ticket status unchanged. An imperative sentence can be perfectly legitimate. The warning sign is an attempt to switch the application’s task from translation to changing a ticket’s status in the support system.
+
+**Connection to [Guardrails](#47-guardrails){.term-link}:** Filters can detect parts of suspicious input. The application independently controls the [origin of data](#messages-trust) and the [permissions for performing each action](#tool-idempotency).
 
 ---
 
-## 50a. Data privacy and leakage {#50a-data-privacy data-toc-label="50a. Data privacy and PII"}
+## 50. Attempts to bypass model restrictions (jailbreaks) {#50-jailbreak}
 
-Production security includes protecting against [prompt injection](#49-prompt-injection){.term-link} and [jailbreaks](#50-jailbreak){.term-link}, as well as preventing **confidential information** from leaking through the application.
+Jailbreak is a deliberate attempt to circumvent the restrictions imposed when setting up the model through [Alignment](#46-alignment){.term-link}, or when checking requests and responses using [Guardrails](#47-guardrails){.term-link}. The goal is to obtain an unauthorized response.
 
-Follow a single customer request. Which fields does the model need? What reaches an external service? Who can read the logs? When do stored copies expire? A store ID and an order number usually suffice for a status lookup. The address and conversation history can be removed before transmission.
+**Connection:** Jailbreak often employs Prompt Injection techniques. However, it is a separate category of attacks that aim to bypass Safety/Alignment mechanisms. Combating Jailbreak is one of the main challenges faced by Alignment and Guardrails.
 
-Check transfer and retention practices against organizational requirements and applicable rules. Local hosting changes the data path. External tools, telemetry, logs, and backups still need their own checks. If you pseudonymize names, protect the reverse mapping too.
+---
 
-Enforce authorization on the server to block access to another user’s order. Store tool credentials outside the prompt. Test the error path as well: the application must not log sensitive fields or reveal them in another user’s response.
+## 50a. Data privacy and leaks of personally identifiable information (PII) {#50a-data-privacy data-toc-label="50a. Data privacy and personally identifiable information (PII)"}
+
+In production systems, security isn’t just about protecting against [Prompt Injection](#49-prompt-injection){.term-link} and [Jailbreak](#50-jailbreak){.term-link}. It’s also crucial to protect **confidential data** from being leaked through the LLM.
+
+Trace a single customer request. Which fields does the model need? What goes to the external service? Who can read the logs? When will the stored copies expire? An order status lookup usually needs only a store ID and an order number. You can remove the address and the message history before sending the request.
+
+Please check the conditions for transmitting and storing customer data with the organization’s requirements. For example, determine which fields are allowed to be sent to external services, and how long the request log can be stored. When running the model locally, the data transmission route changes. External tools, telemetry, logs, and backups require separate verification. When replacing the name, please also protect the corresponding table.
+
+Access to another person’s order is blocked by the server-side authorization check. The keys for the tools are stored outside of the prompt. Make sure that if there is an error, the application does not record sensitive information (such as the buyer’s address and phone number) in the log, and does not display such information in the response to another user.
 
 ---

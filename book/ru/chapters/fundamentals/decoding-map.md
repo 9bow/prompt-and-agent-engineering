@@ -50,20 +50,20 @@
 
 Грамматика проверяет допустимость выбранного токена и при необходимости участвует в повторной выборке. Softmax используют стадии, которым нужны вероятности. [Пример влияния порядка](#12-sampler-chain)
 
-### Как взаимодействуют параметры {#decoding-interactions}
+### Как взаимодействуют параметры декодирования в llama.cpp {#decoding-interactions}
 
 В таблице показана обычная конфигурация common sampler и отдельная ветвь Mirostat. Цветом выделены совместимые структурные ограничения и сочетания, где стоит проверить порядок или суммарное сужение выбора. В отдельной ветви после температуры работает [Mirostat v2](#mirostat-v1-vs-v2). Он отбирает токены по порогу неожиданности и обновляет порог после каждого выбора.
 
 |  | [Temp](#21-temperature){.term-link} | [Top-K](#22-top-k){.term-link} | [Top-P](#23-top-p-nucleus-sampling){.term-link} | [Min-P](#24-min-p){.term-link} | [Grammar](#4-grammar-gbnf){.term-link} | [Rep.Pen](#51-repeat-penalty){.term-link} | [Mirostat](#72-mirostat){.term-link} |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **[Temperature](#21-temperature){.term-link}** | — {.rel-cell-neutral} | Ранг сохраняется при T > 0 {.rel-cell-neutral} | Важен порядок {.rel-cell-conflict} | Важен порядок {.rel-cell-conflict} | Допустим и T = 0 {.rel-cell-synergy} | Штраф меняет оценки {.rel-cell-neutral} | T перед Mirostat {.rel-cell-neutral} |
-| **[Top-K](#22-top-k){.term-link}** | Ранг сохраняется при T > 0 {.rel-cell-neutral} | — {.rel-cell-neutral} | Две отсечки {.rel-cell-conflict} | Две отсечки {.rel-cell-conflict} | Допустим и k = 1 {.rel-cell-synergy} | Штраф может сменить лидера {.rel-cell-neutral} | Top-K вне ветви {.rel-cell-neutral} |
-| **[Top-P](#23-top-p-nucleus-sampling){.term-link}** | Важен порядок {.rel-cell-conflict} | Две отсечки {.rel-cell-conflict} | — {.rel-cell-neutral} | Две отсечки {.rel-cell-conflict} | Совместимы {.rel-cell-synergy} | Меняется масса {.rel-cell-neutral} | Top-P вне ветви {.rel-cell-neutral} |
-| **[Min-P](#24-min-p){.term-link}** | Важен порядок {.rel-cell-conflict} | Две отсечки {.rel-cell-conflict} | Две отсечки {.rel-cell-conflict} | — {.rel-cell-neutral} | Совместимы {.rel-cell-synergy} | Меняется порог {.rel-cell-neutral} | Min-P вне ветви {.rel-cell-neutral} |
-| **[Grammar](#4-grammar-gbnf){.term-link}** | Допустим и T = 0 {.rel-cell-synergy} | Допустим и k = 1 {.rel-cell-synergy} | Совместимы {.rel-cell-synergy} | Совместимы {.rel-cell-synergy} | — {.rel-cell-neutral} | Выбор среди допустимых {.rel-cell-neutral} | Совместимы {.rel-cell-synergy} |
-| **[Repeat Penalty](#51-repeat-penalty){.term-link}** | Штраф меняет оценки {.rel-cell-neutral} | Штраф может сменить лидера {.rel-cell-neutral} | Меняется масса {.rel-cell-neutral} | Меняется порог {.rel-cell-neutral} | Выбор среди допустимых {.rel-cell-neutral} | — {.rel-cell-neutral} | Penalties вне ветви {.rel-cell-neutral} |
-| **[Mirostat](#72-mirostat){.term-link}** | T перед Mirostat {.rel-cell-neutral} | Top-K вне ветви {.rel-cell-neutral} | Top-P вне ветви {.rel-cell-neutral} | Min-P вне ветви {.rel-cell-neutral} | Совместимы {.rel-cell-synergy} | Penalties вне ветви {.rel-cell-neutral} | — {.rel-cell-neutral} |
+| **[Temperature](#21-temperature){.term-link}** | - {.rel-cell-neutral} | Ранг сохраняется при T > 0 {.rel-cell-neutral} | Важен порядок {.rel-cell-conflict} | Важен порядок {.rel-cell-conflict} | Допустим и T = 0 {.rel-cell-synergy} | Штраф меняет оценки {.rel-cell-neutral} | T перед Mirostat {.rel-cell-neutral} |
+| **[Top-K](#22-top-k){.term-link}** | Ранг сохраняется при T > 0 {.rel-cell-neutral} | - {.rel-cell-neutral} | Две отсечки {.rel-cell-conflict} | Две отсечки {.rel-cell-conflict} | Допустим и k = 1 {.rel-cell-synergy} | Штраф может сменить лидера {.rel-cell-neutral} | Top-K вне ветви {.rel-cell-neutral} |
+| **[Top-P](#23-top-p-nucleus-sampling){.term-link}** | Важен порядок {.rel-cell-conflict} | Две отсечки {.rel-cell-conflict} | - {.rel-cell-neutral} | Две отсечки {.rel-cell-conflict} | Совместимы {.rel-cell-synergy} | Меняется масса {.rel-cell-neutral} | Top-P вне ветви {.rel-cell-neutral} |
+| **[Min-P](#24-min-p){.term-link}** | Важен порядок {.rel-cell-conflict} | Две отсечки {.rel-cell-conflict} | Две отсечки {.rel-cell-conflict} | - {.rel-cell-neutral} | Совместимы {.rel-cell-synergy} | Меняется порог {.rel-cell-neutral} | Min-P вне ветви {.rel-cell-neutral} |
+| **[Grammar](#4-grammar-gbnf){.term-link}** | Допустим и T = 0 {.rel-cell-synergy} | Допустим и k = 1 {.rel-cell-synergy} | Совместимы {.rel-cell-synergy} | Совместимы {.rel-cell-synergy} | - {.rel-cell-neutral} | Выбор среди допустимых {.rel-cell-neutral} | Совместимы {.rel-cell-synergy} |
+| **[Repeat Penalty](#51-repeat-penalty){.term-link}** | Штраф меняет оценки {.rel-cell-neutral} | Штраф может сменить лидера {.rel-cell-neutral} | Меняется масса {.rel-cell-neutral} | Меняется порог {.rel-cell-neutral} | Выбор среди допустимых {.rel-cell-neutral} | - {.rel-cell-neutral} | Penalties вне ветви {.rel-cell-neutral} |
+| **[Mirostat](#72-mirostat){.term-link}** | T перед Mirostat {.rel-cell-neutral} | Top-K вне ветви {.rel-cell-neutral} | Top-P вне ветви {.rel-cell-neutral} | Min-P вне ветви {.rel-cell-neutral} | Совместимы {.rel-cell-synergy} | Penalties вне ветви {.rel-cell-neutral} | - {.rel-cell-neutral} |
 
-Например, если штраф применяется перед top-K, он может поменять лидера даже при k = 1. Если структура ограничена грамматикой, greedy выбирает допустимое продолжение. [Пример с GBNF](#11-temperature00-top_k1-grammar)
+Например, если штраф за повтор применяется перед Top-K, он может изменить порядок токенов по оценке и тем самым повлиять на выбор даже при k = 1. Если структура ограничена грамматикой, greedy выбирает допустимое продолжение. [Пример с GBNF](#11-temperature00-top_k1-grammar)
 
 ---

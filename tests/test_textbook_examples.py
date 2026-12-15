@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import sqlite3
 import subprocess
 import sys
@@ -19,6 +20,77 @@ BOOK = Path(__file__).resolve().parents[1] / "book"
 def listings(chapter, language):
     source = chapter.read_text(encoding="utf-8")
     return re.findall(rf"^```{language}\n(.*?)^```$", source, re.MULTILINE | re.DOTALL)
+
+
+class RussianEngineeringExamples(unittest.TestCase):
+    chapters = BOOK / "ru/chapters/agent-development"
+    packing = "Собирается"
+    missing = "Заказ не найден"
+
+    def test_independent_double_space_case_catches_partial_trimming(self):
+        chapters = self.chapters
+        program, = listings(chapters / "01-agent-loop.md", "python")
+        tests, = listings(chapters / "07-consolidating-scripts.md", "python")
+        chapter = chapters / "09-acceptance.md"
+        _, fifth = listings(chapter, "python")
+        original, partial = re.search(
+            r"`number_key`[^`\n]*`(text\.strip[^`]+)`[^`\n]*`(text\.removeprefix[^`]+)`", chapter.read_text(encoding="utf-8")
+        ).groups()
+        command, = [s for s in listings(chapter, "sh") if "'  b-04  '" in s]
+        self.assertEqual(program.count(original), 1)
+        with tempfile.TemporaryDirectory() as work:
+            (Path(work) / "test_orders.py").write_text(tests + "\n" + fifth, encoding="utf-8")
+            for code, expected in ((program, [self.packing, "0"]),
+                                   (program.replace(original, partial), [self.missing, "1"])):
+                (Path(work) / "orders.py").write_text(code, encoding="utf-8")
+                suite = subprocess.run([sys.executable, "-m", "unittest", "test_orders"], cwd=work,
+                                       text=True, capture_output=True, timeout=15)
+                self.assertEqual(suite.returncode, 0, suite.stderr)
+                self.assertIn("Ran 5 tests", suite.stderr)
+                lookup = subprocess.run(["sh", "-c", command], cwd=work, text=True,
+                                        capture_output=True, check=True, timeout=10)
+                self.assertEqual(lookup.stdout.splitlines(), expected)
+
+    def test_attachment_limit_check_detects_boundary_mutation(self):
+        chapter = self.chapters / "test-audit.md"
+        source, = listings(chapter, "python")
+        boundary, = re.findall(r"`(assert within_limit\(10\))`", chapter.read_text(encoding="utf-8"))
+        broken = source.replace("<= 10", "< 10")
+        for code, extra, expected in ((source, "", 0), (broken, "", 0),
+                                      (broken, boundary, 1), (source, boundary, 0)):
+            with self.subTest(code=code, extra=extra), tempfile.TemporaryDirectory() as work:
+                script = Path(work) / "check_limit.py"
+                script.write_text(code + "\n" + extra + "\n", encoding="utf-8")
+                result = subprocess.run([sys.executable, "-I", script.name], cwd=work,
+                                        text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, expected, result.stderr)
+                self.assertEqual(result.stdout, "")
+                if expected:
+                    self.assertIn(boundary, result.stderr)
+                    self.assertTrue(result.stderr.rstrip().endswith("AssertionError"), result.stderr)
+
+    def test_preview_consumes_iterator_but_keeps_list(self):
+        chapter = self.chapters / "learning-with-agents.md"
+        source, = listings(chapter, "python")
+        replacement, = re.findall(r"`(rows = \[.*?\])`", chapter.read_text(encoding="utf-8"))
+        variants = [
+            (source, ["green", "blue"], False),
+            (replacement + "\n" + source.split("\n", 1)[1], ["red", "green", "blue"], True),
+        ]
+        for script, remaining, independent in variants:
+            with self.subTest(independent=independent), tempfile.TemporaryDirectory() as work:
+                result = subprocess.run(
+                    [sys.executable, "-"], input=script + "\nprint(preview is rows)\n",
+                    cwd=work, text=True, capture_output=True, timeout=10,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), ["red", str(remaining), str(not independent)])
+
+
+class EnglishEngineeringExamples(RussianEngineeringExamples):
+    chapters = BOOK / "en/chapters/agent-development"
+    packing = "Being packed"
+    missing = "Order not found"
 
 
 class RussianTextbookExamples(unittest.TestCase):
@@ -50,9 +122,33 @@ class RussianTextbookExamples(unittest.TestCase):
         (self.work / "orders.py").write_text(source, encoding="utf-8")
         return source
 
-    def test_check_orders_skill_matches_command_output_and_exit_codes(self):
+    def test_skill_matches_command_output_and_exit_codes(self):
+        chapter = self.agents / "05-skills.md"
+        skill, = listings(chapter, "markdown")
+        if self.language in ("ru", "en"):
+            script, = listings(chapter, "python")
+            (self.work / "tools").mkdir()
+            (self.work / "tools/check_keys.py").write_text(script, encoding="utf-8")
+            (self.work / "locales").mkdir()
+            dictionaries = re.findall(r'`(\{"save":.*?\})`', chapter.read_text(encoding="utf-8"))
+            en, ru = dictionaries
+            (self.work / "locales/en.json").write_text(en, encoding="utf-8")
+            translated = self.work / "locales/ru.json"
+            translated.write_text(ru, encoding="utf-8")
+            command, = re.findall(r"^ +python3 (tools/check_keys\.py .+)$", skill, re.M)
+            args = [sys.executable, *command.split()]
+            self.assertEqual(self.run_example(*args).stdout, "missing: []\nextra: []\n")
+            renamed = ru.replace('"cancel"', '"close"')
+            translated.write_text(renamed, encoding="utf-8")
+            self.assertEqual(self.run_example(*args, expected_code=1).stdout,
+                             "missing: ['cancel']\nextra: ['close']\n")
+            translated.write_text(ru[:-1], encoding="utf-8")
+            unreadable = self.run_example(*args, expected_code=1)
+            self.assertFalse(unreadable.stdout)
+            self.assertIn("JSONDecodeError", unreadable.stderr)
+            return
+
         self.write_orders()
-        skill, = listings(self.agents / "05-skills.md", "markdown")
         commands = re.findall(r"^ +python3 orders\.py --store (\w+) --number ([\w-]+)$", skill, re.M)
         self.assertEqual(commands, [("depot", "A-17"), ("passage", "A-17"), ("passage", "B-04")])
         expected = re.findall(r'[«“]([^»”]+)[»”] \((\d+)\)', skill)
@@ -104,7 +200,7 @@ class RussianTextbookExamples(unittest.TestCase):
     def test_old_scripts_and_combined_suite(self):
         source = self.write_orders()
         chapter = self.agents / "07-consolidating-scripts.md"
-        depot, passage = listings(chapter, "sh")
+        depot, passage = listings(chapter, "sh")[-2:]
         tests, = listings(chapter, "python")
         (self.work / "test_orders.py").write_text(tests, encoding="utf-8")
         self.run_example("sh", "-s", input_text=depot)
@@ -127,7 +223,10 @@ class RussianTextbookExamples(unittest.TestCase):
         source = self.write_orders()
         tests, = listings(self.agents / "07-consolidating-scripts.md", "python")
         (self.work / "test_orders.py").write_text(tests, encoding="utf-8")
-        commands, = listings(self.agents / "growing-the-harness.md", "sh")
+        if self.language in ("ru", "en"):
+            commands, _, _ = listings(self.agents / "07-consolidating-scripts.md", "sh")
+        else:
+            commands, = listings(self.agents / "growing-the-harness.md", "sh")
         catalog, single, suite = commands.splitlines()
         names = self.run_example("sh", "-c", catalog)
         self.assertFalse(names.stderr)
@@ -154,7 +253,7 @@ class RussianTextbookExamples(unittest.TestCase):
         self.assertNotEqual(padded, source)
         (self.work / "orders.py").write_text(padded, encoding="utf-8")
         chapter = self.agents / "07-consolidating-scripts.md"
-        depot, _ = listings(chapter, "sh")
+        depot, _ = listings(chapter, "sh")[-2:]
         self.run_example("sh", "-s", input_text=depot, expected_code=1)
         tests, = listings(chapter, "python")
         (self.work / "test_orders.py").write_text(tests, encoding="utf-8")
@@ -196,6 +295,20 @@ class RussianTextbookExamples(unittest.TestCase):
             self.assertEqual(label("passage", " a-17 "), repr(f"A-17: {self.shipped}"))
             self.assertEqual(label("depot", "b-04"), repr(f" B-04 : {self.packing}"))
             self.assertEqual(label("passage", "b-04"), "None")
+
+    def test_order_lookup_table_matches_program_output(self):
+        self.write_orders()
+        chapter = (self.agents / "09-acceptance.md").read_text(encoding="utf-8")
+        rows = re.findall(
+            r"^\| `python3 orders\.py ([^`]+)` \| ([^|]+) \| (\d+) \|$", chapter, re.M
+        )
+        self.assertEqual(len(rows), 4)
+        for args, message, code in rows:
+            with self.subTest(command=args):
+                result = self.run_example(
+                    sys.executable, "orders.py", *shlex.split(args), expected_code=int(code)
+                )
+                self.assertEqual(result.stdout, message + "\n")
 
     def test_independent_acceptance(self):
         source = self.write_orders()

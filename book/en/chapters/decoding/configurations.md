@@ -1,10 +1,14 @@
-# 10. Suggested starting configurations {#10}
+# 10. Starting configurations for common tasks in llama.cpp {#10}
 
-**To run §10.3 and §10.4**, use two terminals, `curl` and a [local server with a GGUF model](#prompt-order-reproduction). Use the server startup and health check instructions only. Leave it running in the first terminal. In the second, save one complete request as `request.json` in a new folder and run the [command in §10.4](#104-json-gbnf). Replace the file contents for the next run. The other blocks in this chapter are settings to combine with your own `prompt`.
+**For §10.3 and §10.4.** You need two terminals, `curl` and a [local server running a GGUF model](#prompt-order-reproduction).
 
-Sections 10.3 and 10.4 use the native `POST /completion` endpoint. Test quality on your own model.
+1. In the first terminal, run `llama-server` from the folder containing the model. Leave it running. If you see messages from the server in this terminal, and there’s no prompt for command input, that’s what should be the case.
+2. In the second terminal, run the command `curl -fsS http://127.0.0.1:8080/health`. If the model is still being loaded, repeat the check later. Wait for the status to become `ok`.
+3. In the second terminal, switch to an empty working directory. Save one complete request from §10.3 or §10.4 as `request.json`. Run the [command in §10.4](#104-json-gbnf) from that directory. For the second experiment, replace the contents of the file and run the command again.
 
-## 10.1 Chat / General {#101-chat-general}
+In both experiments, the native `POST /completion` endpoint is used. The other blocks in this chapter configure the settings, and you need to add your `prompt` to those settings as well. Please test the quality of the results on your own model.
+
+## 10.1 General chat {#101-chat-general}
 
 ```json
 {
@@ -17,7 +21,7 @@ Sections 10.3 and 10.4 use the native `POST /completion` endpoint. Test quality 
 }
 ```
 
-Test both ordinary conversations and requests that must preserve names or numbers verbatim.
+Please evaluate the answers not only in regular conversations, but also in requests where it’s important to preserve the names or numbers exactly as they are.
 
 ---
 
@@ -30,13 +34,13 @@ Test both ordinary conversations and requests that must preserve names or number
 }
 ```
 
-This mode picks the highest-scoring surviving candidate. If an application consumes the label, check its validity and correctness separately.
+When `temperature = 0` and `top_k = 1`, the decoder selects the token with the highest score among the remaining candidates. During classification, check whether the obtained label is included in the list of allowed labels, and whether it is valid for this example.
 
 ---
 
-## 10.3 Classification with GBNF or JSON Schema {#103-classification-gbnf-json-schema}
+## 10.3 Classification with JSON Schema constraints {#103-classification-gbnf-json-schema}
 
-Native `POST /completion` accepts a schema in `json_schema`. Send this body as `application/json`. The server returns the generated text in `content`.
+In this example, the model determines whether the publication of a photograph is allowed based on its description. The schema defines only one logical field: `can_be_used`. Send the request below to the `POST /completion` endpoint of the llama.cpp server, with the content type being `application/json` and the schema in the `json_schema` field. The `content` field in the server’s response contains the generated text.
 
 ```json
 {
@@ -59,13 +63,13 @@ Native `POST /completion` accepts a schema in `json_schema`. Send this body as `
 }
 ```
 
-Expect `false`. Change YES to NO only in the input record and check that the value becomes `true`. The schema allows both and verifies only the form.
+With `Famous person: YES` in the description, expect `false` in `can_be_used`. At the end of the prompt, change only `Famous person: YES` to `Famous person: NO`. Keep the rule unchanged and check that the field now contains `true`. The JSON schema allows either value.
 
 ---
 
-## 10.4 Strict JSON with GBNF {#104-json-gbnf}
+## 10.4 Specifying a JSON format with GBNF {#104-json-gbnf}
 
-This grammar defines a single field, `code`, and two allowed values. When embedding a grammar string in JSON, escape the backslashes a second time.
+To send the response in JSON format to the model, the GBNF grammar allows for only one field named `code`, with values either `red` or `blue`. The choice of the desired color is determined by the instruction in the prompt. In JSON, the backslashes in the grammar string are escaped again when the string is written out.
 
 ```json
 {
@@ -77,7 +81,11 @@ This grammar defines a single field, `code`, and two allowed values. When embedd
 }
 ```
 
-Save the request body in `request.json` and run `curl -sS -H 'Content-Type: application/json' --data-binary @request.json http://127.0.0.1:8080/completion`. Expect the object `{"code":"blue"}` inside `content`. If generation hit its limit, check whether the object is complete. [Native llama-server API](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
+Save the request body in `request.json`. Then, run the following command: `curl -sS -H 'Content-Type: application/json' --data-binary @request.json http://127.0.0.1:8080/completion`
+
+**Why are there reverse vertical bars visible in the output?** The server itself returns the JSON object, and the text generated by the model is passed as a string into the `content` field. Therefore, in the server’s response, you can see a portion like `"content":"{\"code\":\"blue\"}"`. The quotes around the string are enclosed in braces.
+
+Interpret the server’s response as JSON, and read the `content` field. The expected value is the string `{"code":"blue"}`. Now, interpret this string itself as JSON, and compare the value of the `code` field with `blue`. If the generation fails due to a limit, the first interpretation may succeed, while the second interpretation will detect an incomplete object. [Native API llama-server](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
 
 ---
 
@@ -94,13 +102,13 @@ Save the request body in `request.json` and run `curl -sS -H 'Content-Type: appl
 }
 ```
 
-> With `top_k = 0` disabled, [top_p](#23-top-p-nucleus-sampling){.term-link} and [min_p](#24-min-p){.term-link} handle adaptive filtering.
+> `top_k = 0` (disabled) - We rely on [top_p](#23-top-p-nucleus-sampling){.term-link} and [min_p](#24-min-p){.term-link} for adaptive filtering.
 >
-> This creative-writing setup allows a wide choice of words. A mild repetition penalty looks back over the last 256 tokens. The `repeat_last_n` setting controls the penalty history. The context window stays the same size.
+> In this mode, there is a wide choice of words for creative text. The penalty `repeat_penalty = 1.15` takes into account the last 256 tokens. The parameter `repeat_last_n` determines the depth of the penalty history. The size of the context window remains unchanged.
 
 ---
 
-## 10.6 Code Generation {#106-code-generation}
+## 10.6 Code generation {#106-code-generation}
 
 ```json
 {
@@ -112,11 +120,11 @@ Save the request body in `request.json` and run `curl -sS -H 'Content-Type: appl
 }
 ```
 
-When you need several possible solutions, generate several and run the tests on each.
+To compare several code variants for one task, generate them with the same prompt. Then, run the same set of tests for each of them.
 
 ---
 
-## 10.7 Mirostat as an alternative {#107-mirostat}
+## 10.7 Generation with Mirostat v2 {#107-mirostat}
 
 ```json
 {
@@ -127,6 +135,6 @@ When you need several possible solutions, generate several and run the tests on 
 }
 ```
 
-With `tau = 5`, the target mean surprise is about five bits per selected token. This implementation uses a separate Mirostat branch after temperature. [How Mirostat works](#72-mirostat)
+When `tau = 5`, the goal is to have an average of about five bits of surprise for the selected token. In this implementation, Mirostat uses a separate branch after the temperature value. [How Mirostat works](#72-mirostat)
 
 ---

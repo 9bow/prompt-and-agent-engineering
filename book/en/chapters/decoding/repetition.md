@@ -1,91 +1,93 @@
-# 5. Controlling repetition {#5}
+# 5. Controlling repetition in model responses {#5}
 
-Three penalties use token history within a specified window. They can affect even greedy decoding if they change the ranking before the maximum is selected.
+The penalties for repetitions (`repeat_penalty`, `presence_penalty`, and `frequency_penalty`) take into account which tokens have already appeared in the last positions of the text. They can also change during the greedy process, if the order of evaluations is changed before selecting a leader.
 
-## 5.1 Repeat Penalty {#51-repeat-penalty}
+## 5.1 Penalizing repeated tokens (repeat penalty) {#51-repeat-penalty}
 
-**Before you start.** The snippet below shows part of a calculation. To run it in Python 3, put `token, recent_tokens, logit, penalty = 7, [7, 9], -3, 1.2` before it and `print(logit)` after it. Then replace 7 in the list with 8 and see whether the penalty still applies.
+**For practice purposes.** Below is a snippet of the calculation. To execute it in Python 3, enter `token, recent_tokens, logit, penalty = 7, [7, 9], -3, 1.2` before the calculation. Then, after the calculation, type `print(logit)`. Next, replace 7 in the list with 8, and check whether the penalty is still valid.
 
 | Parameter | Type | Neutral default |
 | --- | --- | --- |
 | `repeat_penalty` | float | 1.0 |
 
-For a token in the history window, divide a positive logit by the penalty and multiply a negative logit by it. A factor greater than one lowers the score in both cases.
+If a token has already appeared in the history window, the algorithm divides its positive logit by the `repeat_penalty` coefficient. The negative logit is then multiplied by this coefficient. When the coefficient is greater than one, both operations reduce the score.
 
 ```python
 if token in recent_tokens:
     logit = logit / penalty if logit > 0 else logit * penalty
 ```
 
-For example, with a factor of 1.2, a logit of 3 becomes 2.5 and −3 becomes −3.6. If another candidate has a logit of 2.8, the penalty can change the winner even at top_k = 1. [Penalty implementation](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp)
+For example, when the coefficient is 1.2, the logit of 3 becomes 2.5, and the logit of -3 becomes -3.6. If another candidate has a logit of 2.8, the penalty can change the winner, even when top_k is 1. [Implementation of penalties](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp)
 
-| repeat_penalty (p) | Effect |
+The ranges below are just guidelines for the first attempts. The effectiveness of this effect depends on the logits of the specific model, as well as on the text that needs to be continued from that model.
+
+| repeat_penalty (p) | Expected effect |
 | --- | --- |
 | 1.0 | Disabled |
 | 1.0 &lt; p ≤ 1.1 | Mild repetition suppression |
-| 1.1 &lt; p ≤ 1.3 | Common tuning range |
-| p &gt; 1.3 | Aggressive suppression that can disrupt the output |
+| 1.1 &lt; p ≤ 1.3 | Stronger repetition suppression |
+| p &gt; 1.3 | Aggressive suppression can break the output |
 
-> For structured output, start with `repeat_penalty = 1.0`. The penalty applies to token IDs. A colon on its own and a colon joined to a quotation mark in JSON can have different IDs. A large penalty can discourage a required key from appearing again.
+> To achieve a structured output, start with `repeat_penalty = 1.0`. The penalty applies to the token’s ID. In JSON format, a single dot can have a different ID than a double dot with quotes. A high penalty can prevent the repetition of the desired key.
 
 ---
 
-## 5.2 Repeat Last N {#52-repeat-last-n}
+## 5.2 How far back to look for repetitions (repeat last N) {#52-repeat-last-n}
 
-| Parameter | Type | Default |
+| Parameter | Type | Default value |
 | --- | --- | --- |
 | `repeat_last_n` | int | 64 |
 
-Sets the history window, measured in tokens, to which the repetition penalty applies.
+The parameter `repeat_last_n` determines how many of the last tokens of the text should be considered when calculating the penalty for repetitions.
 
-With `repeat_last_n = 64`, the history contains up to 64 recent tokens. One word can occupy several positions in that window.
+When `repeat_last_n = 64`, the history contains up to 64 last tokens. A single word can occupy several positions within this window.
 
 | repeat_last_n | Effect |
 | --- | --- |
 | 0 | Disabled |
-| 64 | Standard window |
-| 256+ | A wide window, catching repetitions farther apart |
-| −1 | Use the working context size |
+| 64 | Default window |
+| 256+ | A wide window prevents repetitions at large scales. |
+| −1 | Use the active context size |
 
 ---
 
-## 5.3 Presence Penalty {#53-presence-penalty}
+## 5.3 Penalizing tokens that have already appeared (presence penalty) {#53-presence-penalty}
 
 | Parameter | Type | Example values |
 | --- | --- | --- |
 | `presence_penalty` | float | −0.5, 0, 0.5 |
 
-The coefficient is subtracted from the logit **once** if the token has appeared in the window. Positive values lower the score, negative values raise it, and zero disables the effect. The [llama.cpp CLI at revision `7de1119`](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/arg.cpp#L2096-L2115) checks that both coefficients are finite. Individual APIs may impose their own limits.
+If a token occurs anywhere in the history window, the decoder subtracts `presence_penalty` from its logit **once**. A positive value lowers the score, a negative value raises it and zero disables the penalty. The [llama.cpp CLI at revision `7de1119`](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/arg.cpp#L2096-L2115) checks that `presence_penalty` and `frequency_penalty` are finite numbers. An API may impose additional limits.
 
 ```
-logit[token] -= presence_penalty   (if the token appeared at least once)
+logit[token] -= presence_penalty   (if the token has appeared at least once)
 ```
 
 ---
 
-## 5.4 Frequency Penalty {#54-frequency-penalty}
+## 5.4 Penalizing tokens by frequency (frequency penalty) {#54-frequency-penalty}
 
 | Parameter | Type | Example values |
 | --- | --- | --- |
 | `frequency_penalty` | float | −0.5, 0, 0.5 |
 
-The deduction is **proportional to the occurrence count** in the window. Suppose a token has appeared three times and its logit is 4. A coefficient of 0.5 gives `4 − 3 × 0.5 = 2.5`. A coefficient of −0.5 gives `4 − 3 × (−0.5) = 5.5`, encouraging repetition.
+With `frequency_penalty`, the decoder subtracts an amount **proportional to the number of occurrences** in the window. Suppose a token appears three times and has a logit of 4. A coefficient of 0.5 gives `4 − 3 × 0.5 = 2.5`. A coefficient of −0.5 gives `4 − 3 × (−0.5) = 5.5`, encouraging repetition.
 
 ```
 logit[token] -= frequency_penalty * count(token)
 ```
 
 !!! analogy "Everyday analogy"
-    At a copy shop each copy of a page costs two cents. One copy adds two cents to the bill and three add six. With a positive frequency penalty, each occurrence of a token likewise adds the same amount to the deduction. A presence penalty is like a one-time fee for the first copy of each distinct page.
+    Let’s assume that each copy of a page costs 2 rubles in the copycenter. One copy of this page will add 2 rubles to the total cost, and three copies will add 6 rubles. In other words, with a positive frequency penalty, every occurrence of a token adds the same amount to the deduction. For comparison, the presence penalty is similar to the fee for the first copy of each new page.
 
 ### Comparing repeat, presence, and frequency penalties {#repeat-presence-frequency-penalty}
 
 | Property | [repeat_penalty](#51-repeat-penalty){.term-link} | [presence_penalty](#53-presence-penalty){.term-link} | frequency_penalty |
 | --- | --- | --- | --- |
-| Method | Scale according to the logit’s sign | Subtract from the logit | Subtract penalty × occurrence count |
-| Depends on count once the token has appeared? | No | No | Yes |
-| When discouraging repeats | Reduce the appeal of a dish ordered before | Mark it “ordered before” | Add a charge for each prior order of the dish |
+| Method | Scaling based on the sign of the logit | Subtraction from the logit | Subtract the penalty times the number of occurrences |
+| Depends on the count? | No | No | Yes |
+| When discouraging repetition | Reduce the attractiveness of the already ordered dish | A check mark for “ordered before” | A surcharge for each previous order of the dish |
 
-Start from neutral settings and vary one coefficient at a time. If several penalties are enabled, their effects combine according to the order of operations.
+When selecting penalties for repeated actions, start with neutral values (`repeat_penalty = 1`, `presence_penalty = 0`, `frequency_penalty = 0`). Adjust each coefficient individually. If penalties are applied simultaneously, their effects are summed together, taking into account the order in which they are applied.
 
 ---

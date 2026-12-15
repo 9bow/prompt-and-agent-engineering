@@ -1,0 +1,158 @@
+{
+  "ui-composition": {
+    "options": [
+      "In the shared handler for the Escape key that closes the dialog",
+      "In the color settings, the color of the main button is set for a dark theme",
+      "It also relates to the assignment of roles and the placement of buttons in the template of the new window",
+      "It also relates to the order in which buttons are processed when the Tab key is pressed"
+    ],
+    "questions": [
+      {
+        "prompt": "The new window is composed of allowed fields and buttons. The “Cancel” button is highlighted, although in other windows for creating objects, the “Create” button is highlighted. Where can we find the reason for this discrepancy?",
+        "answers": [2],
+        "explanation": "The color can strictly correspond to the theme, but the role of the main button has been assigned to another action. It’s not necessary to change the appearance of all main buttons for such corrections."
+      },
+      {
+        "prompt": "The error message is displayed in a light-colored background, but it blends with the dark background. In the form’s code, a color was found that was copied from the light-colored background image. How can we ensure that the form takes into account any future changes to the error color scheme in the design system?",
+        "options": [
+          "We could use the color token that’s used in the project for the error message, and then check both backgrounds",
+          "Alternatively, we could choose a different fixed color from the same form’s dark-colored background image",
+          "We could also copy the current color values from both backgrounds and manually select them for the form",
+          "It would be better to choose one color that has sufficient contrast for both current background options"
+        ],
+        "answers": [0],
+        "explanation": "The token determines the role of the color, while the background determines its actual value. When the color scheme is updated, the form will receive a new value from the background. The copied colors would need to be updated manually."
+      }
+    ]
+  },
+  "ui-brief": {
+    "options": [
+      "A table for managing tags, with options for searching and bulk deletion",
+      "A panel for filtering tags, with an input field and hints for guidance",
+      "A window for deleting tags, along with a confirmation button",
+      "A window for creating folders, with a check to ensure that the name is not already in use, and an option to save again"
+    ],
+    "questions": [
+      {
+        "prompt": "In the tag creation window, the user enters one name and corrects any errors that may occur due to name conflicts. What should be used as a template for the agent to choose from when selecting the window’s structure?",
+        "answers": [3],
+        "explanation": "The key steps include inputting the name, checking its uniqueness, and saving it again. A matching name does not guarantee that the actions will be similar."
+      },
+      {
+        "prompt": "The team decided to reuse the template for creating groups. What kind of solution is required to ensure that this approach meets the requirements for groups?",
+        "options": [
+          "The error message color that the template uses from the existing theme",
+          "Checking the permission to create a group before saving it",
+          "The spacing between the buttons, as specified by the overall template",
+          "The layout of the title in the standard window for creating an object"
+        ],
+        "answers": [1],
+        "explanation": "The template determines the appearance and general operations. The rules for accessing the directory and the group may differ. Therefore, copying the permission checks for the folder is risky."
+      }
+    ]
+  },
+  "ui-review": {
+    "options": [
+      "Compare the state of the form before and during the waiting period",
+      "Make sure that the button is cleared when using the Tab key during the waiting period",
+      "Delay the response, press Enter again, and compare the requests with the entries that are created",
+      "Press Enter twice to ensure that the success message is displayed once"
+    ],
+    "questions": [
+      {
+        "prompt": "The “Save” button becomes inactive until the server responds. How can we ensure that a quick double-click with the keyboard doesn’t create a second entry?",
+        "answers": [2],
+        "explanation": "The screenshot will show the state of the button, but the keyboard handler might still send a duplicate request. It’s necessary to run the script and check its consequences."
+      },
+      {
+        "prompt": "The agent has access to the source code of the form, but it’s not possible to run the application or open the images within its environment. What conclusions can he draw at this point?",
+        "options": [
+          "In the new window, a fixed color is displayed instead of the theme token",
+          "In all supported themes, the error is clearly visible",
+          "When the font size is increased, the buttons remain within the window’s boundaries",
+          "After the server stops working, the focus returns to the field when the application is actually run"
+        ],
+        "answers": [0],
+        "explanation": "The direct selection of colors is visible in the source code. We still need to test the readability, layout in different conditions, and the actual behavior during failures."
+      }
+    ]
+  },
+  "ui-golden": {
+    "options": [
+      "We can use the export image as an initial image, excluding the fields and text related to errors from the comparison",
+      "Save a screenshot of the import failure after the API error handling test passes",
+      "We need to prepare an initial image based on the empty import window template, with the same set of fields",
+      "We need to reproduce the import error, match its appearance, and save the image under the conditions for execution"
+    ],
+    "questions": [
+      {
+        "prompt": "In the new import window, there isn’t yet an initial image. The export window uses the same template, but with different fields. How can we get the first initial image for error imports?",
+        "answers": [3],
+        "explanation": "The template helps us carry out the first review. The initial image indicates the approved state of a specific window. Otherwise, random defects might become the norm."
+      },
+      {
+        "prompt": "After moving the visual tests to another machine in the CI environment, the appearance of characters on many screens has changed. The text and code on the screens themselves remain the same. What should be checked first?",
+        "options": [
+          "The settings for the field widths in the templates of the changed windows have changed",
+          "The set of fonts, platform, scale, and rendering parameters have also changed",
+          "How much to increase the allowable number of pixels that differ between screens?",
+          "The waiting time for API responses for each of these screens"
+        ],
+        "answers": [1],
+        "explanation": "The significant difference in text appearance can be caused by the surrounding environment. Replicate the consistent conditions and repeat the comparison to avoid recording the differences in the environment as part of the benchmarks."
+      }
+    ]
+  },
+  "ui-audit": {
+    "options": [
+      "Check whether any labels on those screens exceed the agreed translation length",
+      "We need to add a separate margin for each screen with long subtitles",
+      "We need to reproduce the defect in the overall template and check whether there’s any change on different users",
+      "We need to shorten the translation on one screen and apply the new length limit to other screens as well"
+    ],
+    "questions": [
+      {
+        "prompt": "On 15 screens a long translation overlaps a button. All 15 screens share the same template. How can you tell whether a single fix will address the cause?",
+        "answers": [2],
+        "explanation": "The overall template provides a hypothesis that can be tested. If the problem lies in this template, then we need to test it both on the problematic screens and on those where the translation worked correctly."
+      },
+      {
+        "prompt": "The first audit checked 120 screens in the application and found 18 issues. The second audit checked 90 screens and found 10 issues. How can we determine which problems have actually been resolved?",
+        "options": [
+          "It’s necessary to compare the states of the same screens, identify new problems and omissions separately",
+          "It’s also important to compare the ratio of number of issues to the number of screens that are still open in each audit",
+          "It’s necessary to verify whether the system has recorded tasks related to all 18 reported issues",
+          "It’s also important to compare the number of issues for each template, regardless of whether the screens are open or not"
+        ],
+        "answers": [0],
+        "explanation": "From the second audit, it seems that some problematic screens might have been overlooked. To get a detailed report of the specific corrections made, it’s necessary to have comparable states and a list of all the issues identified."
+      }
+    ]
+  },
+  "ui-consistency": {
+    "options": [
+      "Move the three local implementations into a separate message package",
+      "Add an example of the error state to the catalog, and reference it in the project rules",
+      "Save the snapshots of the three local implementations as new references",
+      "Create another component with a more detailed name"
+    ],
+    "questions": [
+      {
+        "prompt": "In the three new forms, developers have rewritten the error message that is displayed under the field. The overall component already knows how to display such an error message. But there’s no example of this behavior in the catalog. What steps would help the next agent?",
+        "answers": [1],
+        "explanation": "The necessary functionality already exists. Check whether it can be used by another agent on a new task after the catalog is updated."
+      },
+      {
+        "prompt": "The team has changed the overall way of creating objects. What are the two checks that complement each other? If we need to detect both the arrangement of buttons and any errors in the Enter handler, what should we check?",
+        "options": [
+          "Check that the module imports the standard button library",
+          "Check whether the object is saved by clicking on the “Create” button",
+          "Match the state of the object with the approved standard",
+          "Send the form from the keyboard and check the result of the operation"
+        ],
+        "answers": [2, 3],
+        "explanation": "Comparing the images reveals any visible changes. The Enter handler may change without changing the image itself. Therefore, a separate interaction scenario is needed."
+      }
+    ]
+  }
+}

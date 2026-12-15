@@ -71,8 +71,21 @@ class Anchors(HTMLParser):
             self.in_article = False
 
 
+def quiz_index(edition, filename):
+    sections = json.loads((BOOK / filename).read_text(encoding="utf-8"))
+    # Chapters awaiting translation can add checks without replacing shared progress keys.
+    local = edition / filename
+    if local.is_file():
+        extra = json.loads(local.read_text(encoding="utf-8"))
+        overlap = sections.keys() & extra.keys()
+        if overlap:
+            raise ValueError(f"{local}: cannot override shared sections {sorted(overlap)}")
+        sections.update(extra)
+    return sections
+
+
 def load_quizzes(edition):
-    sections = json.loads((BOOK / "quiz-sections.json").read_text(encoding="utf-8"))
+    sections = quiz_index(edition, "quiz-sections.json")
     questions = {}
     for path in sorted((edition / "quizzes").glob("*.json")):
         for topic, group in json.loads(path.read_text(encoding="utf-8")).items():
@@ -83,6 +96,10 @@ def load_quizzes(edition):
                     if type(revision) is not int or revision < 2:
                         raise ValueError(f"{path}: invalid revision for {ref}")
                     ref += f"-v{revision}"
+                if "draftRevision" in item:
+                    draft = item["draftRevision"]
+                    if type(draft) is not int or draft <= item.get("revision", 1):
+                        raise ValueError(f"{path}: invalid draft revision for {ref}")
                 options = item.get("options", group["options"])
                 if (not isinstance(options, list) or len(options) < 4
                         or not all(isinstance(s, str) and s.strip() for s in options)
@@ -100,13 +117,16 @@ def load_quizzes(edition):
             continue
         if not 2 <= len(refs) <= 5 or len(set(refs)) != len(refs) or set(refs) - questions.keys():
             raise ValueError(f"Invalid quiz for section {section}: {refs}")
-    history = json.loads((BOOK / "quiz-history.json").read_text(encoding="utf-8"))
+    history = quiz_index(edition, "quiz-history.json")
     return {"sections": sections, "questions": questions, "previousKeys": history}
 
 
 def editions():
     codes = sorted((p.parent.name for p in BOOK.glob("*/order.txt")), key=lambda code: (code != "ru", code))
-    return {code: json.loads((BOOK / code / "ui.json").read_text(encoding="utf-8")) for code in codes}
+    return {
+        code: {"dash": "—", **json.loads((BOOK / code / "ui.json").read_text(encoding="utf-8"))}
+        for code in codes
+    }
 
 
 def language_tag(code):
@@ -126,7 +146,7 @@ def metadata(language, languages, *, home=False):
         kind="website" if home else "book", alternates=alternates,
         book_title=escape(labels["book_title"]), description=escape(labels["description"]),
         og_locale=escape(labels["og_locale"]), image=f"{SITE}images/book-{language}.jpg",
-        image_alt=escape(f'{labels["cover_label"]} — {labels["book_title"]}'),
+        image_alt=escape(f'{labels["cover_label"]} {labels["dash"]} {labels["book_title"]}'),
     )
 
 
@@ -143,9 +163,13 @@ def edition_switch(edition, output, languages):
             continue
         target = DIST / code / "book.html"
         href = quote(os.path.relpath(target, current_output.parent))
+        # A topic can be available in several editions before every translation is ready.
+        local = BOOK / code / "quiz-sections.json"
+        topics = " ".join(json.loads(local.read_text(encoding="utf-8"))) if local.is_file() else ""
+        extra = f' data-extra-sections="{escape(topics)}"' if topics else ""
         links.append(
             f'<a class="edition-link" href="{href}" rel="alternate" hreflang="{code}" '
-            f'lang="{code}" aria-label="{name}" title="{name}">{code.upper()}</a>'
+            f'lang="{code}" aria-label="{name}" title="{name}"{extra}>{code.upper()}</a>'
         )
     return " ".join(links)
 

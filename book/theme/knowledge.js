@@ -57,7 +57,8 @@ function initLearnedShimmer() {
   };
 }
 
-function initKnowledgeChecks(scopes) {
+function initKnowledgeChecks(scopes, dash) {
+  const separator = ' ' + dash + ' ';
   const setLearned = initLearnedShimmer();
   const {sections, questions, previousKeys} = JSON.parse(document.getElementById('knowledgeBank').textContent);
   const dialog = document.getElementById('knowledgeDialog');
@@ -206,7 +207,7 @@ function initKnowledgeChecks(scopes) {
       panel.timer = setTimeout(() => updatePanel(id), remaining - (seconds - 1) * 1000);
     }
     button.textContent = buttonText;
-    button.setAttribute('aria-label', buttonText + ' — ' + name);
+    button.setAttribute('aria-label', buttonText + separator + name);
     button.hidden = done;
     button.disabled = locked;
     status.hidden = !done;
@@ -236,6 +237,20 @@ function initKnowledgeChecks(scopes) {
     return sections[scope.title.id]?.includes(ref) ? scope.title : null;
   }
 
+  // Editions can revise examples at different times. Only drafts depend on the
+  // exact options shown; completed checks still use the shared question IDs.
+  function draftKey(ref) {
+    const revision = questions[ref].draftRevision;
+    return revision ? ref.replace(/-v\d+$/, '') + '-v' + revision : ref;
+  }
+
+  function draftState(answers, graded) {
+    return {
+      answers: Object.fromEntries(Object.entries(answers).map(([ref, choice]) => [draftKey(ref), choice])),
+      graded: graded.map(draftKey)
+    };
+  }
+
   function openQuiz(scope, review = false) {
     if (trainerDisabled) return;
     const id = scope.title.id;
@@ -248,7 +263,7 @@ function initKnowledgeChecks(scopes) {
     active = id;
     reviewing = review;
     footer.hidden = review;
-    document.getElementById('knowledgeTitle').textContent = review ? labels.review + ' — ' + title : title;
+    document.getElementById('knowledgeTitle').textContent = review ? labels.review + separator + title : title;
     fields.replaceChildren();
     feedback.textContent = '';
     for (const [number, ref] of sections[id].entries()) {
@@ -261,7 +276,8 @@ function initKnowledgeChecks(scopes) {
       hint.className = 'knowledge-hint';
       hint.textContent = review ? labels.solution : answers.length === 1 ? labels.single : labels.multiple;
       field.append(legend, hint);
-      const selected = review ? answers : (state.answers?.[ref] || []);
+      const key = draftKey(ref);
+      const selected = review ? answers : (state.answers?.[key] || []);
       for (const index of answerOrder(options.length)) {
         const label = document.createElement('label');
         const input = document.createElement('input');
@@ -284,7 +300,7 @@ function initKnowledgeChecks(scopes) {
       const link = document.createElement('a');
       const heading = lessonHeading(scope, ref);
       link.href = '#' + encodeURIComponent(heading.id);
-      link.textContent = heading === scope.title ? labels.lesson : labels.lesson + ' — ' + heading.textContent;
+      link.textContent = heading === scope.title ? labels.lesson : labels.lesson + separator + heading.textContent;
       link.addEventListener('click', () => dialog.close());
       help.append(link);
       field.setAttribute('aria-describedby', result.id + ' ' + help.id);
@@ -292,8 +308,8 @@ function initKnowledgeChecks(scopes) {
       field.append(help);
       fields.append(field);
       // Older drafts stored the last submitted nonempty choice as a comma-separated key.
-      const graded = Array.isArray(state.graded) ? state.graded.includes(ref) :
-        Array.isArray(selected) && state.previousChoices?.[ref] === selected.join(',');
+      const graded = Array.isArray(state.graded) ? state.graded.includes(key) :
+        Array.isArray(selected) && state.previousChoices?.[key] === selected.join(',');
       if (review || graded) gradeField(field, selected);
     }
     if (!review) summarizeFeedback();
@@ -322,7 +338,7 @@ function initKnowledgeChecks(scopes) {
     review.type = 'button';
     review.className = 'knowledge-review';
     review.textContent = labels.review;
-    review.setAttribute('aria-label', labels.review + ' — ' + name);
+    review.setAttribute('aria-label', labels.review + separator + name);
     review.setAttribute('aria-haspopup', 'dialog');
     review.addEventListener('click', () => openQuiz(scope, true));
     const note = document.createElement('small');
@@ -436,7 +452,7 @@ function initKnowledgeChecks(scopes) {
     const answers = selectedAnswers();
     const graded = Array.from(fields.children).filter(f => f.querySelector('.knowledge-result[data-result]'))
       .map(f => f.dataset.ref);
-    updateAttempt(active, state => ({...state, answers, graded, passed: false}));
+    updateAttempt(active, state => ({...state, ...draftState(answers, graded), passed: false}));
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -462,13 +478,14 @@ function initKnowledgeChecks(scopes) {
       for (const [ref, selected] of Object.entries(answers)) {
         if (!selected.length) continue;
         const choice = selected.join(',');
-        if (wrong.has(ref) && previousChoices[ref] !== choice) added++;
-        previousChoices[ref] = choice;
+        const key = draftKey(ref);
+        if (wrong.has(ref) && previousChoices[key] !== choice) added++;
+        previousChoices[key] = choice;
       }
       const totalMistakes = lifetimeMistakes(state) + added;
       const mistakes = (state.mistakes || 0) + added;
       if (mistakes >= mistakeLimit) return {totalMistakes, cooldownUntil: Date.now() + cooldownMs};
-      if (firstError) return {totalMistakes, answers, mistakes, previousChoices, graded: Object.keys(answers)};
+      if (firstError) return {totalMistakes, ...draftState(answers, Object.keys(answers)), mistakes, previousChoices};
       return {totalMistakes, answers, passed: true};
     });
   });

@@ -10,11 +10,17 @@ from xml.etree import ElementTree
 LANGUAGES = ("ru", "en", "es", "zh")
 DIST = Path(__file__).resolve().parents[1] / "dist"
 SITE = "https://o2eg.github.io/prompt-and-agent-engineering/"
+SHARED_SECTIONS = json.loads((DIST.parent / "book/quiz-sections.json").read_text(encoding="utf-8"))
+SHARED_HISTORY = json.loads((DIST.parent / "book/quiz-history.json").read_text(encoding="utf-8"))
 
 
 class BookPage(HTMLParser):
     def __init__(self, path):
         super().__init__()
+        local = DIST.parent / "book" / path.parent.name / "quiz-sections.json"
+        self.extra = json.loads(local.read_text(encoding="utf-8")) if local.is_file() else {}
+        self.local_chapter = False
+        self.shared_targets = []
         self.language = None
         self.current = []
         self.alternates = {}
@@ -47,11 +53,21 @@ class BookPage(HTMLParser):
             self.alternates[attrs["hreflang"]] = attrs["href"]
         if tag == "a" and "href" in attrs:
             self.links.append(attrs)
+            # Compare links within the common text. The UI tests check each edition's
+            # previous/next links in its own reading order, including local chapters.
+            if (not self.local_chapter and attrs.get("rel") != "alternate"
+                    and not attrs.get("class", "").startswith("chapter-")
+                    and attrs["href"].removeprefix("#") not in self.extra):
+                self.shared_targets.append(attrs["href"])
         if "id" in attrs:
             self.anchors.add(attrs["id"])
         if tag == "article":
-            self.chapters.append(attrs["data-path"])
+            self.chapter_path = attrs["data-path"]
             self.in_article = True
+        if self.in_article and tag == "h1":
+            self.local_chapter = attrs["id"] in self.extra
+            if not self.local_chapter:
+                self.chapters.append(self.chapter_path)
         if self.in_article and tag in {"h1", "h2", "h3", "h4", "h5", "h6"}:
             self.headings.add(attrs["id"])
         if tag == "script" and attrs.get("id") == "knowledgeBank":
@@ -60,6 +76,7 @@ class BookPage(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "article":
             self.in_article = False
+            self.local_chapter = False
         if tag == "script":
             self.in_quizzes = False
 
@@ -122,6 +139,12 @@ class EditionLinks(unittest.TestCase):
         for language in LANGUAGES:
             page = BookPage(DIST / language / "book.html")
             bank = banks[language] = json.loads(page.quiz_data)
+            self.assertFalse(page.extra.keys() & SHARED_SECTIONS.keys())
+            self.assertEqual(bank["sections"], SHARED_SECTIONS | page.extra)
+            path = DIST.parent / "book" / language / "quiz-history.json"
+            local_history = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+            self.assertLessEqual(local_history.keys(), page.extra.keys())
+            self.assertEqual(bank["previousKeys"], SHARED_HISTORY | local_history)
             self.assertEqual(page.headings, set(bank["sections"]))
             self.assertIsNone(bank["sections"]["-"])
             used = set()
@@ -145,8 +168,6 @@ class EditionLinks(unittest.TestCase):
                             self.assertEqual(bank["questions"][ref]["options"],
                                              item.get("options", group["options"]))
         for language, bank in banks.items():
-            self.assertEqual(bank["sections"], banks["ru"]["sections"])
-            self.assertEqual(bank["previousKeys"], banks["ru"]["previousKeys"])
             for ref, item in bank["questions"].items():
                 with self.subTest(lang=language, ref=ref):
                     original = banks["ru"]["questions"][ref]
@@ -158,10 +179,6 @@ class EditionLinks(unittest.TestCase):
     def test_offline_switch_and_shared_sections(self):
         paths = {code: DIST / code / "book.html" for code in LANGUAGES}
         pages = {code: BookPage(path) for code, path in paths.items()}
-        targets = {
-            code: [a["href"] for a in page.links if a.get("rel") != "alternate"]
-            for code, page in pages.items()
-        }
         for code, page in pages.items():
             with self.subTest(language=code):
                 self.assertEqual(page.language, code)
@@ -170,5 +187,8 @@ class EditionLinks(unittest.TestCase):
                 for other, href in page.alternates.items():
                     self.assertEqual((paths[code].parent / href).resolve(), paths[other])
                 self.assertEqual(page.chapters, pages["ru"].chapters)
-                self.assertEqual(page.anchors, pages["ru"].anchors)
-                self.assertCountEqual(targets[code], targets["ru"])
+                self.assertEqual(page.anchors - page.extra.keys(), pages["ru"].anchors - pages["ru"].extra.keys())
+                self.assertCountEqual(page.shared_targets, pages["ru"].shared_targets)
+                for link in page.links:
+                    if link["href"].startswith("#"):
+                        self.assertIn(link["href"][1:], page.anchors)

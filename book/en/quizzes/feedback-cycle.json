@@ -1,0 +1,184 @@
+{
+  "cycle-timing": {
+    "options": [
+      "12 minutes",
+      "15 minutes",
+      "17 minutes",
+      "21 minutes"
+    ],
+    "questions": [
+      {
+        "prompt": "A build takes 4 minutes. Once it finishes, API tests and UI tests start together. They take 6 and 9 minutes respectively. After both suites pass, the staging check takes 2 minutes. How many minutes elapse from the start of the build to the end of the check?",
+        "answers": [1],
+        "explanation": "The test suites run in parallel, so the slower UI suite determines when the staging check can start. Total time is 4 + 9 + 2 = 15 minutes."
+      },
+      {
+        "prompt": "The time from when the edit is sent to when the result is obtained has increased from 8 minutes to 20 minutes. In the executor’s log, it still takes 8 minutes from the first command to the end of the tests. Which interval should be checked first?",
+        "options": [
+          "Between setting up dependencies and running tests",
+          "Between the first and last test for the importer",
+          "Between putting the task into queue and starting to execute it",
+          "Between reading the file and writing the last page"
+        ],
+        "answers": [2],
+        "explanation": "Twelve minutes are not visible in the duration of the executor’s commands. Start by waiting for the execution to begin. If the queue is short, also check the time it takes to get and publish the results."
+      }
+    ]
+  },
+  "affected-tests": {
+    "options": [
+      "Test the function, import, export and the nightly export scenario",
+      "Check the function and import, where the error was first detected",
+      "Run the checks for modules where the source code has been modified",
+      "Run tests only for direct calls to the function in import and export processes"
+    ],
+    "questions": [
+      {
+        "prompt": "Both import and export use a date normalization function. A nightly export job calls it indirectly through the export module. Which checks should you run before handing off a date format change?",
+        "answers": [0],
+        "explanation": "Changing the export output affects the nightly job too. Lists of edited files and direct callers can both miss this dependency."
+      },
+      {
+        "prompt": "After a new event type was added, test selection based on previous coverage reports returned an empty set. Some subscribers live in another project. Which two steps would help avoid a gap in testing?",
+        "options": [
+          "Re-run the selection based on the same report after compiling the new code",
+          "Find subscribers based on the event schema and check their compatibility",
+          "Consider the creation of the event by the sender as sufficient to pass the test",
+          "Extend the testing process and add a test for the new event type"
+        ],
+        "answers": [1, 3],
+        "explanation": "The history of previous runs doesn’t cover the new execution path. A local full run might not include external subscribers either; they need to be checked separately."
+      }
+    ]
+  },
+  "cycle-cache": {
+    "options": [
+      "Copy the entire project and save the downloaded package files",
+      "Increase the number of simultaneous downloads during installation",
+      "Install the packages before copying the dependencies file",
+      "Copy the dependencies file, install the packages, and add the source files"
+    ],
+    "questions": [
+      {
+        "prompt": "The build process copies the entire project, and then installs the packages. To install the packages, it’s sufficient to have the file containing the dependencies. How can we avoid re-installing the package after making changes to just one line of the interface?",
+        "answers": [3],
+        "explanation": "With this order of operations, making changes to the interface doesn’t affect the inputs of the installation step. Caching the package files saves data transfer time, but the installation step can still be performed again."
+      },
+      {
+        "prompt": "After updating the version of the library, the image is generated instantly. How can we ensure that the acceleration doesn’t lead to the use of the old version?",
+        "options": [
+          "Compare the sizes of the two images and the number of layers in each image",
+          "Match the version within the image with the required version, and then perform a clean build again",
+          "Compare the time taken for the first and second runs of the build process",
+          "Check for any changes in the version of the dependency files in the branch"
+        ],
+        "answers": [1],
+        "explanation": "The file describes the intended behavior. Checking the completed image shows what has been installed, while a clean build reveals any dependencies on the previously saved state."
+      }
+    ]
+  },
+  "test-environments": {
+    "options": [
+      "A copy of the database after manual addition of labels during the update process",
+      "An empty database from the previous version, with the migration applied",
+      "A copy of the database from the previous version, with known labels, before the migration",
+      "An empty database for the new version, with examples of the new drawings"
+    ],
+    "questions": [
+      {
+        "prompt": "When moving to the new database schema, it’s necessary to save the old labels associated with the drawings. What should be used as the source database for the agent to verify the transfer of labels?",
+        "answers": [2],
+        "explanation": "It’s important to know the original values, perform the transition, and then verify the results. The updated database no longer retains the transfer of existing data."
+      },
+      {
+        "prompt": "Two runs simultaneously load the document with the same name. Sometimes, the second test reads the results of the first one. How can we preserve the parallel execution and distinguish between the results?",
+        "options": [
+          "We can divide the data by the identifier of the run, and read the results based on the number of the task",
+          "Before reading, give the second test an additional waiting time",
+          "Compare only the name of the last document that was loaded",
+          "Before each run, clean up all documents from the shared catalog"
+        ],
+        "answers": [0],
+        "explanation": "Linking objects and responses to a specific run eliminates ambiguity. A pause doesn’t determine the order in which things are completed. Additionally, cleaning up can remove unwanted data."
+      }
+    ]
+  },
+  "stage-delivery": {
+    "options": [
+      "The API version responded to the file upload request",
+      "Record of uploading image 18 to a virtual machine",
+      "The testing of version 18 in the CI environment was successful",
+      "The version of the process that executed the task is recorded in the log, along with the file identifier and the task details"
+    ],
+    "questions": [
+      {
+        "prompt": "Version 18 of the API accepted a file in staging. Old and new workers read from the same queue. What would confirm that version 18 processed the test file?",
+        "answers": [3],
+        "explanation": "Different processes can accept requests and execute tasks. Compare the task identifier with the actual version of the process that executed the task."
+      },
+      {
+        "prompt": "The API and interface tests on both VMs should test the same image. Both machines use the same platform. How to prepare the delivery?",
+        "options": [
+          "Create an image for each VM from the same branch",
+          "Obtain a verified image for both VMs using the same digest. Compare the running instances with this image",
+          "Send a command to both VMs to download the “latest” tag at the beginning of the test",
+          "Create two images in the CI process, and compare only the version numbers of the source code"
+        ],
+        "answers": [1],
+        "explanation": "The version number indicates the source code, while the digest indicates the content of the image. Comparing the running instances further ensures that the delivery process has successfully replaced the version."
+      }
+    ]
+  },
+  "cycle-harness": {
+    "options": [
+      "12",
+      "16",
+      "20",
+      "24"
+    ],
+    "questions": [
+      {
+        "prompt": "Refining the harness took four hours by one engineer. Now he waits 12 minutes less for each iteration. In the past, he was unable to work on other tasks. After how many iterations will the savings be equal to the costs without maintenance?",
+        "answers": [2],
+        "explanation": "Four hours is equal to 240 minutes. To save 12 minutes per run, it would take 240 / 12 = 20 runs."
+      },
+      {
+        "prompt": "After the acceleration, the entire process takes half as much time. What kind of experience will best show whether the ability to detect a known page loss still exists?",
+        "options": [
+          "Compare the old and new versions on both working and defective versions",
+          "Compare the average time taken for ten successful runs",
+          "Make sure that the number of files with tests in the repository is the same",
+          "Compare the sizes of the logs and the number of tasks created by the CI system"
+        ],
+        "answers": [0],
+        "explanation": "The tests must be carried out on a working version, and a page loss must be detected on the defective version. The number of files does not indicate which tests were actually performed."
+      }
+    ]
+  },
+  "feedback-cycle": {
+    "options": [
+      "The time required to fully review the final version remains the same",
+      "The time needed to decide whether further revisions are necessary also remains unchanged",
+      "The time it takes to deploy the version in staging remains the same",
+      "The total CI time remains unchanged"
+    ],
+    "questions": [
+      {
+        "prompt": "A quick test on two pages revealed a defect after just 10 seconds, instead of the expected 15 minutes. The total CI and staging environment testing still take 30 minutes. What has improved?",
+        "answers": [1],
+        "explanation": "The agent can fix specific defects earlier. The time required until full acceptance remains the same."
+      },
+      {
+        "prompt": "The team accelerated the hot deployment with a ready-made base and cache. What two checks should be kept in mind to evaluate the reproducibility of the project by the new developer?",
+        "options": [
+          "Compare the speed of two deployments with the same ready-made build",
+          "Compare the number of lines in the logs of both fast deployments",
+          "Build the application on a clean executor, without any saved packages",
+          "Create a base from scratch and execute the test scenario"
+        ],
+        "answers": [2, 3],
+        "explanation": "A clean deployment will reveal any missing dependencies. Creating a base and executing the test scenario will ensure that all necessary settings are still present in the ready-made build."
+      }
+    ]
+  }
+}

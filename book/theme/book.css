@@ -456,5 +456,58 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
   border-color: var(--accent);
   background: var(--button-hover-bg);
 }
+.markdown-body .topic-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  align-items: start;
+  gap: .55rem;
+  padding-block: 1rem;
+}
+.markdown-body .topic-catalog > p { grid-column: 1 / -1; margin: 0 0 .25rem; }
+.topic-catalog > .admonition-title { grid-row: 1; align-self: center; padding-inline-end: 9rem; }
+.topic-catalog > p:has(.topic-toggle-all) { grid-row: 1; justify-self: end; }
+.topic-toggle-all {
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  padding: .25rem .65rem;
+  color: var(--accent-fg);
+  background: var(--button-bg);
+  font-size: .82rem;
+  cursor: pointer;
+}
+.topic-column { display: grid; gap: .55rem; }
+.topic-column:not(:has(> .topic-category:not([hidden]))) { display: none; }
+.topic-catalog:has(.topic-category[hidden]) { grid-template-columns: 1fr; }
+.topic-category {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  break-inside: avoid;
+}
+.topic-category summary, .markdown-body .topic-category .admonition-title {
+  padding: .65rem .8rem;
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.topic-category summary { cursor: pointer; border-radius: inherit; }
+.topic-category summary::marker { color: var(--accent-fg); }
+.topic-category summary::after {
+  content: attr(data-count);
+  float: right;
+  margin-inline-start: .4rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.topic-category[open] summary { color: var(--accent-fg); }
+.topic-category summary:focus-visible { outline: 2px solid var(--accent); }
+.topic-category summary:hover, .topic-toggle-all:hover { background: var(--button-hover-bg); }
+.markdown-body .topic-category ul { display: grid; margin: 0; padding: 0 .65rem .65rem; }
+.topic-category a { display: block; }
+@media print {
+  .topic-toggle-all { display: none; }
+  .topic-category::details-content { content-visibility: visible; }
+}
 .decoding-stage a { border-inline-start: 3px solid var(--category); }
 .decoding-stage + .decoding-stage::before { content: "↓"; display: block; color: var(--muted); }

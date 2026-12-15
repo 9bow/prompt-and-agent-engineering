@@ -1,18 +1,20 @@
-# A closer look at evaluating answers {#eval-statistics}
+# A closer look at measuring response quality {#eval-statistics}
 
-Use this reference to quantify uncertainty in a comparison, select a code-generation metric, or decide which answers need human review. In the [worked example](#eval-paired-holdout), the new version fixed 15 answers and broke five on the same 100 records. The average gain was ten percentage points.
+Please refer to this page if you need to determine the reliability of comparing two prompts, choose a metric for generating code, or decide which responses should be given to the person. In the [example with 100 customer inquiries](#eval-paired-holdout), the new version of the prompt corrected 15 responses from the model and corrupted 5 others. The average improvement was 10 percentage points.
 
-**How stable is that estimate?** In a paired bootstrap, draw a sample of the same size as the test set, with replacement. Keep both versions’ outcomes together for each selected record. This preserves which specific mistakes the new version fixed. The code below reproduces an approximate 95% percentile interval for the example table.
+**How stable is the improvement of the prompt?** Suppose you have already tested the old and new prompts with 100 customer inquiries each. For each inquiry, you have two results: whether the model answered correctly with the old prompt, and whether it answered correctly with the new prompt.
+
+In a paired bootstrap, pick a ticket at random, record both results for that ticket and return it to the pool. Draw 100 times in total. The same ticket may appear several times in the sample, while others may never appear. Calculate the difference in accuracy for this sample. The code below repeats the experiment 10,000 times and uses the resulting differences to estimate a 95% percentile bootstrap interval.
 
 !!! analogy "Everyday analogy"
-    Each of 100 cards holds two grades for the same assignment, one under each grading system. Draw a card, copy both grades and put it back. Make 100 draws in total. Some assignments may appear several times and others never, but each pair still refers to the same piece of work.
+    Imagine a box containing 100 cards. On each card, there are two ratings for one piece of work, both according to the old and new scales. Pull out a card, write down both ratings, and put the card back. Do this 100 times. Some pieces of work will appear multiple times, while others won’t appear at all. But pairs of ratings will be preserved.
 
-**Before you start.** Look at the [100 paired cases](#eval-paired-holdout). The two versions agreed on correctness in 80 cases, so those pairs contribute zero to the difference. Save the code as `bootstrap.py` and run `python3 bootstrap.py`. The data are included. The Python 3.12 standard library is sufficient.
+**For practice purposes.** Take [the comparison table for two prompts with 100 requests each](#eval-paired-holdout). On 70 requests, both prompts gave correct answers. On another 10 requests, both prompts made mistakes. These 80 requests contributed nothing to the difference in results. On the remaining 20 requests, the new prompt corrected 15 mistakes and added 5 correct answers. Save the code as `bootstrap.py`, and run `python3 bootstrap.py`. All the data is already included within the code; it uses standard Python 3.12 libraries.
 
 ```python
 from random import Random
 
-# One record’s contribution to the accuracy change: a fix adds 1, a new error subtracts 1.
+# One ticket's contribution to the accuracy difference across 100 tickets, in percentage points.
 changes = [0] * 80 + [1] * 15 + [-1] * 5
 rng = Random(42)
 gains_pp = []
@@ -20,25 +22,30 @@ for _ in range(10_000):
     sample = rng.choices(changes, k=len(changes))
     gains_pp.append(100 * sum(sample) / len(sample))
 gains_pp.sort()
-print(gains_pp[249], gains_pp[9749])  # 2.0 to 19.0 percentage points
+print(gains_pp[249], gains_pp[9749])  # 2.0 19.0 percentage points
 ```
 
-The interval from +2 to +19 percentage points describes uncertainty for similar samples under the assumption that records are independent. If one ticket produced several observations, resample entire tickets. A different audience requires a fresh check. The eight generations in the [block-order experiment](#2) come from one controlled pair of records. Changing the seed measures variation on an existing input without increasing the number of independent inputs. [Statistical comparison in NLP](https://aclanthology.org/P18-1128/)
+Each number in `gains_pp` represents the change in the percentage of correct answers per repeated sampling. After sorting from left to right, the smallest changes appear on the left, while the largest changes appear on the right. To obtain the central 95% of the results, we need to find the boundaries at 2.5% and 97.5%.
 
-## Rubrics for an LLM judge {#53-eval-rubrics data-toc-label="Rubrics for LLM-as-a-judge"}
+With 10,000 values, the positions are `10,000 × 0.025 = 250` and `10,000 × 0.975 = 9,750`. Here we take the 250th and 9,750th values in sorted order. Python counts from zero, so we use indices `249` and `9749`.
 
-An operator asks for the status of A-17 at Passage. Give the judge the question, the reply, and the record for that store and order number at the time of the request. Flag a missing record explicitly. In this example a reply must give a status. It may omit the number and store, but any identifiers it gives must match the request.
+The range of +2 to +19 percentage points indicates how accurately the increase in the proportion of correct answers could be estimated for this sample. In our calculations, we assumed that the requests were independent of each other. If several messages pertain to the same request, then for each random selection, take the entire request along with all its messages. When the audience changes, a new check is required. In [the experiment with block order](#2), eight generations were obtained using two descriptions of the photographs. Repeating the process with a different seed helps to understand the spread of responses at a familiar input, but the number of independent inputs remains the same. [Statistical comparison in NLP](https://aclanthology.org/P18-1128/)
+
+## Automated rubrics for an LLM judge {#53-eval-rubrics data-toc-label="Rubrics for an LLM judge"}
+
+Let’s say the operator is asking for information about the status of order A-17 in the store Passage. Please convey the question to the models, along with the verified response and a description of this order at the time of the request. If there is no information available, clearly state that fact. In this task, **the entire response** is accepted. The response should indicate the status of the order. The order number and store can be omitted, but if they are specified, they must match the information requested in the request. For additional details (such as delivery date), data for verification is also required.
 
 ```
-Check the conditions in order. Use the first matching decision.
-1. reject if the reply omits the status or explicitly names a different order or store.
-2. human_review if the evidence for the requested store and order number
-   is insufficient to verify the status at the time of the request.
-3. reject if the status conflicts with the confirmed order status.
-4. accept if the status matches the confirmed order status.
+Apply the conditions in order. Choose the first applicable decision.
+1. reject - no status, or the answer explicitly names a different order or store.
+2. reject - at least one claim about the order contradicts the reference data.
+3. human_review - no contradiction, but the data cannot verify the status at
+   the time of the request or at least one other claim about the order.
+4. accept - the status and every other claim about the order are confirmed.
 
-Give the reason for the decision. Score the properties you can verify from 1 to 5.
-Use null for accuracy if it cannot be checked.
+Explain your decision. Rate each property of the answer on a scale of 1–5.
+If you find a definite error, account for it in the accuracy score.
+If you find no errors but cannot verify accuracy, set accuracy to null.
 
 1. ACCURACY: Are all claims factually correct?
    5 = all facts are correct
@@ -47,83 +54,93 @@ Use null for accuracy if it cannot be checked.
 
 2. COMPLETENESS: Does the answer cover all aspects of the question?
    5 = complete answer
-   3 = covers the main point but misses details
+   3 = the main points are covered but details are missing
    1 = incomplete or off topic
 
-3. FORMAT: Does the answer follow the requested format?
+3. FORMAT: Does the answer match the requested format?
    5 = exact match
    3 = minor deviations
-   1 = format requirements missed
+   1 = wrong format
 
-Return one JSON object with the fields decision, reason, accuracy, completeness, and format.
+Return one JSON object with the fields decision, reason, accuracy, completeness, format.
 ```
 
-The Passage record for A-17 says “Shipped,” while the reply says “Ready for pickup.” Even with scores of 1, 5, and 5 averaging 3.67, the decision is `reject`. Completeness and format scores help you choose between usable answers.
+Consider a factual error. The Passage store lists order A-17 as “Shipped”, but the model says “Ready for pickup”. Even with scores of 1 for accuracy, 5 for completeness and 5 for format (an average of 3.67), the verdict is `reject`. Scores for completeness and format help us choose among acceptable answers.
 
-```{.text .ascii-diagram role="img" aria-label="Reject a missing status or an explicit order or store mismatch. Otherwise send insufficient evidence to human review. With sufficient evidence, accept only a matching status."}
-Does the reply give a status?
+```{.text .ascii-diagram role="img" aria-label="Reject a missing status, a reference to the wrong order or store, or a contradicted fact. If no facts are contradicted but some cannot be verified, ask a human. Accept when all checks pass."}
+Does the answer state a status?
   +-- no ----------------------------------> reject
   v yes
 Does it name a different order or store?
   +-- yes ---------------------------------> reject
   v no
-Can we verify the status at request time?
+Does any claim conflict with the order data?
+  +-- yes ---------------------------------> reject
+  v no
+Is every claim about the order confirmed?
   +-- no ----------------------------------> human_review
-  v yes
-Does the status match the record?
-  +-- no ----------------------------------> reject
   v yes
 accept
 ```
 
-**If the record is missing**, compare three replies to the same question. “I’ll check later” gets `reject` for omitting the status. “A-71 shipped” gets `reject` for naming another order. “A-17 shipped” gets `human_review` and `accuracy: null` because the status cannot yet be verified.
+**If the model-judge doesn’t have any records of orders in the accounting system, what responses can it still reject?** Compare three responses to the question “What is the status of A-17 in the ‘Passenger’ store?” The response “I’ll check later” results in a `reject` because there is no status available. The response “A-71 has been sent” also results in a `reject` because it’s a different number. The response “A-17 has been sent” results in `human_review` and `accuracy: null`, because it’s not possible to check the status yet.
+
+**What to do with the promise of delivery?** Suppose the model replies with “A-17 has been sent; delivery will occur today.” This record confirms that the delivery has taken place. If there is no information regarding the delivery date, the judge chooses `human_review`. If the carrier confirms that the delivery will be postponed to tomorrow, the judge chooses `reject`. For `accept` to be accepted, both claims need to be confirmed.
 
 !!! analogy "Everyday analogy"
-    The parcel says house 8 and the delivery slip says house 6. Even perfect wrapping cannot make the addresses match. If rain has washed the number off the slip, the courier needs to verify the address. In one case the mismatch is known. In the other, the evidence is missing.
+    The courier checks the address. The package is addressed to house number 8, but the label indicates house number 6. Even if the packaging is perfect, it won’t help pass the inspection. And if the number on the label is blurred due to rain, then the address needs to be confirmed. In the first case, the discrepancy has been identified. In the second case, there’s still no data available for resolving the issue.
 
-Check agreement on examples independently scored by two people, especially near the decision threshold.
+Please ask two people to independently evaluate the same answers using the rules for the judge model. First, analyze the cases where people chose different solutions. Then, compare the solutions of the judge model with the agreed-upon evaluations of the people, especially in those situations where it’s difficult to decide between deviating from the standard answer and manual verification.
 
-## Choosing an evaluation metric {#53-eval-metrics data-toc-label="Choosing an evaluation metric"}
+## Choosing a metric for evaluating responses {#53-eval-metrics data-toc-label="Response quality metrics"}
 
 | Task | Metric | What it measures |
 | --- | --- | --- |
-| Classification | Accuracy, precision, recall, F1 | Fraction of correct labels, fraction of positive predictions that are correct, fraction of actual positives found, and the harmonic mean of precision and recall. [Worked example with 100 reviews](#48-safety-filter-content-moderation) |
-| Extraction | Exact match, token F1 | Exact agreement or token overlap with a reference |
-| Summarization | ROUGE-L, BERTScore | ROUGE-L uses the longest common subsequence. BERTScore compares contextual token representations. |
-| Code generation | pass@k | Estimated probability that at least one of k solutions to a task passes all its tests |
-| Open-ended questions | LLM-as-a-judge with a rubric | A model’s assessment against stated criteria |
-| Expert assessment | Human evaluation | People’s ratings using agreed instructions |
+| Classification | Accuracy, precision, recall, F1 | The proportion of correct labels, the accuracy of positive predictions, the completeness and harmonic mean of precision and recall. [Calculation based on 100 reviews](#48-safety-filter-content-moderation) |
+| Data extraction | Exact match and token-level F1 | Exact Match checks whether the entire extracted text matches the reference standard. F1, for tokens, indicates how many tokens matched, and how many were incorrect or missing. |
+| Summarization | ROUGE-L, BERTScore | ROUGE-L uses the most common sub-sequences. BERTScore compares the contextual representations of tokens. |
+| Code generation | pass@k | Estimating the probability that at least one of the k solutions to the problem will pass all of its tests |
+| Open-ended questions | LLM judge with a rubric | A model scores the response against specified criteria |
+| Expert review | Human evaluation | Human reviewers follow agreed guidelines |
 
-Suppose five solutions were generated for one task. Two passed all tests and three failed. There are ten possible pairs of distinct solutions, and only three contain two failures. The pass@2 estimate is `1 − 3/10 = 0.7`. In general, with n attempts, c successes, and n ≥ k, use `1 − C(n−c, k)/C(n, k)`, treating the numerator as zero when n−c < k. Average the estimates across tasks. [HumanEval metric](https://arxiv.org/abs/2107.03374)
+**F1 for a single class.** In §48, the filter detected 8 violations (TP), blocked 4 legitimate reviews (FP) and missed 2 violations (FN). For the “violation” class, precision is `8/12` and recall is `8/10`. You can calculate their harmonic mean directly from the confusion matrix.
 
-Use human review where an error is costly, the reference answer is disputed, or an automated check covers only part of the task. A validator often suffices for format. For tone or grounding in a source, decide in advance which cases people will review and which rubric they will use.
+`F1 = 2 × TP / (2 × TP + FP + FN) = 16 / (16 + 4 + 2) ≈ 72.7%`.
 
-Keep the [prompt revision](#58-prompt-versioning){.term-link} with the evaluation results so you can return to the exact wording you tested.
+According to the formula, it can be seen that both unnecessary blocking and omitted violations increase the denominator. If the consequences of these errors vary significantly for your task, then when choosing a model, consider each type of error separately.
+
+Let’s say that the model has generated five solutions to a problem. Two of these solutions passed all the tests, while three of them contained errors in their calculations. If we choose two different solutions from these ten pairs, then there are only three pairs that consist of two unsuccessful solutions. The score for pass@2 is equal to `1 − 3/10 = 0.7`. In general, for n solutions and c successes, the score is given by `1 − C(n−c, k)/C(n, k)`, where the numerator is taken to be zero when n−c < k. For a set of problems, the scores are averaged over each problem. [HumanEval metric](https://arxiv.org/abs/2107.03374)
+
+Involve people where the cost of making mistakes is high, where standards are subjective, or where automatic verification only covers a portion of the results. For verifying the format, a validator is often sufficient. For the tone of the response and for referring to sources, determine in advance which cases need to be verified manually and by which category they fall under.
+
+Keep [the prompt version](#58-prompt-versioning){.term-link} along with the evaluation results, so that we can return to the verified formulation at any time.
 
 ---
 
-## Calibrating confidence and deferring to a person {#calibration-abstention}
+## Checking classifier calibration and deciding when to ask a human {#calibration-abstention}
 
-A classifier returns `{"label":"allow","confidence":0.95}`, and the schema accepts it. What does 0.95 mean? Before interpreting the score as the probability of a correct decision, compare scores like it with observed accuracy on separate labeled data. This tests **calibration**. A score can also be derived from label logprobs. [Next-token probability](#20-token-probability-log-probability) describes text continuation. Its relationship to decision correctness must be measured empirically.
+Suppose a classifier returns `{"label":"allow","confidence":0.95}`. The field passes schema validation. What does 0.95 mean? Before you treat it as the probability of a correct decision, compare scores in that range with the fraction of correct decisions on a separate labeled dataset. This checks **calibration**. You could also derive a score from the logprobs of the labels. [Next-token probability](#20-token-probability-log-probability) tells you how likely a continuation is. To see how well the score predicts correctness, you need empirical evidence.
 
-Here is an illustrative tuning set of 100 tickets. Each row groups cases for which the model gave the indicated score.
+The table shows the conditional results of the classification of 100 requests. The requests are grouped according to the value of `confidence` returned by the model. Based on this information, we will determine the threshold of confidence at which the application will automatically accept a response.
 
-| Score | Tickets | Correct labels | Observed fraction correct |
+| Score | Requests | Correct labels | Observed accuracy |
 | ---: | ---: | ---: | ---: |
 | 0.60 | 30 | 18 | 60% |
 | 0.85 | 40 | 32 | 80% |
 | 0.95 | 30 | 28 | 93.3% |
 
-A simple policy accepts a label automatically at or above a threshold and sends the rest for human review (*abstention*). **Coverage** is the fraction of all cases decided automatically. **Risk among accepted cases** is the error rate within those automatic decisions.
+If the model’s confidence score is not lower than the selected threshold, the application will automatically assign a label to the request. In other cases, the application will refrain from making a decision and will send the request for manual review (*abstention*). **Coverage** refers to the proportion of all requests that are resolved automatically.**Risk among those resolved** refers to the proportion of errors among those resolutions.
+
+To see where the first row of the next table comes from, set the threshold to 0.85. Both groups now qualify for automatic decisions. The group with a score of 0.85 has `40 − 32 = 8` errors. The group with a score of 0.95 has `30 − 28 = 2`. The system handles 70 of the 100 requests automatically. To estimate risk, divide the number of errors by those 70 automatic decisions.
 
 | Threshold | Coverage | Errors among accepted cases | Sent for review |
 | ---: | ---: | ---: | ---: |
 | 0.85 | 70/100 = 70% | 10/70 ≈ 14.3% | 30 |
 | 0.95 | 30/100 = 30% | 2/30 ≈ 6.7% | 70 |
 
-If a false approval is especially costly, count it separately among automatic approvals. Choose the threshold based on acceptable risk and human review capacity. Fix it and confirm the result on a held-out test. Rates in small groups are noisy. Recheck calibration when the model or audience changes. [Probability calibration](https://proceedings.mlr.press/v70/guo17a.html), [selective prediction under domain shift](https://aclanthology.org/2020.acl-main.503/)
+If false positives are particularly expensive, consider counting such errors separately among automatic errors. Determine a threshold, taking into account the acceptable risk and how many requests a person can handle before making a mistake. Set this threshold and confirm the result using a delayed test. In a small group, even one error can significantly affect the results (for example, by 5 percentage points in a group of 20 requests). After changing the model or the audience, it’s necessary to measure the calibration again. [Calibration of probabilities](https://proceedings.mlr.press/v70/guo17a.html), [Selective responses when changing domains](https://aclanthology.org/2020.acl-main.503/)
 
 !!! analogy "Everyday analogy"
-    **Deciding when to paint a fence.** A forecast gives a 90% chance of dry weather. To judge that number, ask how many out of a hundred comparable days actually stayed dry. Painting only on days with the most confident forecasts postpones more work. The fraction of days you pick up a brush resembles coverage. The fraction of those paint jobs ruined by rain resembles risk.
+    **Choosing when to paint a fence.** The forecast gives a 90% chance of dry weather. To see what that prediction is worth, look at 100 days with the same forecast. How many actually stayed dry? If you only paint when the chance of dry weather is very high, you’ll postpone the job more often. The fraction of days you go ahead corresponds to coverage. The fraction of those painting days when rain ruins your work corresponds to risk.
 
 ---

@@ -1,0 +1,28 @@
+{
+  "review-depth": {
+    "options": [
+      "Remove the file from the comparison, and check the similarity rate with other files",
+      "Determine the cause of the discrepancy and the requirement for the missing date",
+      "Recheck the client’s response with a clearly filled-in today’s date",
+      "Check the client’s behavior when there is no date field present"
+    ],
+    "questions": [
+      {
+        "prompt": "The change involves 900 lines of API client code. After re-generation, exactly one line differs. This line contains the date when the field was missing. What two actions are needed before accepting the result?",
+        "answers": [1, 3],
+        "explanation": "One manual change can alter the processing of all previous responses. Identify the basis for this change, and reproduce the situation where the substitution works."
+      },
+      {
+        "prompt": "The agent changed one line of the selection script for the deletion operation. The developer checked the syntax. What depth of review should be chosen, when it’s difficult to undo an incorrect deletion?",
+        "options": [
+          "Review several of the first few suitable entries and compare the time taken by the script",
+          "Compare the total number of entries selected with the author’s evaluation",
+          "Analyze the conditions, check the composition of the sample and the method of restoration",
+          "Test the operation without errors on copies where all entries meet the deletion criteria"
+        ],
+        "answers": [2],
+        "explanation": "The number of lines in the editing process doesn’t accurately reflect the consequences. Two samples of the same size can contain different entries. Ensure that the data that cannot be deleted is properly preserved."
+      }
+    ]
+  }
+}
