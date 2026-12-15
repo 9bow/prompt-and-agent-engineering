@@ -1,82 +1,88 @@
-# 2. Parámetros básicos de muestreo {#2-sampling}
+# 2. Parámetros principales de muestreo {#2-sampling}
 
-## 2.1 Temperatura {#21-temperature}
+## 2.1 El papel de la temperatura en la selección de tokens {#21-temperature}
 
 | Parámetro | Tipo | Rango | Efecto |
 | --- | --- | --- | --- |
-| `temperature` | float | 0.0–2.0+ | Escala [logits](#logits){.term-link} antes de la selección del token |
+| `temperature` | float | 0.0 – 2.0+ | Ajusta la escala de los [logits](#logits){.term-link} antes de elegir el token. |
 
-### Fórmula {#_2}
+### Cómo modifica la temperatura los logits {#_2}
+
+Para una temperatura positiva `T`, el decodificador divide el logit de cada token por `T` antes de calcular las probabilidades. En la fórmula, `logits[i]` representa la puntuación del token en el índice `i`, y `temperature` es el valor de `T`.
 
 ```
 logits[i] = logits[i] / temperature
 ```
 
-La fórmula se aplica a T > 0. A medida que disminuye T, la masa de probabilidad sobre un conjunto fijo de candidatos se concentra cerca del máximo. En T = 0, llama.cpp utiliza la selección voraz. En T > 1, la distribución es más plana que en T = 1.
+Por ejemplo, cuando T = 0.5, los tokens 3 y 2 se transformarán en 6 y 4 respectivamente. La diferencia entre las puntuaciones aumenta de 1 a 2. Cuanto menor sea la temperatura positiva, mayor será la ventaja para los tokens con las puntuaciones más altas. Aquí estamos comparando el mismo conjunto de candidatos. Cuando T = 0, llama.cpp utiliza una selección voraz. Cuando T > 1, la distribución se vuelve más uniforme en comparación con cuando T = 1.
 
-### Comportamiento {#_3}
+### Cómo afecta la temperatura a las probabilidades de los tokens {#_3}
 
-| Temperatura | Efecto con logits fijo y un conjunto de candidatos fijo |
+| Temperatura | Efecto si los logits y el conjunto de candidatos se mantienen fijos |
 | --- | --- |
-| 0 en el llama.cpp decodificación ordinario | Seleccione un máximo |
-| Entre 0 y 1, exclusivo | Aumentar la ventaja de los líderes |
-| 1 | Conservar las proporciones de probabilidad originales |
-| Por encima de 1 | Reducir las diferencias |
+| 0 en el modo estándar de llama.cpp | Decodificación voraz. Se elige el token con mayor puntuación. |
+| Entre 0 y 1, exclusivamente. | Los tokens que lideran ganan probabilidad. |
+| 1 | La temperatura mantiene las relaciones originales de probabilidades. |
+| Más de 1 | Las diferencias se reducen. |
 
-Elija la configuración para la clasificación, traducción o conversación abierta utilizando ejemplos de esa tarea. Si solo se permite un token, ajustar la temperatura no puede cambiar la elección.
+El valor de la temperatura para la clasificación, la traducción o el diálogo gratuito se determina basándose en ejemplos del problema. Cambiar la temperatura cuando solo existe un token válido es algo inútil.
 
-## 2.2 Top-K {#22-top-k}
+## 2.2 Top-K - filtro por posición en la clasificación {#22-top-k}
 
-| Parámetro | Tipo | Valor predeterminado | Desactivar con |
+| Parámetro | Tipo | Valor por defecto | Cómo desactivarlo |
 | --- | --- | --- | --- |
 | `top_k` | int | 40 | 0 o -1 |
 
-Con k positivo, el filtro retiene a lo sumo k candidatos disponibles. No puede restaurar tokens ya excluidos.
+Si k es positivo, el filtro top-K conserva únicamente los k tokens con mayor puntuación entre los candidatos disponibles. No recupera los que se descartaron en etapas anteriores.
 
 | top_k | Comportamiento |
 | --- | --- |
-| 1 | Estricta [elección voraz](#greedy-sampling){.term-link} (argmax) |
-| 10–40 | [Muestra](#sampling){.term-link} de una preselección de tamaño moderado |
-| 100+ | Permitir hasta k candidatos. El grado de restricción depende de la distribución y el vocabulario. |
+| 1 | [Decodificación voraz](#greedy-sampling){.term-link} estricta (equivale a argmax) |
+| 10–40 | [Muestreo](#sampling){.term-link} con un número moderado de candidatos |
+| 100+ | Se conservan como máximo K candidatos. Cuánto limita esto la selección depende del vocabulario y de la distribución de probabilidad. |
 | 0 | Desactivado |
 
-> **En la práctica.** Top-K ignora la forma de la distribución. La misma k puede retener casi toda la masa de probabilidad de una distribución agudamente pico o sólo una pequeña fracción de una plana. Comparación de [Min-P](#24-min-p){.term-link} y [Top-P](#23-top-p-nucleus-sampling){.term-link}.
+> **Nota:** Top-K es un filtro simple, pero rudimentario. No tiene en cuenta el patrón de distribución de los datos. El mismo valor de k puede hacer que casi toda la masa de probabilidad se asigne a un único punto durante un pico, mientras que solo una pequeña parte de la masa de probabilidad se asigne a áreas con una distribución plana. Para comparar, puedes probar [Min-P](#24-min-p){.term-link} o [Top-P](#23-top-p-nucleus-sampling){.term-link}.
 
 ---
 
-## 2.3 Top-P (muestreo por núcleo) {#23-top-p-nucleus-sampling}
+## 2.3 Top-P - filtro por probabilidad acumulada (muestreo de núcleo) {#23-top-p-nucleus-sampling}
 
-| Parámetro | Tipo | Valor predeterminado | Desactivar con |
+| Parámetro | Tipo | Valor por defecto | Cómo desactivarlo |
 | --- | --- | --- | --- |
-| `top_p` | flotar (0-1) | 0.95 | 1.0 |
+| `top_p` | float (0–1) | 0.95 | 1.0 |
 
-Ordena los tokens por probabilidad descendente y conserva la **el conjunto principal más pequeño** cuya probabilidad acumulativa alcanza o excede a `p`. Enmascara el resto.
+Para aplicar el método top-P, ordena los tokens en orden descendente según la probabilidad. Comenzando desde el topo, añade las probabilidades hasta que el total acumulado alcance o supere el valor `p`. **Guarda el token que lleva el total al umbral o más allá**, junto con todos los tokens que vienen antes de él. Descarta los demás.
+
+Supongamos que tres tokens tienen probabilidades de 0.6, 0.3 y 0.1, respectivamente. Con `top_p = 0.8`, el token con la mayor probabilidad no alcanza el umbral necesario. Al agregar el segundo token, la probabilidad total es `0.6 + 0.3 = 0.9`. Se mantienen ambos tokens, aunque su probabilidad combinada excede 0.8. Podemos descartar el tercer token.
 
 | top_p | Efecto |
 | --- | --- |
-| 1.0 | Deja el conjunto actual intacto |
-| 0.9–0.95 | Cubrir al menos 90-95% de la masa de probabilidad actual |
-| 0.5–0.8 | Restringir las continuaciones disponibles |
-| &lt;0.5 | Filtrar agresivamente |
+| 1.0 | Top-P mantiene el conjunto actual intacto. |
+| 0.9–0.95 | Se conservan suficientes tokens para alcanzar el 90–95 % de la probabilidad total, según el umbral elegido. |
+| 0.5–0.8 | Salida limitada |
+| &lt;0.5 | Filtrado agresivo |
 
-### Comparación de Top-P y Top-K {#top-p-vs-top-k}
+### Cómo limitan top-P y top-K el conjunto de candidatos {#top-p-vs-top-k}
 
-En top_p = 0.9, un líder con probabilidad 0.95 despeja el umbral por sí mismo. Una distribución plana puede requerir muchas tokens. Esto supone un tamaño de conjunto mínimo de uno. Por el contrario, top-K positivo establece un límite superior en el recuento de candidatos.
+Si top_p = 0.9 y el token más probable tiene una probabilidad de 0.95, él solo alcanza el umbral. Con una distribución uniforme harán falta más tokens. Aquí suponemos que se permite conservar un único token. Con top-K y un valor positivo de K se conservan como máximo K candidatos.
 
 !!! analogy "Analogía cotidiana"
-    Para preseleccionar las solicitudes por votos, puede reservar cinco lugares o tomar tantos líderes como sea necesario para cubrir al menos 90% de los votos. Solo la primera regla te indica el número máximo de plazas con antelación.
+    Imagina que ordenas a los candidatos por número de votos. Puedes elegir a los cinco primeros o ir añadiéndolos por orden hasta que juntos sumen al menos el 90 % de los votos. En el segundo caso, no sabes de antemano cuántos saldrán elegidos.
 
 ---
 
-## 2.4 Min-P {#24-min-p}
+## 2.4 Min-P - filtro en función del token más probable {#24-min-p}
 
-| Parámetro | Tipo | Valor predeterminado | Desactivar con |
+| Parámetro | Tipo | Valor por defecto | Cómo desactivarlo |
 | --- | --- | --- | --- |
-| `min_p` | flotar (0-1) | 0.05 | 0.0 |
+| `min_p` | float (0–1) | 0.05 | 0.0 |
 
-Min-P considera los candidatos dejados por filtros anteriores. Mantiene tokens cuya probabilidad es al menos `min_p` veces la probabilidad más alta en ese conjunto.
+Min-P toma los candidatos que han pasado los filtros anteriores. Multiplica la probabilidad más alta de ese conjunto por `min_p` y conserva los tokens cuya probabilidad sea igual o superior al resultado.
 
-### Fórmula {#_4}
+### Cómo calcular el umbral de min-P {#_4}
+
+Aquí `candidates` contiene los tokens que sobrevivieron a los filtros anteriores. `P(t)` es la probabilidad de `t` dentro de este conjunto. Min-P multiplica la probabilidad más grande por `min_p`. El resultado, `threshold`, es la probabilidad mínima de que un token necesite permanecer en el conjunto.
 
 ```
 threshold = min_p * max(P(t) for t in candidates)
@@ -84,20 +90,22 @@ candidates = [t for t in candidates if P(t) >= threshold]
 ```
 
 !!! analogy "Analogía cotidiana"
-    Un concurso admite entradas que obtuvieron al menos la mitad de los puntos del ganador. Si el ganador anotó 80, el límite es 40. Si el ganador obtuvo 60, 30 es suficiente. Min-P también mueve su umbral con el líder.
+    Imagina un concurso en el que pasan de ronda las obras que logran al menos la mitad de la puntuación máxima obtenida. Si la mejor obra consigue 80 puntos, hacen falta 40. Si consigue 60, bastan 30. El umbral de min-P también cambia con el valor máximo observado.
 
-### Comportamiento {#_5}
+### Qué tokens superan los distintos umbrales de min-P {#_5}
+
+El valor de `min_p` fija qué fracción de la probabilidad máxima debe alcanzar cada token para pasar el filtro. Con el mismo ajuste, el número de tokens que pasan depende de lo cerca que estén sus probabilidades de la máxima.
 
 | min_p | Efecto |
 | --- | --- |
 | 0.0 | Desactivado |
-| 0.01–0.05 | Filtrado de luz de candidatos de baja probabilidad |
-| 0.05–0.1 | El punto de corte es 5-10% de la probabilidad del líder. |
-| 0.1–0.3 | Filtrado más agresivo |
-| &gt;0.5 | En `min_p = 0.7`, los tokens necesitan al menos 70% de la probabilidad del líder. Muchos pueden calificar cuando los puntajes están cerca. |
+| 0.01–0.05 | Filtrado del ruido ligero |
+| 0.05–0.1 | El umbral equivale a entre el 5 % y el 10 % de la probabilidad máxima. |
+| 0.1–0.3 | Filtrado agresivo |
+| &gt;0.5 | Con `min_p = 0.7`, se conservan los tokens cuya probabilidad alcanza al menos el 70 % de la máxima. Si las probabilidades son muy similares, pueden pasar muchos tokens. |
 
-> **Ejemplo.** En `min_p = 0.1`, una probabilidad líder de 0.6 da un corte de 0.06. Con la misma configuración y un líder en 0.2, el punto de corte es 0.02.
+> **Ejemplo.** Con `min_p = 0.1`, si la probabilidad más alta es 0.6, el umbral es 0.06. Si la más alta es 0.2, el mismo ajuste da un umbral de 0.02.
 
 ---
 
-Para otros métodos de selección, véase [referencia de muestreadores adicionales](#additional-samplers).
+Si está configurando otro método de selección, consulta la [Guía de Referencia Adicional](#additional-samplers).

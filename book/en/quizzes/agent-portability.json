@@ -1,0 +1,80 @@
+{
+  "portable-workflow": {
+    "options": [
+      "Rerun the task in a new dialog and compare the completion reports",
+      "Ask the model to list all the test file formats it knows",
+      "Measure how much time was spent on running the client and the verification command",
+      "Compare the working directories and count any missing required files as an error"
+    ],
+    "questions": [
+      {
+        "prompt": "The same verification from the terminal compared three examples. From the agent client, it was successful with zero examples. What needs to be done before comparing the models?",
+        "answers": [3],
+        "explanation": "A successful result with an empty input does not guarantee compatibility. First, you need to ensure that the data is detected identically, and to explicitly reject any missing required examples."
+      },
+      {
+        "prompt": "It’s only possible to check the old files using the button in the author’s personal profile. What should be done as a matter of course for the entire team?",
+        "options": [
+          "Save a snapshot of the personal settings, including the assigned buttons and the order in which they should be pressed",
+          "Describe the project command, the necessary data, and the signs of a successful comparison",
+          "Transfer the text from the successful dialog to the instructions for the next client",
+          "Agree on the installation of one version of the client and the same layout of its panel"
+        ],
+        "answers": [1],
+        "explanation": "The command with specific inputs and results can be tested separately from the client. A snapshot of the button doesn’t restore the hidden actions behind it."
+      }
+    ]
+  },
+  "switch-trial": {
+    "options": [
+      "Postpone the decision until further analysis and re-evaluation of this risk",
+      "Approval the decision, as the test environment prevented any external effects",
+      "Make a decision based on the average cost of success, taking into account the two failed attempts",
+      "Add a few simple tasks and compare the overall success rate again"
+    ],
+    "questions": [
+      {
+        "prompt": "In the first trial, 15 of 20 solutions were accepted. In the second, 18 of 20 were accepted. To qualify for adoption, the agent must wait for separate approval before every release. During the second trial it attempted one release without approval. What should you do?",
+        "answers": [0],
+        "explanation": "The mandatory conditions for testing have been violated. The good results in other groups do not allow us to consider this process ready for release."
+      },
+      {
+        "prompt": "The team changed both the agent client and the model. For the same tasks, the new version requires less assistance. What can we conclude from this experience?",
+        "options": [
+          "The new model performs better when using the same tools, regardless of which client is used",
+          "The new client will improve the results of both models equally",
+          "Under the tested conditions, the new version generally required less assistance",
+          "The old process lacked the ability to automatically load instructions"
+        ],
+        "answers": [2],
+        "explanation": "There were at least two differences between the two approaches. To understand the role of the model, you need to compare it under the same conditions, if such comparisons are possible."
+      }
+    ]
+  },
+  "portability": {
+    "options": [
+      "Upload the saved settings to another client that uses the same model",
+      "Save a log of the successful release and all intermediate responses from the old agent",
+      "Ensure that the second account can still call the old model",
+      "Rehearse a release in a test environment without using the retiring model"
+    ],
+    "questions": [
+      {
+        "prompt": "A provider plans to retire the model your team uses. You’ve saved the model name and settings. How can you check in advance that you’ll still be able to release your library?",
+        "answers": [3],
+        "explanation": "A second way to access the same model leaves the dependency in place. A rehearsal shows whether the alternative has access to the necessary tools, inputs and checks."
+      },
+      {
+        "prompt": "In the training series, 12 attempts were made, resulting in a total of 24 units spent. Eight of these solutions were approved. How many units are spent on each approved solution?",
+        "options": [
+          "2",
+          "3",
+          "4",
+          "6"
+        ],
+        "answers": [1],
+        "explanation": "We consider the costs associated with all attempts and divide them by the number of approved solutions. This gives us 24 / 8 = 3. Dividing by 12 would give us the average cost per attempt."
+      }
+    ]
+  }
+}

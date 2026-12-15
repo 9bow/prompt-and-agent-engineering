@@ -1,0 +1,80 @@
+{
+  "mentoring-steps": {
+    "options": [
+      "Prepare an empty test form and wait for the values suggested by the student",
+      "List the values at both boundaries, and ask the student to run the checks",
+      "Generate a complete set of checks, and remove the expected results from them",
+      "Choose the most indicative incorrect input, and ask the student to find a solution to it"
+    ],
+    "questions": [
+      {
+        "prompt": "The mentor wants to teach his colleague how to choose the boundary values for checking the range of 0 to 24 inclusive. What should be assigned to the agent so that this decision can be kept by the student?",
+        "answers": [0],
+        "explanation": "Choosing the input values and predicting the result are different actions. In this exercise, the student chooses the inputs themselves, while the agent prepares the environment for the checks."
+      },
+      {
+        "prompt": "The form has entered a value of zero. The student doesn’t yet know whether the form or the server rejects it. What kind of hints can help the student choose the appropriate section to investigate?",
+        "options": [
+          "“Compare the two checks for values in the server-side processing.”",
+          "“Find the condition that considers zero to be empty when sending it.”",
+          "“How can we determine whether a request has been sent and what was included in that request?”",
+          "“Replace the field check in the form, and see if the error disappears.”"
+        ],
+        "answers": [2],
+        "explanation": "Observing the boundary between the client and the server can help determine the direction of the search. The other hints generally suggest one of the reasons for choosing a particular approach."
+      }
+    ]
+  },
+  "mentoring-assessment": {
+    "options": [
+      "Forming a value in the input field",
+      "Transferring the value from the form to the request",
+      "Writing the value into the configuration table",
+      "Choosing a delay within the background task"
+    ],
+    "questions": [
+      {
+        "prompt": "When 0 minutes is entered, the request contains 0. The server stores 0 as well. The background task reads 0, but it still selects 15 minutes. What should the instructor ask the student to investigate further?",
+        "answers": [3],
+        "explanation": "The first known deviation occurs after reading the stored value. There’s no reason to repeat the correction in the form, similar to the previous defect."
+      },
+      {
+        "prompt": "A zero delay means an immediate submission. An empty field indicates a delay in the command’s execution. How can we distinguish between a correct correction and the option “any empty value is considered zero”?",
+        "options": [
+          "Check whether the value becomes zero before and after changing the command delay from 15 to 30 minutes",
+          "Check whether an empty field is returned when there is a 30-minute delay in command execution",
+          "Specify 30 minutes explicitly and check the result when there is a 15-minute delay in command execution",
+          "Make sure that the interface retains the entered zero value after reopening it"
+        ],
+        "answers": [1],
+        "explanation": "On a clearly defined zero value, both options may work the same way. However, an empty field is returned when there isn’t a zero value, and different predictions are given for this situation."
+      }
+    ]
+  },
+  "mentoring": {
+    "options": [
+      "Show the same defect on other data and provide a prepared order of checks",
+      "Explain why the correction suggested by the mentor eliminated the original defect",
+      "Provide the same symptom with a new cause, and ask where to start",
+      "Ask the student to restore the corrected code from memory, without using an editor"
+    ],
+    "questions": [
+      {
+        "prompt": "The student confidently recites the analysis of the defect. What’s the best next task to test the ability to apply the investigation method independently?",
+        "answers": [2],
+        "explanation": "The new cause requires checking the hypothesis and changing the plan based on the results. Recounting the old correction can be accurate without this skill."
+      },
+      {
+        "prompt": "In the last lesson, the student found the error himself. But after fixing it, he forgot to check the old behavior again. What kind of agreement will show his progress for the next task?",
+        "options": [
+          "The student will justify his choice to check the old behavior",
+          "The student will limit the number of times the agent is called during the completion of the task in advance",
+          "The mentor will provide a set of old scripts and measure the duration of their execution",
+          "The agent will create a check for the old behavior, and the student will compare two versions of the code"
+        ],
+        "answers": [0],
+        "explanation": "It’s worth leaving the solution for the student, which required help before. The number of calls and the execution speed don’t show which case he would choose himself."
+      }
+    ]
+  }
+}

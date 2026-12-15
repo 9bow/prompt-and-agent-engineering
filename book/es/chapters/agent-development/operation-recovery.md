@@ -1,18 +1,37 @@
-# Cuando la ejecución se interrumpe antes de recibir la respuesta {#agent-recovery}
+# Cómo averiguar el resultado de una operación tras perder la conexión {#agent-recovery}
 
-En la [registro de tareas](#agent-work-journal) se encontró el comando y se repitió la búsqueda de pedidos. Ahora considere una petición diferente. Un cliente quiere que su paquete se mantenga por más tiempo, y el operador autoriza la creación de una incidencia. Su agente envía la solicitud y pierde la conexión. El registro muestra que fue enviado pero no contiene ningún número incidencia. Pedir a otro agente que “termine el trabajo” podría crear un segundo incidencia. ¿Cómo saber qué le pasó a la primera?
+!!! principle "Principio de ingeniería"
+    Un agente puede perder la respuesta a una solicitud de creación, después de que el servicio ya haya guardado el objeto. **Antes de enviar la solicitud, anota la clave de operación y los parámetros utilizados. En caso de fallo, busca el resultado utilizando la clave original, si el servicio lo permite.** Repetir la solicitud con una nueva clave puede causar la creación de un duplicado.
 
-El contexto del modelo contiene lo que el agente vio en el paso actual. El registro Markdown le dice a usted y a un nuevo agente por qué el operador solicitó una extensión. Para comprobar el resultado con el servicio, el programa necesita **estado de operación duradero**: la clave, los parámetros y la última confirmación. Guarde la clave antes de enviarla y manténgala accesible en algún lugar después de reiniciarla. El ejemplo utiliza un archivo de base de datos. Si el directorio de trabajo puede desaparecer junto con el proceso, mantenga el estado fuera de él. [Cómo funcionan las claves de idempotencia](#tool-idempotency)
+Imagina que la versión nocturna falla. Un ingeniero pide a un agente que abra una incidencia de soporte. El cliente envía la solicitud, pero la solicitud no se procesa a tiempo. El [registro de trabajo del agente](#agent-work-journal) describe el error y indica que la solicitud fue enviada, pero no hay número de incidencia asociado. Es posible que el servicio ya haya creado una incidencia, que todavía esté procesando la solicitud, o que nunca haya recibido esa solicitud.
 
-En el primer ejercicio, el servicio creó incidencia `T17`. El `X` marca la respuesta perdida. Si el servicio no puede confirmar la creación durante la búsqueda, el resultado sigue siendo desconocido.
+**Lo que se debe conservar entre las diferentes ejecuciones.** Utiliza el registro de trabajo en formato Markdown para describir las operaciones y cómo verificarlas. La aplicación también necesita un registro de operaciones que permanezca intacto después de un reinicio. Registra el ID de la tarea, la clave de la operación, los parámetros acordados (proyecto, número de construcción y descripción del error), así como la confirmación más reciente proveniente del servicio. Si el directorio de trabajo del agente desaparece al final de la sesión, guárdese el registro de operaciones en otro lugar.
 
-```{.text .ascii-diagram role="img" aria-label="El cliente guarda op-42 antes de enviar la solicitud. El servicio crea T17 y la respuesta se pierde. Tras reiniciarse, el cliente consulta la misma clave y guarda la confirmación."}
-Cliente               Servicio
+**Qué pedirle al siguiente agente.** Averigua cómo reconoce el servicio las solicitudes repetidas, dónde se consulta el resultado y cuánto tiempo conserva la asociación entre la clave y la incidencia. Una [clave de idempotencia](#tool-idempotency) solo sirve si el servicio trata las solicitudes repetidas con la misma clave como una sola operación.
+
+**Qué hacer si se agota el tiempo de espera.** Busca el resultado con la clave de la operación. Aplica la primera fila de la tabla que corresponda a lo que sabes. Cada vez que recibas información nueva, vuelve a leer la tabla desde el principio.
+
+| Lo que sabes después del fracaso | Acción siguiente |
+| --- | --- |
+| El servicio confirma que creó la incidencia, y que los parámetros coinciden con los requisitos necesarios. | Guarda el número de incidencia asignado en el registro de la aplicación. La recuperación está completada. |
+| Los parámetros son diferentes, la garantía ha expirado, se prohíben los intentos de reintento, o no se puede determinar si un reintento es seguro. | Deja de reiniciar automáticamente. Si es posible, lee el historial de servicio sin modificarlo. Indica al ingeniero qué puede verificar. |
+| El servicio todavía está procesando la solicitud, o bien, la verificación del estado está temporalmente indisponible. | Deja el resultado sin resolver. Repite únicamente la verificación del estado, dentro de los límites de tiempo y de esfuerzo establecidos. Lleva el asunto a un ingeniero cuando alcance cualquiera de esos límites. |
+| La conciliación está completada; no se encontró ninguna incidencia. El contrato permite un reintento en este estado. La garantía sigue en vigor y los intentos continúan. | Por favor, reenvíe la solicitud original, utilizando los mismos datos y clave. Verifica el resultado. |
+| Ninguna de las condiciones anteriores aplica, o bien, has alcanzado el límite en los envíos no confirmados. | Registra lo que sabes sobre esa solicitud. Si el resultado es desconocido, indícalo. Deja de enviar solicitudes hasta que un ingeniero decida cómo proceder. |
+
+Supongamos que el servicio de estado no está disponible y que la clave ya ha expirado. Incluso después de que la conectividad vuelva a estar disponible, enviar nuevamente la solicitud con esa clave podría generar un segundo incidencia. Se puede inspeccionar el historial sin tener que escribir en él. Si el servicio ya ha confirmado el número de la incidencia y los parámetros, no hay razón para esperar a que la clave expire.
+
+Al buscar por el título de la incidencia, es posible encontrar errores similares de versiones anteriores. Un resultado vacío no demuestra que la incidencia no existe, especialmente si la indexación de búsquedas está retrasada. Informa exactamente lo que puede confirmar.
+
+En este ejemplo, el servicio creó incidencia `T17`. El `X` marca la respuesta perdida.
+
+```{.text .ascii-diagram role="img" aria-label="El cliente guarda la op-42 antes de enviar la solicitud. El servicio crea un T17, pero la respuesta se pierde. Después de reiniciar, el cliente consulta el resultado utilizando el mismo parámetro y guarda la confirmación obtenida."}
+Cliente                Servicio
   |                       |
   | guardar op-42         |
   |--- crear (op-42) ---->|
   |                       | T17
-  |          X <- resp. --|
+  |          X <-- respuesta -|
   |                       |
   | reiniciar             |
   |--- buscar (op-42) --->|
@@ -20,13 +39,21 @@ Cliente               Servicio
   | guardar T17           |
 ```
 
-## Dos ejecuciones, una sola incidencia {#agent-recovery-exercise}
+## Cómo localizar una incidencia tras reiniciar sin crear un duplicado {#agent-recovery-exercise}
 
-**Antes de empezar.** En un directorio nuevo, ejecute `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"`. Un número de versión confirma que el módulo está disponible. Use un directorio separado para cada escenario para que comience con su propio diario.
+En este ejercicio, un script crea una incidencia relacionada con una construcción fallida. La conexión se interrumpe antes de que la respuesta llegue al cliente. En la próxima ejecución, podrás recuperar el número de la incidencia existente, sin tener que enviar otra solicitud de creación.
 
-La familiaridad con las tablas y transacciones SQLite ayuda con este ejemplo opcional. Guardar `recover_ticket.py` en un directorio nuevo y vacío. Una base de datos SQLite representa el registro de la aplicación, la otra el servicio del contador de recogida. La sesión maneja la solicitud `request-7` para la orden `passage / A-17`, guardando `op-42` como la clave de operación externa. En un sistema real, las solicitudes distintas obtienen claves distintas.
+**Para practicar.** En un directorio vacío, ejecuta `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"`. Un número de versión confirma que el módulo está disponible. Utiliza un directorio separado para cada escenario, de modo que el script no pueda recuperar un registro de `session.db` proveniente de una tentativa anterior.
 
-Este ejemplo corrige los IDs, `request-7`, `op-42` y `T17`. Ninguna de las bases de datos almacena los parámetros del pedido. `INSERT OR IGNORE` evita un inserto duplicado para una clave única, pero no comprueba si los parámetros coinciden. En un servicio, guárdelos con la clave y rechace la reutilización con diferentes parámetros.
+Para esta actividad opcional, es útil tener conocimientos sobre las tablas y transacciones de SQLite. Guarda el archivo `recover_ticket.py` en un directorio vacío. Uno de los bases de datos de SQLite representa el registro de las acciones de la aplicación, mientras que el otro sirve como sistema de seguimiento de problemas.
+
+**¿Cómo se relacionan los tres identificadores entre sí?** Supongamos que la aplicación se reinicia después de enviar una solicitud para presentar una incidencia por un fallo en la construcción nocturna.
+
+1. La aplicación conoce el ID de la solicitud, `request-7`. Utiliza ese ID para recuperar la clave de operación `op-42` desde `session.db`. La aplicación guardó esta clave antes de enviar la solicitud.
+2. Con esta clave, la aplicación solicita un resultado del servicio. En nuestro ejemplo, el servicio busca la cadena `op-42` en su base de datos, que se llama `service.db`.
+3. Si la incidencia existe, el servicio devuelve el número asignado: `T17`. La aplicación lo registra junto con la solicitud en `session.db`.
+
+El script usa tres identificadores fijos para mostrar cómo recuperarse tras perder una respuesta. Omite los parámetros de compilación. En producción, asigna una clave distinta a cada tarea nueva. `INSERT OR IGNORE` evita una segunda inserción con la misma clave única, pero no compara los parámetros. Guarda los parámetros junto a la clave en el servidor y rechaza las solicitudes que reutilicen esa clave con parámetros distintos.
 
 ```python
 import argparse
@@ -72,12 +99,21 @@ with session:
 print("El servicio confirmó la incidencia", receipt[0])
 ```
 
-1. Ejecutar `python3 recover_ticket.py send`. El script confirma tanto las transacciones como las salidas con el código ilustrativo 75 donde se pierde la respuesta. Para esta solicitud, `session.db` contiene una clave de operación y un campo de resultado vacío. El incidencia ya existe en el `service.db`.
-2. Ejecute `python3 recover_ticket.py resume` en el mismo directorio. El nuevo proceso lee la clave, pide el resultado al servicio e informa “El servicio confirmó la incidencia T17”. Repita `resume`. El número incidencia sigue siendo el mismo y solo queda una incidencia.
-3. Desde un directorio nuevo y vacío, comience directamente con `resume`, apuntando al mismo script. Esperar “La operación no figura en el registro”. El programa reporta solo una solicitud para la cual tiene una clave guardada. Si la clave existe pero el servicio no puede confirmar el resultado, deje la operación pendiente de reconciliación.
-4. En otro directorio vacío, copie el script e inserte `raise SystemExit(75)` inmediatamente antes de `service = sqlite3.connect("service.db")` en el nivel superior. Ejecutar `send`, quitar la línea insertada, y ejecutar `resume`. Espere “La creación aún no se ha confirmado”, salida 1. El registro ya tiene la clave, pero el servicio no tiene incidencia. La clave por sí sola no puede establecer el éxito.
+1. Ejecuta `python3 recover_ticket.py send`. El script guarda la clave de operación `op-42` en el registro de la aplicación, `session.db`, y crea la incidencia `T17` en la base de datos del servicio, `service.db`. Después termina con el código 75 para simular que se ha perdido la respuesta. El campo del número de incidencia sigue vacío en el registro de la aplicación.
+2. En el mismo directorio, ejecuta `python3 recover_ticket.py resume`. El nuevo proceso lee la clave, consulta el resultado al servicio e imprime «El servicio confirmó la incidencia T17». Vuelve a ejecutar `resume`. Recibirás el mismo número y en el servicio seguirá habiendo una sola incidencia.
+3. El script abre `session.db` y `service.db` con rutas relativas al directorio de trabajo. Entra en otro directorio vacío y ejecuta el mismo script por su ruta absoluta con el argumento `resume`. El programa crea un registro vacío en este directorio y muestra «La operación no figura en el registro». El registro del paso 2 sigue en el directorio anterior. Si la clave existe pero el servicio no puede confirmar el resultado, deja constancia de que la creación de la incidencia sigue sin confirmarse.
+4. Copia el script a otro directorio vacío. Inserta `raise SystemExit(75)` justo antes de `service = sqlite3.connect("service.db")`, sin sangría. Ejecuta `send`, quita la línea que añadiste y ejecuta `resume`. El programa debe mostrar «La creación aún no se ha confirmado.» y devolver el código de salida 1. La clave de operación está en el registro, pero el servicio no ha creado la incidencia. Disponer de la clave no demuestra que la operación haya tenido éxito.
 
-Una vez que tenga la confirmación, agregue “El sistema de registro devolvió T17 para op-42” al registro de recuperación Markdown en `md_protocols/`. Ahora puede darle al operador el número incidencia. Si el cliente también pide más tarde el estado actual del pedido, vuelva a buscarlo utilizando los permisos del operador. Puede haber cambiado desde que se creó la incidencia.
+Tras ejecutar `resume`, comprueba la tabla de incidencias en los dos directorios. Ejecuta el siguiente comando primero en la carpeta del paso 2 y después en la del paso 4.
+
+```sh
+python3 -c "import sqlite3; print(list(sqlite3.connect('service.db').execute('SELECT operation, ticket FROM tickets')))"
+```
+
+Después de la reconciliación exitosa, registra en el registro de recuperación en `md_protocols/` que el servicio confirmó la incidencia `T17` para la operación `op-42`. Si un ingeniero posteriormente pregunta si la versión ahora pasa las pruebas, obtenga el resultado actual del proceso de prueba con los permisos necesarios. El número de la incidencia solo confirma que se creó la incidencia. Es posible que el estado de la versión haya cambiado desde entonces.
 
 !!! analogy "Analogía cotidiana"
-    Un registro se queda sin papel inmediatamente después del pago. El cajero todavía tiene el número de transacción, y el sistema de pago tiene el resultado. El siguiente cajero utiliza el número para verificar el pago e imprimir la confirmación. Una nota que dice "el cliente vino a pagar" explica las circunstancias, pero no establece que el pago haya tenido éxito ni que sea seguro volver a cobrar.
+    Supongamos que pierdes la conexión mientras te registras para un curso, y que no llega ningún correo de confirmación. Antes de ocupar un segundo lugar en el curso, pides al organizador que busque tu primer registro por su número.
+
+!!! result-check "Cómo comprobar el resultado"
+    En el paso 1, el servicio creó una incidencia, pero su respuesta se perdió. En el paso 2, repetir la operación `resume` debería confirmar el mismo número de incidencias. La tabla `tickets` en `service.db` debería contener una fila: `[('op-42', 'T17')]`. En el paso 4, el script se detuvo antes de crear una incidencia en la base de datos del servicio. La tabla sigue vacía (`[]`), por lo que el cliente no puede confirmar la creación de la incidencia.

@@ -1,0 +1,238 @@
+{
+  "improvement-loop": {
+    "options": [
+      "Comparar el número de líneas de código en las dos versiones del formulario",
+      "Determinar qué métodos de codificación utilizan los sistemas que leen el archivo",
+      "Elegir la opción con una tasa de cobertura más alta en las pruebas",
+      "Pedirle a un tercer agente que evalúe la facilidad de uso del formulario"
+    ],
+    "questions": [
+      {
+        "prompt": "Uno de los agentes agregó la opción para elegir el método de codificación. El otro agente lo eliminó por razones de simplicidad. Ahora, el primer agente ofrece la posibilidad de revertir la configuración a su estado original. ¿Cómo se puede resolver esta disputa antes de que se realicen más modificaciones?",
+        "answers": [1],
+        "explanation": "Los requisitos de los programas que leen el archivo ayudarán a determinar si esta elección es necesaria. Sin esta información, la disputa permanecerá abierta."
+      },
+      {
+        "prompt": "Después de recibir la instrucción de «encontrar tres mejoras más», el revisor propuso un nuevo modo de ordenación. ¿Qué tipo de detalles ayudarían a determinar si este modo debería implementarse?",
+        "options": [
+          "¿Cuántos parámetros estarán disponibles para la función de ordenación?",
+          "¿Es posible habilitar este modo a través de la configuración del proyecto?",
+          "¿Qué algoritmo es más rápido cuando se trabaja con cadenas aleatorias?",
+          "¿A quién afecta el orden actual de las filas y en qué tareas importa ese orden?"
+        ],
+        "answers": [3],
+        "explanation": "El problema del usuario aún no está conocido. Discutir el algoritmo y la configuración en esta etapa es prematuro. Primero, necesitamos un escenario en el que el orden actual realmente cause problemas."
+      }
+    ]
+  },
+  "real-constraints": {
+    "options": [
+      "El tamaño de los archivos durante varios trimestres",
+      "El número de funciones presentes en el módulo de procesamiento del informe actual",
+      "La cantidad de datos que el equipo debe procesar",
+      "El tiempo promedio de ejecución para un archivo de 200 filas"
+    ],
+    "questions": [
+      {
+        "prompt": "Un ingeniero está estimando la carga de trabajo para los informes financieros. Los archivos de la semana pasada contenían, como máximo, 200 filas cada uno. Pero los volúmenes al final de cada trimestre pueden diferir. ¿Qué dos factores ayudarían a establecer un límite realista en el número de filas que se pueden manejar?",
+        "answers": [0, 2],
+        "explanation": "Los datos trimestrales muestran un aumento en la carga de trabajo. El límite acordado determina el tamaño máximo del archivo. El tiempo promedio de ejecución para tareas pequeñas no determina el tamaño máximo del archivo."
+      },
+      {
+        "prompt": "El trabajo que se realiza durante la noche termina a las 02:00, en lugar de las 03:00. La siguiente etapa sigue comenzando a las 06:00, y nadie espera el resultado durante la noche. ¿Qué pregunta nos ayuda a evaluar los beneficios prácticos?",
+        "options": [
+          "¿Cuántos minutos antes tendremos información sobre el éxito del trabajo?",
+          "¿Cuántas solicitudes envió el desarrollador al agente para acelerar el proceso?",
+          "¿Se redujo el coste o el riesgo de no cumplir con el plazo establecido a las 06:00?",
+          "¿Cómo ha cambiado el tiempo promedio necesario para completar cada etapa del proceso?"
+        ],
+        "answers": [2],
+        "explanation": "La siguiente etapa comienza a la misma hora. Busquemos ahorros en los costes operativos, o tiempo adicional para superar los retrasos y recuperarse de los fracasos."
+      }
+    ]
+  },
+  "done-criteria": {
+    "options": [
+      "La comprobación ha sido aprobada; el tiempo promedio es de 2.5 segundos",
+      "La comprobación no ha sido aprobada; uno de las ejecuciones duró más de 3 segundos",
+      "La comprobación ha sido aprobada; tres de las ejecuciones duraron menos de 3 segundos",
+      "Aún no se puede determinar si la comprobación es válida o no; es necesario determinar el tiempo mediano con anticipación"
+    ],
+    "questions": [
+      {
+        "prompt": "Con fines de evaluación, es necesario que cada una de las cuatro ejecuciones dure no más de 3 segundos. Los tiempos obtenidos son 2, 2, 2 y 4 segundos. ¿Qué resultado corresponde al estándar acordado?",
+        "answers": [1],
+        "explanation": "Este criterio se aplica a cada ejecución. El tiempo promedio es, de hecho, de 2.5 segundos, pero esto oculta la violación en la cuarta ejecución."
+      },
+      {
+        "prompt": "La función de impresión solo admite una plantilla, la que se acordó, y supera todas las pruebas. El agente propone un módulo para incorporar plantillas en el futuro. ¿Cómo aplicarías el principio YAGNI?",
+        "options": [
+          "Volver al módulo cuando sea necesario integrar nuevas plantillas",
+          "Añadir el módulo ahora, y mantener solo una plantilla visible para el usuario",
+          "Reemplé las comprobaciones existentes con una prueba universal para cualquier plantilla",
+          "Primero, acuerden la estructura interna del módulo, y luego implementenlo"
+        ],
+        "answers": [0],
+        "explanation": "Por ahora, no hay necesidad confirmada de integrar plantillas. Podemos registrar una condición para revisar la solución, manteniendo la implementación existente intacta."
+      }
+    ]
+  },
+  "diminishing-returns": {
+    "options": [
+      "60 minutos",
+      "55 minutos",
+      "35 minutos",
+      "5 minutos"
+    ],
+    "questions": [
+      {
+        "prompt": "El tiempo que se necesitó para crear el informe fue de 18 segundos. Después de la primera edición, el tiempo se redujo a 7 segundos, y después de la segunda edición, a 6 segundos. El informe se ejecuta 300 veces al año. ¿Cuánto del tiempo total previsto se ahorró con la segunda edición?",
+        "answers": [3],
+        "explanation": "La segunda edición redujo el tiempo previsto en 7 - 6 = 1 segundo. Con 300 ejecuciones al año, esto significa un total de 300 segundos, o 5 minutos, en total. Los 60 minutos son el tiempo total ahorrado con ambas ediciones."
+      },
+      {
+        "prompt": "En la versión original, una ejecución tomaba 2.1 segundos. Después de las modificaciones, el tiempo necesario para realizar la ejecución fue de 2.0 segundos. En las iteraciones anteriores, el tiempo variaba entre 1.8 y 2.3 segundos. ¿Qué se debe hacer para confirmar el mejoramiento?",
+        "options": [
+          "Se debe multiplicar la ganancia de 0.1 segundos por el número de solicitudes al año",
+          "Se deben repetir las mediciones para ambas versiones bajo las mismas condiciones",
+          "Se debe comparar los 2.0 segundos con el tiempo de ejecución más lento de la versión original",
+          "Se debe tomar el valor medio del rango original como punto de partida"
+        ],
+        "answers": [1],
+        "explanation": "La diferencia entre las dos ejecuciones puede atribuirse a las fluctuaciones observadas. Para evaluar el efecto, se necesitan conjuntos de mediciones comparables."
+      }
+    ]
+  },
+  "improvement-triage": {
+    "options": [
+      "Incluir ambos cambios en una sola corrección para la búsqueda del número",
+      "Primero, implemente la búsqueda basada en los cuatro dígitos como forma de superar este problema",
+      "Corregir el manejo de los espacios; el resto puede acordarse más adelante",
+      "Posponga ambos cambios hasta que se revisen nuevamente los requisitos para la búsqueda"
+    ],
+    "questions": [
+      {
+        "prompt": "La búsqueda no encuentra un número completo con espacios, aunque esto está permitido según las especificaciones. El agente sugiere también utilizar los últimos cuatro dígitos para la búsqueda. ¿Cómo se deben separar estas frases?",
+        "answers": [2],
+        "explanation": "Un número completo con espacios ya está incluido en el contrato. Buscando basándose en un número parcial, es posible que se encuentren varias coincidencias, lo que podría llevar a nuevos comportamientos."
+      },
+      {
+        "prompt": "Ambas versiones del controlador son iguales para el usuario. ¿Qué evidencia respalda mejor la necesidad de realizar una refactorización adicional?",
+        "options": [
+          "Los cambios realizados en las dos copias de la regla se volvieron inconsistentes durante las actualizaciones",
+          "Varios métodos tienen nombres similares y los mismos argumentos",
+          "Ambos manejar leen el mismo archivo, pero generan informes en formatos diferentes",
+          "El agente sugirió que ambas funciones se movieran a un único módulo común"
+        ],
+        "answers": [0],
+        "explanation": "Los esfuerzos repetidos y las inconsistencias indican que vale la pena considerar los beneficios de tener una regla unificada. Antes de mover las cosas, todavía es necesario asegurarse de que las responsabilidades realmente coincidan."
+      }
+    ]
+  },
+  "quality-gates": {
+    "options": [
+      "Ambas condiciones se han confirmado, ya que el archivo no contiene datos de otros clientes",
+      "El tiempo cumplido con los requisitos. Sin embargo, la separación de los datos todavía necesita ser probada",
+      "Una exportación con un solo cliente no proporciona información sobre el tiempo necesario para el proceso",
+      "La exportación violó los requisitos de separación de datos"
+    ],
+    "questions": [
+      {
+        "prompt": "Los criterios de lanzamiento requieren que la exportación contenga únicamente los datos del cliente actual, y que el proceso se complete en 4 segundos o menos en el conjunto de datos de referencia. En la fase de prueba, el archivo está listo en 2 segundos, pero todos los datos de prueba pertenecen a un único cliente. ¿Qué ha demostrado este proceso de ejecución?",
+        "answers": [1],
+        "explanation": "Con un solo cliente, incluso la exportación de todos los registros produciría el contenido esperado. El proceso de ejecución no ha probado la separación de datos. Tampoco hay evidencia de un fallo en la separación de datos.",
+        "draftRevision": 2
+      },
+      {
+        "prompt": "Uno de los 10 000 cálculos de un informe incumple la regla obligatoria de redondeo. La latencia está por debajo del límite acordado. ¿Qué decisión tomarías al evaluar la entrega?",
+        "options": [
+          "Verificar si el error promedio se encuentra dentro del rango permitido",
+          "Aceptar el resultado, indicando la proporción de cálculos correctos",
+          "Comparar la cantidad total de todos los cálculos",
+          "Corregir este caso antes de la publicación del informe final"
+        ],
+        "answers": [3],
+        "explanation": "La regla de redondeo es obligatoria para cada cálculo. La proporción de resultados correctos y el retraso no anulan la violación confirmada."
+      }
+    ]
+  },
+  "iteration-budget": {
+    "options": [
+      "Enviar el defecto y los resultados de las comprobaciones al ingeniero",
+      "Reintente el primer intento, con un registro detallado del proceso",
+      "Utilizar los intentos restantes para importar otro formato",
+      "Pedirle a otro agente que repita el mismo plan, utilizando el mismo archivo"
+    ],
+    "questions": [
+      {
+        "prompt": "El agente tiene cuatro intentos para corregir el problema relacionado con la importación de CSV. Dos enfoques dieron como resultado el mismo error en un único archivo. Se ha guardado el registro completo; no se han propuesto nuevas hipótesis. Otros formatos no están involucrados en esta tarea. ¿Qué se debe hacer según las reglas para detener el proceso?",
+        "answers": [0],
+        "explanation": "Ya puedes reproducir el fallo. Repetir los mismos pasos sin una hipótesis nueva no aportará más información. Envía al ingeniero el archivo, el registro y los resultados de ambos intentos. Cuatro intentos es el máximo permitido. Puedes detenerte antes."
+      },
+      {
+        "prompt": "El equipo considera que probar una hipótesis a la vez es una forma de iteración. Un agente se encarga de probar dos hipótesis al mismo tiempo, realizando tres pruebas por cada hipótesis. El límite es de cinco iteraciones. Todas las pruebas y revisiones necesarias han sido completadas. ¿Qué se debe escribir en el informe?",
+        "options": [
+          "Se han completado las cinco iteraciones permitidas",
+          "Se han realizado seis iteraciones; el límite se ha superado",
+          "Dos iteraciones fueron suficientes; el trabajo está completado ahora",
+          "Se han realizado dos iteraciones; todavía se necesitan tres iteraciones más"
+        ],
+        "answers": [2],
+        "explanation": "Tres pruebas por una hipótesis se incluyen en una sola iteración. Una aceptación exitosa permite completar el trabajo antes de alcanzar el límite.",
+        "draftRevision": 2
+      }
+    ]
+  },
+  "good-enough-rules": {
+    "options": [
+      "Todas las operaciones deben cumplir con el límite de tiempo para la exportación de informes",
+      "Se debe probar cada escenario con exactamente 500 filas",
+      "Cada tarea debe completarse después de cuatro intentos de aceleración",
+      "Se deben comparar los resultados con los criterios establecidos para cada tarea; se deben indicar cualquier error o comprobación fallida"
+    ],
+    "questions": [
+      {
+        "prompt": "Existe un archivo llamado AGENTS.md, que se utiliza para múltiples aplicaciones. ¿Cuál es la regla general que se aplica en el proceso de configuración general, si las aplicaciones tienen requisitos diferentes en cuanto a la velocidad?",
+        "answers": [3],
+        "explanation": "El orden de prueba es el mismo para todas las aplicaciones. El volumen específico, el umbral de retraso y el presupuesto dependen del script utilizado."
+      },
+      {
+        "prompt": "¿Qué tipo de tarea permitiría que un agente independiente completara la revisión, sin aumentar artificialmente el volumen de trabajo?",
+        "options": [
+          "Enumere cinco mejoras y proporcione un plan para cada una de ellas",
+          "Comparar los resultados con los requisitos establecidos e indique qué aspectos aún necesitan ser verificados",
+          "Identificar al menos un defecto por módulo y evaluar su riesgo",
+          "Cambiar la solución hasta que no se hagan más sugerencias de estilo"
+        ],
+        "answers": [1],
+        "explanation": "El revisor es responsable de verificar las condiciones, pero el número de defectos encontrados es desconocido de antemano. Es posible que no haya ningún incumplimiento en el informe, pero es importante tener una clara comprensión del alcance de la revisión."
+      }
+    ]
+  },
+  "good-enough": {
+    "options": [
+      "Retardar la aceptación hasta que se hayan probado todos los métodos de aceleración",
+      "Aceptar e implementar el servicio de inmediato, ya que existen beneficios medibles",
+      "Aceptar la versión actual y volver a optimizarla cuando la carga aumente",
+      "Incluir un servicio adicional como requisito en esta versión"
+    ],
+    "questions": [
+      {
+        "prompt": "En la versión actual, se han cumplido todos los requisitos necesarios. La nueva modificación reducirá el tiempo de espera en una segunda por cada diez ejecuciones manuales al mes. Sin embargo, también se añadirá un servicio que requerirá mantenimiento. No se han identificado otros beneficios hasta ahora. ¿Cuál es la decisión más razonable en este momento?",
+        "answers": [2],
+        "explanation": "Los diez segundos de tiempo de espera al mes deben compararse con el coste constante del nuevo servicio. En estas condiciones, no es suficiente complicar simplemente la solución existente."
+      },
+      {
+        "prompt": "El agente ha alcanzado su límite de trabajo. La última prueba necesaria no pudo iniciarse debido a que el entorno de prueba no estaba disponible. Las demás comprobaciones no revelaron ningún defecto. ¿Qué dos acciones siguen el principio de «good enough»?",
+        "options": [
+          "Detener los intentos automáticos y guardar la comprobación que pasó",
+          "Considerar que la prueba obligatoria ha sido aprobada, basándose en los resultados de las demás pruebas",
+          "Dejar que el agente continúe trabajando hasta que el entorno de prueba esté disponible, sin modificar el límite de trabajo",
+          "Marque la aceptación como incompleta y especifique qué pruebas necesitan ser revisadas nuevamente"
+        ],
+        "answers": [0, 3],
+        "explanation": "Detener los intentos adicionales y aprobar el lanzamiento son decisiones separadas. Dado que el entorno de prueba no está disponible, una de las condiciones sigue sin verificarse."
+      }
+    ]
+  }
+}

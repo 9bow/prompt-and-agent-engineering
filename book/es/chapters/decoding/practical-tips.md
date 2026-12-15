@@ -1,25 +1,25 @@
-# 13. Consejos prácticos {#13}
+# 13. Consejos prácticos para ajustar la generación de texto {#13}
 
-## 13.1 Configuración mínima {#131}
+## 13.1 Cómo elegir un punto de referencia para un experimento {#131}
 
-Comience con las recomendaciones para su modelo. [Elija un modo de inicio para la tarea](#12-summary) y guardar sus ajustes. Cambiar un parámetro a la vez y repetir las mismas entradas.
+Comienza con las recomendaciones para tu modelo. [Elige un punto de referencia para tu tarea](#12-summary) y guarda los ajustes. Cambia un parámetro a la vez y envía las mismas solicitudes en cada ejecución.
 
-## 13.2 Diagnóstico de problemas {#132}
+## 13.2 Cómo encontrar la causa de una respuesta incorrecta {#132}
 
-| Síntoma | Primer controlo | Un experimento que distingue las causas |
+| Síntoma | ¿Qué debemos verificar primero? | Cómo probar una posible causa |
 | --- | --- | --- |
-| Una frase o párrafo se repite | Busque la repetición en la entrada o ejemplos y verifique la plantilla de chat | En una entrada, compare la línea de base con un cambio con solo una penalización. Compruebe que las repeticiones necesarias sobreviven. |
-| El texto pierde coherencia | Compruebe la plantilla, los datos de origen, la cuantificación y los ajustes de muestreo | Comience con un ejemplo corto y conocido utilizando la plantilla recomendada. Luego varía la temperatura. |
-| JSON corta | Inspeccione la razón de parada, el límite de salida y la integridad del flujo recibido | Guarde la salida sin procesar y la razón de parada. Analizar el objeto completado. |
-| Un campo de respuesta está vacío | ¿La fuente contiene el valor? ¿Permite el esquema una cadena vacía? | Compare dos registros, uno con el valor y otro sin él. |
-| El modelo “olvidó” un hecho | ¿El pasaje alcanzó la entrada real después de la selección y el truncamiento? | Acerca el mismo hecho a la pregunta dentro del mismo límite. Si está ausente de la entrada, fije el conjunto de contexto. |
-| Las respuestas son idénticas | Comprobar el modo voraz, una semilla fija y el número de candidatos válidos | Compare las alternativas permitidas y ejecute los parámetros antes de cambiar el modelo. |
+| Una frase o un párrafo entero se repite una y otra vez. | ¿Aparece la frase repetidamente en el prompt o en las respuestas muestreadas? ¿Coincide el modelo de chat con el modelo de la red? | Compara las respuestas del modelo antes y después de cambiar una de las penalidades por las repeticiones. Verifica si las repeticiones necesarias todavía se mantienen. |
+| El texto pierde coherencia. | Plantilla, datos de entrada, cuantificación y configuraciones de muestreo | Primero, obtenga una respuesta utilizando un ejemplo breve, con el modelo recomendado. Luego, cambia la temperatura. |
+| JSON truncado | Las razones para la terminación, el límite en el número de tokens de respuesta, y la obtención de todas las partes del flujo de datos. | Guarda el texto del modelo antes de que sea procesado por la aplicación, así como la razón por la cual se detuvo el proceso de generación. Verifica si todo el texto se interpreta como JSON. |
+| El campo de respuesta está vacío. | ¿Tiene el campo en el documento original algún significado? Y ¿el esquema permite que se ingrese una cadena vacía? | Proporciona dos documentos que tengan una diferencia: por ejemplo, en el primer documento hay un número de pedido, mientras que en el segundo documento este número se omite. Compara los valores de los campos en las respuestas. |
+| Parece que el modelo ha olvidado un dato. | Después de elegir los documentos y recortar el texto, ¿sigue presente el fragmento en la entrada del modelo? | Si está presente, acércalo a la pregunta sin cambiar el límite de tokens. Si falta, corrige el montaje del contexto. |
+| Las respuestas son idénticas. | Modo de codicia; semilla fija; número de candidatos aceptables | Compara las opciones permitidas y los parámetros necesarios para la ejecución, antes de realizar cualquier cambio en el modelo. |
 
-## 13.3 Comparación pareada sin conexión con un conjunto de datos fijo {#133-ab}
+## 13.3 Cómo comparar configuraciones de generación con las mismas entradas {#133-ab}
 
-1. Preparar [un conjunto de ajuste y un conjunto de prueba separado](#eval-paired-holdout). Incluya casos raros donde los errores importan.
-2. Ejecutar las configuraciones A y B en los mismos registros. Cambie un parámetro, como la temperatura. Mantenga la revisión del modelo, el tiempo de ejecución y otras configuraciones fijas.
-3. Para medir la variabilidad bajo muestreo aleatorio, use el mismo conjunto de valores `seed` para A y B en cada entrada. Por ejemplo, 40 registros independientes y tres semillas dan 120 ejecuciones por configuración. Sólo tiene 40 discos independientes.
-4. Compare la corrección, el formato y la longitud de la respuesta en pares. Mide la variabilidad entre series repetidas de cada entrada. Compruebe su elección final sobre los datos retenidos.
+1. Prepara el [conjunto de herramientas necesarias para la configuración y las pruebas individuales](#eval-paired-holdout). Incluye casos raros con altas tasas de error (por ejemplo, revisiones que contienen datos personales, los cuales no pueden ser publicados).
+2. Compara las configuraciones A y B en el mismo conjunto de solicitudes con el modelo. Por ejemplo, compáralas a partir de un conjunto de reseñas con soluciones conocidas proporcionadas por los moderadores. Cambia un parámetro, como la temperatura. Mantén la versión del modelo, el tiempo de ejecución y todas las demás configuraciones sin cambiarlas.
+3. Para evaluar la variabilidad en un muestreo aleatorio, utiliza el mismo conjunto de `seed` para ambas configuraciones en cada solicitud. Por ejemplo, si se seleccionan 40 reseñas de forma independiente y se utilizan tres valores de `seed`, se obtendrán 120 ejecuciones para cada configuración. El número de reseñas diferentes sigue siendo el mismo: 40.
+4. Para cada solicitud, compara las respuestas en las configuraciones A y B en términos de corrección, formato y longitud. Repite las mismas solicitudes individualmente para medir las variaciones entre las diferentes ejecuciones. Luego, evalúa las configuraciones que haya elegido en las solicitudes que no utilizó para el ajuste del sistema.
 
 ---

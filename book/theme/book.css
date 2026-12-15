@@ -320,7 +320,17 @@ html:has(.book-dialog[open]) {
   border-radius: 4px;
   font: inherit;
 }
-/* The diagrams count each Chinese character as two Latin columns. */
+/* The diagrams count each CJK character as two Latin columns. */
+@font-face {
+  /* Noto Mono uses 920 units per Hangul syllable and 500 per Latin letter. */
+  font-family: "Diagram Hangul";
+  src: local("Noto Sans Mono CJK KR");
+  unicode-range: U+AC00-D7A3;
+  size-adjust: 108.69565%;
+}
+html:lang(ko) .markdown-body pre.ascii-diagram code {
+  font-family: "D2Coding", "Sarasa Mono K", "Diagram Hangul", "Noto Sans Mono CJK KR", monospace;
+}
 html:lang(zh) .markdown-body pre code {
   font-family: "Noto Sans Mono CJK SC", "Sarasa Mono SC", monospace;
 }
@@ -373,6 +383,31 @@ html:lang(zh) .markdown-body pre code {
   }
   [data-path="chapters/fundamentals/introduction.md"] td + td { padding-top: 2px; }
 }
+.markdown-body :is(.principle, .result-check) {
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel);
+  break-inside: avoid;
+}
+.markdown-body :is(.principle, .result-check) > p { margin: 0; }
+.markdown-body .principle > .admonition-title {
+  color: var(--accent-fg);
+  font-size: .85rem;
+  letter-spacing: .04em;
+  margin-bottom: .35rem;
+  text-transform: uppercase;
+}
+.markdown-body .result-check {
+  border: 0;
+  border-inline-start: 3px solid var(--quiz-correct);
+  border-radius: 0;
+  padding-block: 4px;
+  background: transparent;
+}
+.markdown-body .result-check > .admonition-title { color: var(--quiz-correct); }
 .markdown-body .analogy {
   margin: 14px 0;
   padding: 9px 13px;
@@ -434,6 +469,59 @@ html[data-theme="light"] .markdown-body tr td.rel-cell-synergy { color: #166534;
 .concept-group a:hover, .decoding-stage a:hover {
   border-color: var(--accent);
   background: var(--button-hover-bg);
+}
+.markdown-body .topic-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  align-items: start;
+  gap: .55rem;
+  padding-block: 1rem;
+}
+.markdown-body .topic-catalog > p { grid-column: 1 / -1; margin: 0 0 .25rem; }
+.topic-catalog > .admonition-title { grid-row: 1; align-self: center; padding-inline-end: 9rem; }
+.topic-catalog > p:has(.topic-toggle-all) { grid-row: 1; justify-self: end; }
+.topic-toggle-all {
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  padding: .25rem .65rem;
+  color: var(--accent-fg);
+  background: var(--button-bg);
+  font-size: .82rem;
+  cursor: pointer;
+}
+.topic-column { display: grid; gap: .55rem; }
+.topic-column:not(:has(> .topic-category:not([hidden]))) { display: none; }
+.topic-catalog:has(.topic-category[hidden]) { grid-template-columns: 1fr; }
+.topic-category {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  break-inside: avoid;
+}
+.topic-category summary, .markdown-body .topic-category .admonition-title {
+  padding: .65rem .8rem;
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.topic-category summary { cursor: pointer; border-radius: inherit; }
+.topic-category summary::marker { color: var(--accent-fg); }
+.topic-category summary::after {
+  content: attr(data-count);
+  float: right;
+  margin-inline-start: .4rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.topic-category[open] summary { color: var(--accent-fg); }
+.topic-category summary:focus-visible { outline: 2px solid var(--accent); }
+.topic-category summary:hover, .topic-toggle-all:hover { background: var(--button-hover-bg); }
+.markdown-body .topic-category ul { display: grid; margin: 0; padding: 0 .65rem .65rem; }
+.topic-category a { display: block; }
+@media print {
+  .topic-toggle-all { display: none; }
+  .topic-category::details-content { content-visibility: visible; }
 }
 .decoding-stage a { border-inline-start: 3px solid var(--category); }
 .decoding-stage + .decoding-stage::before { content: "↓"; display: block; color: var(--muted); }

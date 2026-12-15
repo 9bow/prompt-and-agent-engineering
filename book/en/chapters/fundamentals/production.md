@@ -1,86 +1,88 @@
-# Using models in production {#vi-modern}
+# Language models in production {#vi-modern}
 
-For a first reading, start with the [comparison of two prompt versions](#eval-paired-holdout). The remaining sections are useful when choosing a model and releasing an application.
+On your first pass, start by [comparing two versions of a prompt](#eval-paired-holdout). The remaining sections will help when you choose a model and prepare to release the application.
 
-## 51. Reasoning Models / Thinking Tokens {#51-reasoning-models}
+## 51. Reasoning models and token usage {#51-reasoning-models}
 
-A reasoning model can spend additional tokens on intermediate work before its final answer. Whether those tokens are available depends on the interface. In thinking mode, for example, the DeepSeek API returns `reasoning_content` and `content` separately. Other APIs may expose only the answer or a brief reasoning summary. [DeepSeek API thinking mode](https://api-docs.deepseek.com/guides/thinking_mode/), [reasoning in the OpenAI API](https://developers.openai.com/api/docs/guides/reasoning/)
+A reasoning model may use extra tokens for intermediate steps before producing a final answer. What the application can see depends on the service’s API. For example, in thinking mode the DeepSeek API returns `reasoning_content` and `content` separately. Other APIs may return only the answer or include a brief reasoning summary. [DeepSeek API thinking mode](https://api-docs.deepseek.com/guides/thinking_mode/) and [reasoning in the OpenAI API](https://developers.openai.com/api/docs/guides/reasoning/)
 
-This distinction matters to the application. If a user requests JSON, parse the final-answer field. When measuring latency, include the time until that field starts arriving.
+If the API returns intermediate results and the final answer in separate fields, read the JSON from the field containing the final answer (for example, `content`). To evaluate the latency, measure how much time the user waits for this specific answer to be returned.
 
-### Thinking budgets and reasoning controls {#51-thinking-budget}
+### Setting a reasoning token budget {#51-thinking-budget}
 
-Some interfaces specify a token budget, others offer effort levels or a mode switch. The supported values, their meaning, and their billing depend on the particular model. Zero is not a universal setting for disabling reasoning.
+Some APIs let you specify a reasoning budget in tokens. Others offer an effort level or a mode switch. The model determines which values are valid, what they mean and how the service bills for them. Setting the value to 0 does not universally disable reasoning.
 
-| What to vary | What to measure |
+| What to vary in the experiment | What to measure |
 | --- | --- |
-| A smaller and larger supported budget | Accuracy on the same tasks, time to answer, and token usage |
-| Mode on and off, when both are available | Fraction of tasks solved, latency, and incomplete answers |
-| Output-token limit | Whether enough room remains after intermediate tokens to deliver the final answer |
+| Lower and higher token budgets for reasoning | Accuracy on the same tasks, response time and token usage |
+| Reasoning mode on and off, if both settings are available | Fraction of tasks solved, latency and number of incomplete answers |
+| Output token limit | After reasoning tokens are counted, is there room for the final answer? |
 
 ### When to use a reasoning model {#51-when-reasoning}
 
 | Task | How to compare modes |
 | --- | --- |
-| Math and code | Check the final result by calculation or tests. Compare cost per solved task. |
-| Planning | Specify constraints in advance and verify that the proposed plan meets them. |
-| Extraction and classification | Start with the simpler mode. Check failures and ambiguous examples to see whether extra latency is justified. |
+| Math and code | Check the final result through calculations or tests, and compare the cost of the solution obtained. |
+| Planning | Set limits in advance and to check whether the proposed plan actually meets those limits. |
+| Extraction and classification | Let’s start with the simple mode. We’ll compare the errors and ambiguous examples to see if there’s any reason for the additional delay. |
 
-Specify the inputs, the task, and a verifiable result. A long explanation may differ from the computation that actually produced the answer. Often it is more useful to request a particular intermediate result you can verify, such as a formula or a quotation from a document.
+The “prompt” should indicate the input data, the task to be performed, and the expected output. A lengthy explanation may deviate from the actual computation of the model. To verify the results, it is often more useful to obtain a specific intermediate result, such as the formula used or a quote from the documentation.
 
 ---
 
 ## 52. Multimodal models {#52-multimodal}
 
-A multimodal model can work with **more than one kind of input**, such as text and images. Which inputs it can accept directly depends on the model and interface. When you upload a PDF, the application may send page images, extracted text, or both to the model.
+The multi-modal model can handle **several types of input data**, such as text and images. The type of data that the application can directly transmit depends on the model and the request format supported by the API of the service. When loading a PDF, the application can transmit models of the image pages, extracted text, or both representations.
 
-### How images become model inputs {#52-image-tokens}
+### How images become tokens {#52-image-tokens}
 
-A model receives numerical representations of an image. One model may account for a grid of patches, another for resized tiles at a particular detail level. Even the same screenshot can incur different costs. [Examples for OpenAI models](https://developers.openai.com/api/docs/guides/images-vision)
+The model receives numerical representations of the image. To calculate the load, one model may take into account the patches within the grid, while another model may consider the tiles after scaling and the level of detail. The cost of having the same screenshot can vary. [Examples of calculations for models from OpenAI](https://developers.openai.com/api/docs/guides/images-vision)
 
-To estimate the cost of reading labels, start with one photo and a question about its small print. Compare the detail levels supported by your model version. Record the input dimensions, actual API usage, and whether the model read the product code correctly. That gives you an estimate for this camera and task.
+To evaluate the score for recognizing labels, take one photograph and one question regarding the small text. For the selected model version, compare the acceptable levels of detail. For each level of detail, record the image size in pixels and the number of tokens used according to the API statistics. Compare the recognized product label with the label on the tag. This will give an evaluation specifically for this camera and this task.
 
 !!! analogy "Everyday analogy"
-    A wide shot can show a box’s color. To read its serial number you may need a close-up of the label. Processing cost depends on how the service handles the image. Choose a detail level at which the number is legible.
+    To determine the color of the box, it’s sufficient to use a general image. To read the serial number, however, a close-up view of the label is necessary. The cost of processing depends on how the service processes the image. The level of detail required to read the serial number determines the complexity of the processing.
 
 ### Prompting for multimodal tasks {#52-multimodal-prompting}
 
-When working with vision models:
+Working with vision models calls for a few specific techniques.
 
-- **Specify where to look.** “Extract the table in the upper-right corner of the image” gives more direction than “extract the data.”
-- **Describe what to look for.** “This screenshot contains a code error. Find the affected line” directs attention to the code rather than the surrounding interface.
-- **Specify the task in text.** The same label can supply a product code, price, or expiration date. Name the field and define the result for illegible text.
-- **Account for limitations.** Vision models can misread small text, confuse digits, or miscount objects. For OCR tasks with demanding accuracy targets, test specialist OCR tools.
+- **Indicate where to look:** “There’s a table in the top-right corner of the image. Extract the data from it.” This is better than simply saying “Extract the data”.
+- **Describe the expected content:** “In this screenshot, there’s an error in the code. Find the line with the error.” This model focuses on the code, not on the UI.
+- **Specify the task in detail using text.** From a single label image, you can extract the product code, price, or expiration date. Indicate which field you need, and what you want to retrieve if the label text isn’t clear.
+- **Consider the limitations:** Vision models may have difficulty reading small text, may confuse numbers, and may not accurately count objects in images. For OCR tasks that require high accuracy, it’s recommended to use specialized OCR tools.
 
-Before processing a batch, measure representative images at the intended dimensions, detail level, and model version. Use those measurements to [estimate cost](#56-token-economics).
+Before performing batch processing, measure the consumption of tokens for typical images used in the application, with the same dimensions, detail levels, and model versions. This will provide a basis for [calculating the cost](#56-token-economics).
 
-### Beyond text and images: audio and video {#52-audio-video data-toc-label="Audio, video, and vision encoders"}
+### Working with audio and video {#52-audio-video data-toc-label="Audio, video and vision encoders"}
 
-A service may accept audio directly or transcribe it and pass text to the model. For video, duration, frame sampling, resolution, and the audio track all matter. The model cannot see an event that occurs entirely between sampled frames.
+The service can receive audio directly, or it can first recognize the speech and then transmit the text model. When processing video, factors such as duration, frame sampling, resolution, and the presence of a soundtrack are important. Episodes that are skipped between frames will not be recognized by the model.
 
-Check the billing units for the exact version and compare the estimate with usage from a real request. Record model version, date, and sampling settings. There is no universal conversion from minutes of audio or video to text tokens.
+For calculating costs, check the pricing units of the specifically chosen version, and compare them with the report for actual requests. Keep the version of the model, the date, and the parameters of the sample selected. There is no universal way to convert minutes of video or audio into text tokens.
 
 ---
 
-## 53. Evaluation (Evals) {#53-evals}
+## 53. Evaluating model responses {#53-evals}
 
-**Evals** systematically assess prompts and model behavior on a set of test cases. [Benchmarks](#29-benchmark-mmlu-humaneval-gsm8k){.term-link} characterize models on standardized tasks. Evals can target *your particular system* and *the work its users need it to do*.
+Evals - a systematic assessment of the quality of prompts and the behavior of the model on a set of test examples. While [benchmarks](#29-benchmark-mmlu-humaneval-gsm8k){.term-link} evaluate the model “as a whole”, evals assess *your specific system* in *your specific tasks*.
 
-Testing the same records before and after a prompt change reveals which classes improved and which regressed. Save expected results, the evaluation revision, and examples of disagreements.
+Compare two prompts under the same customer inquiries. This way, you can see, for example, that the model is becoming more accurate in answering questions related to delivery, but it makes more mistakes when dealing with returns. Keep track of the expected responses for each inquiry, as well as the version of the test script and examples of errors.
 
-### Held-out data and paired prompt comparisons {#eval-paired-holdout}
+### Paired prompt comparisons on a held-out dataset {#eval-paired-holdout}
 
-Suppose you are choosing the block order for a support-ticket classifier. Use a **development set** to inspect errors, edit instructions, and select examples. Reserve a **holdout test** until you have chosen the final variants and success criterion. Keep messages from one customer about one ticket, along with near-duplicates, in the same split. Otherwise, a prompt can look good on cases you have already studied. To estimate performance on future tickets, hold out a later time period.
+Suppose you are determining the order of the blocks for the request classifier. On the **development set**(dev), you can study errors, modify instructions, and select examples. The **holdout set** should be opened after you have chosen the final options and the success criteria. Keep the sequence of messages from one client per request, along with their related copies, in one group during the division process. Otherwise, the prompt might seem successful due to cases that you have already handled. If you want to evaluate the performance on future requests, then use a later period for evaluation.
 
-Run the same **regression set** before each release and add cases as you discover failures. For example, add yesterday’s ticket where the model mixed up two stores. It is worth checking on every change. Once the team has examined these failures and revised the prompt in response, those examples are familiar. Use previously unseen tickets for the final estimate.
+Before each release, run the same set of **regression tests**. Update these tests as you find any errors. For example, add an entry for the issue where the stores were confused yesterday. In the next iteration of the code, it will indicate whether the same error has been fixed again.
 
-```{.text .ascii-diagram role="img" aria-label="Revise the prompt on development data and rerun regressions. Use the holdout only after fixing both variants and the criterion. Test both on the same records."}
-Split tickets by group, keeping near-duplicates together
+Suppose a model gives the status of an order from the wrong store on a held-out test. Once you investigate the error and revise the prompt, add the original request and correct status to your regression suite. The team has now used that result to choose a change. For an independent evaluation, use a fresh set of tickets that nobody involved in the revision has examined.
+
+```{.text .ascii-diagram role="img" aria-label="Revise the prompt and check for regressions on the development set. Use the held-out set only after fixing the candidate versions."}
+Group tickets with near duplicates before splitting
   |
-  +--> Development: revise the prompt <---+
+  +--> Dev: refine the prompt <-----------+
   |          |                            |
   |          v                            |
-  |    Regression checks pass? ----- no --+
+  |    Regression tests passed? -- no ----+
   |          |
   |          v yes
   |    Freeze both prompts (A and B) and the success criterion
@@ -89,278 +91,295 @@ Split tickets by group, keeping near-duplicates together
 Holdout --> compare A and B on the same tickets
 ```
 
-**Paired comparison.** Run both versions on the same records with identical model and settings. Decide how to count unparseable answers beforehand. Here they count as errors. The following numbers illustrate 100 independent records. Each record contributes to exactly one row. To find the total for a version, add the rows where it was right.
+**Pair comparison.** Send the same model for each customer’s request twice - with both the old and new versions of the prompt. Keep the model settings the same for both requests. For each request, compare both responses with the reference. Decide in advance how to handle the responses that the program couldn’t interpret properly. In the training table, this is considered an error. Out of 100 independent requests, each request will be placed in exactly one row of the table.
 
-| Outcome on the same record | Records | Change in correct answers |
+| Results for two prompts on the same ticket | Number of tickets | Change in correct answers |
 | --- | ---: | ---: |
-| Both right | 70 | 0 |
-| Both wrong | 10 | 0 |
-| New version fixed an answer | 15 | +15 |
-| New version introduced an error | 5 | −5 |
+| Both correct | 70 | 0 |
+| Both incorrect | 10 | 0 |
+| The new prompt fixed an error | 15 | +15 |
+| The new prompt introduced an error | 5 | −5 |
 
-The old version got 75 right and the new one got 85 right. Accuracy rose from 75% to 85%, a gain of **10 percentage points**. For moderation, examine the five new errors separately. An increase in false approvals can violate an [acceptance criterion](#task-acceptance) even when average accuracy improves.
+Out of 100 requests, the model that used the old prompt correctly processed `70 + 5 = 75`. With the new prompt, it processed `70 + 15 = 85`. The accuracy rate increased from 75% to 85%, which means an increase of **10 percentage points**. It’s worth discussing the five new errors separately. Even with this increase in accuracy, the number of incorrect responses may still exceed the limit set in the [acceptance criteria](#task-acceptance).
 
-**First steps · 2/5** · [Trace the missing passage →](#rag-evidence)
+**Quick tour · 2/5** · [Find out where the passage went missing →](#rag-evidence)
 
-### Evaluating the evaluation {#eval-verifier-quality}
+### How to evaluate the test set itself {#eval-verifier-quality}
 
-A high score is meaningful only if the tests distinguish the promised behavior from something that merely resembles it. Sample accepted and rejected solutions, write down what the task promised, and check each solution against the promise independently of the score. Look for two failure modes. A correct implementation may have been rejected because of an unstated constraint on its internals. A broken one may have passed because all tests missed the same input combination. [One order number in two stores](#agent-independent-verification)
+A high score for a programming problem is useful only if the tests evaluate the behavior that is required by the task. Take several accepted and rejected solutions, write down what the task promised, and compare the solution with this promise, regardless of the score. Pay special attention to the two solutions that were rejected. The correct implementation might have been rejected due to requirements related to the internal structure of the system, which the task author did not mention. The incorrect solution might have been overlooked if all tests only consider one combination of input data (for example, one order number in two stores). [Experience with the same number in two stores](#agent-independent-verification)
 
-This applies to public benchmarks as well. In an audit of the public portion of SWE-bench Pro (731 tasks), the authors estimated that about 30% of tasks were problematic, citing issues such as overly strict tests and requirements difficult to infer from the task statement. That estimate applies to the dataset studied. For your own suite, examine specific cases and record the specification, test, and environment versions. If only the verifier changes, rescore the saved solutions and report which scores moved and why. [SWE-bench Pro audit](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)
+This applies to public benchmarks as well. In the audit of the open-source version of SWE-bench Pro (with 731 tasks), the authors estimated that the proportion of problematic tasks was approximately 30%. The reasons included overly strict testing requirements and requirements that were difficult to meet. This assessment is applicable to the set of tasks that were investigated. For your own set of tasks, analyze specific cases, document the specifications, tests, and environments involved. If only the testing methods have changed, re-evaluate the existing versions of the solutions and indicate which evaluations have changed and why. [Audit SWE-bench Pro](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)
 
 !!! analogy "Everyday analogy"
-    If a scale gives an unexpected weight for a parcel, check the scale as well as the parcel. Try known weights, including two together: the scale might work for a light load and fail for a heavier one. In an evaluation suite, implementations with known behavior play the part of those weights.
+    If the scales indicate an incorrect weight for the package, both the package itself and the scales need to be checked. They are equipped with weights of a known mass, including two weights combined. This allows us to identify the device that correctly weighs light weights, but miscalculates when dealing with heavier loads. In this set of test tools, these weights are solutions with pre-verified behavior.
 
-Reference answers and an analysis of discrepancies are enough for this comparison. If a release decision depends on the size of the gain, [estimate uncertainty](#eval-statistics). For open-ended answers, give the judge [explicit scoring criteria](#53-eval-rubrics).
+For the first comparison of the prompts, it’s sufficient to compare the responses from both versions with the benchmarks. It’s also important to identify cases where only one version made a mistake. If the decision to release the product depends on the amount of advantage gained by one version, then [the score of the deviation](#eval-statistics) is useful. To assign scores to free answers, use the [criteria for the judge](#53-eval-rubrics).
 
-### Types of evaluation {#53-eval-types}
+### Ways to assess model responses {#53-eval-types}
+
+First, decide what constitutes the correct answer. For the label of a category, you need to have an exact match with the reference standard. For the generated program, it’s often more important how it behaves on test data.
 
 | Type | Method | When to use it | Everyday example |
 | --- | --- | --- | --- |
-| **Exact match** | Require equality with the reference | Classification, fact extraction | A multiple-choice test whose correct answer is B |
-| **NLP metrics** (BLEU, ROUGE, token F1) | Compare words or token sequences with a reference | Summarization, translation, extraction | “Returns are allowed” and “Returns are not allowed” share several words despite opposite meanings |
-| **Code execution** | Run generated code against tests | Code generation | A program must pass its unit tests |
-| **LLM-as-a-judge** | Another model evaluates the answer | Open questions, writing quality | An editor reviews a reporter’s story |
-| **Human evaluation** | People assess answers | Final validation and disputed cases | A focus group tests a product |
+| **Exact Match** | The response matches the reference exactly | Classification and fact extraction | Multiple-choice question with B as the correct answer |
+| **NLP metrics** (BLEU, ROUGE, token-level F1) | Compare words or sequences of tokens with the reference standard. | Summarization, translation and extraction | In the phrases “return allowed” and “return not allowed”, there are many words that have opposite meanings. |
+| **Code execution** | Run the code against a test suite | Code generation | The program must pass all unit tests |
+| **LLM-as-a-Judge** | Another model evaluates the response | Open-ended questions and writing quality | An editor reviews a reporter’s article |
+| **Human eval** | People rate the answers | Final validation and disputed cases | A focus group tries a product |
 
-### LLM-as-a-Judge {#53-llm-as-judge}
+### Using a language model as a judge (LLM-as-a-judge) {#53-llm-as-judge}
 
-To evaluate a model’s answer, you can give Chat GPT or Claude the original question, the answer, and the assessment criteria. Ask the judge to apply those criteria and explain its rating. You can also use this approach to compare answers from the same model under different prompts.
+You can ask a second language model, such as ChatGPT or Claude, to evaluate an answer. Give the judge the original question, the answer under review, reference facts and a scoring rubric. Ask it to apply the rubric and explain its verdict. This lets you compare answers from the same model under different prompts.
 
-**Pitfalls**
+**Sources of bias in response evaluation**
 
-- **Length bias.** Model judges may prefer longer, more detailed answers even when a shorter answer is better.
-- **Position bias.** A judge may favor the first or second answer regardless of quality. Across a set of pairs, randomize whose answer appears first. If release depends on a particular comparison, present that pair in both orders. Have a person review it if the winner changes.
-- **Self-preference.** A judge may favor answers generated by a model from its own family.
+- **Verbosity bias.** A judge may prefer a longer answer even when it adds no useful information.
+- **Position bias.** A judge may favor the first or second answer regardless of quality. Randomize which answer comes first across pairs. If a release decision hinges on a comparison, show the judge the same pair in reverse order. Ask a human reviewer to investigate if the winner changes.
+- **Self-preference.** In experiments by Panickssery and colleagues (2024), some models gave higher scores to their own answers even when human reviewers rated competing answers similarly. A shared model family alone does not establish this effect. For your own task, compare the judge’s verdicts with independent human ratings, grouping answers by the model that produced them.
+
+!!! analogy "Everyday analogy"
+    Suppose a tea taster picks the first of two cups. You swap the cups, and the taster picks the first cup again. Now a different tea has won. Before you switch suppliers, check how much the order of presentation affects the choice.
 
 ### Building an evaluation pipeline {#53-eval-practice}
 
-1. **Collect labeled examples** with expected answers. Include common and borderline cases, empty input, and critical failure types. Choose the sample size according to the precision you need and the frequency of rare cases.
-2. **Define metrics.** What matters for this task: accuracy, recall, style, or speed?
-3. **Automate the run.** Write a script that processes the examples and calculates the metrics. Keep the results.
-4. **Save the baseline results.** After changing the prompt or model, rerun the same cases and compare the answers in pairs.
-5. **Keep confirmed failures** in a regression set. After tuning a fix on a known case, check generalization on separate held-out examples.
+1. **Collect the marked examples along with their expected responses.** Include frequent and edge cases, empty inputs, and critical types of errors. Choose the size of the sample based on the desired accuracy of the estimate and the frequency of rare cases.
+2. **Determine the metrics.** For example, for filtering reviews, separately calculate the percentage of correct decisions across all reviews (accuracy), the percentage of justified blockings among all blockings (precision), and the percentage of detected violations among all violations (recall).
+3. **Automate the execution of test examples.** Write a script that sends each request to the model, compares the response with the baseline, and calculates the metrics. Save both the final results and the responses for each example.
+4. **Save the results for the original prompt and model.** After making changes to the prompt or model, run the same scenarios again and compare the responses pairwise.
+5. **Keep the confirmed errors in the regression dataset.** After making corrections to the known examples, verify the results on other, delayed data sets as well.
 
-## 54. Lost in the Middle {#54-lost-in-middle}
+## 54. How the position of evidence affects the answer (Lost in the Middle) {#54-lost-in-middle}
 
-In *Lost in the Middle*, the researchers shifted the position of a relevant document in question answering and of a key–value pair in retrieval. For several models, accuracy fell when the needed information appeared in the middle of a long input. The effect varied by task and model. These measurements describe answer accuracy. They do not establish a causal mechanism at the level of individual attention heads. [Liu et al., Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
+In the study *Lost in the Middle*, the position of the relevant document was changed in the task of answering questions, as well as the position of the desired pair in the task of finding values based on a key. For several models, transferring the necessary information to the middle of the long input reduced the accuracy. The extent of this effect depended on the model and the specific task. Such measurements describe the accuracy of the responses, but they do not themselves determine the cause at the level of individual attention units. [Liu et al., Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
 
-**Testing your own RAG pipeline.** Take a question with a known answer and a set of documents where only one contains it. Move that document to the beginning, middle, and end, keeping the question in the same place. Repeat for several questions and context lengths. Check that each variant fits in the window, then compare accuracy by position. Where to put a classifier instruction needs a [separate experiment](#2).
+**How to test your RAG pipeline.** Take a question with a known answer, along with a set of documents, where only one document contains the answer. Place the document with the answer at the beginning, then in the middle, and finally at the end of the list of documents in the prompt. Keep the question in the same position relative to the list of documents. Repeat this process for several questions and different contexts. Check whether each option fits into the window, and compare the proportion of correct answers for each position. For arranging instructions in the classifier, a [separate experiment](#2) is needed.
 
 ---
 
-## 55. Prompt chaining and task decomposition {#55-prompt-chaining}
+## 55. Breaking a task into a chain of prompts {#55-prompt-chaining}
 
-Prompt chaining breaks a complex task into **a sequence of simpler steps**, each handled by a separate model call. The output of one becomes input to the next.
+Prompt chaining breaks a complex task into **a sequence of simple steps**. Each step runs in a separate model call. The output of one call becomes the input to the next.
 
 !!! analogy "Everyday analogy"
-    One person measures a window for curtains, another cuts the fabric, and a third hems it. If the first person swaps height and width, the rest can do their jobs perfectly and still produce curtains that don’t fit. Checking the measurements before cutting saves work, but takes time of its own.
+    Imagine that one person measured the dimensions for the curtains, another person cut the fabric, and a third person sewed the edges together. If the measurements in the first record are incorrect, then the subsequent steps will result in the creation of inappropriate curtains. Checking the measurements before cutting saves work, but it also takes time.
 
-What separate steps give you
+**Why split a task into steps?**
 
-- **An intermediate result to check.** For example, compare extracted numbers with the source before writing a summary.
-- **Check each step separately.** If step 3 produces the wrong result, check its input against the expected value. If the error came from upstream, work back to the first discrepancy. Fix it and rerun the entire chain.
-- **A choice of models.** Use a less expensive model for simple stages and a stronger one for difficult stages.
-- **Validation between steps.** Check format, quality, or safety before sending the result onward.
+- **Every step has its own result.** For example, before preparing the sales report, you need to compare the amounts that the model has extracted from the accounts with the amounts mentioned in the original documents.
+- **Each step can be checked individually.** If the final result is incorrect, check which numbers the model received from the previous step, and see if they match the sums in the accounts. If an error occurs earlier, move back to the point where the first discrepancy occurred. Fix that issue, and then run the entire process again.
+- **You can use different models.** The cheaper models are suitable for simple tasks, while the more powerful models are ideal for complex tasks.
+- **Between model calls, you can check the intermediate data.** For example, before calculating the revenue, make sure that each amount is accompanied by the corresponding currency.
 
-### Common patterns {#55-patterns}
+### Connecting several model calls {#55-patterns}
 
-| Pattern | How it works | Example |
+If the application solves the problem in a few model calls, the order of these calls depends on which steps use the results of previous calls. For example, you can determine the tone of the review and extract the names from it independently. To prepare a summary based on these results, you need to wait for both responses.
+
+| Pattern | Description | Example |
 | --- | --- | --- |
-| **Sequential chain** | Steps run in order | Extract data → classify → compose an answer |
-| **Conditional chain** | A result determines the next step | Detect language → translate if Russian → classify |
-| **Parallel chain** | Run independent steps concurrently, then combine results | Sentiment analysis + entity extraction → final report |
-| **Iterative chain** | Repeat a step with feedback | Generate → check → regenerate if needed |
+| **Sequential Chain** | Steps run in sequence | Extract data → Classify → Generate a response |
+| **Conditional Chain** | The next step depends on the result of the previous step. | Determine the language → (if it’s Russian, then translate it) → Classify |
+| **Parallel Chain** | Several steps are carried out simultaneously, and the results are combined. | Analysis of tonality + Extraction of essential elements → Final report |
+| **Iterative Chain** | A step repeats with refinements | Prepare the draft → Check it against the requirements → Fix any omissions within the allowed number of attempts. |
 
-### Map-reduce for long documents {#55-map-reduce}
+### MapReduce for long documents {#55-map-reduce}
 
-If a document exceeds the [context window](#11-context-window){.term-link}, one option is map-reduce:
+When the document cannot be placed in the [context window](#11-context-window){.term-link}, the Map-Reduce pattern is used.
 
-1. **Split:** divide the document into chunks that fit.
-2. **Map:** process each chunk in a separate call, potentially in parallel.
-3. **Reduce:** aggregate the intermediate results with a final prompt.
+1. **Splitting:** The document is divided into sections, which are placed within the context.
+2. **Processing (Map):** Each channel is processed through a separate call (simultaneously).
+3. **Combining (Reducing):** The results of all calls are aggregated in the final prompt.
 
 ```text
-chapters → summarize each chapter with clause references → do the summaries fit together?
-                                                ├─ yes → produce the final answer and check the original
-                                                └─ no  → summarize groups and repeat
+chapters → summarize each chapter with section numbers → do they fit together?
+                                                         ├─ yes → combine and verify
+                                                         │        against the original
+                                                         └─ no  → summarize groups
+                                                                  and repeat
 ```
 
 !!! analogy "Everyday analogy"
-    To count mentions of “budget” in a 500-page report, give each reader a different set of pages and have them count the mentions on those pages (map). Then add the counts (reduce). The readers can work in parallel. If you also need to explain an overrun, the final step has to connect explanations from different chapters.
+    Count the occurrences of the word “budget” in a 500-page report. Distribute the pages to the readers so that they don’t overlap each other. Then ask each reader to count the occurrences of this word in their respective pages. After that, sum up these numbers together. The readers can work simultaneously. If you need to determine the reasons for over-spending, then in the last step, you need to compare the explanations from different chapters.
 
-Even chapter summaries may not fit into a single request for a large book. Combine them in levels, reserving room for each result. If a contract states a rule at the beginning and an exception in an appendix, independent summaries can lose that relationship. Retain source references, test questions that span chunks, and budget for both time and calls.
+In a large book, even summaries of chapters may not fit into one request. They can be combined by level, with space reserved for the results at each step. If the conditions of the contract are stated at the beginning, while exceptions are specified in an appendix, the separate summaries may lose their connection. Keep track of the references to the original sources, ask questions about multiple sections, and set a budget for time and number of requests.
 
 ---
 
-## 56. Token economics {#56-token-economics}
+## 56. Token costs {#56-token-economics}
 
-Application costs depend on rates, input and response length, cache hits, and repeat calls. A useful comparison is cost per successfully completed task.
+In this application, the costs depend on the tariff, the length of the input and output, the number of hits in the cache, and the number of repeated calls. It’s convenient to compare the cost of a single successful task.
 
-### Ways to manage cost {#56-cost-optimization}
+### Reducing the cost of model calls {#56-cost-optimization}
 
-Calculate input and output charges separately using the chosen model’s rates. If cached input or reasoning tokens are accounted for separately, use the API’s usage breakdown.
+Consider the input and output separately, based on the tariff chosen for the model. If the provider considers the presence of cache tokens or reasoning tokens separately, use the detailed consumption information provided in the API response.
 
-| What to change | What affects the cost | What else to check |
+| What to change | Why costs change | What else to check |
 | --- | --- | --- |
-| Cache the shared prefix | Part of the input may use a different rate | Cache hit rate |
-| Model or processing mode | Price per unit of work | Accuracy and retries |
-| Asynchronous batch | The service may charge a different rate | Time to completion |
-| Prompt and answer length | Number of billable tokens | Whether required information survives |
-| Response format | Keys and syntax add tokens, but short fields may replace lengthy prose | Token count for the same content |
-| Generation limit | Caps usage for one call | Truncations and the cost of retries |
+| Caching a shared prefix | Some inputs may be charged at a different rate. | Cache hit rate |
+| Model or processing mode | Cost per unit of work | Accuracy and number of retries |
+| Asynchronous batch requests | The service may offer a separate rate | Time to completion |
+| Prompt and response length | The billable token count changes | Whether all required information is still present |
+| Response format | Keys and syntax add tokens. Short fields can reduce the need for explanations. | Token count for the same content |
+| Generation limit | Caps usage per call | Truncated responses and retry costs |
 
-**Before you start.** Use `llama-tokenize` from llama.cpp and the [Q6_K model file](#prompt-order-reproduction). In the model directory run `llama-tokenize -m Qwen3.5-4B-Q6_K.gguf --no-bos --ids -p 'Approved'`. In a `sh` shell, repeat the command with `'{"status":"Approved"}'` as the last argument. Compare the lengths of the ID lists. No server is needed.
+**For this exercise.** You need `llama-tokenize` from llama.cpp and the [Q6_K model file](#prompt-order-reproduction). In the directory containing the model, run `llama-tokenize -m Qwen3.5-4B-Q6_K.gguf --no-bos --ids -p 'Approved'`. In a `sh` shell, repeat the command with `'{"status":"Approved"}'` as the last argument. Compare the lengths of the two lists of token IDs. You can do this without starting a server.
 
-**Counting example.** For a single status, the Qwen3.5-4B tokenizer from `Qwen3.5-4B-Q6_K.gguf` counts one token for `Approved` and five for `{"status":"Approved"}`. These counts exclude the chat template. Here the key and syntax add four tokens. A compact set of fields could use fewer tokens than a multi-line explanation.
+**Counting tokens.** Using the Qwen3.5-4B tokenizer in `Qwen3.5-4B-Q6_K.gguf`, `Approved` takes 1 token and `{"status":"Approved"}` takes 5. We tokenized both strings without a chat template. Here the key and JSON syntax add four tokens. A few compact fields can, in turn, take fewer tokens than a detailed explanation.
 
 **Estimating the cost of a request**
 
 ```
 Cost = (input_tokens × input_price) + (output_tokens × output_price)
 
-Illustrative rates invented for this calculation (per million tokens):
+Hypothetical rates for this example (per million tokens):
   Input:  $2.50 / 1M tokens
   Output: $10.00 / 1M tokens
 
-  A prompt of 2,000 tokens and a response of 500 tokens:
+  Prompt of 2000 tokens + response of 500 tokens:
   = (2000 × $0.0000025) + (500 × $0.000010) = $0.005 + $0.005 = $0.01
 
-  10,000 such requests per day = $100 per day = $3,000 over 30 days
+  10,000 such requests/day = $100/day = $3,000/month
 ```
 
-Compare cost per solved case when [switching models](#57-model-selection), [splitting a request into steps](#55-prompt-chaining) or [caching the prefix](#37-prompt-caching). Measure accuracy again for each variant.
+**What does it cost to solve one task?** Suppose 10 tasks took 12 calls at $0.01 each. Only 8 solutions passed the checks. First add up all calls, including retries and attempts to solve the two remaining tasks. That gives `$0.01 × 12 = $0.12`. Divide by the number of accepted solutions. The average cost per solved task was `$0.12 / 8 = $0.015`.
+
+Compare the costs for solving one problem using the [alternative models](#57-model-selection), [breaking the request into steps](#55-prompt-chaining), and [caching prefixes](#37-prompt-caching). For each option, measure the proportion of correct answers again.
 
 ---
 
-## 57. Choosing a model for the task {#57-model-selection}
+## 57. Choosing a model for your task {#57-model-selection}
 
-Using the most capable model for every request can add cost and latency without improving task quality. Choose the model by measuring the trade-offs that matter to your application.
+One of the biggest mistakes that novice prompt engineers make is using the most powerful model for all tasks. This is expensive, slow, and often doesn’t lead to any improvement in quality. Choosing a model is an engineering decision, and there must be a clear trade-off involved.
 
-### A decision framework {#57-decision-framework}
+### Comparing models on your own data {#57-decision-framework}
 
-| What to compare | How to compare candidate models |
+Start by addressing the required requirements of the application. For example, if the user needs to receive a response within two seconds, compare the models under expected load and request lengths.
+
+| What to compare | How to evaluate the shortlisted models |
 | --- | --- |
-| Quality | Use the same requests, reference answers, and acceptance criteria. Inspect errors by task category. |
-| Cost | For an API, count cost per completed task, including retries. For local inference, account for hardware, utilization, and maintenance. |
-| Latency | Measure time to first token and complete answer at target lengths and load. |
-| Privacy and availability | Trace data through services and logs. Check API quotas or the availability of local compute. |
-| Adaptation | Check the tools supported by the exact version: instructions, adapters, fine-tuning, and tool calls. |
+| Quality | The same requests, standards, and acceptance criteria apply. Let’s see which groups of tasks are prone to errors. |
+| Cost | For the API, calculate the cost of the completed task, taking into account any repetitions. For local execution, consider the equipment used, the loading process, and maintenance requirements. |
+| Latency | Measure the time required to reach the first token and a complete response, at the target lengths and load conditions. |
+| Privacy and availability | Follow the data path through the services and logs. Check the API limits or the availability of computing resources. |
+| Configuration | Specify the available tools and resources that are applicable to the selected version: instructions, adapters, further training, tools. |
 
-**Trying a cascade**
+**Choosing a model for different kinds of requests**
 
-1. Start with a fast, inexpensive model.
-2. Measure task quality with [evals](#53-evals){.term-link}.
-3. If quality falls short, try a more capable model.
-4. Production systems often use **routing**: send simpler requests to a small model and harder requests to a larger one.
+1. Start with an inexpensive model and a set of requests your application will actually handle.
+2. Run [evaluations (evals)](#53-evals){.term-link} on requests with known answers.
+3. If the model does not meet the acceptance criteria (for example, it often mistakes similar products for each other), then test a more powerful model using the same examples.
+4. If the models can handle different types of tasks well, then the application can distribute the requests among them (**routing**). For example, extracting the order number from a single line of text can be assigned to a smaller model, while processing long messages related to returns can be assigned to a more powerful model.
 
 ---
 
-## 58. Prompt versioning and lifecycle {#58-prompt-versioning}
+## 58. Prompt versioning and the prompt lifecycle {#58-prompt-versioning}
 
-Treat a production prompt like code. It evolves, and a change can introduce regressions. Versions let you roll back, identify the edit that caused a problem, run A/B comparisons, and coordinate work across a team.
+Suppose on Tuesday, you changed the model’s instructions. On Friday, you received a complaint regarding the response given on Monday. Based on the current text of the instructions, it’s difficult to determine which rule was applied at the time of the request. Keep each revision of the prompt under a separate identifier, and record it in the call log. This way, you can find the previous version of the instructions, compare the revisions, and, if necessary, revert to the working version.
 
-### Prompt registries and CI/CD {#58-prompt-registry}
+**The template version and the actual request.** One template with the field `{question}` can handle many different questions. To reproduce a specific request, you need to have the filled-in values, the parts of the text that were used, the extracted fragments of the document, and the way in which the messages were assembled. Determine in advance which data is allowed to be stored and how access to it should be restricted. If only the template identifier can be saved, indicate which part of the request has been successfully recovered.
 
-A **prompt registry** stores prompts centrally along with metadata:
+### Prompt registries and CI/CD checks {#58-prompt-registry}
 
-- **Version:** v1.0, v1.1, v2.0, and so on.
-- **Author and date:** who changed it and when.
-- **Change log:** what changed and why.
-- **Eval results:** quality metrics for each version.
-- **Model:** the model the prompt was designed for.
+**Prompt Registry** - a centralized storage repository for prompts, along with their metadata.
 
-**Using evals in a release.** Run a paired comparison on the [release regression set](#eval-paired-holdout) for each candidate prompt. Define the allowed accuracy change and maximum critical-error rate beforehand. For example, a confirmed disclosure of another store’s order blocks release even if average accuracy improves. Account for uncertainty and sample size: seeing no errors in ten requests says little about a rare failure. Save the versions, new error examples, and reason for the decision. After CI, continue to [checks on real traffic](#production-rollout).
+- **Version** (v1.0, v1.1, v2.0 and so on)
+- **Author and date** record who made the change and when.
+- **Changelog** entries explain what changed and why.
+- **Evaluation results** track the quality of each version.
+- **Model** identifies the model the prompt targets.
+
+**How to use scores during deployment.** Changing the prompt triggers a pair of comparisons on the [deployment regression set](#eval-paired-holdout). Determine in advance the acceptable range for the proportion of correct answers and the maximum proportion of critical errors. For example, if a confirmed order is issued from another store, deployment will be blocked, even if the proportion of correct answers increases. Consider the spread of scores and the size of the sample. Even if there are no errors in all ten requests, it’s still difficult to assess the risk of rare failures. In the report, specify the versions of the model and prompt, examples of new errors, and reasons for deciding to deploy. After CI, proceed to [testing on real traffic](#production-rollout).
 
 !!! analogy "Everyday analogy"
-    Before fitting a part, a factory worker checks its diameter with a gauge. An oversized part gets set aside. A crack inside the metal can still slip through. Prompt evaluations before a rollout catch the kinds of failures their checks cover.
+    At the factory, before installing the part, its diameter is checked using a caliper. Parts that are too wide will be rejected. This kind of inspection may fail to detect cracks within the metal. Similarly, before releasing the prompt, errors are eliminated using appropriate checks in the set of tools.
 
-A model name can be a moving alias or a specific snapshot. Record the actual revision returned when available. Before switching, compare old and new configurations on the same examples for errors, latency, and cost.
+The model name can refer to an updateable alias or a specific version of the model. Identify the actual revision that is returned when it’s available. Before switching between the old and new configurations, test them on the same examples. Compare the errors, latency, and costs involved.
 
-**Tools.** Examples include PromptLayer, LangSmith, Braintrust, or Git plus your own evaluation scripts.
+**Tools.** For example, PromptLayer, LangSmith, Braintrust, or Git, which all have their own scripts for scoring.
 
 ---
 
-## 59. Error handling and fallback strategies {#59-error-handling}
+## 59. Handling failed model calls and choosing a fallback {#59-error-handling}
 
-A customer sees “Could not retrieve order status.” To decide what to do next, the application must know where the request failed and whether the service already carried out the operation.
+Imagine that the buyer sees the message “Unable to obtain the order status”. To choose the next action, the application needs to know where the request failed, and whether the service has already completed the operation.
 
 ### When to retry and what to tell the user {#59-retry-patterns}
 
+When the request to the model or the tool it invokes fails, you should first determine whether the service has managed to perform its actions successfully. This is especially important for operations that modify data.
+
 | What happened | What the application does |
 | --- | --- |
-| The service temporarily rate-limited requests | Honor `Retry-After` when supplied. Increase the delay between attempts and add jitter so clients don’t all return at once. Limit both the number of attempts and total wait. |
-| Paid quota exhausted, invalid key, or access denied | End the request with a clear message. Retrying under the same conditions won’t fix the cause. For some APIs, inspect the body of a 429 response to distinguish causes. |
-| Timeout after sending a command | A read can be retried within budget. Before repeating a write, check the operation result by ID or use the service’s idempotency key. [Ticket example](#tool-idempotency) |
-| Truncated or schema-invalid answer | Inspect the stop reason and validate the object. A bounded regeneration attempt may fix a formatting error. |
-| Plausible answer, questionable order status | Verify the store, number, and status against the system of record. A regex checks number format. Agreement between models cannot establish that the order exists. Report if the source is unavailable. |
-| Model refusal | Return the product’s specified response. If the task is genuinely ambiguous, ask for clarification. A justified refusal ends this branch. |
-| Primary service unavailable | Use a tested fallback only if it is approved for the data and operations and supports the required contract. Otherwise report temporary unavailability. |
+| The service temporarily rate-limited requests | It takes into account the `Retry-After` value, if the server has sent it. Between attempts, it increases the delay and adds some randomness, so that clients don’t return at the same time. The number of attempts and the overall waiting time are limited. |
+| The paid quota has been used up. The password is incorrect, or the user doesn’t have access to it. | End the request with a clear message. Retrying under the same conditions won’t fix the cause. For HTTP 429, some APIs require you to check the response body to find out why the request failed. |
+| The request timed out after the command was sent | You can repeat the request for the order status within the limit of attempts and the waiting time. Before repeating the command that modifies the data (e.g., creating a support ticket), the application checks the result using the operation identifier or by using the provided idempotency key. [Example of an order request](#tool-idempotency) |
+| The response was truncated or failed schema validation | It checks the cause of the stoppage and validates the object. For format-related errors, a limited number of re-generations is allowed. |
+| The answer seems plausible, but the status of the order raises doubts. | Check the store, order number and reported value against the system of record. A regular expression can check the format of an order number. Even if two models agree, you still need evidence that the order exists. Report if the source is unavailable. |
+| The model declined the request | It returns the response specified by the algorithm. If the task is indeed ambiguous, it asks the user to clarify it. A justified refusal ends this branch of processing. |
+| The primary service is unavailable | The request can be directed to a pre-verified backup service, if such services are allowed to handle these data and operations, and if they support the required contract. Otherwise, the application will report a temporary outage. |
 
 ---
 
-### Observability after release {#observability-trace}
+### Tracing an incorrect model response after release {#observability-trace}
 
-A model gave the wrong holding period for a pickup order. A **trace** connects the stages of one request through a common `trace_id`. Each stage (span) has its own `span_id`. Its `parent_span_id` identifies the stage that called it. The example uses abbreviated, fictional IDs.
+Suppose a customer asks about pickup and the model gives the wrong deadline. A **trace** connects the stages of a request through a shared `trace_id`. Each stage, or span, has its own `span_id`. Its `parent_span_id` identifies the span that initiated it. We’ll use short, fictional IDs in this example.
 
 | trace_id | span_id | parent_span_id | ms |
 | --- | --- | --- | ---: |
-| ex-42 | s1 | — | 360 |
+| ex-42 | s1 | - | 360 |
 | ex-42 | s2 | s1 | 35 |
 | ex-42 | s3 | s1 | 310 |
 | ex-42 | s4 | s1 | 8 |
 
-Span `s1` covers the entire request. All three child spans point to it. The longest is `s3`. Its 310 ms are already included in the parent’s 360 ms. To find the cause of the wrong answer, inspect the details of each stage.
+Span `s1` covers the entire request. All three child spans refer to it. The longest, `s3`, takes 310 ms. Those 310 ms are already included in the parent’s 360 ms. To find the cause of the wrong answer, inspect each span.
 
-- **s2. Retrieve policies.** The `lookup_policy` tool found `P1@v3` and `P2@v4` in index `i7`. Only `P1@v3` made it into the prompt.
-- **s3. Generation.** Prompt `pickup-v3`, model revision `m2`, 260 input and 18 output tokens. First token after 140 ms, normal completion.
-- **s4. Validate answer.** Schema passed. Source `P1@v3` gives courier delivery times, but the request concerns pickup. Sent for review.
+- **s2. Retrieving the delivery and pickup policies.** The `lookup_policy` tool found `P1@v3` and `P2@v4` in index `i7`. Only `P1@v3`, the passage on courier delivery, made it into the prompt.
+- **s3. Generation.** The application used prompt `pickup-v3` and model revision `m2`. The call used 260 input tokens and 18 output tokens. The first token arrived after 140 ms and generation ended normally.
+- **s4. Checking the answer.** The JSON matches the schema, but source `P1@v3` covers courier delivery and the customer asked about pickup. The application forwards the answer to an operator to check the pickup deadline.
 
-The model completed within the limit. The relevant passage `P2@v4` was found but disappeared while assembling context. Use the trace to reproduce document selection on anonymized data and [check the answer against the source](#rag-evidence). An HTTP 200 alone could not show this. In production, also record attempt IDs for retries. Keep only necessary attributes and define who can read traces and how long they are kept. [Traces, metrics, and logs in OpenTelemetry](https://opentelemetry.io/docs/concepts/observability-primer/)
+The model finished within its token budget. Retrieval found the passage from `P2@v4` about how long an order stays at the pickup point, but that passage was dropped while assembling the context. With this trace you can replay document selection on a de-identified example and [check the source](#rag-evidence). HTTP status 200 alone would tell you very little. When a production system retries a call, record an ID for each attempt. Store only the necessary attributes and define who can access the records and how long to keep them. [Traces, metrics and logs in OpenTelemetry](https://opentelemetry.io/docs/concepts/observability-primer/)
 
-**Across many requests.** A higher 95th-percentile time to first token (p95 TTFT) means latency increased at the boundary of the slowest 5% of requests. A rising fraction of answers stopped by the token limit signals a completion problem. A falling fraction supported by the source on a labeled sample signals a quality problem. These measures have different denominators and causes. Compare them before and after release by model, prompt, and index version.
+**What to track across requests.** A rise in the 95th percentile of time to first token (p95 TTFT) means latency rose at the boundary of the slowest 5% of requests. A growing share of truncated answers points to a completion problem. A falling share of answers supported by their sources on a labeled sample indicates a drop in quality. These measures have different denominators and causes. Compare them before and after release, separating results by model, prompt and index version.
 
 !!! analogy "Everyday analogy"
-    **A parcel tracking number.** For one parcel, you can see which depot accepted it, where it went, and where an address was mixed up. That is a trace. Across parcels, you can count late deliveries and wrong recipients. A faster truck won’t fix a parcel delivered on time to the wrong address.
+    **Tracking a package.** For one package you can see which warehouse received it, where it went and where the address got mixed up. That’s a trace. Across all packages, you can count late deliveries and deliveries to the wrong address. If the truck arrived on time at the wrong address, a faster truck won’t help.
 
-If you collect these traces with OpenTelemetry, [compare model and tool fields with the GenAI conventions](#otel-reference).
+If such a trace is collected by OpenTelemetry, [verify that the fields of the model and the tool match those specified in the GenAI agreement](#otel-reference).
 
-### Rolling out a change and knowing when to roll back {#production-rollout}
+### Rolling out an AI assistant and knowing when to roll back {#production-rollout}
 
-Suppose a new version answers order-status questions. In a **shadow deployment**, it receives copies of authorized requests, while customers still see the current version’s answer. The shadow reads data with notifications and writes disabled. Compare both answers with the record for the same store and number as it stood at request time.
+Suppose you are updating an assistant that answers order status questions. In **shadow mode**, the new version receives copies of eligible requests. Customers still see the current version’s answers. The shadow version can read data, but notifications and other side effects are disabled. Check both answers against the selected store’s order record as it stood at the time of the request.
 
-In a **canary deployment**, the new version serves a small, preselected share of real requests. Agree on stop criteria and minimum observations first. Confirmed disclosure of another store’s status, for example, halts rollout immediately. For cost and latency, wait for enough comparable requests. Track p95 and p99 for first token and full response, the fraction of verified statuses, and cost per successful request. Account for changes in the proportion of long requests.
+In a **canary release**, the new version handles a small, preselected share of live traffic. Before you start, agree on when to stop the rollout and how much traffic you need for a meaningful comparison. For example, stop immediately if a customer sees an order status from the wrong store. For latency and cost, wait for enough comparable requests. Measure p95 and p99 for both time to first token and total response time. Track the success rate and cost per successful request. Check whether the proportion of long requests has changed.
 
-If a stop criterion triggers, route traffic back to a known compatible combination of prompt, model, and index. Repeat control requests to confirm that both correct answers and service performance have recovered.
+If a critical failure occurs during the canary release, such as an operator seeing another store’s orders, route traffic back to a known working combination of prompt, model and index. Repeat the reference requests. Check that the answers are correct again and that latency and success rate have recovered.
 
-If the agent requested a support ticket during the canary, check that operation separately. Look up its operation key in the log and match it against the support system. If the response was lost, keep the operation pending reconciliation until its outcome is confirmed. Close an existing ticket only if the service rules allow it and you have the required permissions. [Recovering an operation by its key](#agent-recovery)
+A rollback affects future calls. If the agent sent a ticket creation request during the canary release, check separately whether the support service created the ticket. Match the operation key in the log to the key in the ticket record. If the reply was lost, leave the outcome pending until you can confirm it. Close an existing ticket only if the service’s rules and your permissions allow it. [Recovering the outcome by operation key](#agent-recovery)
 
 ---
 
-## 60. MCP (Model Context Protocol) {#60-mcp}
+## 60. Connecting tools through the Model Context Protocol (MCP) {#60-mcp}
 
-MCP (Model Context Protocol) defines how an application exchanges messages with servers. A client can read a **resource** such as a document, supply arguments to a **prompt template**, or call a **tool** such as calendar search.
+MCP (Model Context Protocol) defines the exchange of messages between applications and servers. The client reads a **resource**(e.g., a document), inserts parameters into the **prompt template**, or calls **tools** (e.g., searching in a calendar).
 
 ### MCP architecture {#60-mcp-architecture}
 
-- **Host:** an application such as an IDE or chat client. It creates clients, manages permissions, and determines which tools and data are available to the model.
-- **Client:** the host component that exchanges messages with one server. Each request carries the protocol version and supported client capabilities.
-- **Server:** provides advertised capabilities such as tools or resources. A server may serve clients from several hosts.
+- **Host** - An application, such as an IDE or a chat tool. It creates clients, manages permissions, and determines which data and tools are available to the models.
+- **Client** - This is a component of the host that exchanges messages with one server. In each request, it sends the version of the protocol and the capabilities that the client supports.
+- **Server** - provides the announced capabilities, such as tools and resources. One server can serve clients from different hosts.
 
 ```text
 User → Host (IDE or chat) ↔ model
-                 ├── Client A ↔ Server A (documents)
-                 └── Client B ↔ Server B (calendar)
+         ├── Client A ↔ Server A (documents)
+         └── Client B ↔ Server B (calendar)
 ```
 
-For example, the model proposes a calendar search. The host checks permission and sends the request to the calendar server through Client B. The server replies, and the host decides how much of the result to pass to the model. In the July 28, 2026 MCP specification, requests are self-contained. A server can advertise its capabilities in response to `server/discover`. [Architecture in the current MCP specification](https://modelcontextprotocol.io/specification/latest/architecture)
+For example, the model offers a calendar search function. The host checks the resolution, and then sends a request to the calendar server via Client B. The server responds to this request, and the host decides which part of the result should be sent to the model. In the revision of MCP dated July 28, 2026, the requests are self-contained. The server can inform its capabilities in advance by sending a request to `server/discover`. [MCP architecture in the current specification](https://modelcontextprotocol.io/specification/latest/architecture)
 
 **Why this matters for prompt engineering**
 
-- **Standard operations.** A client can discover and invoke tools through common operations. Each server still needs a handler that turns a tool request into an operation on its service.
-- **Ecosystem.** Existing MCP servers connect to databases, GitHub, Slack, Google Drive, and file systems, among other services.
-- **Tool descriptions.** The host selects available tools and converts descriptions from the MCP server to the model’s tool-calling format. The [system prompt](#31-system-prompt) guides when the model proposes a call. The application checks permission to execute it.
+- **Standardization.** The client uses common operations for detecting and invoking tools. The server still needs a handler, which converts the tool’s request into actions that can be executed by the specific service.
+- **Ecosystem:** The number of ready-to-use MCP servers is increasing. These include databases, GitHub, Slack, Google Drive, and file systems.
+- **Description of tools.** The host selects the available tools and converts their descriptions from the MCP-server format into a format suitable for invoking the tools of a specific model. [System prompt](#31-system-prompt) helps the model decide when to propose an invocation. The permission to execute is verified by the application.
 
-The integration owner decides whose authority a call uses, how permissions are checked, and what happens on failure. Test load and recovery against the selected service. [Permissions for an order lookup](#agent-tool-identity)
+The team that connects the tool through the MCP determines who is using the service on behalf of. For example, it can be the store operator or a staff account. This process helps to verify permissions and what will happen in case of an error. The load and recovery are also checked on the selected service. [How to verify permissions when accessing the service](#agent-tool-identity)
 
 ---

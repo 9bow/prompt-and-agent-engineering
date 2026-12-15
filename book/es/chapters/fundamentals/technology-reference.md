@@ -1,106 +1,108 @@
-# Consulta sobre recuperación de documentos y protocolos {#technology-reference}
+# Guía de consulta sobre recuperación de documentos y protocolos {#technology-reference}
 
-Si una respuesta no está de acuerdo con un documento, comience por [Comprobar la citación](#rag-evidence). Esta referencia apoya las siguientes dos decisiones: cómo configurar la recuperación y cómo conectar la observabilidad o un servicio externo.
+Cuando una respuesta contradice un documento, empieza por [verificar la citación](#rag-evidence). Esta sección abarca lo que sigue, desde el ajuste de la recuperación hasta la adición de monitoreo y la conexión a servicios externos.
 
-## 41a. Modelos de embeddings y bases de datos vectoriales {#41a-embedding-models-vector-db}
+## 41a. Modelos de embeddings y bases de datos vectoriales {#41a-embedding-models-vector-db data-toc-label="41a. Modelos de embeddings y bases de datos vectoriales"}
 
-[RAG](#40-rag-retrieval-augmented-generation) puede usar la búsqueda léxica, la búsqueda vectorial o ambas. Para la recuperación con [vectores](#6-embedding) denso, elija cómo codificar documentos y consultas, dónde almacenar los vectores y cómo medir la similitud.
+En un sistema de [RAG](#40-rag-retrieval-augmented-generation) se pueden buscar documentos por palabras clave, por vectores o con una combinación de ambos métodos. Para usar [vectores](#6-embedding) densos, hay que decidir cómo codificar los documentos y las consultas, dónde almacenar los vectores y con qué métrica compararlos.
 
-### Modelos de embeddings {#41a-embedding-models}
+### Cómo representan los modelos de embeddings las consultas y los documentos para la búsqueda {#41a-embedding-models}
 
-Una recuperación modelo de embeddings aprende a colocar consultas relacionadas y fragmentos cerca una de la otra en el espacio vectorial. Muchos sistemas utilizan un modelo separado para este paso.
+Los modelos de embeddings para búsqueda se entrenan para situar cerca, en el espacio vectorial, las consultas y los fragmentos que responden a ellas. Es habitual utilizar un modelo específico para esta tarea.
 
-Las dimensiones a continuación provienen de tarjetas modelo verificadas el 10 de diciembre de 2026. Los vectores con el mismo número de coordenadas todavía pueden pertenecer a espacios incompatibles. Al cambiar de modelo, compruebe que los codificadores de consulta y de documentos son compatibles y mida Recall-k en consultas con fragmentos relevante conocido.
+Tener el mismo número de coordenadas no significa que las solicitudes y los documentos estén codificados en espacios compatibles. Imagina que el nuevo codificador simplemente intercambia la posición de los dos ejes. El mismo texto ahora tendrá el vector `(0, 1)` en lugar de `(1, 0)`. Si este texto se presenta como una solicitud, y el nuevo vector se compara con el vector original del documento, el ángulo entre ellos será de 90 grados. La similitud del coseno será igual a cero.
 
-| Modelo | Dimensiones | Detalles |
+Si cambias de modelo de embeddings, comprueba que los codificadores de consultas y documentos sigan siendo compatibles. Mide también Recall@k con consultas para las que sepas qué fragmentos son pertinentes. Las dimensiones de la tabla proceden de las fichas de los modelos consultadas el 10 de diciembre de 2026.
+
+| Modelo | Dimensiones | Descripción |
 | --- | ---: | --- |
-| `text-embedding-3-small` / `text-embedding-3-large` | 1,536 / 3,072 por defecto | El API admite incrustaciones más cortas para estos modelos. [OpenAI documentation](https://developers.openai.com/api/docs/guides/embeddings) |
-| `voyage-3` | 1,024 | Recuperación multilingue. [Documentación Voyage AI](https://docs.voyageai.com/docs/embeddings) |
-| `BAAI/bge-m3` | 1,024 | También soporta representaciones de recuperación distintas a su vector denso. [Tarjeta modelo BGE-M3](https://huggingface.co/BAAI/bge-m3) |
-| `intfloat/e5-mistral-7b-instruct` | 4,096 | Dar formato a la consulta de búsqueda con una instrucción que describe la tarea. [Tarjeta modelo E5-Mistral](https://huggingface.co/intfloat/e5-mistral-7b-instruct) |
-| `embed-multilingual-v3.0` | 1,024 | La variante `light` de la misma generación tiene 384 dimensiones. [Referencia coherente](https://docs.cohere.com/docs/cohere-embed) |
+| `text-embedding-3-small` / `text-embedding-3-large` | 1536 / 3072 por defecto | Para estos modelos de API, se admite la reducción de dimensionalidad. [Documentación de OpenAI](https://developers.openai.com/api/docs/guides/embeddings) |
+| `voyage-3` | 1024 | Búsqueda en varios idiomas. [Descripción de Voyage IA](https://docs.voyageai.com/docs/embeddings) |
+| `BAAI/bge-m3` | 1024 | Además de la representación vectorial densa, el modelo también admite otras formas de representación para la búsqueda. [BGE-M3 Card](https://huggingface.co/BAAI/bge-m3) |
+| `intfloat/e5-mistral-7b-instruct` | 4096 | La consulta de búsqueda debe estar formateada con instrucciones detalladas para realizar la tarea. [E5-Mistral Card](https://huggingface.co/intfloat/e5-mistral-7b-instruct) |
+| `embed-multilingual-v3.0` | 1024 | La variante `light` de esa misma generación produce vectores de 384 dimensiones. [Documentación de Cohere](https://docs.cohere.com/docs/cohere-embed) |
 
-**Métricas de similitud**
+**Métricas de similitud:**
 
-- **Similitud del coseno** es el coseno del ángulo entre dos vectores distintos de cero y se encuentra en [− 1, 1]. Los vectores unitarios (1, 0) y (− 1, 0) tienen similarity −1. La normalización de la longitud deja la dirección sin cambios.
-- **Producto punto** toma en cuenta tanto la dirección como la longitud. Para vectores unitarios es igual a similitud de coseno. Compruebe si su servicio de búsqueda informa de similitud en bruto, distancia o una puntuación transformada.
-- **Distancia euclidiana** es la distancia ordinaria entre los puntos. Los valores más pequeños significan puntos más cercanos.
+- La **similaridad coseno** es igual al coseno del ángulo entre los vectores que no son nulos. Este valor se encuentra dentro del rango de [-1, 1]. Los vectores unitarios (1, 0) y (−1, 0) producen un valor de −1. Normalizar la longitud del vector no cambia su dirección.
+- El **producto interior** tiene en cuenta tanto la dirección como la longitud de los vectores. Para dos vectores de unidad, es equivalente a la similitud en coseno. Indica si el servicio de búsqueda devuelve la similitud original, la distancia, o la puntuación transformada.
+- **Distancia euclidiana** - Se trata de una medida estándar de la distancia entre puntos. Cuanto menor sea el valor, más cercanos estarán los dos puntos.
 
-**En la práctica.** Al comparar modelos de incrustación, mida la frecuencia con la que aparece el pasaje requerido en los resultados top k para sus consultas. Si la recuperación lo encuentra pero el prompt lo omite, compruebe el [selección de pasaje](#rag-evidence) posterior.
+**En la práctica**, al elegir un modelo de embedding, verifica con qué frecuencia el fragmento deseado aparece entre los primeros k resultados de sus consultas. Si se encuentra ese fragmento, pero no está presente en el prompt, entonces verifique la siguiente [selección del fragmento](#rag-evidence).
 
 ### Bases de datos vectoriales {#41a-vector-db}
 
-La búsqueda vectorial encuentra los vecinos más cercanos (*nearest neighbor*). Por ejemplo, puede recuperar los diez fragmentos cuyos vectores están más cerca del vector de la pregunta. Se puede usar una biblioteca de índices, una base de datos especializada o una extensión de una base de datos existente. PostgreSQL con pgvector permite buscar por similitud y comprobar a la vez la igualdad de campos.
+En la búsqueda de vecinos más cercanos (nearest neighbor search), el sistema compara vectores. Por ejemplo, puede localizar los diez fragmentos cuyos vectores estén más cerca del vector de la pregunta. Puedes usar una biblioteca de indexación, un almacén independiente o una extensión de la base de datos que ya utilizas. Por ejemplo, en PostgreSQL con pgvector puedes combinar la búsqueda de vecinos más cercanos con condiciones de igualdad sobre otros campos.
 
-| Tienda o biblioteca | Tipo | Características |
+| Almacén vectorial o biblioteca | Tipo | Características |
 | --- | --- | --- |
-| FAISS | Librería de índices vectoriales | Guarde y cargue los índices CPU con `write_index` y `read_index`. Mueva los índices GPU al CPU antes de escribirlos. La aplicación proporciona acceso al servidor y transacciones. [Documentación FAISS](https://github.com/facebookresearch/faiss/wiki/Index-IO%2C-cloning-and-hyper-parameter-tuning) |
-| Croma | Base de datos incrustable | Una opción sencilla para prototipos y pequeños proyectos |
-| Pinecona | Servicio en la nube | Servicio gestionado que gestiona la administración y el escalado |
-| Qdrant | Servidor de código abierto | Implementado en Rust, con filtrado y énfasis en el rendimiento |
-| Weaviate | Servidor de código abierto | Integraciones modelo de embeddings y búsqueda híbrida |
-| pgvector | Extensión PostgreSQL | Puede usar su base de datos PostgreSQL existente |
+| FAISS | Biblioteca de indexación de vectores | El índice de la CPU puede ser escrito y leído utilizando las funciones `write_index` y `read_index`. El índice de la GPU se transfiere a la CPU antes de ser almacenado en el dispositivo de almacenamiento. El acceso al servidor y las transacciones son gestionadas por la propia aplicación. [Documentación FAISS](https://github.com/facebookresearch/faiss/wiki/Index-IO%2C-cloning-and-hyper-parameter-tuning) |
+| Chroma | Se puede integrar en la propia aplicación | Es sencillo y adecuado para prototipos y proyectos pequeños. |
+| Pinecone | Servicio en la nube | Servicio gestionado y escalable que evita administrar la infraestructura por cuenta propia |
+| Qdrant | Servidor de código abierto | Implementado en Rust, con alto rendimiento y soporte de filtros |
+| Weaviate | Servidor de código abierto | Modelos de embeddings integrados y búsqueda híbrida |
+| pgvector | Extensión de PostgreSQL | Si ya utilizas PostgreSQL, puedes trabajar con vectores sin instalar otra base de datos. |
 
-**Ejemplo de [RAG](#40-rag-retrieval-augmented-generation) con vectores densos.** Dividir documentos en [fragmentos](#41-chunking), codificarlos e indexar los vectores. Codifique la consulta en un espacio compatible, recupere fragmentos cercanos y seleccione el contexto para el modelo.
+**Ejemplo [RAG](#40-rag-retrieval-augmented-generation) con vectores densos.** Los documentos se dividen en [secciones](#41-chunking). Se calculan los vectores y se crea un índice. Las preguntas se codifican en un formato compatible. Se encuentran las secciones más cercanas y se selecciona el contexto para fines de modelado.
 
 ---
 
-## Reordenación y búsqueda híbrida {#41b-reranking}
+## 41b. Reordenación de resultados y búsqueda híbrida {#41b-reranking}
 
-Si la fragmentos irrelevante tiene un alto rango o la recuperación pierde códigos de producto, compare dos cambios: reordenación los candidatos recuperados y agregar la búsqueda de palabras clave.
+Si los fragmentos irrelevantes aparecen en los primeros puestos o la búsqueda no encuentra ciertos datos, prueba por separado dos cambios. Puedes reordenar lo que ya se ha encontrado o incorporar una búsqueda por palabras clave para recuperar otros candidatos.
 
-### Reordenación (reranking) {#41b-reranking-detail}
+### Reordenación de resultados (reranking) {#41b-reranking-detail}
 
-Después de la recuperación inicial, un **reranker** puntúa el candidato fragmentos de nuevo en el contexto de la consulta.
+Tras la búsqueda inicial, un **modelo de reordenación (reranker)** vuelve a puntuar los fragmentos recuperados según su relevancia para la consulta.
 
-- Un **bi-encoder** calcula vectores de consulta y documento por separado. Pueden prepararse vectores de documento durante la indexación.
-- Un **encoder cruzado** procesa la consulta junto con cada candidato. Esto puede mejorar la clasificación, pero cuesta un cálculo adicional por par.
+- Un **codificador dual (bi-encoder)** calcula por separado los vectores de la consulta y del documento. Los vectores de los documentos se pueden calcular de antemano al crear el índice.
+- Un **codificador cruzado (cross-encoder)** procesa juntos la consulta y cada documento candidato. Así puede afinar el orden de los resultados, a costa de un cálculo adicional por cada par de consulta y documento.
 
 !!! analogy "Analogía cotidiana"
-    Un primer asistente selecciona rápidamente 20 artículos del catálogo por tema. Un experto luego lee esos 20 con su pregunta real en mente y elige los cinco mejores partidos. El asistente se asemeja a un bi-codificador retriever y el experto a un cross-codificador reranger.
+    Imagina que buscas bibliografía para un trabajo. Un bibliotecario consulta el catálogo y te trae 20 artículos que parecen pertinentes. Después, otra persona lee tu pregunta junto con cada artículo y elige los cinco que mejor la responden. El primer paso se parece al trabajo del codificador dual y el segundo, al del codificador cruzado.
 
-**Ejemplos de rerankers** Incluyen Cohere Rerank, BGE Reranker, Jina Rerank y Voyage Rerank.
+**Algunos modelos de reordenación** son Cohere Rerank, BGE Reranker, Jina Reranker y Voyage Rerank.
 
-Por ejemplo, un reclasificador podría elegir cinco fragmentos de 50 candidatos. No puede recuperar un pasaje relevante que falte de los 50 originales. Mide la calidad de los mejores resultados y añade latencia en consultas reales.
+Supón que la búsqueda inicial recupera 50 fragmentos. El modelo de reordenación elige los cinco que pasarán al contexto. Si el fragmento que necesitas no está entre esos 50, cambiar el orden no hará que aparezca. Mide con tus propias consultas cuánto mejoran los primeros resultados y cuánta latencia añade esta etapa.
 
 ### Búsqueda híbrida {#41b-hybrid-search}
 
-La búsqueda híbrida combina resultados vectoriales y léxicos. Por ejemplo, BM25 clasifica los documentos haciendo coincidir los términos, teniendo en cuenta las frecuencias de los términos y la longitud del documento. La igualdad de campo exacta es un control separado.
+La búsqueda híbrida combina los resultados de las búsquedas basadas en vectores y las búsquedas léxicas. Por ejemplo, BM25 clasifica los documentos según la similitud de los términos, teniendo en cuenta tanto la frecuencia de esos términos como la longitud del documento. Las coincidencias exactas entre los campos se verifican por separado.
 
-| Método de búsqueda | Dosis | Limitaciones |
+| Tipo de búsqueda | Qué encuentra bien | Dónde puede fallar |
 | --- | --- | --- |
-| **Semántica (incrustación)** | Sinónimos, paráfrasis y significados similares | Pueden faltar coincidencias exactas, términos raros y números de documento |
-| **Léxico (BM25)** | Coincidencia de términos, nombres y códigos raros en el índice | Puede faltar parafrases. El analizador determina cómo se dividen los códigos en términos |
-| **Híbrido** | Combina clasificaciones basadas en palabras y significado | Requiere una regla de combinación de clasificación. Medir el beneficio en solicitudes reales. |
+| **Semántica (embeddings)** | Encuentra expresiones de significado similar, como sinónimos y paráfrasis. | Puede pasar por alto términos poco frecuentes o números de documento que deben coincidir exactamente. |
+| **Léxica (BM25)** | Busca en el índice palabras concretas, nombres y símbolos poco frecuentes. | Puede pasar por alto una paráfrasis. La forma de dividir un identificador en partes depende del analizador. |
+| **Híbrido** | Combina listas obtenidas a partir de palabras y sus significados. | Se requiere la alineación de los rangos. Las comprobaciones se realizan a partir de las solicitudes operativas. |
 
-**Ejemplo.** Encuentre el producto `ZX-81` en un catálogo que también contenga `ZX-18`. Para una búsqueda exacta, normalice ambos códigos de la misma manera y compare todo el campo. En la búsqueda de texto completo, el [analizador](https://www.elastic.co/docs/reference/text-analysis/analysis-standard-analyzer) puede dividir `ZX-81` en `zx` y `81`. Comparar la posición del producto correcto bajo búsqueda exacta, léxica y vectorial.
+**Ejemplo.** Busca el producto `ZX-81` en un catálogo que también contenga el producto `ZX-18`. Para una coincidencia exacta, compara los códigos de los productos completos, después de aplicar la misma normalización a ambos. En una búsqueda de texto completo, un [analizador](https://www.elastic.co/docs/reference/text-analysis/analysis-standard-analyzer) puede dividir `ZX-81` en `zx` y `81`. Compara el rango del producto en las búsquedas exactas, léxicas y vectoriales.
 
-**En la práctica.** Medir el recuerdo del candidato antes de reordenación y la calidad de resultado superior después. Un reranker solo puede promover un pasaje que le fue dado.
+**Práctica.** Antes de realizar el reordenamiento, verifica con qué frecuencia aparece el fragmento deseado en la lista de documentos encontrados. Después del reordenamiento, calcula con qué frecuencia aparece ese fragmento entre los resultados más importantes que la aplicación devuelve a los modelos. El reordenamiento puede hacer que un fragmento relevante se destaque más, siempre y cuando ya haya sido incluido en el conjunto de candidatos.
 
 ---
 
-## Contenido de una tarjeta de agente A2A {#a2a-reference}
+## Qué contiene la ficha de un agente A2A {#a2a-reference}
 
-**A2A (Agente2Agente)** Es un protocolo abierto para la comunicación entre agentes. Por ejemplo, el soporte podría pedirle a un agente de recolección que encuentre el período de espera de una orden. En A2A 1.0, un `Agent Card` describe capacidades y lista `supportedInterfaces`. Cada interfaz especifica su dirección, enlace de protocolo y versión. El cliente elige una interfaz compatible. Incluso cuando se verifica la firma de la tarjeta, el servicio debe autorizar por separado el acceso a la tarea de la tienda en particular. [Cambios en A2A 1.0](https://a2a-protocol.org/latest/whats-new-v1/)
+**A2A (Agent2Agent)** es un protocolo abierto de comunicación entre agentes. Por ejemplo, el agente de soporte puede pedir al del punto de recogida que averigüe hasta cuándo se guarda un pedido. En A2A 1.0, la ficha `Agent Card` describe las capacidades del agente y enumera sus interfaces en `supportedInterfaces`. Cada entrada indica la dirección, el protocolo de comunicación y la versión. La aplicación que envía la tarea elige una interfaz compatible. Aunque la firma de la ficha sea válida, el servicio debe comprobar por separado si el solicitante puede acceder a la tarea de esa tienda. [Cambios en A2A 1.0](https://a2a-protocol.org/latest/whats-new-v1/)
 
-Busque en `skills` las tareas que ofrece el agente. Para comprobar si hay respuestas de transmisión, vea si la tarjeta declara `capabilities.streaming = true`. [Campos de tarjeta de agente](https://a2a-protocol.org/latest/specification/)
+Para saber qué tareas puede realizar el agente, busca el campo `skills` en su `Agent Card`. Para ver si admite la transmisión de respuestas en tiempo real, verifica si `capabilities.streaming = true` está configurado. [Campos de la Agent Card](https://a2a-protocol.org/latest/specification/)
 
 !!! analogy "Analogía cotidiana"
-    Un directorio muestra la dirección y los servicios de un contador de recolección, para que pueda encontrar la ventana correcta. Para recoger un paquete en particular, todavía necesita un código ID o de recogida.
+    La guía de referencia proporciona la dirección y los servicios ofrecidos en el punto de entrega. Al seguir las instrucciones contenidas en la guía, se puede encontrar el lugar adecuado para recoger el paquete deseado. Para recoger un paquete específico, el cliente aún debe presentar un documento o código para su verificación.
 
-## Qué campos examinar en una traza de OpenTelemetry {#otel-reference}
+## Cómo rastrear una llamada al modelo con OpenTelemetry {#otel-reference}
 
-**Leer una traza de agente en OpenTelemetry.** Elija una solicitud de operador. Sigue el paso del agente, la llamada del modelo y la llamada de la herramienta dentro de ese seguimiento.
+**Cómo leer la «traza» del agente en OpenTelemetry.** Busca una solicitud de operador y sigue los pasos del agente dentro de esa solicitud, incluyendo las llamadas a los modelos y herramientas utilizados por el agente.
 
 | Campo | Qué comprobar |
 | --- | --- |
-| `span_id` | ¿Qué llamada individual está inspeccionando? |
-| `gen_ai.operation.name` | ¿Qué operación se realizó? Busca `chat` para un modelo de chat o `execute_tool` para una herramienta. |
-| `gen_ai.usage.input_tokens` | Si está disponible, ¿el recuento coincide con el informe de uso del modelo? |
+| `span_id` | ¿Qué llamada de individuo estás considerando actualmente? |
+| `gen_ai.operation.name` | ¿Qué operación se ejecutó? Busca `chat` para una llamada al modelo en modo de conversación y `execute_tool` para la ejecución de una herramienta. |
+| `gen_ai.usage.input_tokens` | Si el contador está disponible, ¿coincide con los datos reportados por el modelo? |
 
-Registra la versión de convenciones utilizada por tu biblioteca. Inspeccione los datos exportados para confirmar que las llamadas están vinculadas y que las credenciales y los datos del cliente están ausentes. [Convenciones de OpenTelemetry GenAI](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
+Indica qué versión de los acuerdos de OpenTelemetry se aplica a los nombres de los campos en su biblioteca de seguimiento. En el rastro exportado, verifica si puede vincular las solicitudes del operador con las llamadas al modelo y a las herramientas. Asegúrate de que las claves sensibles y los datos del cliente no se incluyan en los campos del rastro. [Acuerdos de OpenTelemetry para GenAI](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
 
-Abra el intervalo de búsqueda en el árbol de rastreo. Sus tiempos de inicio y fin dan su duración. Su referencia principal le lleva a la llamada que inició la búsqueda. Si solo ha exportado registros, encuentre el tramo en la misma traza cuyo `span_id` coincida con el ID principal del tramo de búsqueda. [Ejemplo de tramos de padres e hijos](https://opentelemetry.io/docs/concepts/signals/traces/#traces)
+En la ruta de solicitud del operador, abre el rango de búsqueda que contiene información sobre la llamada realizada con el instrumento utilizado para encontrar el pedido. Al principio y al final del rango, puede calcular la duración de la llamada. Al hacer clic en el rango padre, puede ver qué llamada inició la búsqueda. Si solo cuenta con exportaciones de rangsos individuales, encuentra el rango en la misma ruta cuyo `span_id` coincida con el ID del rango padre especificado en la búsqueda. [Ejemplo de rangsos padre e hijo](https://opentelemetry.io/docs/concepts/signals/traces/#traces)
 
 !!! analogy "Analogía cotidiana"
-    La orden de trabajo de un mecánico enumera “diagnósticos, 10:00-10:20” y una entrada separada para “comprobación de batería, 10:03-10:08, parte de los diagnósticos”. La segunda entrada le dice cuánto tiempo tomó el control y a qué trabajo pertenecía. Su propio número de entrada le ayuda a encontrarlo en el registro.
+    Imagina que un técnico anota en una orden de trabajo «Diagnóstico, 10:00-10:20» y en otra línea «Comprobación de la batería, 10:03-10:08, parte del diagnóstico». La segunda línea indica que la comprobación duró cinco minutos y a qué tarea pertenece. Su identificador permite localizarla en el registro.

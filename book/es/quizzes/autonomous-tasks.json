@@ -1,0 +1,106 @@
+{
+  "autonomy-fit": {
+    "options": [
+      "El agente selecciona un comando para cada uno de los 400 archivos, de forma secuencial",
+      "El script inicia el proceso de conversión, mientras que el agente verifica manualmente cada resultado",
+      "El script compara todos los resultados, y el agente identifica grupos de discrepancias",
+      "El agente examina varios ejemplos y presenta los hallazgos a toda la colección de datos"
+    ],
+    "questions": [
+      {
+        "prompt": "Para 400 archivos, existe un conjunto conocido de comandos de conversión, un punto de referencia y reglas para la comparación. Solo cuando existen discrepancias entre los resultados, es necesario realizar un análisis adicional. ¿Cómo se distribuye la carga de trabajo?",
+        "answers": [2],
+        "explanation": "Se ha identificado la parte repetitiva, lo que permite realizar comparaciones automáticas. Analizar el comportamiento del agente es útil para identificar las causas comunes de los diferentes errores."
+      },
+      {
+        "prompt": "¿Qué tarea está lista para una ejecución autónoma prolongada, sin más decisiones por parte del propietario del producto?",
+        "options": [
+          "Probar las copias de los archivos de las versiones compatibles con los resultados de referencia acordados",
+          "Decidir qué clientes dejarán de recibir soporte según la frecuencia de sus solicitudes",
+          "Elegir una nueva política para resolver los conflictos entre dos dispositivos",
+          "Simplifique el formato de almacenamiento, permitiendo la eliminación de campos que rara vez se utilizan"
+        ],
+        "answers": [0],
+        "explanation": "La tarea de archivo tiene un alcance definido, un resultado de referencia y datos de prueba seguros. Las demás tareas implican decisiones relacionadas con los compromisos del producto o la posible pérdida de datos."
+      }
+    ]
+  },
+  "autonomy-coverage": {
+    "options": [
+      "Completar la tarea y posponer el testeo de las entradas duplicadas hasta que se alcance el siguiente objetivo",
+      "Aumentar el objetivo al 95 % y seleccionar las funciones más largas que aún no hayan sido probadas",
+      "Repetir la medición en los mismas pruebas y confirmar la estabilidad del porcentaje",
+      "Añadir el testeo de las entradas duplicadas, y mostrar los resultados con y sin defectos"
+    ],
+    "questions": [
+      {
+        "prompt": "El agente ha logrado alcanzar el 92 % del objetivo, que es el 90 %. Por solicitud, también es necesario detectar las entradas duplicadas en la página. Este caso aún no ha sido probado. Queda tiempo en el presupuesto. ¿Cómo deberíamos proceder?",
+        "answers": [3],
+        "explanation": "El objetivo de cobertura se ha alcanzado, pero aún hay escenarios que requieren pruebas. Es importante verificar las entradas duplicadas, incluso si esto no incluye líneas adicionales en el presupuesto."
+      },
+      {
+        "prompt": "La cobertura es del 89 %. Ejercitar dos líneas más sería suficiente para alcanzar el objetivo acordado, pero esto requiere que ocurra un fallo en una biblioteca externa. El entorno de prueba aún no puede reproducir ese fallo. El agente no puede cambiar ni la aplicación ni la configuración de cobertura. ¿Qué debería enviar para su revisión?",
+        "options": [
+          "Un informe con un umbral de 89 % y una nueva configuración de comprobación para este paquete",
+          "El 89 % medido, ramas y pasos no cubiertos para reproducir el fallo una vez que el entorno esté listo",
+          "Un informe separado que excluya el manejo del fallo del denominador",
+          "Una prueba que reemplace al importador con una respuesta de error preestablecida y una estimación de la cobertura esperada"
+        ],
+        "answers": [1],
+        "explanation": "La comprobación bloqueada sigue siendo incompleta. El desarrollador necesita el resultado real y los requisitos previos que le faltan para decidir cómo proceder."
+      }
+    ]
+  },
+  "autonomy-run": {
+    "options": [
+      "85 minutos",
+      "95 minutos",
+      "110 minutos",
+      "120 minutos"
+    ],
+    "questions": [
+      {
+        "prompt": "El agente debe completar la tarea en 120 minutos desde el inicio. La última prueba podría tomar 25 minutos, y el informe, otros 10 minutos. ¿A qué minuto debería detenerse la edición para que se haya completado todo el proceso?",
+        "answers": [0],
+        "explanation": "Ambas operaciones finales se realizan de forma secuencial. Todavía quedan 120 - 25 - 10 = 85 minutos para que se complete todo el proceso."
+      },
+      {
+        "prompt": "Después de que el diálogo se interrumpe en el diario de trabajo, se encuentra el identificador de la construcción en ejecución. El resultado aún no ha sido registrado. ¿Qué se debe hacer antes de volver a ejecutar el proceso?",
+        "options": [
+          "Revertir los últimos cambios y comenzar el proceso de nuevo",
+          "Restaurar la copia de trabajo y ejecutar la misma construcción con un número nuevo",
+          "Comparar la versión del código e informarse sobre el estado de la tarea con el número guardado",
+          "Aceptar el último informe exitoso de esta rama como resultado de la construcción"
+        ],
+        "answers": [2],
+        "explanation": "Al perder el chat, no se obtiene ninguna información sobre el trabajo en otro runner. Es posible que el trabajo ya haya terminado o que aún esté en ejecución. Verificar esa ejecución específica y su versión."
+      }
+    ]
+  },
+  "autonomy": {
+    "options": [
+      "Aumentar el tiempo de espera para abrir los archivos y ejecutar nuevamente toda la colección",
+      "Agregar una comparación con la tabla de referencia y repetir la prueba en ambos archivos",
+      "Dividir la colección en grupos más pequeños y aplicar los mismos criterios de evaluación",
+      "Pedirle al segundo agente que compare el código generado durante ambas ejecuciones"
+    ],
+    "questions": [
+      {
+        "prompt": "Después de una prueba preliminar, el agente informó que ambos archivos se abrieron con éxito. Sin embargo, en uno de los archivos, la tabla desapareció por completo. El agente no se dio cuenta de esta ausencia de la tabla. ¿Qué se debe hacer antes de ejecutar toda la colección?",
+        "answers": [1],
+        "explanation": "La prueba reveló un criterio de aceptación débil. Primero, se debe demostrar que la versión corregida del script puede manejar correctamente los archivos en los que falta la tabla, pero rechazar los archivos en los que la tabla está presente."
+      },
+      {
+        "prompt": "La ejecución nocturna puede interrumpirse y la máquina temporal puede eliminarse. ¿Qué dos tipos de resultados conviene guardar en el repositorio acordado para que otra persona pueda revisar y reanudar el trabajo?",
+        "options": [
+          "Una lista de todos los archivos del repositorio, sin indicar sus versiones",
+          "Solo el número total de pasos completados y el tiempo total empleado",
+          "Las ediciones que necesitan ser revisadas, incluyendo los archivos nuevos, junto con el identificador de la versión original",
+          "Un registro con comandos, resultados, preguntas pendientes e identificadores de tareas"
+        ],
+        "answers": [2, 3],
+        "explanation": "El registro nos permite restaurar la versión revisada. Este registro conecta todo esto con las observaciones, indicando qué cosas todavía necesitan ser realizadas."
+      }
+    ]
+  }
+}

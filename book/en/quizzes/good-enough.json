@@ -1,0 +1,238 @@
+{
+  "improvement-loop": {
+    "options": [
+      "Compare the number of lines of code in both versions of the form",
+      "Determine which encoding methods are used by the systems that read the file",
+      "Choose the option with a higher coverage rate by tests",
+      "Ask a third agent to evaluate the ease of use of the form"
+    ],
+    "questions": [
+      {
+        "prompt": "One of the agents added the option to choose the encoding method. The other agent removed it for simplicity’s sake. Now, the first agent offers to revert the setting back to its original state. How can this dispute be resolved before further modifications are made?",
+        "answers": [1],
+        "explanation": "The requirements of the programs that read the file will help determine whether this choice is necessary. Without this information, the dispute remains open."
+      },
+      {
+        "prompt": "After being instructed to “find three more improvements”, the reviewer proposed a new sorting mode. What kind of details would help determine whether this should be implemented?",
+        "options": [
+          "How many parameters will be available for the sorting function?",
+          "Is it possible to enable this mode through project settings?",
+          "Which algorithm is faster when dealing with random strings?",
+          "Who is affected by the current order of strings, and in which tasks does this matter?"
+        ],
+        "answers": [3],
+        "explanation": "The user’s problem isn’t yet known. Discussing the algorithm and settings at this stage is premature. First, we need a scenario where the current order actually causes problems."
+      }
+    ]
+  },
+  "real-constraints": {
+    "options": [
+      "The size of the files for several quarters",
+      "The number of functions in the current report processing module",
+      "The amount of data that the team is required to process",
+      "The average processing time for a 200-row file"
+    ],
+    "questions": [
+      {
+        "prompt": "An engineer is estimating the workload for financial reports. Last week’s files contained at most 200 rows each, but quarter-end volumes can differ. Which two facts would help set a realistic limit on the number of rows supported?",
+        "answers": [0, 2],
+        "explanation": "The quarterly data shows an observed increase in workload. The agreed limit determines the maximum file size. The average execution time for small tasks does not determine the maximum file size."
+      },
+      {
+        "prompt": "An overnight job now finishes at 02:00 instead of 03:00. The next stage still starts at 06:00, and no one is waiting for the result overnight. Which question helps assess the practical benefit?",
+        "options": [
+          "How many minutes earlier will we have information about the success?",
+          "How many requests did the developer send to the agent for acceleration?",
+          "Did the cost or the risk of missing the 06:00 deadline fall?",
+          "How much has the average time taken to complete one step changed?"
+        ],
+        "answers": [2],
+        "explanation": "The next stage starts at the same time. Look for savings in operating costs or extra time to absorb delays and recover from failures."
+      }
+    ]
+  },
+  "done-criteria": {
+    "options": [
+      "The check has been passed; the average time is 2.5 seconds",
+      "The check has not been passed; one of the runs exceeded 3 seconds",
+      "The check has been passed; three of the runs took less than 3 seconds",
+      "The check cannot be determined yet; you need to determine the median time in advance"
+    ],
+    "questions": [
+      {
+        "prompt": "For evaluation purposes, it is required that each of the four runs takes no more than 3 seconds. The resulting times are 2, 2, 2, and 4 seconds. Which result corresponds to the agreed standard?",
+        "answers": [1],
+        "explanation": "This criterion applies to each run. The average time is indeed 2.5 seconds, but it hides the violation in the fourth run."
+      },
+      {
+        "prompt": "The printing function supports only one consistent template. This simple solution passes all checks. The agent offers a module for integrating future templates. How to apply YAGNI?",
+        "options": [
+          "Return to the module when there is a need to integrate new templates",
+          "Add the module now, and keep only one visible template for the user",
+          "Replace existing checks with a universal test for any template",
+          "First, agree on the internal structure of the module, and then implement it"
+        ],
+        "answers": [0],
+        "explanation": "There is no confirmed need to integrate templates yet. We can record a condition for revising the solution, while keeping the existing implementation intact."
+      }
+    ]
+  },
+  "diminishing-returns": {
+    "options": [
+      "60 minutes",
+      "55 minutes",
+      "35 minutes",
+      "5 minutes"
+    ],
+    "questions": [
+      {
+        "prompt": "The time it took to create the report was 18 seconds. After the first edit, it became 7 seconds, and after the second edit, it became 6 seconds. The report is run 300 times a year. How much of the total expected time was saved by the second edit?",
+        "answers": [3],
+        "explanation": "The second edit reduced the expected time by 7 - 6 = 1 second. With 300 runs per year, this means 300 seconds, or 5 minutes, in total. 60 minutes is the total time saved by both edits."
+      },
+      {
+        "prompt": "In the original version, one execution took 2.1 seconds. After the modifications, it took 2.0 seconds. In previous iterations, the time ranged from 1.8 to 2.3 seconds. What needs to be done until the improvement is confirmed?",
+        "options": [
+          "Multiply the gain of 0.1 seconds by the number of requests per year",
+          "Repeat the measurements for both versions under the same conditions",
+          "Compare 2.0 seconds with the slowest execution time from the original version",
+          "Take the middle value of the original range as the starting point"
+        ],
+        "answers": [1],
+        "explanation": "The difference between the two executions can be attributed to the observed fluctuations. To evaluate the effect, comparable sets of measurements are needed."
+      }
+    ]
+  },
+  "improvement-triage": {
+    "options": [
+      "Include both changes in one correction for the number search",
+      "First, implement the search based on the four digits as a way to overcome this problem",
+      "Correct the handling of spaces; the rest can be agreed upon later",
+      "Postpone both changes until the requirements for searching are reviewed again"
+    ],
+    "questions": [
+      {
+        "prompt": "The search does not find a complete number with spaces, although this is allowed by the specifications. The agent also suggests using the last four digits for the search. How should these sentences be separated?",
+        "answers": [2],
+        "explanation": "A complete number with spaces is already included in the contract. Searching based on a partial number can result in several matches, leading to new behaviors."
+      },
+      {
+        "prompt": "Both versions of the handler look the same to the user. What evidence best supports the need for additional refactoring?",
+        "options": [
+          "The changes made to the two copies of the rule became inconsistent during updates",
+          "Several methods have similar names and the same arguments",
+          "Both handlers read the same file, but they produce reports in different formats",
+          "The agent suggested moving both functions into a single common module"
+        ],
+        "answers": [0],
+        "explanation": "Repeated efforts and inconsistencies suggest that it’s worth considering the benefits of having a unified rule. Before moving things, it’s still necessary to ensure that the responsibilities actually match."
+      }
+    ]
+  },
+  "quality-gates": {
+    "options": [
+      "Both conditions are confirmed because the file contains no other customer’s data",
+      "The time meets the target. Data isolation still needs testing",
+      "A single-customer export provides no timing information",
+      "The export violated the data isolation requirement"
+    ],
+    "questions": [
+      {
+        "prompt": "The release criteria require an export to contain only the current customer’s records and finish in 4 seconds or less on the reference dataset. In staging the file is ready in 2 seconds, but all the test data belongs to one customer. What has this run established?",
+        "answers": [1],
+        "explanation": "With just one customer, even exporting every record would produce the expected content. The run leaves isolation untested. It also provides no evidence of an actual isolation failure.",
+        "draftRevision": 2
+      },
+      {
+        "prompt": "Out of the 10,000 calculations in this report, one calculation violates the mandatory rounding rule. The delay is below the agreed threshold. What should be done during the acceptance process?",
+        "options": [
+          "Check whether the average error falls within the allowable range",
+          "Accept the output with a note indicating the proportion of correct calculations",
+          "Compare the total amount for all calculations together",
+          "Correct this case before the release of the final report"
+        ],
+        "answers": [3],
+        "explanation": "The rounding rule is mandatory for every calculation. The proportion of correct results and the delay do not override the confirmed violation."
+      }
+    ]
+  },
+  "iteration-budget": {
+    "options": [
+      "Send the open defect and the results of the checks to the engineer",
+      "Rerun the first attempt with a detailed log of the process",
+      "Use the remaining attempts to import another format",
+      "Ask another agent to repeat the same plan using the same file"
+    ],
+    "questions": [
+      {
+        "prompt": "The agent is allowed four iterations to correct the CSV import issue. Two approaches led to the same error in one file. The complete trace is saved; no new hypotheses have been proposed. Other formats are not involved in this task. What should be done according to the rules regarding stopping the process?",
+        "answers": [0],
+        "explanation": "The defect can be reproduced. Repeating the same process without new hypotheses won’t add any useful information. Send the file, the trace, and the results of both attempts to the engineer. The limit of four iterations allows stopping the process earlier."
+      },
+      {
+        "prompt": "The team considers testing one hypothesis at a time as an iteration. An agent takes turns testing two hypotheses, running three tests for each hypothesis. The limit is five iterations. All required tests and reviews have been completed. What should be written in the report?",
+        "options": [
+          "All five allowed iterations have been completed",
+          "Six iterations have been carried out; the limit has been exceeded",
+          "Two iterations were enough; the work is now complete",
+          "Two iterations have been carried out; three more iterations are still required"
+        ],
+        "answers": [2],
+        "explanation": "Three tests for one hypothesis are included in one iteration. Successful acceptance allows completing the work before reaching the limit.",
+        "draftRevision": 2
+      }
+    ]
+  },
+  "good-enough-rules": {
+    "options": [
+      "All operations must meet the report export time limit",
+      "Test every scenario with exactly 500 rows",
+      "Each task must be completed after four attempts at acceleration",
+      "Compare the results with the task criteria; indicate any failed checks"
+    ],
+    "questions": [
+      {
+        "prompt": "There is one file, AGENTS.md, for multiple applications. What’s the general rule that applies in the overall setup, if the applications have different requirements regarding speed?",
+        "answers": [3],
+        "explanation": "The order of testing is the same for all applications. The specific volume, delay threshold, and budget depend on the script."
+      },
+      {
+        "prompt": "What kind of task would allow an independent agent to complete the review without artificially increasing the workload?",
+        "options": [
+          "List five improvements and provide a plan for each of them",
+          "Compare the results with the requirements and indicate what still needs to be checked",
+          "Identify at least one flaw for each module and assess its risk",
+          "Change the solution until no more stylistic suggestions are made"
+        ],
+        "answers": [1],
+        "explanation": "The reviewer is responsible for checking the conditions, but the number of flaws found is unknown in advance. It’s possible that there might be no violations in the report, but you should have a clear understanding of the scope of the review."
+      }
+    ]
+  },
+  "good-enough": {
+    "options": [
+      "Delay acceptance until all methods of acceleration have been tested",
+      "Accept and implement the service immediately, since there are measurable benefits",
+      "Accept the current version and return to optimization when the load increases",
+      "Include an additional service as a requirement in this release"
+    ],
+    "questions": [
+      {
+        "prompt": "In the current version, all required requirements have been met. The new modification will reduce the waiting time by one second for ten manual runs per month. However, it will also add a service that needs to be maintained. No other benefits have been identified yet. What’s the most reasonable decision at this point?",
+        "answers": [2],
+        "explanation": "The ten seconds of waiting time per month need to be compared with the constant cost of the new service. Under these conditions, it’s not enough to simply complicate the existing solution."
+      },
+      {
+        "prompt": "The agent has reached its work limit. The last required test could not start because staging was unavailable. The other checks revealed no defect. Which two actions follow the good enough principle?",
+        "options": [
+          "Stop the automatic attempts and save the passed verification",
+          "Consider the mandatory test as passed based on the results of the other tests",
+          "Let the agent keep working until staging recovers without revising the limit",
+          "Mark the acceptance as incomplete and specify which tests need to be rechecked"
+        ],
+        "answers": [0, 3],
+        "explanation": "Stopping further attempts and approving a release are separate decisions. With staging unavailable, one requirement remains unverified."
+      }
+    ]
+  }
+}

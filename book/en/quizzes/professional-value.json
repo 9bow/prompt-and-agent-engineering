@@ -1,0 +1,80 @@
+{
+  "value-decisions": {
+    "options": [
+      "Changes that occur on Monday morning, before the start of the new verification",
+      "Corrections made an hour before the confirmed Friday verification",
+      "A deviation from the results occurred on Friday evening, after the verification was completed",
+      "Changes that occur on Sunday evening, 12 hours before the list is opened"
+    ],
+    "questions": [
+      {
+        "prompt": "The laboratory wants to see all the changes that have occurred since the last verification. The employee completed the verification on Friday morning, and the next verification will start on Monday. Which of these situations would indicate a flaw in the list, just within the last few hours?",
+        "answers": [2],
+        "explanation": "The Friday deviation occurred after the last verification, but more than one day has passed since then. The calendar window will not count this as a flaw."
+      },
+      {
+        "prompt": "A document appeared in yesterday’s export and is missing from today’s. The users may have changed a filter. What can the program legitimately report if it has only the two files?",
+        "options": [
+          "The row is missing from the second export. The cause needs investigation",
+          "The document was withdrawn between exports. Update its status",
+          "A new filter excluded the document. Remove it from the list of changes",
+          "The document was deleted from storage. Restore it from the previous version"
+        ],
+        "answers": [0],
+        "explanation": "The files establish only that the contents differ. Finding the cause requires more evidence, such as a history of withdrawals and the filter settings."
+      }
+    ]
+  },
+  "value-evidence": {
+    "options": [
+      "It increased by 12 minutes",
+      "It decreased by 4 minutes",
+      "It increased by 1 minute",
+      "It decreased by 3 minutes"
+    ],
+    "questions": [
+      {
+        "prompt": "Before the change, 12 reconciliations took 180 minutes, after changing 16 reconciliations took 192 minutes. How did the average time of one reconciliation change in these two groups?",
+        "answers": [3],
+        "explanation": "Previously, the average was 180 / 12 = 15 minutes. After that, it became 192 / 16 = 12 minutes. The total time increased, but the average decreased by 3 minutes."
+      },
+      {
+        "prompt": "After submitting the report, the average time required for verification became shorter. In the second group, there were fewer discrepancies in the records. What can help us evaluate the contribution of the report itself?",
+        "options": [
+          "Calculate how many days it took to develop the report itself",
+          "Compare the time and errors in sets with similar complexity",
+          "Increase the number of simple verifications with the report, and recalculate the average time",
+          "Compare the speed of preparing files, without considering the time taken by employees"
+        ],
+        "answers": [1],
+        "explanation": "The different complexity of the input data could affect the average time. Check for errors so that we don’t misinterpret the results as being faster due to a decrease in quality."
+      }
+    ]
+  },
+  "professional-value": {
+    "options": [
+      "The automated comparison spends a long time waiting for the export file",
+      "Most of the morning is spent by employees manually finding differences between the two already downloaded files",
+      "Employees repeat the comparison process because they can’t see why certain lines are missing",
+      "After a break, it’s difficult for the user to remember the date of the last completed comparison"
+    ],
+    "questions": [
+      {
+        "prompt": "A user wants exports to run twice as fast. Which observation most strongly supports focusing on the time it takes to generate the file?",
+        "answers": [0],
+        "explanation": "In the first case, the waiting time directly delays the next operation. For the other cases, it’s worth investigating the reasons for manual work and repeated comparisons."
+      },
+      {
+        "prompt": "The example that was carefully tested by the engineer revealed a flaw before it was released. How should this be described in the work report?",
+        "options": [
+          "Estimate the prevented losses over one year, calculated per potential incident",
+          "The number of additional test lines should be indicated as a measure of the prevented defects",
+          "It’s also important to describe the change that triggered the detection, as well as the confirmed errors",
+          "The decrease in the number of requests over the month can be attributed to the implementation of this example"
+        ],
+        "answers": [2],
+        "explanation": "The reused and identified defect can be confirmed through the testing history. The annual damage and the reasons for the change in the number of requests would require separate data analysis."
+      }
+    ]
+  }
+}

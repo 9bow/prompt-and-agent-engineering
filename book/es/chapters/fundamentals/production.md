@@ -1,86 +1,88 @@
-# Modelos en producción {#vi-modern}
+# Modelos de lenguaje en producción {#vi-modern}
 
-Para una primera lectura, comience con la [Comparación de dos versiones prompt](#eval-paired-holdout). Las secciones restantes son útiles al elegir un modelo y lanzar una aplicación.
+En su primer paso, empieza por [Comparación de dos versiones de un prompt](#eval-paired-holdout). Las secciones restantes le ayudarán cuando elija un modelo y se prepare para lanzar la aplicación.
 
-## 51. Modelos y tokens de razonamiento {#51-reasoning-models}
+## 51. Modelos de razonamiento y consumo de tokens {#51-reasoning-models}
 
-Un modelo de razonamiento puede gastar tokens adicionales en trabajo intermedio antes de su respuesta final. Si esos tokens están disponibles depende de la interfaz. En el modo de pensamiento, por ejemplo, el DeepSeek API devuelve `reasoning_content` y `content` por separado. Otro APIs puede exponer solo la respuesta o un breve resumen de razonamiento. [Modo de pensamiento DeepSeek API](https://api-docs.deepseek.com/guides/thinking_mode/), [reasoning in the OpenAI API](https://developers.openai.com/api/docs/guides/reasoning/)
+Un modelo de razonamiento puede utilizar tokens adicionales para los pasos intermedios antes de producir una respuesta final. Lo que la aplicación puede ver depende de la API del servicio. Por ejemplo, en modo de pensamiento, la API de DeepSeek devuelve `reasoning_content` y `content` por separado. Otras API pueden devolver solo la respuesta o incluir un breve resumen del razonamiento. [DeepSeek API modo de pensamiento](https://api-docs.deepseek.com/guides/thinking_mode/) y [razonamiento en la API de OpenAI](https://developers.openai.com/api/docs/guides/reasoning/).
 
-Esta distinción es importante para la aplicación. Si un usuario solicita JSON, analice el campo de respuesta final. Al medir la latencia, incluya el tiempo hasta que ese campo comience a llegar.
+Si la API devuelve resultados intermedios y la respuesta final en campos separados, lee el JSON del campo que contiene la respuesta final (por ejemplo, `content`). Para evaluar la latencia, mida el tiempo que el usuario tarda en esperar que se devuelva esa respuesta específica.
 
-### Presupuesto y controles de razonamiento {#51-thinking-budget}
+### Cómo fijar un presupuesto de tokens de razonamiento {#51-thinking-budget}
 
-Algunas interfaces especifican un presupuesto de token, otras ofrecen niveles de esfuerzo o un interruptor de modo. Los valores admitidos, su significado y su facturación dependen del modelo en particular. El cero no es un ajuste universal para deshabilitar el razonamiento.
+Algunas API permiten especificar un presupuesto para el razonamiento en tokens. Otras ofrecen un nivel de esfuerzo o un modo de conmutación. El modelo determina qué valores son válidos, qué significan y cómo el servicio factura por ellos. Establecer el valor en 0 no desactiva universalmente el razonamiento.
 
-| Qué variar | Qué medir |
+| ¿Qué se puede modificar en el experimento? | ¿Qué medir? |
 | --- | --- |
-| Un presupuesto apoyado más pequeño y más grande | Precisión en las mismas tareas, tiempo de respuesta y uso de tokens |
-| Modo encendido y apagado, cuando ambos están disponibles | Fracción de tareas resueltas, latencia y respuestas incompletas |
-| Límite de token de salida | Si queda suficiente espacio después de los tokens intermedios para entregar la respuesta final |
+| Presupuestos de tokens de razonamiento más bajos y más altos | Exactitud en las mismas tareas, tiempo de respuesta y consumo de tokens |
+| Se activa y se desactiva el modo de razonamiento, si ambos ajustes están disponibles. | Porcentaje de tareas resueltas, tiempo de respuesta y número de respuestas incompletas |
+| Límite de tokens de salida | Después de contar los tokens, ¿hay espacio para la respuesta final? |
 
 ### Cuándo usar un modelo de razonamiento {#51-when-reasoning}
 
-| Tarea | Cómo comparar modos |
+| Tarea | Cómo comparar los modos |
 | --- | --- |
-| Matemáticas y código | Verifique el resultado final mediante cálculos o pruebas. Compara el costo por tarea resuelta. |
-| Planificación | Especifique las restricciones por adelantado y verifique que el plan propuesto las cumpla. |
-| Extracción y clasificación | Comience con el modo más simple. Compruebe los fallos y ejemplos ambiguos para ver si se justifica la latencia adicional. |
+| Matemáticas y código | Verifica el resultado final mediante cálculos o pruebas, y compara el coste de la solución obtenida. |
+| Planificación | Establece límites de antemano y verifica si el plan propuesto realmente cumple con esos límites. |
+| Extracción y clasificación | Comencemos con el modo simple. Compararemos los errores y los ejemplos ambiguos para ver si existe alguna razón para el retraso adicional. |
 
-Especifique las entradas, la tarea y un resultado verificable. Una explicación larga puede diferir del cálculo que realmente produjo la respuesta. A menudo es más útil solicitar un resultado intermedio en particular que puede verificar, como una fórmula o una cita de un documento.
+Especifica en el prompt los datos de entrada, la tarea y un resultado que puedas comprobar. Una explicación larga puede diferir del cálculo que hizo el modelo. Para verificar la respuesta, suele ser más útil pedir un paso concreto, como la fórmula utilizada o el pasaje del documento en el que se basa la conclusión.
 
 ---
 
 ## 52. Modelos multimodales {#52-multimodal}
 
-Un modelo multimodal puede funcionar con **Más de un tipo de entrada**, como texto e imágenes. Las entradas que puede aceptar directamente dependen del modelo y la interfaz. Al cargar un PDF, la aplicación puede enviar imágenes de página, texto extraído o ambos al modelo.
+El modelo multimodal puede manejar **varios tipos de datos de entrada**, como texto e imágenes. El tipo de datos que la aplicación puede transmitir directamente depende del modelo y del formato de solicitud soportado por la API del servicio. Al cargar un PDF, la aplicación puede transmitir los modelos de las páginas de imágenes, el texto extraído, o ambas representaciones.
 
-### Cómo se convierten las imágenes en entradas del modelo {#52-image-tokens}
+### Cómo se convierten las imágenes en tokens {#52-image-tokens}
 
-Un modelo recibe representaciones numéricas de una imagen. Un modelo puede tener en cuenta una cuadrícula de parches, otro para azulejos redimensionados a un nivel de detalle particular. Incluso la misma captura de pantalla puede incurrir en diferentes costos. [Examples for OpenAI models](https://developers.openai.com/api/docs/guides/images-vision)
+El modelo recibe representaciones numéricas de la imagen. Para calcular la carga, un modelo puede tener en cuenta los parches dentro de la cuadrícula, mientras que otro modelo puede considerar las piezas después del escalado y el nivel de detalle. El coste de tener la misma captura de pantalla puede variar. [Ejemplos de cálculos para modelos de OpenAI](https://developers.openai.com/api/docs/guides/images-vision)
 
-Para estimar el costo de leer las etiquetas, comience con una foto y una pregunta sobre su letra pequeña. Compara los niveles de detalle soportados por la versión de tu modelo. Registre las dimensiones de entrada, el uso real de API y si el modelo lee el código del producto correctamente. Eso te da una estimación para esta cámara y tarea.
+Para evaluar la puntuación en términos de reconocimiento de etiquetas, se toma una fotografía y una pregunta relacionada con el texto pequeño. Para la versión del modelo seleccionado, se comparan los niveles de detalle aceptables. Para cada nivel de detalle, se registra el tamaño de la imagen en píxeles y el número de tokens utilizados, según las estadísticas de la API. Se compara la etiqueta reconocida con la etiqueta que aparece en la etiqueta de la cámara. Esto permitirá una evaluación específica para esta cámara y esta tarea.
 
 !!! analogy "Analogía cotidiana"
-    Un plano amplio puede mostrar el color de una caja. Para leer su número de serie es posible que necesite un primer plano de la etiqueta. El costo de procesamiento depende de cómo el servicio maneje la imagen. Elija un nivel de detalle en el que el número sea legible.
+    Para determinar el color de la caja, es suficiente utilizar una imagen general. Sin embargo, para leer el número de serie, es necesario tener una vista de primer plano de la etiqueta. El coste del procesamiento depende de cómo el servicio maneje la imagen. El nivel de detalle requerido para leer el número de serie determina la complejidad del procesamiento.
 
-### Prompts para tareas multimodales {#52-multimodal-prompting}
+### Cómo redactar prompts para tareas multimodales {#52-multimodal-prompting}
 
-Cuando se trabaja con modelos de visión:
+Si la solicitud incluye una imagen, ayuda al modelo a localizar e interpretar los datos que te interesan.
 
-- **Especifique dónde buscar.** “Extraer la tabla en la esquina superior derecha de la imagen” da más dirección que “extraer los datos”.
-- **Describa qué buscar.** “Esta captura de pantalla contiene un error de código. Encontrar la línea afectada” dirige la atención al código en lugar de a la interfaz circundante.
-- **Especifique la tarea en texto.** La misma etiqueta puede proporcionar un código de producto, precio o fecha de vencimiento. Nombre el campo y defina el resultado para el texto ilegible.
-- **Tener en cuenta las limitaciones.** Los modelos de visión pueden leer mal texto pequeño, confundir dígitos u contar mal objetos. Para tareas OCR con objetivos de precisión exigentes, pruebe herramientas OCR especializadas.
+- **Indica dónde mirar.** «Extrae los datos de la tabla de la esquina superior derecha» ayuda a localizar la información mejor que «Extrae los datos».
+- **Describe qué aparece en la imagen.** «En esta captura hay un error en el código. Localiza la línea que lo contiene». Así diriges la atención del modelo al código entre todos los elementos de la interfaz.
+- **Precisa qué dato necesitas.** De una misma etiqueta puedes extraer el código del producto, el precio o la fecha de caducidad. Indica qué campo te interesa y qué debe devolver el modelo si no consigue leerlo.
+- **Ten en cuenta las limitaciones.** Los modelos de visión pueden tener dificultades para leer letra pequeña, confundir cifras o contar mal los objetos de una imagen. Si necesitas mucha exactitud al extraer texto, considera utilizar una herramienta especializada de reconocimiento óptico de caracteres (OCR).
 
-Antes de procesar un lote, mida las imágenes representativas en las dimensiones previstas, el nivel de detalle y la versión del modelo. Utilice estas medidas para [Estimación del costo](#56-token-economics).
+Antes de procesar un lote, mide cuántos tokens consumen algunas imágenes representativas de tu aplicación. Usa el tamaño, el nivel de detalle y la versión del modelo previstos para el lote. Con esos datos podrás [estimar el coste](#56-token-economics).
 
-### Más allá del texto y las imágenes. Audio y vídeo {#52-audio-video}
+### Cómo trabajar con audio y vídeo {#52-audio-video data-toc-label="Codificadores de audio, vídeo e imágenes"}
 
-Un servicio puede aceptar audio directamente o transcribirlo y pasar texto al modelo. Para el vídeo, la duración, el muestreo de fotogramas, la resolución y la pista de audio todo importa. El modelo no puede ver un evento que ocurre completamente entre los fotogramas muestreados.
+El servicio puede recibir audio de forma directa, o puede reconocer el habla y luego transmitir el texto en formato digital. Al procesar videos, factores como la duración, la resolución y la presencia de un sonido de fondo son importantes. Los episodios que se omiten entre los fotogramas no serán reconocidos por el modelo.
 
-Compruebe las unidades de facturación para la versión exacta y comparar la estimación con el uso de una solicitud real. Grabar la versión del modelo, la fecha y los ajustes de muestreo. No hay conversión universal de minutos de audio o video a tokens de texto.
+Para calcular los costes, verifica las unidades de precios de la versión específicamente elegida, y compáralas con los datos presentados en el informe sobre las solicitudes reales. Lleva consigo la versión del modelo, la fecha y los parámetros del muestreo seleccionado. No existe una forma universal para convertir minutos de video o audio en tokens de texto.
 
 ---
 
-## 53. Evaluación (evals) {#53-evals}
+## 53. Evaluación de las respuestas del modelo {#53-evals}
 
-**Evals** evaluar sistemáticamente prompts y modelar el comportamiento en un conjunto de casos de prueba. [Pruebas de referencia](#29-benchmark-mmlu-humaneval-gsm8k){.term-link} caracteriza modelos en tareas estandarizadas. Los Eval pueden apuntar a *su sistema particular* y *El trabajo que sus usuarios necesitan hacer*.
+Las evaluaciones sistemáticas (evals) sirven para comprobar cómo funcionan los prompts y cómo responde el modelo en una serie de casos de prueba. Un [benchmark](#29-benchmark-mmlu-humaneval-gsm8k){.term-link} de uso general permite comparar modelos. Con tus propias evaluaciones puedes medir cómo funciona *tu sistema* en *las tareas que te interesan*.
 
-Probar los mismos registros antes y después de un cambio prompt revela qué clases mejoraron y cuáles retrocedieron. Guarde los resultados esperados, la revisión de la evaluación y ejemplos de desacuerdos.
+Compara dos prompts bajo las mismas consultas de clientes. Así, podrás ver, por ejemplo, que el modelo está volviéndose más preciso en la respuesta a preguntas relacionadas con la entrega, pero comete más errores cuando se trata de devoluciones. Lleva un registro de las respuestas esperadas para cada consulta, así como de la versión del script de prueba y ejemplos de los errores cometidos.
 
-### Datos reservados y comparación pareada de prompts {#eval-paired-holdout}
+### Comparación por pares de prompts con un conjunto de datos reservado {#eval-paired-holdout}
 
-Supongamos que está eligiendo el orden de bloques para un clasificador incidencia de soporte. Utilice un **conjunto de desarrollo** para inspeccionar errores, editar instrucciones y seleccionar ejemplos. Reserva un **Prueba conjunto reservado** hasta que hayas elegido las variantes finales y el criterio de éxito. Mantenga los mensajes de un cliente sobre una incidencia, junto con casi duplicados, en la misma división. De lo contrario, un prompt puede verse bien en casos que ya ha estudiado. Para estimar el rendimiento en incidencias futuro, espere un período de tiempo posterior.
+Supongamos que estás determinando el orden de los bloques para el clasificador de solicitudes. En el **conjunto de desarrollo**(dev), puedes analizar los errores, modificar las instrucciones y seleccionar ejemplos relevantes. El **conjunto de control** debe abrirse después de haber elegido las opciones finales y los criterios de éxito. Mantén la secuencia de mensajes de un cliente por solicitud, junto con sus copias relacionadas, en un mismo grupo durante el proceso de división. De lo contrario, el resultado del proceso podría parecer exitoso debido a casos que ya has manejado. Si quieres evaluar el rendimiento en futuras solicitudes, utiliza un período posterior para la evaluación.
 
-Ejecute el mismo **conjunto de regresión** antes de cada versión y agregue casos a medida que descubra fallas. Por ejemplo, agregue la incidencia de ayer donde el modelo mezcló dos tiendas. Vale la pena revisar cada cambio. Una vez que el equipo ha examinado estos fallos y revisado el prompt en respuesta, esos ejemplos son familiares. Utilice incidencias nunca antes visto para la estimación final.
+Antes de cada lanzamiento, realiza el mismo conjunto de **pruebas de regresión**. Actualiza estas pruebas a medida que encuentre errores. Por ejemplo, agrega una entrada para el problema en el que las tiendas tuvieron problemas ayer. En la próxima versión del código, se indicará si el mismo error ha sido corregido de nuevo.
 
-```{.text .ascii-diagram role="img" aria-label="Revisa el prompt con datos de desarrollo y repite las pruebas de regresión. Fija las variantes y el criterio antes de comparar ambas en las mismas incidencias del conjunto reservado."}
-Agrupar las incidencias muy similares antes de dividir los datos
+Supongamos que un modelo indica el estado de un pedido proveniente de una tienda incorrecta en una prueba realizada. Una vez que investigues el error y revisa el prompt, agrega la solicitud original y el estado correcto a tu conjunto de datos de regresión. El equipo ahora ha utilizado ese resultado para elegir un cambio adecuado. Para una evaluación independiente, utiliza un conjunto de incidencias nuevas, que nadie involucrado en la revisión haya examinado.
+
+```{.text .ascii-diagram role="img" aria-label="Revisa el prompt y verifica si hay regresiones en el conjunto de desarrollo. Utiliza el conjunto reservado solo después de arreglar las versiones candidatas."}
+Agrupar las incidencias casi idénticas antes de dividir los datos
   |
-  +--> Desarrollo: ajustar el prompt  <---+
+  +--> Desarrollo: ajustar el prompt <-----------+
   |          |                            |
   |          v                            |
-  |    ¿Pasa la regresión? --------- no --+
+  |    ¿Pasa la regresión? -- no ---------+
   |          |
   |          v sí
   |    Fijar los prompts A y B y el criterio de éxito
@@ -89,278 +91,295 @@ Agrupar las incidencias muy similares antes de dividir los datos
 Reserva --> comparar A y B con las mismas incidencias
 ```
 
-**Comparación pareada.** Ejecute ambas versiones en los mismos registros con el mismo modelo y configuración. Decide de antemano cómo contar las respuestas no analizables. Aquí cuentan como errores. Los siguientes números ilustran 100 registros independientes. Cada registro contribuye a exactamente una fila. Para encontrar el total de una versión, agregue las filas donde estaba bien.
+**Comparación de parejas.** Enviar la misma modelo para la solicitud de cada cliente dos veces: con las versiones antiguas y nuevas del prompt. Mantener las configuraciones del modelo iguales para ambas solicitudes. Para cada solicitud, comparar ambas respuestas con la referencia. Decidir de antemano cómo manejar las respuestas que el programa no pudo interpretar adecuadamente. En la tabla de entrenamiento, esto se considera un error. De 100 solicitudes independientes, cada solicitud se colocará en una sola fila de la tabla.
 
-| Resultado en el mismo registro | Registros | Cambio en las respuestas correctas |
+| Resultados para dos preguntas relacionadas con la misma incidencia. | Número de incidencias | Cambio en las respuestas correctas |
 | --- | ---: | ---: |
-| Ambos a la derecha | 70 | 0 |
-| Ambos equivocados | 10 | 0 |
-| Nueva versión fija una respuesta | 15 | +15 |
-| La nueva versión introdujo un error | 5 | −5 |
+| Ambos son correctos. | 70 | 0 |
+| Ambos son incorrectos. | 10 | 0 |
+| El nuevo prompt corrigió un error. | 15 | +15 |
+| El nuevo «prompt» introdujo un error. | 5 | −5 |
 
-La versión anterior tenía 75 correcto y la nueva 85 correcto. La precisión aumentó de 75% a 85%, una ganancia de **10 puntos porcentuales**. Para la moderación, examine los cinco nuevos errores por separado. Un aumento en las aprobaciones de false puede violar un [criterio de aceptación](#task-acceptance) incluso cuando la precisión promedio mejora.
+De las 100 solicitudes, el modelo que utilizó el antiguo prompt procesó correctamente `70 + 5 = 75`. Con el nuevo prompt, se obtuvo el resultado `70 + 15 = 85`. La tasa de exactitud aumentó del 75 % al 85 %, lo que significa un incremento de **10 puntos porcentuales**. Vale la pena discutir los cinco errores nuevos por separado. Incluso con este aumento en la exactitud, es posible que el número de respuestas incorrectas siga superando el límite establecido en los [criterios de aceptación](#task-acceptance).
 
-**Primeros pasos : 2/5** · [Rastrear el pasaje perdido →](#rag-evidence)
+**Recorrido rápido · 2/5** · [Descubre dónde desapareció ese pasaje →](#rag-evidence)
 
-### Cómo evaluar la propia evaluación {#eval-verifier-quality}
+### Cómo evaluar el propio conjunto de pruebas {#eval-verifier-quality}
 
-Una puntuación alta es significativa solo si las pruebas distinguen el comportamiento prometido de algo que simplemente se asemeja a él. Muestra las soluciones aceptadas y rechazadas, escribe lo que la tarea prometió y comprueba cada solución contra la promesa independientemente de la puntuación. Busca dos modos de falla. Una implementación correcta puede haber sido rechazada debido a una restricción no declarada en sus componentes internos. Una prueba rota puede haber pasado porque todas las pruebas fallaron la misma combinación de entrada. [Un número de pedido en dos tiendas](#agent-independent-verification)
+Una puntuación alta en un ejercicio de programación solo es útil si las pruebas comprueban el comportamiento exigido. Elige varias soluciones aceptadas y rechazadas. Anota qué prometía el enunciado y contrasta cada solución con esos requisitos sin mirar la puntuación. Examina en especial las dos soluciones rechazadas. Puede que una implementación correcta se haya descartado por una restricción sobre la estructura interna que el enunciado omitía. También puede haberse aceptado una solución incorrecta si todas las pruebas usaban la misma combinación de datos, por ejemplo, un único número de pedido en dos tiendas. [Prueba con el mismo número en dos tiendas](#agent-independent-verification)
 
-Esto también se aplica al pruebas de referencia público. En una auditoría de la parte pública de SWE-bench Pro (731 tareas), los autores estimaron que alrededor de 30% de las tareas eran problemáticas, citando cuestiones como pruebas demasiado estrictas y requisitos difíciles de inferir de la declaración de la tarea. Esa estimación se aplica al conjunto de datos estudiado. Para su propia suite, examine casos específicos y registre las especificaciones, pruebas y versiones del entorno. Si solo cambia el verificador, vuelva a puntuar las soluciones guardadas e informe qué puntuaciones se han movido y por qué. [SWE-bench Auditoría profesional](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)
+Esto también aplica a las pruebas públicas. En la auditoría de la versión de código abierto de SWE-bench Pro (con 731 tareas), los autores estimaron que la proporción de tareas problemáticas era aproximadamente del 30 %. Las razones incluyeron requisitos de prueba demasiado estrictos y requisitos difíciles de cumplir. Esta evaluación es aplicable al conjunto de tareas que se investigaron. Para su propio conjunto de tareas, analiza los casos específicos, documenta las especificaciones, las pruebas y los entornos involucrados. Si solo los métodos de prueba han cambiado, reevalúe las versiones existentes de las soluciones e indique qué evaluaciones han cambiado y por qué. [Auditoría SWE-bench Pro](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)
 
 !!! analogy "Analogía cotidiana"
-    Si una báscula da un peso inesperado para un paquete, compruebe la báscula y el paquete. Prueba con pesas conocidas, incluidas dos juntas: la báscula podría funcionar para una carga ligera y fallar para una más pesada. En una suite de evaluación, las implementaciones con comportamiento conocido juegan el papel de esos pesos.
+    Si las básculas indican un peso incorrecto para el paquete, tanto el propio paquete como las básculas deben ser revisadas. Estas básculas están equipadas con pesos de masa conocida, incluyendo dos pesos combinados. Esto permite identificar el dispositivo que pesa correctamente los pesos ligeros, pero que calcula incorrectamente los pesos de las cargas más pesadas. En este conjunto de herramientas de prueba, estos pesos son soluciones con comportamiento previamente verificado.
 
-Las respuestas de referencia y un análisis de discrepancias son suficientes para esta comparación. Si una decisión de liberación depende del tamaño de la ganancia, [estimar la incertidumbre](#eval-statistics). Para respuestas abiertas, dale al juez [criterios de puntuación explícitos](#53-eval-rubrics).
+Para la primera comparación de las instrucciones dadas, es suficiente comparar las respuestas de ambas versiones con los puntos de referencia. También es importante identificar los casos en los que solo una de las versiones cometió errores. Si la decisión de lanzar el producto depende del beneficio que obtiene una de las versiones, entonces [la puntuación de la desviación](#eval-statistics) es útil. Para asignar puntos a las respuestas correctas, utiliza los [criterios del juez](#53-eval-rubrics).
 
-### Tipos de evaluación {#53-eval-types}
+### Métodos para evaluar las respuestas del modelo {#53-eval-types}
 
-| Tipo | Método | Cuándo usarlo | Ejemplo cotidiano |
+Primero, decide qué constituye la respuesta correcta. Para la etiquetación de una categoría, es necesario que haya una coincidencia exacta con el estándar de referencia. En el caso del programa generado, a menudo es más importante cómo se comporta en los datos de prueba.
+
+| Tipo | Método | ¿Cuándo debemos utilizarlo? | Ejemplo cotidiano |
 | --- | --- | --- | --- |
-| **Coincidencia exacta** | Requiere igualdad con la referencia | Clasificación, extracción de hechos | Una prueba de opción múltiple cuya respuesta correcta es B |
-| **NLP métricas** (BLEU, ROUGE, token F1) | Comparar palabras o secuencias simbólicas con una referencia | Resumen, traducción, extracción | “Se permiten devoluciones” y “No se permiten devoluciones” comparten varias palabras a pesar de los significados opuestos. |
-| **Ejecución de código** | Ejecutar código generado contra pruebas | Generación de código | Un programa debe pasar sus pruebas unitarias |
-| **LLM-como-juez** | Otro modelo evalúa la respuesta | Preguntas abiertas, calidad de escritura | Un editor revisa la historia de un reportero |
-| **Evaluación humana** | Las personas evalúan las respuestas | Validación final y casos en disputa | Un grupo focal prueba un producto |
+| **Coincidencia exacta** | La respuesta coincide exactamente con la referencia. | Clasificación y extracción de datos | Pregunta de opción múltiple, donde la respuesta correcta es B. |
+| **Métricas de procesamiento del lenguaje natural** (BLEU, ROUGE, F1 por token) | Comparan palabras o secuencias de tokens con un texto de referencia. | Resumen, traducción y extracción de datos | «Se admiten devoluciones» y «No se admiten devoluciones» comparten casi todas las palabras, pero significan cosas opuestas. |
+| **Ejecución del código** | Ejecutar el código contra un conjunto de pruebas | Generación de código | El programa debe pasar todas las pruebas unitarias. |
+| **LLM como evaluador** | Otro modelo evalúa la respuesta. | Preguntas abiertas y calidad de la escritura | Un editor revisa el artículo escrito por un reportero. |
+| **Human Evaluación** | La gente evalúa las respuestas. | Validación final y casos disputados | Un grupo de discusión prueba un producto. |
 
-### Un modelo de lenguaje como juez {#53-llm-as-judge}
+### Cómo usar un modelo de lenguaje como juez (LLM-as-a-judge) {#53-llm-as-judge}
 
-Para evaluar la respuesta de un modelo, puede dar Chat GPT o Claude la pregunta original, la respuesta y los criterios de evaluación. Pida al juez que aplique esos criterios y explique su calificación. También puede utilizar este enfoque para comparar las respuestas del mismo modelo en diferentes prompts.
+Puedes pedirle a un modelo de lengua extranjera, como ChatGPT o Claude, que evalúe una respuesta. Dale al juez la pregunta original, la respuesta que se está revisando, los hechos relevantes y una escala de puntuación para la evaluación. Pídele que aplique esa escala y explica su veredicto. Esto te permite comparar las respuestas del mismo modelo bajo diferentes prompts.
 
-**Escollos**
+**Fuentes de sesgo en la evaluación de respuestas**
 
-- **Sesgo de longitud.** Los jueces modelo pueden preferir respuestas más largas y detalladas, incluso cuando una respuesta más corta es mejor.
-- **Sesgo de posición.** Un juez puede favorecer la primera o segunda respuesta independientemente de la calidad. A través de un conjunto de pares, aleatorizar cuya respuesta aparece primero. Si la liberación depende de una comparación particular, presente ese par en ambos órdenes. Pida a una persona que lo revise si el ganador cambia.
-- **Autopreferencia.** Un juez puede favorecer las respuestas generadas por un modelo de su propia familia.
+- **Parcialidad en la expresión de las respuestas.** Un juez puede preferir una respuesta más larga, incluso cuando esta no aporta ninguna información útil.
+- **Parcialidad en la evaluación.** Un juez puede favorecer la primera o la segunda respuesta, independientemente de su calidad. Se debe aleatorizar cuál respuesta será la primera en cada par. Si una decisión de publicación depende de una comparación, se debe mostrar al juez el mismo par de respuestas en orden inverso. Se puede pedir a un revisor humano que investigue si el ganador cambia.
+- **Preferencia propia.** En los experimentos realizados por Panickssery y sus colegas en 2024, algunos modelos otorgaron puntuaciones más altas a sus propias respuestas, incluso cuando los revisores humanos calificaron las respuestas de los demás de manera similar. Una sola familia de modelos no es suficiente para establecer este efecto. Para tu propio trabajo, compara los veredictos del juez con las calificaciones humanas independientes, agrupando las respuestas según el modelo que las generó.
 
-### Cómo construir un proceso de evaluación {#53-eval-practice}
+!!! analogy "Analogía cotidiana"
+    Imagina que, al probar dos tazas de té, alguien prefiere la primera. Cambias las tazas de sitio y vuelve a elegir la primera. Ahora ha ganado otro té. Antes de cambiar de proveedor, averigua cuánto influye el orden de presentación en la elección.
 
-1. **Recoger ejemplos etiquetados** con las respuestas esperadas. Incluya casos comunes y límite, entradas vacías y tipos de fallas críticas. Elija el tamaño de la muestra de acuerdo con la precisión que necesita y la frecuencia de casos raros.
-2. **Definir métricas.** ¿Qué importa para esta tarea: precisión, memoria, estilo o velocidad?
-3. **Automatiza la ejecución.** Escribe un script que procese los ejemplos y calcule las métricas. Conserva los resultados.
-4. **Guarde los resultados de referencia.** Después de cambiar el prompt o modelo, vuelva a ejecutar los mismos casos y compare las respuestas en pares.
-5. **Mantener los fracasos confirmados** en un conjunto de regresión. Después de ajustar una solución en un caso conocido, compruebe la generalización en ejemplos separados.
+### Cómo organizar un proceso de evaluación {#53-eval-practice}
 
-## 54. Lost in the Middle {#54-lost-in-middle}
+1. **Recopila los ejemplos marcados, junto con sus respuestas esperadas.** Incluye casos frecuentes y excepcionales, entradas vacías, así como tipos de errores críticos. Elegir el tamaño del muestreo en función de la exactitud deseada y de la frecuencia de los casos raros.
+2. **Elige las métricas.** Si moderas reseñas, calcula por separado qué proporción de las decisiones fue correcta (exactitud), qué proporción de los bloqueos estaba justificada (precisión) y qué proporción de las infracciones logró detectar el filtro (exhaustividad).
+3. **Automatiza la ejecución de los ejemplos de prueba.** Escribe un script que envíe cada solicitud al modelo, compara la respuesta con el punto de referencia y calcula las métricas correspondientes. Guarda tanto los resultados finales como las respuestas para cada ejemplo.
+4. **Guarda los resultados de la combinación original de prompt y modelo.** Cuando cambies el prompt o el modelo, vuelve a ejecutar los mismos escenarios y compara las respuestas.
+5. **Guarda los errores confirmados en el conjunto de datos de regresión.** Después de realizar las correcciones a los ejemplos conocidos, verifica los resultados también en otros conjuntos de datos, que se encuentran en un estado más avanzado de procesamiento.
 
-En *Perdido en el medio*, los investigadores cambiaron la posición de un documento relevante en cuestión respondiendo y de un par clave-valor en recuperación. Para varios modelos, la precisión cayó cuando la información necesaria apareció en medio de una entrada larga. El efecto varía según la tarea y el modelo. Estas mediciones describen la precisión de la respuesta. No establecen un mecanismo causal a nivel de cabezas de atención individual. [Liu et al., Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
+## 54. Cómo afecta la posición de los datos relevantes a la respuesta (Lost in the Middle) {#54-lost-in-middle}
 
-**Probando su propio proceso RAG.** Tome una pregunta con una respuesta conocida y un conjunto de documentos donde solo uno la contiene. Mueva ese documento al principio, medio y final, manteniendo la pregunta en el mismo lugar. Repita para varias preguntas y longitudes de contexto. Compruebe que cada variante cabe en la ventana y, a continuación, compare la precisión por posición. Donde poner una instrucción de clasificador necesita un [Experimento separado](#2).
+En el estudio *Lost in the Middle*, los investigadores cambiaron la posición del documento relevante en una tarea de preguntas y respuestas y la del par buscado en una tarea de consulta por clave. En varios modelos, situar la información en medio de una entrada larga redujo la exactitud. La magnitud del efecto dependía del modelo y de la tarea. Estas mediciones no bastan para atribuir el efecto a cabezas de atención concretas. [Liu et al., Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
+
+**Cómo probar su canal de procesamiento RAG.** Toma una pregunta con una respuesta conocida, junto con un conjunto de documentos, donde solo un documento contiene la respuesta. Coloca el documento que contiene la respuesta al principio, luego a media lista, y finalmente al final de la lista de documentos en el prompt. Mantén la pregunta en la misma posición relativa a la lista de documentos. Repite este proceso con varias preguntas y contextos diferentes. Verifica si cada opción encaja dentro del rango de respuestas posibles, y compara la proporción de respuestas correctas para cada posición. Para organizar las instrucciones en el clasificador, se necesita un [experimento separado](#2).
 
 ---
 
-## 55. Encadenamiento de prompts y descomposición de tareas {#55-prompt-chaining}
+## 55. Cómo dividir una tarea en una cadena de prompts {#55-prompt-chaining}
 
-El encadenamiento prompt divide una tarea compleja en **una secuencia de pasos más simples**, cada una manejada por una llamada de modelo separada. La salida de uno se convierte en entrada para el siguiente.
+La concatenación de prompts divide una tarea compleja en **una secuencia de pasos sencillos**. Cada paso se ejecuta en una llamada independiente al modelo. La salida de una llamada se convierte en la entrada para la siguiente.
 
 !!! analogy "Analogía cotidiana"
-    Una persona mide una ventana para cortinas, otra corta la tela y una tercera la dobla. Si la primera persona intercambia altura y anchura, el resto puede hacer su trabajo perfectamente y aún así producir cortinas que no encajan. Verificar las mediciones antes de cortar ahorra trabajo, pero lleva tiempo.
+    Imagina que una persona mide las dimensiones de las cortinas, otra persona corta el tejido, y una tercera persona cose las bordes juntas. Si las medidas indicadas en el primer registro son incorrectas, entonces los pasos siguientes llevarán a la creación de cortinas inadecuadas. Verificar las medidas antes del corte ahorra trabajo, pero también requiere tiempo.
 
-¿Qué pasos separados le dan
+**¿Por qué dividir una tarea en pasos?**
 
-- **Un resultado intermedio a comprobar.** Por ejemplo, compare los números extraídos con la fuente antes de escribir un resumen.
-- **Compruebe cada paso por separado.** Si el paso 3 produce un resultado incorrecto, compruebe su entrada contra el valor esperado. Si el error vino de arriba, vuelva a la primera discrepancia. Arréglalo y vuelve a ejecutar toda la cadena.
-- **Elección de modelos.** Utilice un modelo menos costoso para las etapas simples y uno más fuerte para las etapas difíciles.
-- **Validación entre pasos.** Compruebe el formato, la calidad o la seguridad antes de enviar el resultado.
+- **Cada paso tiene su propio resultado.** Por ejemplo, antes de preparar el informe de ventas, es necesario comparar las cantidades que el modelo ha extraído de los registros contables con las cantidades mencionadas en los documentos originales.
+- **Cada paso puede ser verificado por separado.** Si el resultado final es incorrecto, verifica qué números recibió el modelo en el paso anterior, y compruegue si esos números coinciden con las sumas indicadas en los registros contables. Si ocurre un error antes de eso, vuelve al punto en el que se produjo la primera discrepancia. Soluciona ese problema, y luego realiza todo el proceso nuevamente.
+- **Puedes utilizar diferentes modelos.** Los modelos más económicos son adecuados para tareas simples, mientras que los modelos más potentes son ideales para tareas complejas.
+- **Entre las llamadas al modelo, puede verificar los datos intermedios.** Por ejemplo, antes de calcular los ingresos, asegúrate de que cada cantidad esté acompañada de la moneda correspondiente.
 
-### Patrones habituales {#55-patterns}
+### Cómo enlazar varias llamadas al modelo {#55-patterns}
 
-| Modelo | Cómo funciona | Ejemplo |
+Si la aplicación resuelve el problema con solo unas pocas llamadas al modelo, el orden de estas llamadas depende de los pasos que utilicen los resultados de las llamadas anteriores. Por ejemplo, se puede determinar el tono de la revisión y extraer los nombres de ella de forma independiente. Para preparar un resumen basado en estos resultados, es necesario esperar a ambas respuestas.
+
+| Patrón | Descripción | Ejemplo |
 | --- | --- | --- |
-| **Cadena secuencial** | Los pasos se ejecutan en orden | Extraer data → classify → componer una respuesta |
-| **Cadena condicional** | Un resultado determina el siguiente paso | Detectar language → translate si Russian → classify |
-| **Cadena paralela** | Ejecute pasos independientes simultáneamente, luego combine los resultados | Análisis de sentimientos + informe de entidad extraction → final |
-| **Cadena iterativa** | Repita un paso con comentarios | Generate → check → regenerar si es necesario |
+| **Cadena Secuencial** | Los pasos se ejecutan en secuencia. | Extraer datos → Clasificar → Generar una respuesta |
+| **Cadena Condicional** | El siguiente paso depende del resultado del paso anterior. | Determinar el idioma → (si es ruso, entonces traducirlo) → Clasificar |
+| **Cadena paralela** | Se llevan a cabo varios pasos simultáneamente, y los resultados se combinan entre sí. | Análisis de la tonalidad + Extracción de los elementos esenciales → Informe final |
+| **Cadena iterativa** | Se repite un paso con ajustes. | Prepara un borrador → Comprueba si cumple los requisitos → Corrige las omisiones sin superar el número de intentos acordado. |
 
-### Map-reduce para documentos largos {#55-map-reduce}
+### MapReduce para documentos largos {#55-map-reduce}
 
-Si un documento excede la [ventana de contexto](#11-context-window){.term-link}, una opción es reducir el mapa:
+Cuando el documento no puede ser colocado en la [ventana de contexto](#11-context-window){.term-link}, se utiliza el patrón Map-Reduce.
 
-1. **Dividir:** Divide el documento en trozos que se ajusten.
-2. **Mapa:** procesar cada fragmento en una llamada separada, potencialmente en paralelo.
-3. **Reducir:** agregar los resultados intermedios con un prompt final.
+1. **División:** El documento está dividido en secciones, las cuales se colocan dentro del contexto correspondiente.
+2. **Procesamiento (Mapa):** Cada canal se procesa mediante una llamada separada (de forma simultánea).
+3. **Combinación (Reducción):** Los resultados de todas las llamadas se agregan en el prompt final.
 
 ```text
-capítulos → resumir cada uno y citar las cláusulas → ¿caben los resúmenes juntos?
-                                                ├─ sí  → responder y cotejar con el original
-                                                └─ no  → resumir por grupos y repetir
+capítulos → resumir cada uno con números de sección → ¿caben todos los resúmenes?
+                                                      ├─ sí → combinar y cotejar
+                                                      │       con el original
+                                                      └─ no → resumir por grupos
+                                                              y repetir
 ```
 
 !!! analogy "Analogía cotidiana"
-    Para contar las menciones de “presupuesto” en un informe de 500 páginas, dé a cada lector un conjunto diferente de páginas y haga que cuenten las menciones en esas páginas (mapa). A continuación, agregue los recuentos (reducir). Los lectores pueden trabajar en paralelo. Si también necesita explicar un rebasamiento, el paso final tiene que conectar explicaciones de diferentes capítulos.
+    Cuenta las ocurrencias de la palabra «presupuesto» en un informe de 500 páginas. Distribuye las páginas entre los lectores de manera que no se superpongan entre sí. Luego, pídele a cada lector que cuente las ocurrencias de esta palabra en sus respectivas páginas. Después de eso, suma estos números juntos. Los lectores pueden trabajar simultáneamente. Si necesitas determinar las razones del exceso de gastos, entonces, en el último paso, debe comparar las explicaciones de los diferentes capítulos.
 
-Incluso los resúmenes de capítulos pueden no caber en una sola solicitud de un libro grande. Combínalos en niveles, reservando espacio para cada resultado. Si un contrato establece una regla al principio y una excepción en un apéndice, los resúmenes independientes pueden perder esa relación. Conservar las referencias de origen, las preguntas de prueba que abarcan fragmentos y el presupuesto para el tiempo y las llamadas.
+En un libro de gran tamaño, incluso los resúmenes de los capítulos pueden no caber en una sola solicitud. Estos pueden combinarse según el nivel de detalle, y se reserva espacio para los resultados en cada etapa. Si las condiciones del contrato se establecen al principio, mientras que las excepciones se especifican en un apéndice, los resúmenes separados pueden perder su conexión entre sí. Es importante llevar un registro de las referencias a las fuentes originales, hacer preguntas sobre varias secciones y establecer un presupuesto para el tiempo y el número de solicitudes.
 
 ---
 
 ## 56. Coste de los tokens {#56-token-economics}
 
-Los costos de la aplicación dependen de las tasas, la longitud de entrada y respuesta, los hits de caché y las llamadas repetidas. Una comparación útil es el costo por tarea completada con éxito.
+En esta aplicación, los costes dependen de la tarifa, la longitud de la entrada y la salida, el número de intentos en la caché, y el número de llamadas repetidas. Es conveniente comparar el coste de una sola tarea exitosa.
 
-### Cómo controlar el coste {#56-cost-optimization}
+### Cómo reducir el coste de las llamadas al modelo {#56-cost-optimization}
 
-Calcule los cargos de entrada y salida por separado utilizando las tasas del modelo elegido. Si los tokens de entrada o razonamiento en caché se contabilizan por separado, use el desglose de uso del API.
+Considera la entrada y la salida por separado, según la tarifa elegida para el modelo. Si el proveedor considera la presencia de tokens de caché o tokens de razonamiento por separado, utiliza la información detallada sobre el consumo proporcionada en la respuesta de la API.
 
-| Qué cambiar | Lo que afecta el costo | Qué más comprobar |
+| ¿Qué se debe cambiar? | ¿Por qué los costes cambian? | ¿Qué más hay que verificar? |
 | --- | --- | --- |
-| Cachear el prefijo compartido | Parte de la entrada puede usar una tasa diferente | Tasa de aciertos de caché |
-| Modelo o modo de procesamiento | Precio por unidad de trabajo | Precisión y reintentos |
-| Lote asíncrono | El servicio puede cobrar una tarifa diferente | Tiempo hasta la finalización |
-| Prompt y longitud de la respuesta | Número de tokens facturables | Si la información requerida sobrevive |
-| Formato de respuesta | Las claves y la sintaxis agregan tokens, pero los campos cortos pueden reemplazar la prosa larga | Cuenta de tokens para el mismo contenido |
-| Límite de generación | Límites de uso para una llamada | Truncamientos y el costo de los reintentos |
+| Almacenar un prefijo compartido en caché | Algunos insumos pueden ser facturados a un precio diferente. | Tasa de éxito en la memoria caché |
+| Modo de modelado o procesamiento | Costo por unidad de trabajo | Exactitud y número de reintentos |
+| Solicitudes de procesamiento en lotes asincrónicas | El servicio puede ofrecer una tarifa separada. | Es hora de completar el trabajo. |
+| Longitud del prompt y de la respuesta | Cambia el número de tokens facturados. | ¿Se conserva toda la información necesaria? |
+| Formato de respuesta | Las claves y la sintaxis añaden tokens. Los campos cortos pueden reducir la necesidad de explicaciones. | Cuenta de tokens para el mismo contenido |
+| Límite de generación | Uso de letras en mayúsculas por cada llamada | Respuestas truncadas y costes de reintentos |
 
-**Antes de empezar.** Utilice `llama-tokenize` de llama.cpp y [Archivo modelo Q6_K](#prompt-order-reproduction). En el directorio de modelos, ejecute `llama-tokenize -m Qwen3.5-4B-Q6_K.gguf --no-bos --ids -p 'Approved'`. En un shell `sh`, repita el comando con `'{"status":"Approved"}'` como último argumento. Comparar las longitudes de las listas ID. No se necesita ningún servidor.
+**Para este ejercicio** necesitas `llama-tokenize` de llama.cpp y el [archivo del modelo Q6_K](#prompt-order-reproduction). En la carpeta del modelo, ejecuta `llama-tokenize -m Qwen3.5-4B-Q6_K.gguf --no-bos --ids -p 'Approved'`. En una terminal con `sh`, repite el comando con `'{"status":"Approved"}'` como último argumento. Compara la longitud de las dos listas de identificadores de tokens. No hace falta iniciar un servidor.
 
-**Contando el ejemplo.** Para un solo estado, el Qwen3.5-4B tokenizador de `Qwen3.5-4B-Q6_K.gguf` cuenta con un token para `Approved` y cinco para `{"status":"Approved"}`. Estos recuentos excluyen el plantilla de chat. Aquí la clave y la sintaxis añaden cuatro tokens. Un conjunto compacto de campos podría usar menos tokens que una explicación multilínea.
+**Contando tokens.** Usando el Qwen3.5-4B tokenizador en `Qwen3.5-4B-Q6_K.gguf`, `Approved` toma 1 token y `{"status":"Approved"}` toma 5. Hemos tokenizado ambas cadenas sin una plantilla de chat. Aquí la clave y la sintaxis de JSON añaden cuatro tokens. Unos pocos campos compactos pueden, a su vez, tomar menos tokens que una explicación detallada.
 
-**Estimación del costo de una solicitud**
+**Estimar el coste de una solicitud**
 
 ```
-Coste = (input_tokens × input_price) + (output_tokens × output_price)
+Coste = (tokens de entrada × precio de entrada) + (tokens de salida × precio de salida)
 
-Tarifas ficticias para este ejemplo (por millón de tokens)
-  Entrada: $2.50 / 1M tokens
-  Salida: $10.00 / 1M tokens
+Tarifas ficticias de este ejemplo (por millón de tokens):
+  Entrada:  $2.50 / 1 M de tokens
+  Salida:  $10.00 / 1 M de tokens
 
-  Un prompt de 2000 tokens y una respuesta de 500 tokens
+  Prompt de 2000 tokens + respuesta de 500 tokens:
   = (2000 × $0.0000025) + (500 × $0.000010) = $0.005 + $0.005 = $0.01
 
-  10 000 peticiones al día = $100 al día = $3000 en 30 días
+  10 000 solicitudes diarias = $100 al día = $3000 al mes
 ```
 
-Compare el costo por caso resuelto cuando [modelos de conmutación](#57-model-selection), [Dividir una solicitud en pasos](#55-prompt-chaining) o [Almacenamiento en caché del prefijo](#37-prompt-caching). Medir la precisión de nuevo para cada variante.
+**¿Cuánto cuesta resolver una tarea?** Imagina que para 10 tareas se hicieron 12 llamadas de 0,01 USD cada una. Solo 8 soluciones pasaron las pruebas. Suma el coste de todas las llamadas, incluidos los reintentos y las dedicadas a las dos tareas que quedaron sin resolver. El total es `$0.01 × 12 = $0.12`. Divídelo entre las soluciones aceptadas. El coste medio por tarea resuelta es `$0.12 / 8 = $0.015`.
+
+Compara los costes de resolver un problema utilizando los [modelos alternativos](#57-model-selection), [dividir la solicitud en pasos](#55-prompt-chaining) y [almacenamiento de prefijos](#37-prompt-caching). Para cada opción, midense nuevamente la proporción de respuestas correctas.
 
 ---
 
-## 57. Cómo elegir un modelo para cada tarea {#57-model-selection}
+## 57. Cómo elegir un modelo para tu tarea {#57-model-selection}
 
-El uso del modelo más capaz para cada solicitud puede agregar costo y latencia sin mejorar la calidad de la tarea. Elija el modelo midiendo las compensaciones que importan a su aplicación.
+Uno de los errores más comunes que cometen los ingenieros de prompt es utilizar el modelo más potente para todas las tareas. Esto resulta costoso y lento, y a menudo no conduce a ninguna mejora en la calidad del resultado. Elegir un modelo es una decisión de ingeniería, y debe existir un claro equilibrio entre los pros y los contras.
 
-### Criterios para tomar una decisión {#57-decision-framework}
+### Cómo comparar modelos con tus propios datos {#57-decision-framework}
 
-| Qué comparar | Cómo comparar los modelos candidatos |
+Empieza por abordar los requisitos necesarios de la aplicación. Por ejemplo, si el usuario necesita recibir una respuesta en un plazo de dos segundos, compara los modelos bajo carga esperada y las longitudes de las solicitudes.
+
+| ¿Qué se debe comparar? | Cómo evaluar los modelos que han pasado a la lista de selección |
 | --- | --- |
-| Calidad | Utilice las mismas solicitudes, respuestas de referencia y criterios de aceptación. Inspeccione los errores por categoría de tarea. |
-| Coste | Para un API, cuente el costo por tarea completada, incluidos los reintentos. Para inferencias locales, tenga en cuenta el hardware, la utilización y el mantenimiento. |
-| Latencia | Mide el tiempo hasta el primer token y completa la respuesta en longitudes y carga objetivo. |
-| Privacidad y disponibilidad | Rastrear datos a través de servicios y registros. Compruebe las cuotas API o la disponibilidad de cómputo local. |
-| Adaptación | Compruebe las herramientas compatibles con la versión exacta: instrucciones, adaptadores, ajuste fino y llamadas a herramientas. |
+| Calidad | Se aplican los mismos requisitos, estándares y criterios de aceptación. Veamos qué grupos de tareas son propensos a cometer errores. |
+| Coste | Para la API, calcula el coste de la tarea completada, teniendo en cuenta cualquier repetición necesaria. En el caso de la ejecución local, considera el equipo utilizado, el proceso de carga y los requisitos de mantenimiento. |
+| Latencia | Mide el tiempo necesario para alcanzar el primer token y una respuesta completa, en las longitudes y condiciones de carga deseadas. |
+| Privacidad y disponibilidad | Sigue la ruta de los datos a través de los servicios y los registros. Verifica los límites de las API o la disponibilidad de los recursos informáticos. |
+| Configuración | Comprueba qué admite la versión que has elegido. Puede permitir instrucciones, adaptadores, entrenamiento adicional o el uso de herramientas. |
 
-**Probando una cascada**
+**Elegir un modelo para diferentes tipos de solicitudes**
 
-1. Comience con un modelo rápido y económico.
-2. Mida la calidad de la tarea con [evals](#53-evals){.term-link}.
-3. Si la calidad falls corto, probar un modelo más capaz.
-4. Los sistemas de producción a menudo usan **enrutamiento**: envía solicitudes más simples a un modelo pequeño y solicitudes más difíciles a uno más grande.
+1. Empieza con un modelo económico y un conjunto de solicitudes que su aplicación realmente pueda manejar.
+2. Ejecuta [evaluaciones (evals)](#53-evals){.term-link} sobre las solicitudes que tienen respuestas conocidas.
+3. Si el modelo no cumple con los criterios de aceptación (por ejemplo, a menudo confunde productos similares entre sí), entonces es necesario probar un modelo más potente, utilizando los mismos ejemplos.
+4. Si los modelos pueden manejar bien diferentes tipos de tareas, entonces la aplicación puede distribuir las solicitudes entre ellos (**routing**). Por ejemplo, la extracción del número de pedido de una sola línea de texto puede ser asignada a un modelo más pequeño, mientras que el procesamiento de mensajes largos relacionados con devoluciones puede ser asignado a un modelo más potente.
 
 ---
 
-## 58. Versionado y ciclo de vida de los prompts {#58-prompt-versioning}
+## 58. Control de versiones y ciclo de vida de un prompt {#58-prompt-versioning}
 
-Trata a un prompt de producción como un código. Evoluciona, y un cambio puede introducir regresiones. Las versiones le permiten retroceder, identificar la edición que causó un problema, ejecutar comparaciones A/B y coordinar el trabajo en un equipo.
+Supongamos que el martes cambiaste las instrucciones del modelo. El viernes recibiste una queja relacionada con la respuesta dada el lunes. Basándose en el texto actual de las instrucciones, es difícil determinar qué regla se aplicó en el momento de la solicitud. Guarda cada versión revisada del prompt bajo un identificador separado y regístrala en el registro de llamadas. Así, podrás encontrar la versión anterior de las instrucciones, comparar las revisiones y, si es necesario, volver a la versión funcional.
 
-### Registros de prompts e integración con CI/CD {#58-prompt-registry}
+**La versión de la plantilla y la solicitud real.** Una sola plantilla con el campo `{question}` sirve para muchas preguntas. Para reproducir una solicitud concreta necesitas los valores que se insertaron, el texto utilizado, los fragmentos recuperados de los documentos y el modo en que se ensamblaron los mensajes. Decide de antemano qué datos se pueden guardar y cómo se restringirá el acceso. Si solo puedes guardar el identificador de la plantilla, indica qué parte de la solicitud has logrado reconstruir.
 
-Un **Registro prompt** almacena prompts centralmente junto con metadatos:
+### Registros de prompts y comprobaciones en CI/CD {#58-prompt-registry}
 
-- **Versión:** v1.0, v1.1, v2.0, y así sucesivamente.
-- **Autor y fecha:** ¿Quién lo cambió y cuándo?
-- **Cambiar registro:** ¿Qué cambió y por qué?
-- **Resultados de Eval:** métricas de calidad para cada versión.
-- **Modelo:** el modelo para el que fue diseñado el prompt.
+Un **registro de prompts** (prompt registry) reúne en un solo lugar los prompts y sus metadatos.
 
-**Usar evals en una versión.** Ejecutar una comparación pareada en el [conjunto de regresión de liberación](#eval-paired-holdout) para cada candidato prompt. Defina el cambio de precisión permitido y la tasa máxima de error crítico de antemano. Por ejemplo, una divulgación confirmada de los bloques de pedidos de otra tienda se libera incluso si la precisión promedio mejora. Tener en cuenta la incertidumbre y el tamaño de la muestra: no ver errores en diez solicitudes dice poco sobre un fallo raro. Guarde las versiones, los nuevos ejemplos de error y el motivo de la decisión. Después de CI, continúe con [Controles sobre el tráfico real](#production-rollout).
+- **Versión** (v1.0, v1.1, v2.0, etc.)
+- **Autor y fecha** indican quién realizó el cambio y en qué momento.
+- Las entradas de **Changelog** explican qué ha cambiado y por qué.
+- Los **resultados de la evaluación** indican la calidad de cada versión.
+- **Modelo** identifica el modelo objetivo de prompt.
+
+**Cómo decidir si publicar un cambio de prompt.** Cuando cambies el prompt, compara ambas versiones con los mismos casos del [conjunto de regresión para la publicación](#eval-paired-holdout). Fija de antemano cuánto puede bajar la proporción de aciertos y qué porcentaje de errores críticos aceptarías. Por ejemplo, si confirmas que la aplicación ha mostrado el estado de un pedido de otra tienda, detén la publicación aunque haya subido la tasa de aciertos. Ten en cuenta la variabilidad de los resultados y el tamaño de la muestra. Diez consultas sin errores dicen poco sobre el riesgo de un fallo infrecuente. Anota en el informe las versiones del modelo y del prompt, ejemplos de errores nuevos y los motivos de la decisión. Tras las comprobaciones de CI, pasa a las [pruebas con tráfico real](#production-rollout).
 
 !!! analogy "Analogía cotidiana"
-    Antes de colocar una pieza, un trabajador de la fábrica verifica su diámetro con un medidor. Una parte de gran tamaño se deja de lado. Una grieta dentro del metal todavía puede deslizarse. Las evaluaciones prompt antes de un despliegue detectan los tipos de fallas que cubren sus controles.
+    En la fábrica, antes de instalar la pieza, su diámetro se verifica utilizando un calibrador. Las piezas que son demasiado anchas serán rechazadas. Este tipo de inspección puede no detectar grietas dentro del metal. De manera similar, antes de liberar el «prompt», los errores se eliminan mediante las comprobaciones adecuadas que se realizan con las herramientas disponibles.
 
-Un nombre de modelo puede ser un alias móvil o una instantánea específica. Registre la revisión real devuelta cuando esté disponible. Antes de cambiar, compare las configuraciones antiguas y nuevas en los mismos ejemplos para errores, latencia y costo.
+El nombre del modelo puede ser un alias que apunte a distintas versiones con el tiempo o el identificador de una versión concreta. Si el servicio devuelve la revisión utilizada, anótala. Antes de cambiar de configuración, prueba la antigua y la nueva con los mismos ejemplos. Compara los errores, la latencia y los costes.
 
-**Herramientas.** Los ejemplos incluyen PromptLayer, LangSmith, Braintrust o Git además de sus propios scripts de evaluación.
+**Herramientas.** Por ejemplo, PromptLayer, LangSmith, Braintrust o Git. Todas estas herramientas tienen sus propios scripts para la puntuación.
 
 ---
 
-## 59. Gestión de errores y estrategias alternativas {#59-error-handling}
+## 59. Cómo gestionar los fallos en llamadas al modelo y elegir una alternativa {#59-error-handling}
 
-Un cliente ve "No se puede recuperar el estado del pedido". Para decidir qué hacer a continuación, la aplicación debe saber dónde falló la solicitud y si el servicio ya realizó la operación.
+Imagina que el comprador ve el mensaje «No se puede obtener el estado del pedido». Para elegir la siguiente acción, la aplicación necesita saber dónde falló la solicitud y si el servicio ya ha completado la operación.
 
-### Cuándo reintentar y qué decirle al usuario {#59-retry-patterns}
+### Cuándo reintentar la solicitud y qué comunicar al usuario {#59-retry-patterns}
 
-| ¿Qué pasó? | Lo que hace la aplicación |
+Cuando la solicitud dirigida al modelo o a la herramienta que invoca falla, es necesario determinar primero si el servicio logró llevar a cabo sus acciones con éxito. Esto es especialmente importante para operaciones que modifican datos.
+
+| ¿Qué pasó? | ¿Qué hace la aplicación? |
 | --- | --- |
-| El servicio temporalmente tarifas limitadas peticiones | Honor `Retry-After` cuando se suministra. Aumente el retraso entre intentos y agregue jitter para que los clientes no regresen todos a la vez. Limitar tanto el número de intentos como la espera total. |
-| Cuota pagada agotada, clave inválida o acceso denegado | Finaliza la solicitud con un mensaje claro. Volver a intentar bajo las mismas condiciones no arreglará la causa. Para algunos APIs, inspeccione el cuerpo de una respuesta 429 para distinguir causas. |
-| Tiempo de espera después de enviar un comando | Una lectura se puede volver a intentar dentro del presupuesto. Antes de repetir una escritura, compruebe el resultado de la operación por ID o use la clave de idempotentencia del servicio. [Ejemplo incidencia](#tool-idempotency) |
-| Respuesta truncada o no válida para el esquema | Inspecciona la razón de parada y valida el objeto. Un intento de regeneración limitada puede corregir un error de formato. |
-| Respuesta plausible, cuestionable estado del pedido | Verifique el almacén, el número y el estado contra el sistema de registro. Un regex comprueba el formato de número. El acuerdo entre los modelos no puede establecer que el orden existe. Si la fuente no está disponible. |
-| Modelo de rechazo | Devuelve la respuesta especificada del producto. Si la tarea es realmente ambigua, pida una aclaración. Una negativa justificada termina esta rama. |
-| Servicio primario no disponible | Utilice un respaldo probado solo si está aprobado para los datos y las operaciones y admite el contrato requerido. De lo contrario, informe la falta de disponibilidad temporal. |
+| El servicio impone limitaciones temporales a las solicitudes. | Toma en consideración el valor `Retry-After`, si el servidor lo ha enviado. Entre los intentos, aumenta el retraso y se añade algo de aleatoriedad, de modo que los clientes no vuelvan al mismo tiempo. El número de intentos y el tiempo total de espera son limitados. |
+| La cuota pagada ya se ha agotado. La contraseña es incorrecta, o el usuario no tiene acceso a ella. | Termina la solicitud con un mensaje claro. Intentar nuevamente bajo las mismas condiciones no solucionará el problema. En el caso de HTTP 429, algunas API requieren que verifiques el cuerpo de la respuesta para averiguar por qué la solicitud falló. |
+| Se agotó el tiempo de espera tras enviar el comando. | Puedes volver a consultar el estado del pedido sin superar los límites de tiempo y de reintentos. Antes de repetir una operación que modifica datos (por ejemplo, abrir una incidencia), consulta el resultado por el identificador de la operación o usa la clave de idempotencia que admite el servicio. [Ejemplo con una solicitud de soporte](#tool-idempotency) |
+| La respuesta fue truncada o no cumplió con los requisitos de validación del esquema. | Verifica la causa de la interrupción y valida el objeto. En el caso de errores relacionados con el formato, se permite un número limitado de generaciones del mismo. |
+| La respuesta parece plausible, pero el estado del pedido genera dudas. | Verifica el número de pedido y su valor informado con el sistema de registro. Una expresión regular puede verificar el formato del número de pedido. Incluso si dos modelos coinciden, todavía se necesita evidencia de que el pedido realmente existe. Informa si la fuente de información no está disponible. |
+| El modelo rechazó la solicitud. | Devuelve la respuesta especificada por el algoritmo. Si la tarea es realmente ambigua, se pide al usuario que la aclare. Una negativa justificada termina esta etapa de procesamiento. |
+| El servicio principal no está disponible. | La solicitud puede dirigirse a un servicio de respaldo previamente verificado, si tales servicios están autorizados para manejar estos datos y operaciones, y si soportan el contrato requerido. De lo contrario, la aplicación informará sobre una interrupción temporal. |
 
 ---
 
-### Observabilidad después del lanzamiento {#observability-trace}
+### Cómo investigar una respuesta incorrecta del modelo tras el despliegue {#observability-trace}
 
-Un modelo dio el período de retención incorrecto para una orden de recolección. Un **trace** conecta las etapas de una solicitud a través de un `trace_id` común. Cada etapa (span) tiene su propio `span_id`. Su `parent_span_id` identifica la etapa que lo llamó. El ejemplo utiliza el IDs abreviado y ficticio.
+Supongamos que un cliente pregunta sobre el momento de recogida del producto, y el modelo proporciona una fecha límite incorrecta. Una **traza** conecta las diferentes etapas de una solicitud, a través de un `trace_id` común. Cada etapa, o «span», tiene su propio `span_id`. Su `parent_span_id` identifica la etapa que la inició. En este ejemplo, utilizaremos IDs cortos y ficticios.
 
 | trace_id | span_id | parent_span_id | ms |
 | --- | --- | --- | ---: |
-| ex-42 | s1 | — | 360 |
+| ex-42 | s1 | - | 360 |
 | ex-42 | s2 | s1 | 35 |
 | ex-42 | s3 | s1 | 310 |
 | ex-42 | s4 | s1 | 8 |
 
-Span `s1` cubre toda la solicitud. Los tres niños apuntan a ello. El más largo es el `s3`. Sus 310 ms ya están incluidos en los 360 ms del padre. Para encontrar la causa de la respuesta incorrecta, inspeccione los detalles de cada etapa.
+El elemento `s1` abarca toda la solicitud. Los tres elementos secundarios se refieren a él. El más largo, `s3`, tarda 310 milisegundos en completarse. Esos 310 milisegundos ya están incluidos en los 360 milisegundos totales de la solicitud. Para determinar la causa del resultado incorrecto, es necesario analizar cada uno de los elementos.
 
-- **s2. Recuperar políticas.** La herramienta `lookup_policy` encontró `P1@v3` y `P2@v4` en el índice `i7`. Solo `P1@v3` llegó al prompt.
-- **s3. Generación.** Prompt `pickup-v3`, revisión del modelo `m2`, 260 tokens de entrada y 18 de salida. Primer token después de 140 ms, finalización normal.
-- **s4. Validar respuesta.** El esquema pasó. La fuente `P1@v3` da los tiempos de entrega del servicio de mensajería, pero la solicitud se refiere a la recogida. Enviado para revisión.
+- **s2. Obtención de las políticas de entrega y recogida.** La herramienta `lookup_policy` encontró `P1@v3` y `P2@v4` en el índice `i7`. Solo `P1@v3`, que se refería a la entrega por mensajero, quedó incluida en el prompt.
+- **s3. Generación.** La aplicación utilizó prompt `pickup-v3` y la revisión del modelo `m2`. La llamada utilizó 260 tokens de entrada y 18 tokens de salida. El primer token llegó después de 140 ms y la generación terminó normalmente.
+- **s4. Verificación de la respuesta.** El JSON coincide con el esquema establecido, pero la fuente `P1@v3` cubre los aspectos relacionados con la entrega por mensajero, y el cliente preguntó sobre la recolección del producto. La aplicación envía la respuesta a un operador para que verifique el plazo límite para la recolección.
 
-El modelo completado dentro del límite. El pasaje relevante `P2@v4` fue encontrado pero desapareció mientras se ensamblaba el contexto. Utilice la traza para reproducir la selección de documentos en datos anónimos y [Verifica la respuesta con la fuente](#rag-evidence). Un HTTP 200 por sí solo no podría mostrar esto. En la producción, también récord de intento IDs para reintentos. Mantener solo los atributos necesarios y definir quién puede leer las huellas y cuánto tiempo se guardan. [Trazas, métricas y registros en OpenTelemetry](https://opentelemetry.io/docs/concepts/observability-primer/)
+El modelo terminó dentro del presupuesto de tokens. El buscador encontró en `P2@v4` el fragmento sobre el plazo de recogida del pedido, pero se descartó al preparar el contexto. Con esta traza puedes repetir la selección de documentos con un ejemplo sin datos identificativos y [comprobar la fuente](#rag-evidence). El código HTTP 200 por sí solo apenas te habría dado pistas. Si el sistema vuelve a intentar una llamada en producción, registra un identificador por intento. Guarda solo los atributos necesarios y define quién puede consultar esos registros y durante cuánto tiempo se conservarán. [Trazas, métricas y registros en OpenTelemetry](https://opentelemetry.io/docs/concepts/observability-primer/)
 
-**A través de muchas solicitudes.** Un mayor tiempo de percentil 95 hasta el primer token (p95 TTFT) significa latencia aumentada en el límite del 5% más lento de las solicitudes. Una fracción creciente de respuestas detenidas por el límite de token señala un problema de finalización. Una fracción descendente soportada por la fuente en una muestra etiquetada señala un problema de calidad. Estas medidas tienen diferentes denominadores y causas. Compáralos antes y después de la versión por modelo, prompt y versión de índice.
+**Qué medir en el conjunto de solicitudes.** Si sube el percentil 95 del tiempo hasta el primer token (p95 de TTFT), ha aumentado el tiempo de espera que marca el umbral del 5 % de las solicitudes más lentas. Si crece la proporción de respuestas truncadas, investiga por qué termina la generación. Si en una muestra etiquetada baja la proporción de respuestas respaldadas por las fuentes, ha empeorado la calidad. Cada indicador tiene su propio denominador y puede variar por razones distintas. Compara los valores anteriores y posteriores al lanzamiento, separando los resultados por modelo y por versión del prompt y del índice.
 
 !!! analogy "Analogía cotidiana"
-    **Un número de seguimiento de paquetes.** Para un paquete, puede ver qué depósito lo aceptó, a dónde fue y dónde se mezcló una dirección. Eso es un rastro. En los paquetes, puede contar las entregas tardías y los destinatarios incorrectos. Un camión más rápido no reparará un paquete entregado a tiempo en la dirección equivocada.
+    **Rastreo de un paquete.** Para un solo paquete, se puede saber qué almacén lo recibió, a dónde fue y dónde se confundió la dirección del destino. Eso es un rastro. En todos los paquetes, se pueden contar los envíos retrasados y aquellos que llegan a direcciones incorrectas. Si el camión llega a tiempo, pero a una dirección equivocada, un camión más rápido no ayudará en nada.
 
-Si recopila estos rastros con OpenTelemetry, [comparar los campos de modelo y herramienta con las convenciones de GenAI](#otel-reference).
+Si tal rastro es recopilado por OpenTelemetry, [verifique que los campos del modelo y de la herramienta coincidan con los especificados en el acuerdo de GenAI](#otel-reference).
 
-### Despliegue de cambios y criterios para revertirlos {#production-rollout}
+### Cómo desplegar un asistente de IA y cuándo volver a la versión anterior {#production-rollout}
 
-Suponga que una nueva versión responde preguntas de estado de orden. En un **despliegue de sombra**, recibe copias de las solicitudes autorizadas, mientras que los clientes aún ven la respuesta de la versión actual. La sombra lee datos con notificaciones y escribe deshabilitado. Compare ambas respuestas con el registro de la misma tienda y el número tal como estaba en el momento de la solicitud.
+Imagina que vas a publicar una nueva versión de un asistente que informa del estado de los pedidos. En **modo sombra (shadow)**, la nueva versión recibe una copia de las consultas autorizadas para la prueba. El cliente solo ve la respuesta de la versión en uso. La nueva versión puede leer datos, pero tiene desactivadas las escrituras y las notificaciones. Compara ambas respuestas con el estado que constaba en el sistema de la tienda elegida en el momento de la consulta.
 
-En un **despliegue canario**, la nueva versión sirve a una pequeña cantidad preseleccionada de solicitudes reales. Acordar primero los criterios de parada y las observaciones mínimas. La divulgación confirmada del estado de otra tienda, por ejemplo, detiene el lanzamiento inmediatamente. Para el costo y la latencia, espere suficientes solicitudes comparables. Realice un seguimiento de p95 y p99 para obtener el primer token y la respuesta completa, la fracción de estados verificados y el costo por solicitud exitosa. Tenga en cuenta los cambios en la proporción de solicitudes largas.
+En un **despliegue canario**, la nueva versión recibe una pequeña fracción del tráfico real, elegida de antemano. Antes de empezar, acuerda cuándo detener el despliegue y cuántas solicitudes harán falta para que la comparación sea útil. Por ejemplo, si un cliente ve el estado de un pedido de otra tienda, detén el despliegue de inmediato. Para comparar la latencia y el coste, espera a reunir suficientes solicitudes similares. Mide los percentiles p95 y p99 tanto del tiempo hasta el primer token como del tiempo de respuesta total. Registra la tasa de éxito y el coste por solicitud resuelta. Comprueba si ha cambiado la proporción de solicitudes largas.
 
-Si se activa un criterio de parada, enruta el tráfico de vuelta a una combinación compatible conocida de prompt, modelo e índice. Repita las solicitudes de control para confirmar que se han recuperado tanto las respuestas correctas como el rendimiento del servicio.
+Si ocurre un fallo crítico durante el lanzamiento del «canary», como por ejemplo que un operador vea los pedidos de otra tienda, hay que redirigir el tráfico a una combinación conocida de «prompt», «modelo» e «índice». Repite las solicitudes de referencia. Verifica nuevamente que las respuestas sean correctas, y que la latencia y la tasa de éxito hayan mejorado.
 
-Si el agente solicitó un soporte incidencia durante el canario, verifique esa operación por separado. Busque su clave de operación en el registro y compárela con el sistema de soporte. Si la respuesta se perdió, mantenga la operación pendiente de reconciliación hasta que se confirme su resultado. Cierra una incidencia existente solo si las reglas del servicio lo permiten y tienes los permisos necesarios. [Recuperando una operación por su clave](#agent-recovery)
+Un rollback afecta las llamadas futuras. Si el agente envió una solicitud de creación de incidencia durante el lanzamiento del producto «canary», verifica por separado si el servicio de soporte realmente creó la incidencia. Corrige la clave de operación en el registro de la incidencia con la clave en el registro de operaciones. Si la respuesta se perdió, deja el resultado pendiente hasta que pueda confirmarlo. Cierra una incidencia existente solo si las reglas del servicio y sus permisos lo permiten. [Recuperar el resultado mediante la clave de operación](#agent-recovery)
 
 ---
 
-## 60. MCP (Model Context Protocol) {#60-mcp}
+## 60. Cómo conectar herramientas mediante el protocolo MCP (Model Context Protocol) {#60-mcp}
 
-MCP (Model Context Protocol) define cómo una aplicación intercambia mensajes con servidores. Un cliente puede leer un **recursos** como un documento, proporcionar argumentos a un **plantilla de prompt**, o llamar a un **herramienta** como la búsqueda de calendario.
+MCP (Model Context Protocol) define el intercambio de mensajes entre aplicaciones y servidores. El cliente lee un **recurso** (por ejemplo, un documento), inserta parámetros en la **plantilla de prompt**, o llama a **herramientas** (por ejemplo, para buscar algo en un calendario).
 
 ### Arquitectura de MCP {#60-mcp-architecture}
 
-- **Anfitrión:** una aplicación como IDE o cliente de chat. Crea clientes, administra permisos y determina qué herramientas y datos están disponibles para el modelo.
-- **Cliente:** el componente host que intercambia mensajes con un servidor. Cada solicitud lleva la versión del protocolo y las capacidades del cliente compatibles.
-- **Servidor:** proporciona capacidades anunciadas, como herramientas o recursos. Un servidor puede servir a clientes de varios hosts.
+- **Host** - Es una aplicación, como una IDE o una herramienta de chat. Crea clientes, gestiona los permisos y determina qué datos y herramientas están disponibles para los modelos.
+- **Cliente** - Este es un componente del host que intercambia mensajes con un servidor. En cada solicitud, envía la versión del protocolo y las capacidades que el cliente soporta.
+- **Servidor** - proporciona las capacidades anunciadas, como herramientas y recursos. Un solo servidor puede atender a clientes provenientes de diferentes hosts.
 
 ```text
-Usuario → Host (IDE o chat) ↔ modelo
-                 ├── Cliente A ↔ Servidor A (documentos)
-                 └── Cliente B ↔ Servidor B (calendario)
+Usuario → Aplicación anfitriona (IDE o chat) ↔ modelo
+           ├── Cliente A ↔ Servidor A (documentos)
+           └── Cliente B ↔ Servidor B (calendario)
 ```
 
-Por ejemplo, el modelo propone una búsqueda de calendario. El host comprueba el permiso y envía la solicitud al servidor de calendario a través del cliente B. El servidor responde, y el host decide cuánto del resultado pasar al modelo. En la especificación MCP del 28 de julio de 2026, las solicitudes son autónomas. Un servidor puede anunciar sus capacidades en respuesta a `server/discover`. [Arquitectura en la especificación MCP actual](https://modelcontextprotocol.io/specification/latest/architecture)
+Supón que el modelo propone buscar una cita en el calendario. La aplicación anfitriona comprueba los permisos y envía la consulta al servidor del calendario a través del cliente B. Al recibir la respuesta del servidor, decide qué parte mostrar al modelo. En la revisión de MCP del 28 de julio de 2026, cada solicitud contiene la información necesaria para procesarla. El servidor puede anunciar de antemano sus capacidades en la respuesta a `server/discover`. [Arquitectura de MCP en la especificación vigente](https://modelcontextprotocol.io/specification/latest/architecture)
 
-**Por qué esto es importante para ingeniería de prompts**
+**Qué implica esto al redactar un prompt**
 
-- **Operaciones estándar.** Un cliente puede descubrir e invocar herramientas a través de operaciones comunes. Cada servidor todavía necesita un controlador que convierta una solicitud de herramienta en una operación en su servicio.
-- **Ecosistema.** Los servidores MCP existentes se conectan a bases de datos, GitHub, Slack, Google Drive y sistemas de archivos, entre otros servicios.
-- **Descripciones de herramientas.** El host selecciona las herramientas disponibles y convierte las descripciones del servidor MCP al formato de llamada de herramientas del modelo. El [prompt de sistema](#31-system-prompt) guía cuando el modelo propone una llamada. La aplicación comprueba el permiso para ejecutarlo.
+- **Estándarización.** El cliente utiliza operaciones comunes para detectar e invocar herramientas. El servidor todavía necesita un controlador, que convierta la solicitud de la herramienta en acciones que puedan ser ejecutadas por el servicio específico.
+- **Ecosistema:** El número de servidores MCP listos para usar está aumentando. Estos incluyen bases de datos, GitHub, Slack, Google Drive y sistemas de archivos.
+- **Descripción de las herramientas.** El host selecciona las herramientas disponibles y convierte sus descripciones del formato del MCP-server a un formato adecuado para invocar las herramientas de un modelo específico. [Sistema prompt](#31-system-prompt) ayuda al modelo a decidir cuándo proponer la invocación. El permiso para ejecutar las herramientas es verificado por la aplicación.
 
-El propietario de la integración decide qué autoridad utiliza una llamada, cómo se verifican los permisos y qué sucede en caso de fallo. Prueba de carga y recuperación contra el servicio seleccionado. [Permisos para una búsqueda de pedidos](#agent-tool-identity)
+El equipo encargado de conectar la herramienta a través del MCP determina quién está utilizando el servicio en nombre de quién. Por ejemplo, puede ser el operador de la tienda o una cuenta de personal. Este proceso ayuda a verificar los permisos y a determinar qué ocurre en caso de error. También se verifica la carga y la recuperación del servicio seleccionado. [Cómo verificar los permisos al acceder al servicio](#agent-tool-identity)
 
 ---

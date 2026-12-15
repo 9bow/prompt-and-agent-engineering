@@ -1,18 +1,18 @@
-# Mapa de parámetros de decodificación {#vi-params}
+# Mapa conceptual de los parámetros de decodificación {#vi-params}
 
-Este mapa sirve de referencia. Para empezar, lee la [introducción a la decodificación](#llamacpp). Cuando conozcas los filtros, vuelve aquí para buscar un término o comprobar el [orden de ejecución en llama.cpp](#12-sampler-chain).
+Utiliza este mapa como referencia. Si tienes poca experiencia en el área de muestreo, empieza leyendo [cómo funciona el descodificado](#llamacpp). Una vez que comprenda los filtros, vuelve a leer sobre un término o consulte [el orden de las operaciones en llama.cpp](#12-sampler-chain).
 
-**Grupos de parámetros.** Los bloques agrupan los ajustes por su función. Su posición en el mapa no determina el orden de ejecución. El sesgo de logits (`logit_bias`) suma un valor al logit del token cuyo ID se indica. La penalización DRY depende de la longitud de la secuencia repetida. Una gramática excluye las continuaciones no válidas y la decodificación voraz elige el token permitido con mayor puntuación.
+**Grupos de parámetros.** El mapa agrupa los ajustes según su propósito. Su posición en el mapa no indica el orden en el que el decodificador los aplica. El sesgo logit (`logit_bias`) añade una desviación al valor logit correspondiente a un determinado ID de token. La penalidad DRY depende de la longitud de una secuencia repetida. Las reglas gramaticales excluyen las continuaciones inválidas. Con decodificación gula, el token que tenga la puntuación más alta se lleva el premio.
 
 !!! map-legend ""
-    - **Transformaciones de logits**{.logit-mod}
-    - **Restricción estructural**{.struct}
+    - **Ajustar los logits**{.logit-mod}
+    - **Filtro estructural**{.struct}
     - **Distribución**{.dist}
-    - **Filtrado de candidatos**{.filter}
-    - **Penalizaciones por repetición**{.penalty}
-    - **Control**{.ctrl}
+    - **Filtrando candidatos**{.filter}
+    - **Penalización por repetición**{.penalty}
+    - **Monitorización**{.ctrl}
 
-!!! decoding-stage "Puntuaciones originales"
+!!! decoding-stage "Puntuaciones iniciales"
     - [`logits` Logits (vector de puntuaciones)](#logits){.logit-mod}
 
 !!! decoding-stage "Sesgos y penalizaciones"
@@ -21,14 +21,14 @@ Este mapa sirve de referencia. Para empezar, lee la [introducción a la decodifi
     - [`pen` Penalización por presencia](#53-presence-penalty){.penalty}
     - [`pen` Penalización por frecuencia](#54-frequency-penalty){.penalty}
 
-!!! decoding-stage "Comprobación de validez"
+!!! decoding-stage "Qué tokens se pueden elegir"
     - [`gram` Gramática GBNF](#4-grammar-gbnf){.struct}
     - [`gram` JSON Schema](#42-json-schema){.struct}
 
 !!! decoding-stage "Probabilidades"
     - [`prob` Softmax (logits → P)](#softmax){.dist}
 
-!!! decoding-stage "Etapas de la cadena normal después de las penalizaciones"
+!!! decoding-stage "Etapas habituales del muestreo tras aplicar las penalizaciones"
     - [`pen` DRY](#73-dry-dont-repeat-yourself){.penalty}
     - [`filt` Top-N-Sigma](#top-n-sigma){.filter}
     - [`filt` Top-K](#22-top-k){.filter}
@@ -39,31 +39,31 @@ Este mapa sirve de referencia. Para empezar, lee la [introducción a la decodifi
     - [`dist` Temperatura](#21-temperature){.dist}
 
 !!! decoding-stage "Selección del token"
-    - [`ctrl` Voraz (argmax)](#greedy){.ctrl}
+    - [`ctrl` Decodificación voraz (argmax)](#greedy){.ctrl}
     - [`ctrl` Semilla](#seed){.ctrl}
-    - [`alt` Mirostat (rama alternativa)](#72-mirostat){.ctrl}
+    - [`alt` Mirostat (alternativa)](#72-mirostat){.ctrl}
 
-!!! decoding-stage "Parada"
+!!! decoding-stage "Fin de la generación"
     - [`stop` Token EOS](#5-bos-eos-pad-tokens){.ctrl}
     - [`stop` Secuencias de parada](#-_1){.ctrl}
     - [`stop` max_tokens / n_predict](#36-token-limit-rate-limit){.ctrl}
 
-La gramática comprueba si el token elegido está permitido e interviene en el nuevo muestreo si hace falta. Las etapas que necesitan probabilidades usan softmax. [Un ejemplo en el que importa el orden](#12-sampler-chain)
+La gramática comprueba la validez del token seleccionado. Si es necesario, participa en el remuestreo. Softmax utiliza etapas que requieren probabilidades. [Ejemplo del impacto del orden](#12-sampler-chain)
 
-### Interacción entre los parámetros {#decoding-interactions}
+### Cómo interactúan los parámetros de decodificación en llama.cpp {#decoding-interactions}
 
-La tabla compara la cadena normal del muestreador común con su rama Mirostat. Los colores señalan restricciones compatibles y combinaciones sensibles al orden o al efecto acumulado de los filtros. En la rama independiente, [Mirostat v2](#mirostat-v1-vs-v2) se aplica después de la temperatura. Filtra los tokens con un umbral de información propia y actualiza ese umbral tras cada selección.
+La tabla muestra la cadena estándar de muestreo y la rama separada de Mirostat. Los colores resaltan las restricciones estructurales compatibles, así como las combinaciones en las que el orden o el efecto combinado de varios filtros son importantes. En la rama separada, [Mirostat v2](#mirostat-v1-vs-v2) se ejecuta después del escalado de temperatura. Filtra los tokens utilizando un umbral de información y actualiza ese umbral después de cada selección.
 
-|  | [Temp.](#21-temperature){.term-link} | [Top-K](#22-top-k){.term-link} | [Top-P](#23-top-p-nucleus-sampling){.term-link} | [Min-P](#24-min-p){.term-link} | [Gramática](#4-grammar-gbnf){.term-link} | [Pen. repetición](#51-repeat-penalty){.term-link} | [Mirostat](#72-mirostat){.term-link} |
+|  | [Temp.](#21-temperature){.term-link} | [Top-K](#22-top-k){.term-link} | [Top-P](#23-top-p-nucleus-sampling){.term-link} | [Min-P](#24-min-p){.term-link} | [Gramática](#4-grammar-gbnf){.term-link} | [Pen. por rep.](#51-repeat-penalty){.term-link} | [Mirostat](#72-mirostat){.term-link} |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **[Temperatura](#21-temperature){.term-link}** | — {.rel-cell-neutral} | Con T > 0 se mantiene el orden {.rel-cell-neutral} | El orden importa {.rel-cell-conflict} | El orden importa {.rel-cell-conflict} | T = 0 es válido {.rel-cell-synergy} | La penalización cambia las puntuaciones {.rel-cell-neutral} | T antes de Mirostat {.rel-cell-neutral} |
-| **[Top-K](#22-top-k){.term-link}** | Con T > 0 se mantiene el orden {.rel-cell-neutral} | — {.rel-cell-neutral} | Dos umbrales {.rel-cell-conflict} | Dos umbrales {.rel-cell-conflict} | k = 1 es válido {.rel-cell-synergy} | Puede cambiar el primer puesto {.rel-cell-neutral} | Se omite Top-K {.rel-cell-neutral} |
-| **[Top-P](#23-top-p-nucleus-sampling){.term-link}** | El orden importa {.rel-cell-conflict} | Dos umbrales {.rel-cell-conflict} | — {.rel-cell-neutral} | Dos umbrales {.rel-cell-conflict} | Compatible {.rel-cell-synergy} | Cambia la masa de probabilidad {.rel-cell-neutral} | Se omite Top-P {.rel-cell-neutral} |
-| **[Min-P](#24-min-p){.term-link}** | El orden importa {.rel-cell-conflict} | Dos umbrales {.rel-cell-conflict} | Dos umbrales {.rel-cell-conflict} | — {.rel-cell-neutral} | Compatible {.rel-cell-synergy} | Cambia el umbral {.rel-cell-neutral} | Se omite Min-P {.rel-cell-neutral} |
-| **[Gramática](#4-grammar-gbnf){.term-link}** | T = 0 es válido {.rel-cell-synergy} | k = 1 es válido {.rel-cell-synergy} | Compatible {.rel-cell-synergy} | Compatible {.rel-cell-synergy} | — {.rel-cell-neutral} | Elegir entre candidatos válidos {.rel-cell-neutral} | Compatible {.rel-cell-synergy} |
-| **[Penalización por repetición](#51-repeat-penalty){.term-link}** | La penalización cambia las puntuaciones {.rel-cell-neutral} | Puede cambiar el primer puesto {.rel-cell-neutral} | Cambia la masa de probabilidad {.rel-cell-neutral} | Cambia el umbral {.rel-cell-neutral} | Elegir entre candidatos válidos {.rel-cell-neutral} | — {.rel-cell-neutral} | Se omiten las penalizaciones {.rel-cell-neutral} |
-| **[Mirostat](#72-mirostat){.term-link}** | T antes de Mirostat {.rel-cell-neutral} | Se omite Top-K {.rel-cell-neutral} | Se omite Top-P {.rel-cell-neutral} | Se omite Min-P {.rel-cell-neutral} | Compatible {.rel-cell-synergy} | Se omiten las penalizaciones {.rel-cell-neutral} | — {.rel-cell-neutral} |
+| **[Temperatura](#21-temperature){.term-link}** | - {.rel-cell-neutral} | El rango se conserva para T > 0. {.rel-cell-neutral} | El orden es importante. {.rel-cell-conflict} | El orden es importante. {.rel-cell-conflict} | T = 0 también es válido. {.rel-cell-synergy} | La penalización cambia los resultados. {.rel-cell-neutral} | Aplica la temperatura antes de Mirostat. {.rel-cell-neutral} |
+| **[Top-K](#22-top-k){.term-link}** | El rango se conserva para T > 0. {.rel-cell-neutral} | - {.rel-cell-neutral} | Dos límites {.rel-cell-conflict} | Dos límites {.rel-cell-conflict} | k = 1 también es válido. {.rel-cell-synergy} | La penalidad puede determinar qué token será el líder. {.rel-cell-neutral} | Esta rama omite top-K {.rel-cell-neutral} |
+| **[Top-P](#23-top-p-nucleus-sampling){.term-link}** | El orden es importante. {.rel-cell-conflict} | Dos límites {.rel-cell-conflict} | - {.rel-cell-neutral} | Dos límites {.rel-cell-conflict} | Compatible {.rel-cell-synergy} | Los cambios en la masa de probabilidad {.rel-cell-neutral} | Esta rama omite top-P {.rel-cell-neutral} |
+| **[Min-P](#24-min-p){.term-link}** | El orden es importante. {.rel-cell-conflict} | Dos límites {.rel-cell-conflict} | Dos límites {.rel-cell-conflict} | - {.rel-cell-neutral} | Compatible {.rel-cell-synergy} | El umbral cambia. {.rel-cell-neutral} | Esta rama omite min-P {.rel-cell-neutral} |
+| **[Gramática](#4-grammar-gbnf){.term-link}** | T = 0 también es válido. {.rel-cell-synergy} | k = 1 también es válido. {.rel-cell-synergy} | Compatible {.rel-cell-synergy} | Compatible {.rel-cell-synergy} | - {.rel-cell-neutral} | Elige entre los candidatos válidos. {.rel-cell-neutral} | Compatible {.rel-cell-synergy} |
+| **[Penalización por repetición](#51-repeat-penalty){.term-link}** | Cambian las puntuaciones {.rel-cell-neutral} | Puede cambiar el primer puesto {.rel-cell-neutral} | Cambia la probabilidad acumulada {.rel-cell-neutral} | Puede cambiar el umbral {.rel-cell-neutral} | Se elige entre los tokens permitidos {.rel-cell-neutral} | - {.rel-cell-neutral} | Esta rama omite las penalizaciones {.rel-cell-neutral} |
+| **[Mirostat](#72-mirostat){.term-link}** | Aplica la temperatura antes de Mirostat. {.rel-cell-neutral} | Esta rama omite top-K {.rel-cell-neutral} | Esta rama omite top-P {.rel-cell-neutral} | Esta rama omite min-P {.rel-cell-neutral} | Compatible {.rel-cell-synergy} | Esta rama omite las penalidades. {.rel-cell-neutral} | - {.rel-cell-neutral} |
 
-Una penalización aplicada antes de top-K puede cambiar el primer puesto incluso con k = 1. Si hay una gramática, la decodificación voraz elige una continuación válida. [Ejemplo con GBNF](#11-temperature00-top_k1-grammar)
+Por ejemplo, si se aplica una penalidad por la repetición antes de los Top-K, esto puede cambiar el orden de los tokens según sus puntuaciones. Esto, a su vez, puede afectar la elección hecha incluso cuando k = 1. Si la estructura está limitada por reglas gramaticales, el decodificador gulares elegirá una continuación permitida. [Ejemplo con GBNF](#11-temperature00-top_k1-grammar)
 
 ---

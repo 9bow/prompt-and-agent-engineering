@@ -1,18 +1,44 @@
-# 에이전트와 함께 개발할 때 확인할 사항 {#agent-practice-checklist}
+# 에이전트를 효과적으로 활용하기 위한 개발 체크리스트 {#agent-practice-checklist}
+
+!!! principle "엔지니어링 원칙"
+    저장소의 `AGENTS.md`에 타당한 규칙이 가득해도 아무도 따르지 않을 수 있습니다. **최근 완료한 과제 하나를 기준으로 각 실천 방법을 평가하세요.** 팀에서 그 규칙을 실제로 적용한 흔적을 명령, 실행 결과나 리뷰 의견에서 찾아보세요.
 
 가장 최근에 마친 작업을 떠올려 보세요. 명령어, 코드 변경 내역, 테스트 기록에서 각 항목을 실천한 근거를 찾아보세요. ‘꾸준히 실천함’을 고르기 전에는 같은 방식을 적용할 만한 최근 작업 몇 건도 함께 확인하세요. 각 항목은 <span data-rating="regular">꾸준히 실천함</span>, <span data-rating="sometimes">가끔 실천함</span>, <span data-rating="next">도입할 만함</span>, <span data-rating="unneeded">아직 필요 없음</span> 중 하나로 평가합니다.
 
 | 내 작업에서 무엇을 확인할 수 있나요? | 관련 내용 | 나의 평가 |
 | --- | --- | --- |
-| **접근 방식 선택**{data-practice="agent-method-fit"} 처음 코드를 고치기 전에 어디서 시작할지 설명할 수 있었다. 알려진 결함을 재현할 방법이 있었다. 새 기능에 관한 결정이 필요할 때는 책임자와 함께 규칙과 예시를 `md_specs/`의 마크다운 명세서에 기록했다. | [접근 방식 선택](#agent-method-fit) · [명세서 예시](#agent-spec-example) | |
-| **세션 시작**{data-practice="agent-repo-instructions"} 새 에이전트가 `AGENTS.md`에서 프로젝트 규칙을 찾고 `S.MD`의 안내 프롬프트로 어떤 파일부터 읽을지 정했다. 이전 대화를 다시 설명하지 않고 작업을 맡길 수 있었다. | [프로젝트 규칙](#agent-repo-instructions) · [안내 프롬프트](#agent-session-warmup) | |
-| **환경과 권한**{data-practice="agent-harness-design"} 에이전트가 변경 사항을 검사할 때 실행할 수 있는 명령어와 접근할 수 있는 데이터를 안다. 예를 들어 가상의 주문 기록과 파일 읽기 및 테스트 실행 권한으로 주문 조회를 검증할 수 있다. | [프로젝트 환경](#agent-harness-design) · [허용된 작업](#agent-action-permissions) | |
-| **문맥 예산**{data-practice="agent-context-window"} 문제를 진단하는 데 도움이 된 파일과 로그의 해당 줄을 짚어 낼 수 있다. 후속 요청에서는 관련 부분과 전체 로그의 경로를 에이전트에게 준다. | [문맥에 포함할 내용](#agent-context-window) · [작업 전체의 비용](#agent-context-cost) | |
-| **인수 검사**{data-practice="agent-order-criteria"} 사용자가 쓰는 방식으로 결과를 확인했다. 버그를 수정했다면 수정 전에는 실패하고 수정 후에는 통과하는 테스트가 있다. | [담당자가 보는 화면 확인](#agent-order-criteria) · [수정 전후 테스트](#agent-independent-verification) | |
-| **인수인계**{data-practice="agent-work-journal"} 에이전트가 사용 한도에 도달해도 다른 에이전트가 `md_protocols/`에서 시각이 적힌 마크다운 기록을 찾을 수 있다. 기록에 있는 코드 버전, 마지막 명령어, 관찰 결과, 다음 단계를 바탕으로 검사를 반복할 수 있다. | [세션 기록](#agent-work-journal) · [작업 재개](#agent-resume-journal) | |
-| **독립적인 리뷰**{data-practice="agent-review-input"} 위험이 큰 변경은 다른 에이전트가 구체적인 실패 시나리오를 점검하고 `md_reviews/`에 마크다운 보고서를 남겼다. 보고서를 바탕으로 문제를 재현하고 수정 결과를 확인할 수 있다. | [검토자에게 작업 설명하기](#agent-review-input) · [검토 관점 정하기](#agent-review-example) | |
-| **중복 관리**{data-practice="agent-entropy-routine"} 내가 바꾼 규칙을 코드의 다른 곳에서도 구현하는지 확인했다. 일회성 스크립트를 합쳤다면 새 테스트 모음이 기존 사례를 모두 검사한다는 근거를 제시할 수 있다. | [중복 찾기](#agent-entropy-signals) · [일회성 스크립트로 하네스 만들기](#agent-harness-growth) | |
-| **다음 단계로 넘어갈 준비**{data-practice="agent-increment-readiness"} 새 시나리오를 처음부터 끝까지 확인하고 기존 검사를 다시 실행했다. 규칙이 합의한 모듈에 그대로 있는지도 확인했다. | [언제 멈출 것인가](#agent-entropy-routine) · [인수 검사 자체를 테스트하기](#agent-independent-verification) | |
-| **반복 가능한 절차**{data-practice="agent-skill-authoring"} 매번 처음부터 설명하던 검사 절차를 `SKILL.md`에 스킬로 작성했다. 새 세션에서 에이전트가 지침을 찾아 검사를 실행하고 예상한 결과를 얻었다. | [스킬 작성하기](#agent-skill-authoring) · [효과 평가하기](#agent-workflow-eval) | |
+| **접근 방식 선택**{data-practice="agent-method-fit"} 요구 사항과 내가 제안한 구현 방식을 구분했습니다. 알려진 결함은 실패하는 예시로 재현했습니다. 설계에 이견이 있다면 어느 검사에서 내 가설이 맞거나 틀렸음이 드러났는지 보여 줄 수 있습니다. 새 기능에 승인이 필요할 때는 이해관계자와 동작을 합의하고 `md_specs/`의 Markdown 명세서에 검증 예시와 함께 기록했습니다. | [접근 방법 선택](#agent-method-fit) · [명세서 예시](#agent-spec-example) · [설계 결정 검증](#agent-design-decision) | |
+| **에이전트와 작업 시작하기.**{data-practice="agent-repo-instructions"} 새 에이전트가 `AGENTS.md`에서 프로젝트 규칙을 찾고 시작 지침(예를 들어 `S.MD`)을 따라 먼저 읽을 파일을 파악했습니다. 지난 대화를 다시 설명하지 않고도 작업을 맡길 수 있었습니다. | [프로젝트 규칙](#agent-repo-instructions) · [세션 시작 지침](#agent-session-warmup) | |
+| **환경과 권한**{data-practice="agent-harness-design"} 에이전트가 변경을 검증할 때 실행할 수 있는 명령과 접근할 수 있는 데이터를 알고 있습니다. 예를 들어 CI 실패를 조사할 때는 특정 프로젝트의 로그 읽기만 허용했습니다. 빌드를 다시 실행할지는 별도로 판단합니다. | [프로젝트 환경](#agent-harness-design) · [허용할 작업](#agent-action-permissions) | |
+| **문맥 예산**{data-practice="agent-context-window"} 수정에 필요한 파일과 로그의 해당 줄을 짚어 낼 수 있습니다. 후속 요청에서는 관련 부분만 발췌해 전체 로그 경로와 함께 에이전트에게 줍니다. 대화 압축 후에는 에이전트의 계획을 작업 제약과 이전 검증 결과에 비춰 확인합니다. | [문맥에 넣을 정보 선택](#agent-context-window) · [전체 토큰 사용량](#agent-context-cost) · [대화를 압축할 시점](#agent-compact) | |
+| **인수 검사**{data-practice="agent-order-criteria"} 사용자가 실제로 작업하는 방식으로 결과를 확인했습니다. 결함을 수정한 경우에는 수정 전에 실패하고 수정 후에 통과하는 테스트가 있습니다. | [사용자 관점에서 검증](#agent-order-criteria) · [두 버전 비교](#agent-independent-verification) · [에이전트가 작성한 테스트 검토](#agent-test-audit) | |
+| **인수인계**{data-practice="agent-work-journal"} 에이전트가 사용 한도에 도달해도 다른 에이전트가 `md_protocols/`의 Markdown 기록에서 정확한 리비전과 마지막 명령, 결과, 다음 단계를 찾을 수 있습니다. 기록에는 검사를 재현하는 데 필요한 정보가 있습니다. 생성 요청 도중 연결이 끊겼다면 애플리케이션에 서비스와 결과를 대조할 키가 남아 있습니다. | [에이전트 세션 기록](#agent-work-journal) · [작업 재개](#agent-resume-journal) | |
+| **독립적인 리뷰**{data-practice="agent-review-input"} 위험이 큰 변경은 독립적인 리뷰 에이전트가 실패할 만한 상황(예를 들어 API 페이지 경계에서 행이 빠지는 경우)을 조사하고 `md_reviews/`에 Markdown 보고서를 남겼습니다. 이 보고서로 문제를 재현하고 수정 결과를 확인할 수 있습니다. | [리뷰 에이전트에게 전달할 정보](#agent-review-input) · [조회 함수에서 결함 두 개 찾기](#agent-review-example) | |
+| **중복 관리**{data-practice="agent-entropy-routine"} 바꾼 규칙(예를 들어 첨부 파일 크기 제한)을 어디에서 구현했는지 확인했습니다. 리팩터링 후에는 이제 한 곳에서만 수정하면 되는 부분과 모듈별로 여전히 다른 부분을 설명할 수 있습니다. 일회용 스크립트를 통합했다면 기존의 모든 사례를 새 테스트 모음에서도 검사하는지 보여 줄 수 있습니다. | [중복 탐색](#agent-entropy-signals) · [일회용 스크립트로 하네스 만들기](#agent-harness-growth) · [모듈 경계 검증](#agent-growth-checks) | |
+| **다음 단계로 넘어갈 준비**{data-practice="agent-increment-readiness"} 입력부터 결과까지 새 시나리오를 테스트하고 이전 검사도 다시 실행했습니다. 합의된 모듈이 여전히 데이터를 처리하는지 확인했습니다. 예를 들어 브라우저의 폼이 크기를 검사했더라도 업로드 서비스는 모든 파일의 크기를 직접 확인합니다. | [기능 추가를 멈출 시점](#agent-entropy-routine) · [인수 검사의 빈틈 찾기](#agent-independent-verification) | |
+| **반복 가능한 절차**{data-practice="agent-skill-authoring"} 매번 설명해야 했던 검사 절차를 `SKILL.md`에 스킬로 작성했습니다. 대화 기록이 없는 새 세션에서 에이전트가 지침을 찾아 검사를 실행했고 예상한 결과가 나왔습니다. | [스킬 작성](#agent-skill-authoring) · [효과 측정](#agent-workflow-eval) | |
+
+**큰 변경 사항을 받아들이기 전에 다음 질문에 자신의 말로 답할 수 있는지 확인하세요.**
+
+- 이 변경 사항이 어떤 사용자의 문제를 해결하는지, 그리고 [우리가 고려했던 더 간단한 대안은 무엇인지](#agent-complexity)를 알려주세요.
+- 프로그램은 어디에서 [핵심 결정을 내리며](#agent-trace-behavior) 어떤 클라이언트가 그 결정에 의존하나요?
+- 만약 제가 이 점을 리뷰에서 언급한 적이 있다면, [다음 에이전트는 어떻게 올바른 예시를 찾아서 규칙을 확인할까요?](#agent-rule-adoption)
+- 새로운 대화상자에 어떤 [UI 키트 패턴](#agent-ui-brief)을 사용했나요? 기본 상태, 로딩 상태, 입력 오류 상태를 비교해보았나요? 스크린샷 외에도, 어떤 [사용자 행동](#agent-ui-review)을 테스트했나요?
+- [다른 데이터셋을 사용할 경우](#agent-review-prediction) 어떤 일이 일어날지 예상하나요? 그리고 제 예측을 반박하는 결과는 무엇일까요?
+- 동료가 [에이전트 없이 문제를 재현](#agent-human-handoff)하려면 어떻게 해야 할까요? 저장소에서 무엇이 필요할까요?
+- [첫 번째 유용한 테스트 결과가 나오기까지는 얼마나 걸리나요?](#agent-cycle-timing) 전체 테스트 스위트는 무엇을 포함하고 있으며, [어느 버전이 스테이징 환경에서 실행되었나요?](#agent-stage-delivery)
+- [테스트를 통해 커버리지를 높일 수 있는](#agent-coverage-target) 버그는 무엇인가요? 만약 프로그램의 복사본에 그 버그를 의도적으로 포함시킨다면 어떻게 될까요?
+- [중단된 실행](#agent-autonomy-run) 이후에 남은 것은 무엇인가요? 에이전트는 어떤 조건 하에서 멈추고 결정을 저에게 넘겨줄까요?
+- [문서의 예시들](#agent-docs) 중에서, 우리는 릴리스 후보 버전에서 어떤 내용들을 반복해서 설명했나요?
+- 현재 어떤 컴포넨트가 [자신만의 데이터 사본을 보유하고 있나](#agent-architecture-map)? 그리고 사용자가 다음에 데이터를 편집한 후에는 그 데이터 사본이 어떻게 업데이트될까?
+- 한 번 더 수정하면 어떤 이득이 있고 [에이전트는 언제 멈춰야 할까요](#agent-iteration-budget)?
+- 이 변경 사항 중에서, 저는 어떤 부분들을 [자세히 읽었습니다](#agent-review-depth)? 그리고 어떤 부분들에서는 생성 과정을 재현하여 그 동작을 테스트했습니다.
+- [어떻게 릴리스 결정을 내리는가?](#agent-team-ownership) 다른 어떤 조치들은 별도의 승인이 필요한가?
+- 어떤 [테스트되지 않은 가정이 다음 작업을 방해할 수 있는지](#agent-pause), 그리고 우리는 그 가정을 어떻게 테스트할 수 있을까?
 
 다음 작업에서는 구체적인 지연이나 실수를 막을 수 있었을 개선점 하나를 골라 보세요. 예를 들어 Codex의 사용 한도에 도달해 Claude Code로 조사 과정을 되짚는 데 30분이 걸렸다고 합시다. 먼저 인수인계 기록을 남겨 보세요. 다음에는 새 에이전트가 그 기록만 보고 첫 시도에 마지막 검사를 재현할 수 있는지 확인하세요.
+
+[지금 당신이 스스로 결정을 내릴 수 있는 경우](#agent-independence)와 [당신이 남겨둔 작업을 동료들이 어떻게 처리할 수 있는지](#agent-value-evidence)를 별도로 고려해 보세요.
+
+!!! result-check "결과 확인 방법"
+    다음에 비슷한 작업을 할 때 다시 평가해 보세요. 개발자가 에이전트의 작업 방향을 얼마나 자주 바로잡아야 했는지, 인수 전에 어떤 오류를 발견했는지 비교합니다.

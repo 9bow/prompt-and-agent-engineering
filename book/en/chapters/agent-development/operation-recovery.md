@@ -1,13 +1,32 @@
-# When execution stops before the response arrives {#agent-recovery}
+# Recovering the outcome of an operation after a connection failure {#agent-recovery}
 
-In the [task log](#agent-work-journal) you found the command and repeated the order lookup. Now consider a different request. A customer wants their parcel held longer, and the operator authorizes creating one ticket. Your agent sends the request and loses the connection. The log shows it was sent but contains no ticket number. Asking another agent to “finish the job” could create a second ticket. How do you find out what happened to the first one?
+!!! principle "Engineering principle"
+    An agent may lose the response to a creation request after the service has already saved the object. **Before sending the request, record its operation key and parameters. After a failure, look up the outcome using the original key if the service supports it.** Repeating the request with a new key can create a duplicate.
 
-The model context holds what the agent saw on the current step. The Markdown log tells you and a new agent why the operator requested an extension. To check the outcome with the service, the program needs **durable operation state**: the key, parameters, and last confirmation. Save the key before sending and keep it somewhere accessible after a restart. The example uses a database file. If the working directory can disappear along with the process, keep the state outside it. [How idempotency keys work](#tool-idempotency)
+Imagine the nightly build fails. An engineer asks an agent to open a support ticket. The client sends the request and times out. The [agent’s work log](#agent-work-journal) describes the failure and records that the request went out, but there’s no ticket number. The service may already have created a ticket, may still be processing the request or may never have received it.
 
-In the first exercise the service created ticket `T17`. The `X` marks the lost reply. If the service cannot confirm creation during lookup, the outcome remains unknown.
+**What to keep between runs.** Use the Markdown work log to describe the operation and how to verify it. The application also needs an operation log that survives a restart. Record the task ID, operation key, agreed parameters (project, build number and failure description) and the most recent confirmation from the service. If the agent’s working directory disappears when the session ends, store the operation log elsewhere.
 
-```{.text .ascii-diagram role="img" aria-label="The client saves op-42 before sending. The service creates T17 but the reply is lost. After restart the client looks up the same key and saves the confirmation."}
-Client                Service
+**What to ask the next agent to investigate.** Find out how the service identifies retries, where to look up the result and how long it retains the mapping from a key to a ticket. An [idempotency key](#tool-idempotency) helps only if the service treats repeated requests with that key as a single operation.
+
+**Deciding what to do after a timeout.** Look up the outcome using the operation key. Follow the first applicable row in the table. Whenever new information arrives, start at the top again.
+
+| What you know after the failure | Next action |
+| --- | --- |
+| The service confirms that it created the ticket and the parameters match | Save the assigned ticket number in the application log. Recovery is complete. |
+| The parameters differ, the guarantee has expired, retries are prohibited or you cannot establish that a retry is safe | Stop automatic retries. If possible, read the service history without modifying it. Tell the engineer what you could verify. |
+| The service is still processing the request or the status check is temporarily unavailable | Leave the outcome unresolved. Repeat only the status check, within the time and attempt limits. Escalate to an engineer when you reach either limit. |
+| Reconciliation is complete, no ticket was found, the contract permits a retry in this state, the guarantee still applies and attempts remain | Resend the original request with the same key and data. Verify the result. |
+| No condition above applies, or you’ve reached the limit on unconfirmed submissions | Record what you know about the request. If the outcome is unknown, say so. Stop sending requests until an engineer decides how to proceed. |
+
+Suppose the status service is unavailable and the key has already expired. Even after connectivity returns, resending the request with that key could create a second ticket. You can inspect the history without writing to it. If the service has already confirmed the ticket number and parameters, there is no reason to wait for the key to expire.
+
+Searching by ticket title can turn up similar failures from previous builds. An empty result doesn’t prove the ticket is missing, especially if search indexing lags behind. Report exactly what you could confirm.
+
+In this example, the service created ticket `T17`. The `X` marks the lost response.
+
+```{.text .ascii-diagram role="img" aria-label="The client saves op-42 before sending the request. The service creates T17 but the response is lost. After a restart the client queries the result with the same key and saves the confirmation."}
+Client                 Service
   |                       |
   | save op-42            |
   |--- create (op-42) --->|
@@ -20,13 +39,21 @@ Client                Service
   | save T17              |
 ```
 
-## Two runs, one ticket {#agent-recovery-exercise}
+## Finding a ticket after a restart without creating a duplicate {#agent-recovery-exercise}
 
-**Before you start.** In a fresh directory, run `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"`. A version number confirms that the module is available. Use a separate directory for each scenario so it starts with its own journal.
+In this exercise, a script files a ticket about a failed build. The connection drops before the response reaches the client. On the next run you’ll recover the existing ticket number without sending another creation request.
 
-Some familiarity with SQLite tables and transactions helps with this optional example. Save `recover_ticket.py` in a new, empty directory. One SQLite database represents the application log, the other the pickup counter’s service. The session handles request `request-7` for order `passage / A-17`, saving `op-42` as the external operation key. In a real system, distinct requests get distinct keys.
+**For practice.** In an empty directory, run `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"`. A version number confirms that the module is available. Use a separate directory for each scenario so that the script cannot pick up a `session.db` log from a previous attempt.
 
-This example fixes the IDs `request-7`, `op-42`, and `T17`. Neither database stores the order parameters. `INSERT OR IGNORE` prevents a duplicate insert for a unique key but does not check whether the parameters match. In a service, store them with the key and reject reuse with different parameters.
+For this optional exercise, familiarity with SQLite tables and transactions will help. Save `recover_ticket.py` in an empty directory. One SQLite database represents the application log and the other stands in for the issue tracker.
+
+**How do the three identifiers fit together?** Suppose the application restarts after sending a request to file a ticket about a failed nightly build.
+
+1. The application knows the request ID, `request-7`. It uses that ID to retrieve the operation key `op-42` from `session.db`. The application saved this key before sending the request.
+2. With this key, the application requests a result from the service. In our example, the service searches for `op-42` in its database, which is named `service.db`.
+3. If the ticket exists, the service returns the assigned number `T17`. The application records it alongside the request in `session.db`.
+
+The script uses three fixed identifiers to demonstrate how to recover from a lost response. It omits the build parameters. In production, give each new task a distinct key. `INSERT OR IGNORE` prevents a second insert for a unique key but doesn’t compare the parameters. Store the parameters alongside the key on the server and reject requests that reuse the key with different parameters.
 
 ```python
 import argparse
@@ -72,12 +99,21 @@ with session:
 print("Service confirmed ticket", receipt[0])
 ```
 
-1. Run `python3 recover_ticket.py send`. The script commits both transactions and exits with illustrative code 75 where the response is lost. For this request, `session.db` contains an operation key and an empty result field. The ticket already exists in `service.db`.
-2. Run `python3 recover_ticket.py resume` in the same directory. The new process reads the key, asks the service for the result, and reports “Service confirmed ticket T17.” Repeat `resume`. The ticket number stays the same and there is still only one ticket.
-3. From a fresh, empty directory, start directly with `resume`, pointing to the same script. Expect “No such operation in the log.” The program reports only a request for which it has a saved key. If the key exists but the service cannot confirm the outcome, leave the operation pending reconciliation.
-4. In another empty directory, copy the script and insert `raise SystemExit(75)` immediately before `service = sqlite3.connect("service.db")` at the top level. Run `send`, remove the inserted line, and run `resume`. Expect “Creation has not yet been confirmed,” exit 1. The log already holds the key, but the service has no ticket. The key alone cannot establish success.
+1. Run `python3 recover_ticket.py send`. The script records the operation key `op-42` in the application log `session.db` and creates ticket `T17` in the service database `service.db`. It then exits with code 75 to simulate a lost response. The ticket number in the application log is still blank.
+2. Run `python3 recover_ticket.py resume` in the same directory. The new process reads the key, asks the service for the result and prints “Service confirmed ticket T17”. Run `resume` again. You get the same number and the service still has exactly one ticket.
+3. The script uses the filenames `session.db` and `service.db` without absolute paths. The process resolves both against its working directory. Change to a new empty directory and run the same script by absolute path with `resume`. The program creates an empty log here and prints “No such operation in the log”. The log from step 2 remains in the previous directory. If the operation key is present but the service cannot confirm the outcome, record that ticket creation remains unconfirmed.
+4. Copy the script to another empty directory. Insert `raise SystemExit(75)` immediately before `service = sqlite3.connect("service.db")` with no indentation. Run `send`, remove the line you inserted and run `resume`. Expect “Creation has not yet been confirmed” and exit code 1. The log contains the operation key but the service has no ticket. The key alone cannot establish success.
 
-Once you have confirmation, append “The system of record returned T17 for op-42” to the Markdown recovery log in `md_protocols/`. You can now give the operator the ticket number. If the customer later asks for the order’s current status as well, look it up again using the operator’s permissions. It may have changed since the ticket was created.
+After running `resume`, inspect the tickets table in both directories. Run the command first in the directory from step 2 and then in the one from step 4.
+
+```sh
+python3 -c "import sqlite3; print(list(sqlite3.connect('service.db').execute('SELECT operation, ticket FROM tickets')))"
+```
+
+After successful reconciliation, record in the recovery log in `md_protocols/` that the service confirmed ticket `T17` for operation `op-42`. If an engineer later asks whether the build now passes, retrieve the current result from CI with the necessary permissions. The ticket number confirms only that the ticket was created. The build status may have changed since then.
 
 !!! analogy "Everyday analogy"
-    A register runs out of paper immediately after payment. The cashier still has the transaction number, and the payment system has the result. The next cashier uses the number to verify the payment and print confirmation. A note saying “the customer came in to pay” explains the circumstances but establishes neither that payment succeeded nor that it is safe to charge again.
+    Suppose you lose the connection while signing up for a class and no confirmation email arrives. Before taking a second place in the class, you ask the organizer to look up your first registration by its number.
+
+!!! result-check "How to verify the result"
+    In step 1 the service created a ticket, but its response was lost. In step 2, repeating `resume` should confirm the same number. The `tickets` table in `service.db` should contain one row, `[('op-42', 'T17')]`. In step 4 the script exited before creating a ticket in the service database. The table stays empty (`[]`), so the client cannot confirm ticket creation.

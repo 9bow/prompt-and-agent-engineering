@@ -1,10 +1,14 @@
-# 10. Configuraciones iniciales recomendadas {#10}
+# 10. Configuraciones iniciales de llama.cpp para tareas habituales {#10}
 
-**Para ejecutar +10.3 y +10.4**, utilice dos terminales, `curl` y [servidor local con un modelo GGUF](#prompt-order-reproduction). Solo use las instrucciones de inicio del servidor y comprobación de estado. Déjalo funcionando en la primera terminal. En el segundo, guarde una solicitud completa como `request.json` en una nueva carpeta y ejecute el [Comando en 10.4](#104-json-gbnf). Reemplace el contenido del archivo para la siguiente ejecución. Los otros bloques en este capítulo son configuraciones para combinar con su propio `prompt`.
+**Para los ejercicios 10.3 y 10.4** necesitas dos terminales, `curl` y [un servidor local con un modelo GGUF](#prompt-order-reproduction).
 
-Secciones 10.3 y 10.4 utilizar el nativo `POST /completion` endpoint. Pruebe la calidad en su propio modelo.
+1. En el primer terminal, ejecuta `llama-server` desde la carpeta que contiene el modelo. Deja que este programa continúe en ejecución. Si ve mensajes provenientes del servidor en este terminal, y no hay ningún prompt para la entrada de comandos, eso es lo que debería ocurrir.
+2. En el segundo terminal, ejecuta el comando `curl -fsS http://127.0.0.1:8080/health`. Si el modelo todavía se está cargando, repite la comprobación más tarde. Espera a que el estado se convierta en `ok`.
+3. En el segundo terminal, cambia a un directorio de trabajo vacío. Guarda una solicitud completa de la sección §10.3 o §10.4 como `request.json`. Ejecuta la [ordenación de comandos de la sección §10.4](#104-json-gbnf) desde ese directorio. Para el segundo experimento, reemplé el contenido del archivo y ejecuta nuevamente la ordenación de comandos.
 
-## 10.1 Chat y uso general {#101-chat-general}
+En ambos experimentos, se utiliza el endpoint `POST /completion`. Los otros bloques de este capítulo configuran las opciones de configuración; es necesario agregar su `prompt` a esas opciones también. Prueba la calidad de los resultados en su propio modelo.
+
+## 10.1 Conversación general {#101-chat-general}
 
 ```json
 {
@@ -17,7 +21,7 @@ Secciones 10.3 y 10.4 utilizar el nativo `POST /completion` endpoint. Pruebe la 
 }
 ```
 
-Pruebe tanto las conversaciones ordinarias como las solicitudes que deben preservar nombres o números literalmente.
+Evalúa las respuestas no solo en conversaciones normales, sino también en solicitudes, donde es necesario mantener los nombres o números tal como están.
 
 ---
 
@@ -30,13 +34,13 @@ Pruebe tanto las conversaciones ordinarias como las solicitudes que deben preser
 }
 ```
 
-Este modo elige al candidato sobreviviente con la puntuación más alta. Si una aplicación consume la etiqueta, compruebe su validez y corrección por separado.
+Cuando `temperature = 0` y `top_k = 1`, el decodificador selecciona el token que tenga la puntuación más alta entre los candidatos restantes. Durante la clasificación, se verifica si la etiqueta obtenida está incluida en la lista de etiquetas permitidas, y si es válida para este ejemplo.
 
 ---
 
-## 10.3 Clasificación con GBNF o JSON Schema {#103-classification-gbnf-json-schema}
+## 10.3 Clasificación con restricciones de JSON Schema {#103-classification-gbnf-json-schema}
 
-`POST /completion` nativo acepta un esquema en `json_schema`. Envíe este cuerpo como `application/json`. El servidor devuelve el texto generado en `content`.
+En este ejemplo, el modelo determina si se permite la publicación de una fotografía, basándose en su descripción. El esquema define solo un campo lógico: `can_be_used`. Envía la solicitud a la endpoint `POST /completion` del servidor llama.cpp, con el tipo de contenido `application/json` y el esquema en el campo `json_schema`. El campo `content` en la respuesta del servidor contendrá el texto generado.
 
 ```json
 {
@@ -59,13 +63,13 @@ Este modo elige al candidato sobreviviente con la puntuación más alta. Si una 
 }
 ```
 
-Esperar `false`. Cambie YES a NO solo en el registro de entrada y compruebe que el valor se convierte en `true`. El esquema permite ambos y verifica solo la forma.
+Si la descripción contiene `Famous person: YES`, se espera `false` en `can_be_used`. Al final del prompt, sustituye solo `Famous person: YES` por `Famous person: NO`. Deja intacta la regla y comprueba que ahora el campo valga `true`. El esquema JSON admite ambos valores.
 
 ---
 
-## 10.4 JSON estricto con GBNF {#104-json-gbnf}
+## 10.4 Cómo especificar un formato JSON con GBNF {#104-json-gbnf}
 
-Esta gramática define un único campo, `code`, y dos valores permitidos. Al incrustar una cadena gramatical en JSON, escápese de las barras invertidas por segunda vez.
+Para enviar la respuesta en formato JSON al modelo, la gramática GBNF permite que haya solo un campo llamado `code`, cuyos valores pueden ser `red` o `blue`. La elección del color deseado se determina según las instrucciones dadas en el prompt. En JSON, las barras incluidas en la cadena de gramática se escapan nuevamente al ser escrita.
 
 ```json
 {
@@ -77,7 +81,11 @@ Esta gramática define un único campo, `code`, y dos valores permitidos. Al inc
 }
 ```
 
-Guarde el cuerpo de la solicitud en `request.json` y ejecute `curl -sS -H 'Content-Type: application/json' --data-binary @request.json http://127.0.0.1:8080/completion`. Espere el objeto `{"code":"blue"}` dentro de `content`. Si la generación alcanza su límite, compruebe si el objeto está completo. [Nativo llama-server API](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
+Guarda el cuerpo de la solicitud en `request.json` y ejecuta el comando `curl -sS -H 'Content-Type: application/json' --data-binary @request.json http://127.0.0.1:8080/completion`.
+
+**¿Por qué hay barras verticales invertidas visibles en el resultado?** El servidor retorna el objeto JSON, y el texto generado por el modelo se pasa como una cadena de texto al campo `content`. Por lo tanto, en la respuesta del servidor, se puede ver algo como `"content":"{\"code\":\"blue\"}"`. Los guiones alrededor de la cadena de texto están entre paréntesis.
+
+Interpreta la respuesta del servidor como JSON, y lee el campo `content`. El valor esperado es la cadena de texto `{"code":"blue"}`. Ahora, interprete esta cadena de texto como JSON, y compara el valor del campo `code` con el valor `blue`. Si la generación falla debido a algún límite, la primera interpretación podría tener éxito, mientras que la segunda interpretación detectará un objeto incompleto. [API nativa llama-server](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/tools/server/README.md)
 
 ---
 
@@ -94,9 +102,9 @@ Guarde el cuerpo de la solicitud en `request.json` y ejecute `curl -sS -H 'Conte
 }
 ```
 
-> Con `top_k = 0` desactivado, [top_p](#23-top-p-nucleus-sampling){.term-link} y [min_p](#24-min-p){.term-link} manejan el filtrado adaptativo.
+> `top_k = 0` (desactivado) - Dependemos de [top_p](#23-top-p-nucleus-sampling){.term-link} y [min_p](#24-min-p){.term-link} para el filtrado adaptativo.
 >
-> Esta configuración de escritura creativa permite una amplia selección de palabras. Una penalización de repetición leve mira hacia atrás en los últimos 256 tokens. La configuración `repeat_last_n` controla el historial de penaltis. La ventana de contexto sigue siendo del mismo tamaño.
+> En este modo, existe una amplia selección de palabras para el texto creativo. La penalidad `repeat_penalty = 1.15` tiene en cuenta los últimos 256 tokens. El parámetro `repeat_last_n` determina la profundidad de la historia de penalizaciones. El tamaño de la ventana de contexto se mantiene sin cambios.
 
 ---
 
@@ -112,11 +120,11 @@ Guarde el cuerpo de la solicitud en `request.json` y ejecute `curl -sS -H 'Conte
 }
 ```
 
-Cuando necesite varias soluciones posibles, genere varias y ejecute las pruebas en cada una.
+Para comparar varias variantes de código para una misma tarea, genere dichas variantes utilizando el mismo prompt. Luego, ejecuta el mismo conjunto de pruebas para cada una de ellas.
 
 ---
 
-## 10.7 Mirostat como alternativa {#107-mirostat}
+## 10.7 Generación con Mirostat v2 {#107-mirostat}
 
 ```json
 {
@@ -127,6 +135,6 @@ Cuando necesite varias soluciones posibles, genere varias y ejecute las pruebas 
 }
 ```
 
-Con `tau = 5`, la media de sorpresa objetivo es de aproximadamente cinco bits por token seleccionado. Esta implementación utiliza una rama Mirostat separada después de la temperatura. [Cómo funciona Mirostat](#72-mirostat)
+Con `tau = 5`, Mirostat intenta mantener una información media de 5 bits por token elegido. En esta implementación sigue una rama propia después de aplicar la temperatura. [Cómo funciona Mirostat](#72-mirostat)
 
 ---

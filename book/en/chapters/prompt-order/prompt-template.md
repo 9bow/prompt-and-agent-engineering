@@ -1,6 +1,12 @@
-# A classification prompt template {#11_1}
+# A prompt template for classification {#11_1}
 
-The service has three possible decisions. A known violation is enough to reject a record. If there is no known violation but a required feature is missing, send the record for review. Approval requires all mandatory features to be known and all rules to pass.
+In the experiment with prompts A through D, permission to publish a photo depended on a single fact. Did it show a famous person? The value of `Famous person` was known for every photo. Now the service requires five attributes. Some fields may be missing, and some may contain `UNKNOWN` instead of `YES` or `NO`. The service must distinguish three outcomes.
+
+1. If any known attribute rules out publication, return `false`. The remaining fields can’t change that decision.
+2. If there’s no known violation but a required attribute is unknown, return `null`. The application sends the photo and the available information to a moderator for review.
+3. If all required attributes are known and none rules out publication, return `true`.
+
+Update the response schema before trying the template. In the [two-input example](#103-classification-gbnf-json-schema), `can_be_used` has type `boolean`. That schema would rule out `null` even when the instructions call for human review.
 
 ```text
 ## TASK
@@ -22,28 +28,28 @@ Nudity: NO
 Hate symbols: NO
 ```
 
-Here the answer is `{"can_be_used":false}`. An unknown violence field cannot undo an already established reason for rejection. The application routes `null` to a human reviewer. Agree on these meanings with whoever consumes the result.
+The expected response is `{"can_be_used":false}`. Under this policy, `Famous person: YES` alone blocks publication. The missing information about `Violence` can’t change that decision.
 
-Each row sets the two fields shown. Keep `Real photo` at YES and both `Nudity` and `Hate symbols` at NO. We compared the expected decisions with [Qwen3.5-4B Q6_K](#prompt-order-reproduction) in a separate run. We sent the block above without a trailing newline to `/completion`, using the control settings and the schema below.
+In each row, we vary only `Famous person` and `Violence` in the photo description. We keep `Real photo` set to YES and both `Nudity` and `Hate symbols` set to NO. The table compares the expected decisions with responses from a separate run of [Qwen3.5-4B Q6_K](#prompt-order-reproduction). We sent the block above to `/completion` without a trailing newline, using the settings from the control run and the schema below.
 
-| Famous person | Violence | Expected | Qwen |
+| Famous person | Violence | According to the rule | Qwen |
 | --- | --- | --- | --- |
 | YES | UNKNOWN | `false` | `false` |
 | NO | UNKNOWN | `null` | `null` |
-| NO | line removed | `null` | **`true`** |
+| NO | Field omitted | `null` | **`true`** |
 | NO | NO | `true` | `true` |
 
-In the third row the server returned valid JSON, but the model approved publication with a required field missing. Removing the line leaves the check unresolved. Only the fourth row explicitly confirms `Violence: NO`. Compare both the field type and the value against the reference.
+In the third experiment, we removed the `Violence` field from the photo description. The server returned valid JSON, but the model allowed publication. Without that field, we cannot tell whether anyone checked the photo for violence. The rules therefore require manual review (`null`). Only the fourth row explicitly states `Violence: NO`. Compare both the type and the value of `can_be_used` with the reference answer.
 
 ```json
 {"type":"object","properties":{"can_be_used":{"type":["boolean","null"]}},"required":["can_be_used"],"additionalProperties":false}
 ```
 
-The [experiment with fully labeled records](#103-classification-gbnf-json-schema) needed only two values. Here the application needs a third state.
+The new schema requires `can_be_used` in every response. To refer a case for human review, return exactly `{"can_be_used":null}`. An empty object `{}` and the string `"null"` in place of the null value both fail validation. Agree with the team consuming the response on how to handle each of the three possible values.
 
-**Once the fields have been extracted**, the application can check the decision without a model. The function first looks for a known reason to reject the record, then checks for missing information. Reversing those steps would incorrectly send the first row for human review.
+**Once you have the attributes**, you can check the decision in code without running a model. The function first looks for any reason to block publication, then checks whether the data is complete. Reversing those steps would incorrectly send the first case in the table for human review.
 
-**Before you start.** Save the function in `policy.py`. In the same folder run `python3 -c "from policy import decide; print(decide({}), decide({'Famous person': 'YES'}))"`. Expect `None False`. This checks the rules on two Python dictionaries locally, without a model server.
+**For this exercise.** Save the function in `policy.py`. From the same directory, run `python3 -c "from policy import decide; print(decide({}), decide({'Famous person': 'YES'}))"`. Expect `None False`. This checks the rules locally with two Python dictionaries. You don’t need a server.
 
 ```python
 def decide(record):
@@ -56,17 +62,17 @@ def decide(record):
     return True
 ```
 
-Python’s `None` becomes `null` in JSON. Evaluate the accuracy of field extraction separately.
+When you serialize the result to JSON, Python’s `None` becomes `null`. Evaluate the accuracy of attribute extraction separately.
 
 !!! analogy "Everyday analogy"
-    A parcel labeled as containing prohibited goods is rejected even if nobody recorded its weight. If the contents are permitted but the required weight is missing, weigh it first. An empty field for an optional gift card does not hold up shipping.
+    Suppose a parcel’s label lists a prohibited item. The clerk rejects the parcel even if no one has recorded its weight. If the contents are allowed but the required weight is missing, the clerk weighs the parcel first. Leaving the optional gift message blank doesn’t hold up shipping.
 
-## Adapting the template {#10_1}
+## Adapting the template to your classification rules {#10_1}
 
-<span id="102"></span><span id="104"></span>**Preserve meaning when extracting fields.** Use `UNKNOWN` when information is missing. `NO` means the feature was checked and found to be absent.
+<span id="102"></span><span id="104"></span>**Keep the meaning intact when extracting fields.** If the information is missing, keep `UNKNOWN`. The value `NO` indicates that the feature has been checked and it is indeed absent.
 
-<span id="103-override-"></span><span id="105"></span>**Resolve conflicts between rules.** Specify which feature alone is sufficient for rejection. Test a record where every other field favors approval.
+<span id="103-override-"></span><span id="105"></span>**Specify which attributes block publication.** Test each one in isolation. For example, set `Famous person: YES` and choose values for all other fields that allow publication. The expected decision is to block publication (`false`).
 
-<span id="101"></span><span id="106"></span>**Change one thing at a time.** In the first comparison, move the entire data block. Test moving a single field within it in a separate comparison.
+<span id="101"></span><span id="106"></span>**Check each change individually.** In the first comparison, move the entire block of data. If you want to check the position of a single field within that block, do so in a separate comparison.
 
-<span id="107-chain-of-thought"></span>**Keep evidence you can verify.** If the application needs a reason, ask for the rule name or a quotation from the input record. Check the quotation against the source. The schema above permits only `can_be_used`. To include `rule` or `evidence`, extend the schema and update the response check, or request the explanation separately.
+<span id="107-chain-of-thought"></span>**Specify how to verify the basis for the model’s decision.** If you need an explanation, ask for the rule that blocks publication or a quote from the photo description (such as `Famous person: YES`). Check the quote against the exact text sent to the model. The schema above allows only `can_be_used`. To add `rule` or `evidence`, extend the schema and update the validator, or ask for an explanation in a separate request.

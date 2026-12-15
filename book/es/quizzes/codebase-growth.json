@@ -1,0 +1,228 @@
+{
+  "growth-timing": {
+    "options": [
+      "Mover cada pestaña a su propia clase",
+      "Modificar la firma y verificarla en la ventana de configuración",
+      "Sustituir el mecanismo existente para crear menús",
+      "Dividir el archivo de manera uniforme entre varios módulos"
+    ],
+    "questions": [
+      {
+        "prompt": "El agente necesita modificar la firma en la ventana de configuración. El archivo es grande, pero la firma se establece en un solo lugar, y la composición de los datos sigue siendo la misma. ¿Cuál es la mejor manera de abordar esta tarea?",
+        "answers": [1],
+        "explanation": "La edición se realiza localmente. Para transferir cantidades más grandes de código, es necesario que haya una tarea específica o un error recurrente relacionado con la funcionalidad del módulo.",
+        "revision": 2
+      },
+      {
+        "prompt": "Un vídeo pierde el audio al exportarlo. Para añadir una prueba tienes que extraer primero la función de codificación. ¿Qué resultado intermedio te permitirá distinguir la refactorización de la corrección del fallo?",
+        "options": [
+          "Tras extraer la función, el mismo vídeo sigue perdiendo el audio al exportarlo",
+          "Al trasladar el código de codificación, cambian todos los valores de los parámetros del códec",
+          "Tras mover el código y corregir el fallo a la vez, el vídeo recupera el audio",
+          "Tras extraer la función, la exportación se inicia antes con un vídeo que ya venía sin audio"
+        ],
+        "answers": [0],
+        "explanation": "Exportar de nuevo el mismo vídeo permite comprobar que mover el código conservó el comportamiento original, incluido el fallo. La siguiente modificación, por separado, debe recuperar el audio. Comprueba también las demás propiedades del archivo exportado.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-history": {
+    "options": [
+      "3 de los 20",
+      "3 de los 10",
+      "3 de los 4",
+      "4 de los 10"
+    ],
+    "questions": [
+      {
+        "prompt": "De las 20 tareas realizadas, 10 implicaban cambios en la API. En 4 casos, se modificó el índice de los datos. En 3 casos, se modificaron ambos componentes. ¿Qué proporción de las tareas en las que se modificó el índice de los datos implicaba ajustes en la API?",
+        "answers": [2],
+        "explanation": "Cuatro tareas modificaron el indexador y en tres de ellas también cambió la API. La proporción de 3 sobre 10 responde a la pregunta inversa.",
+        "revision": 2
+      },
+      {
+        "prompt": "El agente descubrió que los dos paquetes cambiaban frecuentemente juntos. ¿Qué medidas se pueden tomar para determinar si el equipo sigue implementando la misma regla dos veces?",
+        "options": [
+          "Agrupar los commits por tarea y analizar por qué se modificaron varios archivos a la vez",
+          "Organice los archivos según el número de líneas que han cambiado durante el mes pasado",
+          "Determinar dónde cada paquete toma las decisiones correspondientes en este momento",
+          "Considerar cada commit como un cambio separado en los requisitos de los paquetes"
+        ],
+        "answers": [0, 2],
+        "explanation": "Un commit combinado podría ser un cambio de nombre, mientras que varios commits podrían estar relacionados con la misma tarea. Verificar el código actual revelará si todavía existen dos implementaciones.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-duplicates": {
+    "options": [
+      "3",
+      "5",
+      "6",
+      "9"
+    ],
+    "questions": [
+      {
+        "prompt": "La cola permite que la tarea se ejecute no más de dos veces. Cada ejecución activa la biblioteca, lo que permite hasta tres intentos de red, incluyendo el primer intento. ¿Cuántas solicitudes son posibles cuando hay un error persistente que permite repetir los intentos en ambos niveles?",
+        "answers": [2],
+        "explanation": "Con cada nueva ejecución, la biblioteca tiene tres intentos al mismo tiempo. El límite superior es 2 × 3 = 6 solicitudes.",
+        "revision": 2
+      },
+      {
+        "prompt": "Tanto el formulario como el servidor verifican el tamaño máximo de los archivos adjuntos. ¿Qué factores explica por qué ambas verificaciones son útiles?",
+        "options": [
+          "Ambas implementaciones utilizan el mismo límite numérico",
+          "El formulario advierte antes de enviar los archivos, mientras que el servidor acepta archivos de otros clientes también",
+          "Estas verificaciones aparecen en diferentes commits de la misma tarea",
+          "Los tamaños de los archivos pueden expresarse en diferentes unidades, tanto en el formulario como en el servidor"
+        ],
+        "answers": [1],
+        "explanation": "Los lugares donde se realizan estas verificaciones producen resultados diferentes. Una verificación proporciona información temprana, mientras que la otra asegura que el límite sea respetado por todos los clientes.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-boundaries": {
+    "options": [
+      "Se debe pasar al objeto de la ventana que se creó, pero sin que se muestre en la pantalla, a los cálculos",
+      "La lectura de las tablas debe ser separada en un módulo independiente dentro del generador",
+      "Se deben guardar dos copias de las fórmulas, una para la ejecución manual y otra para la ejecución en segundo plano",
+      "El período y la moneda deben ser pasados a la función de cálculo general"
+    ],
+    "questions": [
+      {
+        "prompt": "El generador de informes importa el módulo «window» para leer el período y la moneda. ¿Cómo podemos eliminar esta dependencia y utilizar únicamente un conjunto de fórmulas en la interfaz y en el planificador?",
+        "answers": [3],
+        "explanation": "Los parámetros explícitos pueden obtenerse de diversas fuentes. El cálculo ya no depende del módulo «window»; ambos métodos de ejecución siguen siendo comunes.",
+        "revision": 2
+      },
+      {
+        "prompt": "El proceso de exportación no importa el módulo del documento. Después de que el nombre de la columna en la tabla del documento fue cambiado, el proceso dejó de funcionar. ¿Qué debería verificar el agente primero?",
+        "options": [
+          "¿Qué versión de la biblioteca de interfaz de usuario está instalada?",
+          "¿El proceso de exportación sigue solicitando la columna antigua directamente desde la base de datos?",
+          "¿Con qué frecuencia se lanzan los dos módulos el mismo día?",
+          "¿Qué eventos ocurren después de que se completa el proceso de exportación?"
+        ],
+        "answers": [1],
+        "explanation": "La estructura de datos general conecta los programas, incluso sin importaciones. La solicitud de la columna antigua explica por qué cambiar la tabla puede causar problemas en el proceso de exportación.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-lab": {
+    "options": [
+      "3 cambios",
+      "4 cambios",
+      "5 cambios",
+      "8 cambios"
+    ],
+    "questions": [
+      {
+        "prompt": "La refactorización duró 12 horas. La tarea comparable, antes de la refactorización, duró 7 horas; ahora, en cambio, dura 4 horas, incluyendo el tiempo invertido en la implementación del nuevo código. ¿Cuántas tareas más harán que las economías superen el coste de los cambios realizados?",
+        "answers": [1],
+        "explanation": "El ahorro por tarea es de 7 − 4 = 3 horas. Con el mismo ahorro en cada una de las cuatro tareas, se ahorran 12 horas en total.",
+        "revision": 2
+      },
+      {
+        "prompt": "Ambas aplicaciones manejan el tiempo de espera especificado de la misma manera. Cuando no se proporciona ningún parámetro, una de las aplicaciones espera 30 segundos, mientras que la otra desactiva el mecanismo de timeout. Ambos comportamientos son necesarios. ¿Qué opción se debe utilizar para cumplir con los requisitos?",
+        "options": [
+          "Es mejor pasar el mismo valor como valor predeterminado para ambas aplicaciones",
+          "En lugar de no tener ningún parámetro, establezca cero antes de pasar los datos a cada aplicación",
+          "Elegir un valor predeterminado basado en el orden en que se ejecutan las aplicaciones",
+          "Compartir el código que analiza la cadena de texto proporcionada, y dejar que cada aplicación decida cuándo omitirla"
+        ],
+        "answers": [3],
+        "explanation": "El análisis del valor explícito es el mismo, pero la ausencia de un parámetro tiene un significado diferente. Prueba ambas aplicaciones, tanto con el valor especificado como con el valor omitido.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-migration": {
+    "options": [
+      "Los usuarios antiguos encontrarán un campo desconocido",
+      "Todos los desarrolladores ya han recibido un nuevo esquema",
+      "Los usuarios actualizados leerán los eventos que se registraron anteriormente, sin tener que utilizar el nuevo campo",
+      "Todos los eventos del último lanzamiento tienen el mismo tamaño"
+    ],
+    "questions": [
+      {
+        "prompt": "En un evento relacionado con la edición de documentos, también se añade el identificador del autor. ¿Cuáles son las dos comprobaciones necesarias, si los clientes antiguos todavía están en funcionamiento y si los analistas están revisando nuevamente el historial de eventos?",
+        "answers": [0, 2],
+        "explanation": "Un cliente antiguo podría rechazar un campo desconocido. Un nuevo procesador podría fallar al leer eventos históricos en los que el identificador aún no existe.",
+        "revision": 2
+      },
+      {
+        "prompt": "La nueva versión de la herramienta de análisis combina los perfiles de varios autores, sin que se indique su identificación. Después de retirar la versión antigua, se mantuvieron cantidades incorrectas en los informes. ¿Qué es necesario determinar para corregir estas cantidades ya calculadas?",
+        "options": [
+          "¿Es posible restaurar los informes a partir de los eventos originales?",
+          "¿La versión antigua distingue entre eventos nuevos y eventos existentes?",
+          "¿Todos los consumidores todavía utilizan la versión antigua del informe?",
+          "¿Cuándo dejarán de procesarse los eventos antiguos en la cola de procesamiento?"
+        ],
+        "answers": [0],
+        "explanation": "Volver al programa antiguo no cancela ninguna transacción registrada. Determina qué datos se han dañado y si es posible recalcularlos.",
+        "revision": 2,
+        "draftRevision": 3
+      }
+    ]
+  },
+  "growth-checks": {
+    "options": [
+      "Comparar el número total de accesos con la versión anterior",
+      "Verificar si la proporción de scripts que aún acceden a la variable de entorno sigue siendo la misma",
+      "Asegurarse de que el script antiguo ya no acceda directamente a la variable de entorno",
+      "Comparar las ubicaciones actuales de acceso con la lista de excepciones permitidas"
+    ],
+    "questions": [
+      {
+        "prompt": "Los dos scripts antiguos accedían directamente a la variable de entorno. Uno de ellos se arregló, pero se agregó el mismo método de solución al nuevo módulo. ¿Cómo podemos detectar esta nueva violación?",
+        "answers": [3],
+        "explanation": "El número de excepciones sigue siendo el mismo. Dado que no hay nuevos módulos ni ubicaciones de llamada en la lista de excepciones permitidas, comparar los contenidos revelará cualquier método de solución utilizado.",
+        "revision": 2
+      },
+      {
+        "prompt": "Todos los módulos reciben sus configuraciones a través de una función común. Después de cambiar las prioridades, el programa ignora el parámetro de inicio especificado, si se especifica una variable de contexto. ¿Qué tipo de pruebas revelarían un error?",
+        "options": [
+          "Probar las importaciones de la función común en todos los consumidores",
+          "Ejecutar el programa con diferentes valores de parámetros y verificar el resultado",
+          "Ejecutar el programa con el mismo valor en dos fuentes diferentes",
+          "Contar las llamadas a la función que lee las variables de contexto"
+        ],
+        "answers": [1],
+        "explanation": "Cuando los valores son los mismos, el reordenamiento de las prioridades no es perceptible. Valores diferentes nos permiten determinar qué fuente fue realmente elegida por el programa.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-decision": {
+    "options": [
+      "Comparar el tiempo desde la primera edición hasta la presentación del código para su revisión",
+      "Sumar las horas-persona invertidas por todos los participantes, desde el inicio hasta la liberación del producto",
+      "Comparar el tiempo desde el inicio de la tarea hasta la liberación del producto, teniendo en cuenta las expectativas",
+      "Comparar la duración de las pruebas y del despliegue de las tres aplicaciones"
+    ],
+    "questions": [
+      {
+        "prompt": "Mover una regla a una biblioteca significa que los desarrolladores la editan en un solo lugar. Pero tres equipos deben coordinarse para implementar cada cambio. ¿Cómo se puede saber si los cambios comparables llegan a los usuarios más rápidamente?",
+        "answers": [2],
+        "explanation": "Para los usuarios, el tiempo desde el inicio del trabajo hasta la liberación del producto es importante. Esto incluye el tiempo invertido en aprobaciones, revisiones y despliegues. Las horas-persona necesarias para el equipo pueden reducirse, incluso si este período de tiempo aumenta.",
+        "revision": 2,
+        "draftRevision": 3
+      },
+      {
+        "prompt": "Decenas de clientes externos utilizan una pequeña biblioteca. En cambio, una gran aplicación interna se distribuye como un único paquete. ¿Qué conviene averiguar antes de cambiar el formato de respuesta de la biblioteca?",
+        "options": [
+          "¿Qué versiones de los clientes siguen en uso y cuándo se podrán actualizar?",
+          "¿Cuántas líneas de código contiene cada paquete de la biblioteca?",
+          "¿Qué porcentaje de los archivos ha cambiado durante el último mes?",
+          "¿Qué parte del repositorio puede leer un agente en una sola llamada?"
+        ],
+        "answers": [0],
+        "explanation": "Los requisitos de compatibilidad dependen de quién usa la biblioteca y de si puedes coordinar las actualizaciones de los clientes. El tamaño de la biblioteca no te da esa información.",
+        "revision": 2
+      }
+    ]
+  }
+}

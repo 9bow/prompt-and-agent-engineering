@@ -6,19 +6,21 @@
 
 [검색 증강 생성(RAG)](#40-rag-retrieval-augmented-generation)에서는 어휘 검색과 벡터 검색을 따로 쓰거나 함께 쓸 수 있습니다. 밀집 [벡터](#6-embedding)로 검색하려면 문서와 질의를 어떻게 인코딩할지, 벡터를 어디에 저장할지, 유사도를 어떻게 측정할지 정하세요.
 
-### 임베딩 모델 {#41a-embedding-models}
+### 임베딩 모델이 검색 대상 문서와 질의를 표현하는 방식 {#41a-embedding-models}
 
 검색용 임베딩 모델은 서로 관련 있는 질의와 문단이 벡터 공간에서 가까워지도록 학습합니다. 이 단계에 별도의 모델을 쓰는 시스템이 많습니다.
 
-아래 차원 수는 2026년 12월 10일에 확인한 모델 카드에서 가져왔습니다. 차원 수가 같아도 두 벡터의 좌표가 서로 다른 의미를 가질 수 있습니다. 모델을 바꿀 때는 질의 인코더와 문서 인코더가 서로 호환되는지 확인하세요. 그런 다음 어떤 문단이 정답인지 아는 질의로 Recall@k를 측정하세요.
+동일한 수의 좌표를 가진다고 해서, 요청과 문서가 호환되는 공간에 인코딩된다는 의미는 아닙니다. 새로운 인코더가 두 축의 위치를 바꾼 것과 같은 상황입니다. 이제 동일한 텍스트는 `(0, 1)` 대신 `(1, 0)`이라는 벡터를 가지게 됩니다. 만약 이 텍스트를 요청으로 제시하고, 새로운 벡터와 문서의 원래 벡터를 비교한다면, 두 벡터 사이의 각도는 90도가 됩니다. 따라서 코사인 유사도는 0이 됩니다.
+
+임베딩 모델을 변경할 때는, 요청과 문서 인코더의 호환성을 반드시 확인해야 합니다. 또한, 관련된 조각들이 알려진 요청들에 대해 Recall@k를 측정해야 합니다. 이러한 크기는 2026년 12월 10일자 모델 카드에서 가져온 것입니다.
 
 | 모델 | 차원 | 세부 정보 |
 | --- | ---: | --- |
-| `text-embedding-3-small` / `text-embedding-3-large` | 기본값 1,536 / 3,072 | 이 두 모델의 API는 더 짧은 임베딩도 지원합니다. [OpenAI 문서](https://developers.openai.com/api/docs/guides/embeddings) |
-| `voyage-3` | 1,024 | 다국어 검색 지원. [Voyage AI 문서](https://docs.voyageai.com/docs/embeddings) |
-| `BAAI/bge-m3` | 1,024 | 밀집 벡터 외에도 다른 검색 표현을 지원합니다. [BGE-M3 모델 카드](https://huggingface.co/BAAI/bge-m3) |
-| `intfloat/e5-mistral-7b-instruct` | 4,096 | 검색 질의에 작업을 설명하는 지시문을 덧붙입니다. [E5-Mistral 모델 카드](https://huggingface.co/intfloat/e5-mistral-7b-instruct) |
-| `embed-multilingual-v3.0` | 1,024 | 같은 세대의 경량 모델인 `light`는 384차원입니다. [Cohere 문서](https://docs.cohere.com/docs/cohere-embed) |
+| `text-embedding-3-small` / `text-embedding-3-large` | 1536 / 기본값으로 3072 | 이 두 모델의 API는 더 짧은 임베딩도 지원합니다. [OpenAI 문서](https://developers.openai.com/api/docs/guides/embeddings) |
+| `voyage-3` | 1024 | 다국어 검색 지원. [Voyage AI 문서](https://docs.voyageai.com/docs/embeddings) |
+| `BAAI/bge-m3` | 1024 | 밀집 벡터 외에도 다른 검색 표현을 지원합니다. [BGE-M3 모델 카드](https://huggingface.co/BAAI/bge-m3) |
+| `intfloat/e5-mistral-7b-instruct` | 4096 | 검색 질의에 작업을 설명하는 지시문을 덧붙입니다. [E5-Mistral 모델 카드](https://huggingface.co/intfloat/e5-mistral-7b-instruct) |
+| `embed-multilingual-v3.0` | 1024 | 같은 세대의 경량 모델인 `light`는 384차원입니다. [Cohere 문서](https://docs.cohere.com/docs/cohere-embed) |
 
 **유사도 평가지표**
 
@@ -75,7 +77,7 @@
 
 **예시.** 카탈로그에서 제품 `ZX-81`을 찾아보세요. 이 카탈로그에는 `ZX-18`도 있습니다. 정확히 일치하는 제품을 찾으려면 두 코드를 같은 방식으로 정규화하고 필드 전체를 비교합니다. 전문 검색에서는 [분석기](https://www.elastic.co/docs/reference/text-analysis/analysis-standard-analyzer)가 `ZX-81`을 `zx`와 `81`로 나눌 수 있습니다. 정확 일치 검색, 어휘 검색, 벡터 검색에서 정답 제품이 각각 몇 번째로 나오는지 비교하세요.
 
-**실무 팁.** 순위를 다시 매기기 전에는 후보의 재현율을, 그 뒤에는 상위 결과의 품질을 측정하세요. 재순위 모델은 전달받은 문단만 상위로 올릴 수 있습니다.
+**연습하기.** 다시 순위를 매기기 전에, 원하는 내용이 발견된 문서 목록에서 얼마나 자주 나타나는지 확인해 보세요. 다시 순위를 매긴 후에는, 그 내용이 모델에게 반환되는 상위 결과들 중에서 얼마나 자주 나타나는지를 계산해야 합니다. 다시 순위를 매기는 것은, 해당 내용이 이미 후보 목록에 포함되어 있다면, 그 내용을 더욱 눈에 띄게 만들 수 있습니다.
 
 ---
 
@@ -83,7 +85,7 @@
 
 **A2A (에이전트2에이전트)**는 에이전트 간 통신을 위한 오픈 프로토콜입니다. 예를 들어 지원 담당자가 수령 창구 에이전트를 통해 주문의 보관 기간을 찾을 수 있습니다. A2A 1.0에서 `Agent Card`는 기능을 설명하고 `supportedInterfaces`를 나열합니다. 각 인터페이스는 주소, 프로토콜 바인딩, 버전을 지정합니다. 클라이언트는 호환 가능한 인터페이스를 선택합니다. 카드 서명이 검증되더라도 해당 매장의 작업에 대한 접근 권한은 별도로 승인되어야 합니다. [A2A 1.0 변경 사항](https://a2a-protocol.org/latest/whats-new-v1/)
 
-에이전트가 제공하는 작업을 확인하려면 `skills`을 확인하세요. 스트리밍 응답 여부를 확인하려면 카드에 `capabilities.streaming = true`가 명시되어 있는지 확인하세요. [에이전트 카드 필드](https://a2a-protocol.org/latest/specification/)
+에이전트가 어떤 작업을 할 수 있는지는 `skills` 필드에서 알 수 있습니다. 이 필드는 `Agent Card`에 있습니다. 응답 스트리밍을 지원하는지 알아보려면 `capabilities.streaming = true`로 설정돼 있는지 확인하세요. [에이전트 카드의 필드](https://a2a-protocol.org/latest/specification/)
 
 !!! analogy "일상 속 비유"
     안내 목록에서 수령 창구의 주소와 제공 서비스를 확인하면 찾아갈 창구를 정할 수 있습니다. 특정 택배를 받으려면 여전히 신분증이나 수령 코드가 필요합니다.
@@ -98,9 +100,9 @@
 | `gen_ai.operation.name` | 어떤 작업이 실행되었습니까? 채팅 모델의 경우 `chat`, 도구인 경우 `execute_tool`을 확인하세요. |
 | `gen_ai.usage.input_tokens` | 사용 가능한 경우, 해당 카운트가 모델의 사용량 보고서와 일치합니까? |
 
-라이브러리가 사용하는 규약 버전을 기록하세요. 내보낸 데이터를 검사하여 호출이 연결되어 있고 자격 증명 및 고객 데이터가 누락되었음을 확인하세요. [OpenTelemetry GenAI 규약](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
+트레이싱 라이브러리 내의 필드 이름에 적용되는 OpenTelemetry 협약의 버전을 명시해 주세요. 내보낸 트레이스에서, 연산자의 요청이 모델 및 도구 호출과 연결될 수 있는지 확인해 주세요. 민감한 키와 고객 데이터가 트레이스의 필드에 포함되지 않도록 해야 합니다. [GenAI를 위한 OpenTelemetry 협약](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
 
-추적 트리에서 검색 스팬을 엽니다. 시작 및 종료 시간은 지속 시간을 나타냅니다. 부모 참조는 검색을 시작한 호출로 이동합니다. 내보낸 기록만 있는 경우, 검색 스팬의 부모 ID와 일치하는 `span_id`를 가진 동일한 추적의 스팬을 찾으세요. [부모 및 자식 스팬 예시](https://opentelemetry.io/docs/concepts/signals/traces/#traces)
+담당자의 요청에 대한 트레이스에서 주문 조회 도구의 호출을 기록한 검색 스팬을 여세요. 스팬의 시작과 종료 시각을 빼면 호출 시간을 알 수 있습니다. 부모 스팬을 클릭하면 어떤 호출이 검색을 시작했는지 확인할 수 있습니다. 개별 스팬을 내보낸 데이터만 있다면 같은 트레이스에서 `span_id`가 검색 스팬에 기록된 부모 스팬 ID와 일치하는 항목을 찾으세요. [부모 스팬과 자식 스팬의 예](https://opentelemetry.io/docs/concepts/signals/traces/#traces)
 
 !!! analogy "일상 속 비유"
     정비사의 작업 지시서는 "진단, 10:00–10:20"과 "배터리 점검, 10:03–10:08, 진단의 일부"라는 별개의 항목을 나열합니다. 두 번째 항목은 점검에 소요된 시간과 해당 작업이 어느 작업에 속하는지 알려줍니다. 고유한 항목 번호는 로그에서 해당 항목을 찾는 데 도움이 됩니다.

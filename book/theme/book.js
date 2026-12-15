@@ -14,6 +14,7 @@
   }
   const date = document.getElementById('buildDate');
   const locale = document.documentElement.lang;
+  const dash = document.documentElement.dataset.dash;
   const minQueryLength = locale === 'zh' || locale === 'ko' ? 2 : 3;
   const editions = document.querySelectorAll('a.edition-link');
   for (const link of editions) {
@@ -22,7 +23,13 @@
     });
   }
   function updateEditionLinks() {
-    for (const link of editions) link.hash = location.hash;
+    const target = hashTarget(location.hash);
+    const fallback = target?.dataset.editionFallback ||
+      target?.closest('article')?.firstElementChild?.dataset.editionFallback;
+    for (const link of editions) {
+      const needsFallback = fallback && !link.dataset.extraSections?.split(' ').includes(target.id);
+      link.hash = needsFallback ? fallback : location.hash;
+    }
   }
   updateEditionLinks();
   window.addEventListener('hashchange', updateEditionLinks);
@@ -122,8 +129,8 @@
       const practice = row.querySelector('[data-practice]');
       const select = document.createElement('select');
       select.className = 'practice-rating';
-      select.setAttribute('aria-label', columnLabel + ' — ' + practice.textContent);
-      select.add(new Option('—', ''));
+      select.setAttribute('aria-label', columnLabel + ' ' + dash + ' ' + practice.textContent);
+      select.add(new Option(dash, ''));
       for (const rating of ratings) {
         const option = document.createElement('option');
         option.value = rating.dataset.rating;
@@ -140,7 +147,48 @@
     }
   }
 
-  initKnowledgeChecks(scopes);
+  // The Markdown stays readable with all topics visible if JavaScript is off.
+  const topicFilters = Array.from(app.querySelectorAll('.topic-catalog'), catalog => {
+    const all = catalog.querySelector('.topic-toggle-all');
+    const expandLabel = all.textContent;
+    const groups = Array.from(catalog.querySelectorAll('.topic-category'), block => {
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = block.querySelector('.admonition-title').textContent;
+      summary.dataset.count = block.querySelectorAll('a').length;
+      details.className = 'topic-category';
+      details.open = true;
+      details.append(summary, block.querySelector('ul'));
+      block.replaceWith(details);
+      return details;
+    });
+    all.hidden = false;
+    const expanded = () => groups.every(group => group.open);
+    function updateLabel() {
+      all.textContent = expanded() ? all.dataset.collapse : expandLabel;
+    }
+    updateLabel();
+    all.addEventListener('click', () => {
+      const open = !expanded();
+      for (const group of groups) group.open = open;
+    });
+    catalog.addEventListener('toggle', updateLabel, true);
+
+    // Reveal matching links during a search, then restore the reader's choices.
+    let beforeSearch;
+    return searching => {
+      if (searching) beforeSearch ??= new Set(groups.filter(group => group.open));
+      const hits = groups.filter(group => group.querySelector('mark.search-highlight'));
+      all.hidden = hits.length > 0;
+      for (const group of groups) {
+        group.hidden = hits.length > 0 && !hits.includes(group);
+        group.open = hits.length ? !group.hidden : beforeSearch.has(group);
+      }
+      if (!searching) beforeSearch = null;
+    };
+  });
+
+  initKnowledgeChecks(scopes, dash);
   const chapters = scopes.filter(scope => !scope.parent);
   for (const chapter of chapters) chapter.element.append(chapter.footer);
   let currentLink = null;
@@ -223,6 +271,7 @@
     }
   }
 
+  const openedBySearch = new Set();
   let query = '';
   let readingPosition = 0;
   let timer = 0;
@@ -274,6 +323,16 @@
       if (query) scope.title.title = app.dataset.showSection;
       else scope.title.removeAttribute('title');
       showScope(scope, visible);
+    }
+    for (const filter of topicFilters) filter(Boolean(query));
+    // The topic catalog manages its own state. Restore other examples closed by the reader.
+    for (const example of openedBySearch) example.open = false;
+    openedBySearch.clear();
+    if (query) {
+      for (const example of app.querySelectorAll('details:not(.topic-category):not([open]):has(mark.search-highlight)')) {
+        example.open = true;
+        openedBySearch.add(example);
+      }
     }
     updateCount();
     if (!query) window.scrollTo(0, readingPosition);

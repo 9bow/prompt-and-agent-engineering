@@ -1,4 +1,4 @@
-# Приложение: Карта связей {#vi}
+# Приложение. Карта связей между темами учебника {#vi}
 
 Выберите термин или практическую задачу, чтобы перейти к разделу учебника.
 
@@ -108,39 +108,181 @@
     - [59. Error Handling](#59-error-handling)
     - [Теневой запуск, canary и откат](#production-rollout)
 
-!!! concept-group cat-prod "Агентная разработка ПО"
-    - [Как агент работает в репозитории](#agent-loop)
-    - [Как разбираться с повторяющейся ошибкой](#agent-debug-hypotheses)
-    - [Как выбрать подход к задаче](#agent-methods)
-    - [Разработка по спецификации](#agent-spec)
-    - [Исследование и план до первой правки](#agent-research-plan)
-    - [Токены и контекст](#agent-context)
-    - [Как подключить навык](#agent-skills)
-    - [Проверка обновления навыка](#agent-skill-provenance)
-    - [Рабочая среда агента — harness](#agent-harness)
-    - [Как превратить ручную проверку в тест](#agent-script-workshop)
-    - [Как развивать harness из временных скриптов агента](#agent-harness-growth)
-    - [API harness и UI harness](#agent-harness-interfaces)
-    - [Как измерить экономию токенов с harness](#agent-harness-cost)
-    - [Как сравнить два варианта рабочего процесса](#agent-workflow-eval)
-    - [Как разместить AGENTS.md и задать правила](#agent-repo-instructions)
-    - [Структура проекта, ТЗ, протоколы и ревью](#agent-project-records)
-    - [Когда брать следующий инкремент](#agent-entropy-routine)
-    - [Как проверить предполагаемый мёртвый код](#agent-dead-code)
-    - [Границы полномочий агента](#agent-action-permissions)
-    - [От чьего имени вызывают внешний инструмент](#agent-tool-identity)
-    - [Как сравнить два интерфейса поиска](#agent-tool-evals)
-    - [Совместная работа и передача задачи](#agent-execution)
-    - [Протокол сеанса в Markdown](#agent-work-journal)
-    - [Как продолжить работу по журналу](#agent-resume-journal)
-    - [Как вести изменение через несколько сеансов](#agent-multi-session)
-    - [Как восстановить операцию после сбоя](#agent-recovery)
-    - [Приёмка глазами оператора магазина](#agent-acceptance)
-    - [Как проверить саму приёмку](#agent-independent-verification)
-    - [Как сдерживать энтропию кодовой базы](#agent-code-entropy)
-    - [Кросс-агентное ревью изменения](#agent-cross-review)
-    - [Делегирование исследования субагенту](#agent-delegate-research)
+!!! concept-group cat-prod topic-catalog "Агентная разработка ПО"
+    <button class="topic-toggle-all" type="button" data-collapse="Свернуть все" hidden>Развернуть все</button>
 
-Вернуться к практическому примеру можно в [заключении учебника](#book-conclusion).
+    !!! topic-column ""
+        !!! topic-category "Постановка задачи и планирование"
+            - [Как агент работает в репозитории](#agent-loop)
+            - [Как выбрать подход к задаче](#agent-methods)
+            - [Разработка по спецификации](#agent-spec)
+            - [Исследование и план до первой правки](#agent-research-plan)
+            - [Как проверить постановку задачи до реализации](#agent-spec-challenge)
+            - [Когда инженеру стоит настоять на своём](#agent-design-decision)
+            - [Когда поручить реализацию, а когда запросить варианты](#agent-design-brief)
+            - [Как настойчивость инженера приводит к ошибке проектирования](#agent-design-pressure)
+            - [Как проверить возражение агента](#agent-design-evidence)
+            - [Какие решения поручить агенту](#agent-delegation-scope)
+
+        !!! topic-category "Какие навыки сохранять и как тренироваться"
+            - [Инженерные навыки в эпоху ИИ](#agent-core-skills)
+            - [Что помнить, что искать и что отрабатывать](#agent-skill-priorities)
+            - [Как выбрать инженерный навык для тренировки](#agent-skill-practice)
+            - [Делегирование и потеря самостоятельности](#agent-independence)
+
+        !!! topic-category "Репозиторий, AGENTS.md и навыки"
+            - [Как подготовить репозиторий и настроить harness](#agent-harness)
+            - [Как разместить AGENTS.md и задать правила](#agent-repo-instructions)
+            - [Структура проекта, ТЗ, протоколы и ревью](#agent-project-records)
+            - [Как оформить проверку переводов в виде навыка агента](#agent-skills)
+            - [Как проверить обновление навыка агента](#agent-skill-provenance)
+
+        !!! topic-category "Документация проекта"
+            - [Как поддерживать документацию проекта](#agent-docs)
+            - [Когда обновлять ТЗ и инструкции](#agent-docs-timing)
+            - [Проверка документации в AGENTS.md, навыках и CI](#agent-docs-rules)
+            - [Как найти устаревшие Markdown-файлы](#agent-docs-audit)
+
+        !!! topic-category "От удачной реализации к правилу проекта"
+            - [Как извлечь правила из существующего кода](#agent-reusable-rules)
+            - [Поиск эталонных реализаций](#agent-rule-examples)
+            - [Действующее решение или историческое исключение](#agent-rule-exceptions)
+            - [Как закрепить правило и проверить его на новой задаче](#agent-rule-adoption)
+
+        !!! topic-category "Harness, автоматизация и затраты"
+            - [Практикум по автоматизации проверки поиска заказов](#agent-script-workshop)
+            - [Как развивать harness из временных скриптов агента](#agent-harness-growth)
+            - [API harness и UI harness](#agent-harness-interfaces)
+            - [Как измерить экономию токенов с harness](#agent-harness-cost)
+            - [Как сравнить два варианта рабочего процесса](#agent-workflow-eval)
+            - [Трудозатраты команды до приёмки](#agent-team-effort)
+
+        !!! topic-category "Скорость разработки, CI и стенды"
+            - [От изменения кода до проверки на стенде](#agent-feedback-cycle)
+            - [Как найти задержки в цикле разработки](#agent-cycle-timing)
+            - [Тесты затронутых компонентов](#agent-affected-tests)
+            - [Кэш сборки образов и загрузки пакетов](#agent-cycle-cache)
+            - [Локальное окружение, CI и тестовые данные](#agent-test-environments)
+            - [Доставка инкремента на виртуальные машины](#agent-stage-delivery)
+            - [Как ускорить проверки в harness](#agent-cycle-harness)
+
+        !!! topic-category "Токены, контекст и compact"
+            - [Расход токенов и контекстное окно модели](#agent-context)
+            - [Когда сжать историю диалога (compact) или начать новый](#agent-compact)
+            - [Что сохранить до compact и проверить после](#agent-compact-check)
+
+        !!! topic-category "Инструменты, полномочия и сбои"
+            - [Границы полномочий агента](#agent-action-permissions)
+            - [От чьего имени вызывают внешний инструмент](#agent-tool-identity)
+            - [Как сравнить два инструмента поиска заказов](#agent-tool-evals)
+            - [Как восстановить операцию после сбоя](#agent-recovery)
+
+        !!! topic-category "Совместная работа и передача задач"
+            - [Как распределить параллельную работу агентов](#agent-review-capacity)
+            - [Делегирование исследования субагенту](#agent-delegate-research)
+            - [Как передать задачу другому агенту](#agent-execution)
+            - [Протокол работы агента в Markdown](#agent-work-journal)
+            - [Как продолжить работу по журналу](#agent-resume-journal)
+            - [Как продолжить работу без агента](#agent-human-handoff)
+
+        !!! topic-category "Смена модели и агентного клиента"
+            - [Как избежать зависимости от поставщика](#agent-portability)
+            - [Как перенести команды из агентного клиента в проект](#agent-portable-workflow)
+            - [Проверка новой модели перед переходом](#agent-switch-trial)
+
+        !!! topic-category "Использование ИИ в команде"
+            - [Как договориться о работе с агентами](#agent-team-policy)
+            - [Допустимые данные, задачи и инструменты](#agent-team-data)
+            - [Кто принимает решения при ревью и выпуске](#agent-team-ownership)
+            - [Как обосновать срок и провести пилотный запуск](#agent-team-deadlines)
+
+    !!! topic-column ""
+        !!! topic-category "Покрытие кода и автономная работа агента"
+            - [Покрытие кода тестами (coverage)](#agent-coverage)
+            - [Строки, ветви и покрытие изменений](#agent-coverage-report)
+            - [Практикум с coverage.py](#agent-coverage-lab)
+            - [Как выбрать порог покрытия](#agent-coverage-target)
+            - [Длительная автономная работа](#agent-autonomy)
+            - [Что можно поручить без постоянного надзора](#agent-autonomy-fit)
+            - [Как поручить агенту повысить покрытие](#agent-autonomy-coverage)
+            - [Бюджет, остановка и возобновление работы](#agent-autonomy-run)
+
+        !!! topic-category "Диагностика, тесты, приёмка и ревью"
+            - [Как разбираться с повторяющейся ошибкой](#agent-debug-hypotheses)
+            - [Практикум по приёмке поиска заказов](#agent-acceptance)
+            - [Как выявить пробелы в приёмочных тестах](#agent-independent-verification)
+            - [Как заметить слабые тесты агента](#agent-test-audit)
+            - [Независимое ревью по семи направлениям](#agent-cross-review)
+            - [Нужно ли читать весь код агента](#agent-review-depth)
+            - [Самостоятельная проверка исправления агента](#agent-review-prediction)
+
+        !!! topic-category "Графический интерфейс (UI) и UI Kit"
+            - [Как сохранить единообразие окон приложения](#agent-ui-consistency)
+            - [Два окна из одних компонентов](#agent-ui-composition)
+            - [Поручение на создание нового окна](#agent-ui-brief)
+            - [Визуальное ревью с агентом](#agent-ui-review)
+            - [Эталонные снимки и golden tests](#agent-ui-golden)
+            - [Развитие UI Kit и аудит экранов](#agent-ui-audit)
+
+        !!! topic-category "Инкременты и стабилизация"
+            - [Как разделить функцию на несколько инкрементов](#agent-multi-session)
+            - [Когда брать следующий инкремент](#agent-entropy-routine)
+            - [Когда приостановить разработку](#agent-pause)
+            - [Когда замедлить разработку и как вернуться к новым функциям](#agent-development-pace)
+            - [Обязательные условия выпуска](#agent-quality-gates)
+
+        !!! topic-category "Good Enough и критерии остановки"
+            - [Good Enough. Когда улучшений достаточно](#agent-good-enough)
+            - [Почему правки ходят по кругу](#agent-improvement-loop)
+            - [Как учесть реальные условия эксплуатации](#agent-real-constraints)
+            - [Критерии готовности, KISS и YAGNI](#agent-done-criteria)
+            - [Убывающая отдача от следующих итераций](#agent-diminishing-returns)
+            - [Как оценивать предложения агента](#agent-improvement-triage)
+            - [Бюджет итераций и условия остановки](#agent-iteration-budget)
+            - [Как записать правило остановки в AGENTS.md](#agent-good-enough-rules)
+
+        !!! topic-category "Понимание устройства системы"
+            - [Как не потерять понимание системы](#agent-system-understanding)
+            - [Как меняется архитектура за несколько итераций](#agent-system-drift)
+            - [Признаки потери понимания проекта](#agent-understanding-signals)
+            - [Карта компонентов и решений](#agent-architecture-map)
+            - [Инвентаризация проекта с агентами](#agent-system-inventory)
+            - [Как восстановить понимание разросшейся системы](#agent-rebuild-understanding)
+
+        !!! topic-category "Избыточный код и рефакторинг"
+            - [Как сдерживать энтропию кодовой базы](#agent-code-entropy)
+            - [Как распознать лишнюю сложность](#agent-complexity)
+            - [Как искать избыточный код](#agent-growth-duplicates)
+            - [Как проверить предполагаемый мёртвый код](#agent-dead-code)
+            - [Когда начинать рефакторинг](#agent-growth-timing)
+            - [Как исследовать совместные правки в Git](#agent-growth-history)
+            - [Как оценить окупаемость рефакторинга](#agent-growth-lab)
+
+        !!! topic-category "Рост кодовой базы и архитектура"
+            - [Как развивать кодовую базу от 10 тысяч строк до миллиона](#agent-codebase-growth)
+            - [Как разделить модуль и проверить зависимости](#agent-growth-boundaries)
+            - [Обратная совместимость и наследие прототипа](#agent-growth-legacy)
+            - [Как провести миграцию в системе с несколькими командами](#agent-growth-migration)
+            - [Как автоматически проверять архитектуру](#agent-growth-checks)
+
+        !!! topic-category "Обучение и самостоятельность инженера"
+            - [Как сохранить инженерную компетентность](#agent-engineering-control)
+            - [Как восстановить понимание кода](#agent-trace-behavior)
+            - [Как проверить другой порядок событий](#agent-prediction-lab)
+            - [Профессиональное развитие с агентом](#agent-learning)
+            - [Исполнитель, оппонент или наставник](#agent-learning-roles)
+            - [Ревью собственного решения](#agent-reverse-review)
+            - [Самостоятельное чтение технической документации](#agent-reading-docs)
+            - [Как учиться на ошибке агента](#agent-learning-lab)
+
+        !!! topic-category "Наставничество и профессиональное развитие"
+            - [Как вырастить самостоятельного инженера](#agent-mentoring)
+            - [Как постепенно убрать подсказки](#agent-mentoring-steps)
+            - [Как проверить навык ученика на другой задаче](#agent-mentoring-assessment)
+            - [Профессиональная ценность инженера](#agent-professional-value)
+            - [Какие решения остаются за инженером](#agent-value-decisions)
+            - [Как показать свой вклад и выбрать направление развития](#agent-value-evidence)
+
+[Итоги учебника. За что отвечает инженер, когда код пишут агенты](#book-conclusion)
 
 ---

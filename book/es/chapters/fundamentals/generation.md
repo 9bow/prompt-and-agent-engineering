@@ -2,67 +2,68 @@
 
 ## 13. Inferencia {#13-inference}
 
-**Inferencia** es utilizar un modelo entrenado. En la generación ordinaria, la red ejecuta un paso directo con pesos fijos para producir logits para el siguiente token. El decodificador selecciona un token. Si la generación continúa, el sistema añade ese token a la secuencia para el siguiente paso.
+**Inferencia** significa ejecutar un modelo entrenado. Durante la generación de texto estándar, el modelo realiza un paso hacia adelante con pesos fijos y produce logits para el siguiente token. El decodificador selecciona un token. Si la generación continúa, ese token se convierte en parte de la entrada para el siguiente paso.
 
-**Dos medidas de rendimiento de inferencia**
+**Dos medidas del rendimiento de la inferencia**
 
-- **[Latencia](#15-latency-ttft-time-to-first-token){.term-link}** Mide cuánto tiempo tarda la respuesta.
-- **[Rendimiento](#16-throughput-tokenssec){.term-link}** mide cuántos tokens se generan por segundo.
+- **[Latencia](#15-latency-ttft-time-to-first-token){.term-link}** - ¿Cuánto tiempo se necesita para que se dé una respuesta?
+- **[Throughput](#16-throughput-tokenssec){.term-link}** - ¿Cuántos tokens genera el modelo por segundo?
 
 ---
 
-## 14. Fases de prefill y decodificación {#14-prefill-decode-phases}
+## 14. Procesamiento de la entrada y generación de tokens (prefill y decode) {#14-prefill-decode-phases}
 
-[Inferencia](#13-inference){.term-link} tiene dos fases:
+Cuando se procesa una única solicitud al modelo de lenguaje, normalmente hay dos etapas involucradas [inferencia](#13-inference){.term-link}.
 
-**Prellenar.** El servidor procesa el prompt disponible y, para un modelo con una caché KV, almacena claves y valores. Con una máscara causal, puede calcular varias posiciones en paralelo. Las entradas largas se pueden procesar en trozos.
+**Prefill.** El servidor procesa la solicitud de entrada. En el caso de un modelo que utiliza una caché de tipo KV, se guardan las claves y los valores. La «máscara causal» permite que el modelo procese varias posiciones de forma paralela, respetando el orden de los tokens. El servidor puede dividir una entrada larga en fragmentos más pequeños.
 
-**Decodificar.** Después de elegir el primer token, el modelo lo procesa con la caché KV guardada y devuelve las puntuaciones para el siguiente. Esto repite un token a la vez.
+¿De dónde proviene el primer token de la respuesta? Al final de la pregunta, el modelo ya ha calculado las puntuaciones posibles para las continuaciones en la posición final de la pregunta. El decodificador selecciona el primer token. Por ejemplo, si la pregunta termina con «Snow falls», el primer token de la respuesta podría ser «tonight».
+
+**Decodificación.** Si es necesario continuar con la respuesta, el modelo procesa el token seleccionado «tonight» utilizando la caché KV y devuelve puntuaciones para el segundo token de respuesta. El ciclo se repite una vez por token.
 
 !!! analogy "Analogía cotidiana"
-    Durante un examen, primero lee la pregunta y resuelve lo que pide. Luego escribes la respuesta. Estos corresponden aproximadamente a prellenar y decodificar.
+    En el examen, primero lees toda la pregunta. Luego, escribes tu respuesta, continuando desde donde dejaste. En el modelo utilizado para procesar la pregunta de entrada, existe una función llamada «prefill». Durante el proceso de «decode», la continuación de la respuesta se añade uno por uno, en forma de tokens.
 
-El diagrama mide [TTFT](#15-latency-ttft-time-to-first-token) desde el envío de una solicitud hasta la recepción del primer token. Incluye colas, transferencia de datos y procesamiento prompt.
+En el diagrama [TTFT](#15-latency-ttft-time-to-first-token), se mide el tiempo que transcurre desde el envío de una solicitud hasta la recepción del primer token. Durante este período, existe tiempo de espera en la cola, transmisión de datos y procesamiento de los datos de entrada.
 
 ```text
-petición → cola → prefill → primer token → decodificación → … → token final
-|                 K/V de entrada           K/V crece en cada paso
-|←             TTFT                    →|
-|←                        tiempo hasta completar la respuesta           →|
+solicitud → cola → prefill → primer token → decode → token → … → último token
+|                  K/V de entrada           más pares K/V en cada paso      |
+|←                      tiempo hasta la respuesta completa                 →|
 ```
 
 ---
 
-## 15. Latencia y tiempo hasta el primer token (TTFT) {#15-latency-ttft-time-to-first-token}
+## 15. Tiempo hasta el primer token (TTFT) y latencia de extremo a extremo {#15-latency-ttft-time-to-first-token}
 
-- **Latencia** Aquí está el tiempo transcurrido entre la solicitud y la respuesta completa.
-- **TTFT** es el tiempo hasta que llegue el primer token.
+- Bajo la categoría **Latencia**, nos referimos al tiempo que transcurre desde el momento en que se envía una solicitud hasta que el modelo recibe una respuesta completa.
+- El **TTFT** (*time to first token*) mide cuánto tiempo espera el cliente desde que envía la solicitud hasta que recibe el primer token.
 
-**En la práctica.** Medir TTFT para solicitudes cortas y largas, con cachés calientes y frías. Una cola creciente puede hacer que incluso un prompt corto se sienta lento.
+**Para los ingenieros de prompt:** Medir el tiempo necesario para obtener el primer token, TTFT, de forma separada para solicitudes cortas y largas. Compara una caché «frío» con una solicitud repetida, donde el servidor pueda reutilizar un prefijo que ya haya sido procesado anteriormente. Una cola larga puede hacer que el cliente espere incluso durante un breve tiempo.
 
 ---
 
-## 16. Rendimiento en tokens por segundo {#16-throughput-tokenssec}
+## 16. Capacidad de procesamiento de un servidor de modelos de lenguaje {#16-throughput-tokenssec}
 
-Distinguir la velocidad vista por un cliente del servidor total rendimiento. Si cada uno de los cuatro clientes recibe 25 tokens en un segundo, el servidor produjo 100 tokens por segundo de salida. Reportar la concurrencia y contar los tokens de entrada y salida por separado cuando se comparan las mediciones.
+Distingue la tasa que cada cliente ve en comparación con el rendimiento total del servidor. Si cuatro clientes reciben 25 tokens por segundo, entonces el servidor ha entregado 100 tokens en ese segundo. Al comparar las ejecuciones, registra el número de solicitudes concurrentes y informa los números de tokens recibidos y emitidos por separado.
 
 !!! analogy "Analogía cotidiana"
-    Una tienda tiene cuatro registros. Cada uno sirve a un cliente por minuto. La tienda atiende a cuatro clientes por minuto a pesar de que una transacción individual aún toma un minuto.
+    Supongamos que hay cuatro estaciones de salida en la tienda. Cada estación maneja a un cliente por minuto. Cuatro clientes por minuto son el resultado total del funcionamiento de la tienda. Por supuesto, cada compra individual también toma un minuto para ser procesada.
 
-**Conexión con [cuantificación](#24-quantization-gguf-gptq-awq-exl2).** La cuantificación reduce el almacenamiento de peso. Su efecto de velocidad depende del hardware, el formato y los núcleos informáticos disponibles.
+**Conexión con [cuantización](#24-quantization-gguf-gptq-awq-exl2).** Reduce la cantidad de almacenamiento necesario para los pesos. Su impacto en la velocidad de procesamiento depende del hardware, del formato y de los núcleos de procesamiento disponibles.
 
 ---
 
 ## 17. Tamaño de lote y procesamiento continuo por lotes {#17-batch-size-continuous-batching}
 
-**Tamaño del lote** aquí cuenta las solicitudes que el servidor procesa juntos en un paso dado.
+El **tamaño del lote** se refiere al número de solicitudes que el servidor procesa juntos en este paso.
 
-Con **dosificación continua**, un servidor puede admitir una nueva solicitud mientras que otros todavía se están ejecutando. Supongamos que hay dos ranuras. La solicitud A finaliza después del paso 2, B da cinco pasos y C está esperando. Un punto marca una ranura inactiva.
+En **el procesamiento continuo**, el servidor puede aceptar una nueva solicitud mientras sigue procesando las demás. Supongamos que hay dos lugares disponibles. La solicitud A se completa después del segundo paso. La solicitud B toma cinco pasos para completarse, y la solicitud C está en espera. El punto indica un lugar libre.
 
-```{.text .ascii-diagram role="img" aria-label="En un lote fijo, C espera a que terminen A y B y comienza en el paso 6. Con lotes continuos, C ocupa el lugar de A en el paso 3 mientras B sigue en curso."}
+```{.text .ascii-diagram role="img" aria-label="En un lote fijo, C espera hasta el paso seis, después de que A y B hayan terminado. Con el lote continuo, C toma el lugar de A en el paso tres, mientras que B sigue en funcionamiento."}
 Paso          1 2 3 4 5 6 7 8
 
-Lotes fijos
+Lote fijo
 Posición 1    A A . . . C C C
 Posición 2    B B B B B . . .
 
@@ -71,45 +72,45 @@ Posición 1    A A C C C . . .
 Posición 2    B B B B B . . .
 ```
 
-Un **Lote asíncrono API** le permite enviar, por ejemplo, registros 10,000 para su clasificación y recuperar las respuestas más tarde. El servidor determina cómo programar el trabajo.
+La **API de lote asincrónico** permite enviar, por ejemplo, 10 000 tarjetas para su clasificación, con los resultados recibidos más adelante. La forma en que se distribuyen las operaciones de procesamiento dentro de este proceso está determinada por el servidor.
 
 ---
 
-## 18. Decodificación especulativa {#18-speculative-decoding}
+## 18. Decodificación especulativa con un modelo auxiliar {#18-speculative-decoding}
 
-Un pequeño **proyecto de modelo** rápidamente propone varios tokens candidatos. Un modelo de destino más grande verifica los tokens propuestos juntos en una sola pasada.
+Se acelera el proceso de generación utilizando un «modelo preliminar» más pequeño, que genera rápidamente varios tokens candidatos. Luego, el modelo más grande verifica todos ellos de una sola vez.
 
 !!! analogy "Analogía cotidiana"
-    Un asistente redacta una carta. Puede escanear y aprobar fragmentos completo a la vez en lugar de dictar cada palabra. Cuando el borrador sale mal, lo corriges en ese momento.
+    Imagina que tu asistente redacta rápidamente la carta. Tú, como experto, revisas el borrador y apruebas párrafos enteros de una sola vez, en lugar de dictar cada palabra por separado. Si el asistente comete algún error, tú lo corriges de inmediato.
 
-Con un algoritmo de aceptación y corrección exacto, se conserva la distribución del modelo objetivo. La aceleración depende del costo del borrador y la tasa de aceptación. Si el objetivo rechaza las propuestas con frecuencia, es posible que no haya ganancias. [Leviathan et al., Speculative Decoding](https://arxiv.org/abs/2211.17192)
+En el descifrado especulativo, el algoritmo de verificación y corrección preserva la distribución de probabilidades del modelo objetivo. La velocidad de procesamiento depende de cuán rápido el modelo preliminar propone tokens y de cuántos tokens acepte el modelo objetivo. Si el modelo objetivo rechaza demasiadas propuestas, puede que no haya ningún aumento en la velocidad de procesamiento. [Leviathan et al., Speculative Decoding](https://arxiv.org/abs/2211.17192)
 
 ---
 
-## 19. Búsqueda en haz (beam search) (beams) {#19-beam-search}
+## 19. Cómo explorar varias continuaciones con la búsqueda en haz (beam search) {#19-beam-search}
 
-Greedy decodificación mantiene una continuación. En cada paso, la búsqueda de haz mantiene a **varias secuencias parciales** con las mejores puntuaciones acumulativas. Estos candidatos se llaman vigas. Es la mejor respuesta entre los sobrevivientes. [Otros métodos de selección de token](#sampling){.term-link}
+La decodificación voraz conserva una única continuación. En cada paso, la búsqueda por haces mantiene **varias secuencias candidatas**, llamadas «haces» (beams). Amplía esas secuencias y conserva las mejor puntuadas. Al final elige la mejor de las que quedan. [Otras formas de elegir tokens](#sampling){.term-link}
 
 !!! analogy "Analogía cotidiana"
-    En el ajedrez, jugar un solo movimiento se asemeja a comprometerse con una continuación. Mentalmente, explorar de tres a cinco líneas con varios movimientos hacia adelante está más cerca de la búsqueda de haces: mantienes una lista corta de secuencias prometedoras.
+    Al resolver un problema de ajedrez, se puede realizar una sola jugada y luego considerarse solo esa jugada. Alternativamente, después de cada jugada, se pueden mantener tres posibles soluciones en consideración, y se pueden explorar sus desarrollos posteriores. En el segundo caso, la lista de posibles soluciones se actualiza en cada paso. Así funciona la búsqueda por haz, con un ancho de haz de tres.
 
-Mantener y comparar varios prefijos requiere memoria y computación adicionales. Pruebe si los resultados se adaptan a la traducción o a una conversación abierta sobre ejemplos de la tarea real.
+Almacenar y comparar múltiples prefijos requiere recursos de memoria y computación adicionales. Si el resultado es adecuado para la traducción o para diálogos, esto se determina mediante la prueba con ejemplos de la tarea en cuestión.
 
 ---
 
-## 20. Probabilidad y logaritmo de la probabilidad de un token (log-probability) {#20-token-probability-log-probability}
+## 20. Probabilidad de un token y su logaritmo (logprob) {#20-token-probability-log-probability}
 
-En cada paso el modelo produce [logits](#logits). La comparación de puntuaciones es suficiente para encontrar el token con la puntuación más alta permitida. Para el muestreo aleatorio, el descodificador obtiene una distribución sobre los candidatos restantes.
+En cada paso, el modelo asigna a cada token una puntuación. Estas puntuaciones se llaman [logits](#logits). Para elegir el token permitido con mayor puntuación basta con compararlas. Para muestrear al azar, el decodificador convierte las puntuaciones de los candidatos que quedan en una distribución de probabilidad.
 
-**Probabilidad de token** es la probabilidad condicional de un token particular dado el prefijo. Compruebe a qué distribución se refiere el número. En el [experimento de regla-orden](#_13), por ejemplo, las puntuaciones se registraron antes del filtrado.
+La **probabilidad de un token** es la probabilidad condicional de que aparezca a continuación, dado el prompt y la parte de la respuesta generada hasta ese momento. Ambos forman el prefijo. Comprueba en qué momento se midió la probabilidad. El filtro top-K, por ejemplo, cambia la distribución. En el [experimento sobre la posición de una regla en el prompt](#_13) registramos las puntuaciones antes de aplicar los filtros.
 
-El **logprob** es el logaritmo de la probabilidad condicional de un token dado su contexto. Con logaritmos naturales, `p = 10⁻⁶` da `ln(p) ≈ −13.82` y `10⁻⁷` da aproximadamente `−16.12`. En base 10 se obtendrían −6 y −7. Comprueba la base antes de comparar valores. Multiplicar las probabilidades de pasos sucesivos equivale a sumar sus logaritmos.
+El logaritmo de la probabilidad condicional de un token se llama **logprob** (del inglés log-probability). Con logaritmos naturales, si `p = 10⁻⁶`, se obtiene `ln(p) ≈ −13.82`. Para `10⁻⁷`, el resultado es aproximadamente `−16.12`. En base 10, los valores correspondientes son −6 y −7. Comprueba la base antes de comparar los valores. Para calcular el logaritmo del producto de las probabilidades de varios pasos consecutivos, basta con sumar sus logaritmos.
 
-Para un par fijo de tokens A y B, la probabilidad de iniciar la respuesta con ese par es `P(A | input) × P(B | input, A)`. Para requerir que el modelo emita EOS inmediatamente después de B, multiplique por `P(EOS | input, A, B)` también. Un servidor que se detiene en un límite de longitud es un evento diferente.
+La probabilidad de que la respuesta empiece por el token A seguido del token B es `P(A | input) × P(B | input, A)`. Si además exigimos que el modelo genere el token de fin de secuencia (EOS) justo después de B, multiplicamos el resultado por `P(EOS | input, A, B)`. Que el servidor interrumpa la generación al alcanzar el límite de longitud es un suceso distinto.
 
 !!! analogy "Analogía cotidiana"
-    Dos mapas pueden dar las mismas distancias en kilómetros y millas. Los números difieren, pero su orden sigue siendo el mismo. Del mismo modo, dentro de una escala logarítmica, el token más probable tiene el logprob más grande.
+    Imagina dos mapas con las mismas rutas. Uno indica las distancias en millas y el otro en kilómetros. Las cifras cambian, pero la ruta más larga sigue siendo la misma. Con los logaritmos naturales y los de base 10 ocurre algo parecido. En ambas escalas, al token más probable le corresponde el valor más alto.
 
-Una alta probabilidad de la palabra "entregado" le indica una continuación del texto. El registro del servicio de entrega le indica si un pedido en particular fue entregado.
+Si el modelo asigna una probabilidad alta a «entregado», significa que esa palabra encaja bien como continuación del texto. Para saber si un pedido concreto llegó a su destino, consulta los registros del servicio de reparto.
 
 ---

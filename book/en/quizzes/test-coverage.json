@@ -1,0 +1,106 @@
+{
+  "coverage-report": {
+    "options": [
+      "75%",
+      "80%",
+      "94%",
+      "25%"
+    ],
+    "questions": [
+      {
+        "prompt": "A change adds 12 executable lines. The tests execute 9 of them. Overall project coverage is 94%, and coverage for the modified file is 80%. What is the coverage of the added lines?",
+        "answers": [0],
+        "explanation": "For this measure, only the newly added executable lines count. The tests ran 9 out of 12, giving 75% coverage."
+      },
+      {
+        "prompt": "The coverage has increased from 72 out of 100 lines to 72 out of 90 lines. What kind of comparison can help us understand the reason for this increase?",
+        "options": [
+          "The duration of the slowest test in both runs",
+          "A list of tests that were completed earlier than expected",
+          "The composition of the source files, including lines that were removed and exceptions from the measurement",
+          "The size of the test log before and after the change"
+        ],
+        "answers": [2],
+        "explanation": "The number didn’t increase. The denominator might have decreased after removing certain code or due to a different composition of the report. These reasons have different meanings."
+      }
+    ]
+  },
+  "coverage-lab": {
+    "options": [
+      "50%",
+      "75%",
+      "100%",
+      "83%"
+    ],
+    "questions": [
+      {
+        "prompt": "A coverage.py run with --branch exercises all 8 executable statements and 2 of 4 possible branch destinations. What overall Cover percentage will it report, rounded to the nearest whole percent?",
+        "answers": [3],
+        "explanation": "The overall percentage takes into account 8 + 2 executed possibilities out of 8 + 4 total possibilities. The ratio of 10 / 12 is approximately 83%."
+      },
+      {
+        "prompt": "The program should issue a warning when there is a delay of up to 500 milliseconds. Tests conducted for 300 and 700 milliseconds show that the warning appears when there is a comparison using “>” or “>=”. Which test will detect the substitution of “>=” with “>”?",
+        "options": [
+          "At 499 milliseconds, no warning is issued",
+          "At 500 milliseconds, a warning appears",
+          "At 501 milliseconds, another warning appears",
+          "At 500 milliseconds, no warning is issued again"
+        ],
+        "answers": [1],
+        "explanation": "Two comparisons yield different results when there is an exact match. According to the conditions, a warning should appear at 500 milliseconds."
+      }
+    ]
+  },
+  "coverage-target": {
+    "options": [
+      "19",
+      "25",
+      "44",
+      "225"
+    ],
+    "questions": [
+      {
+        "prompt": "Tests cover 206 of the 250 executable lines in a module. The team wants at least 90% line coverage. With the code and measurement scope unchanged, how many more lines must the tests execute?",
+        "answers": [0],
+        "explanation": "The target is 250 × 0.9 = 225 lines. The tests already cover 206, leaving 19 more lines to exercise. A single test could cover several of them."
+      },
+      {
+        "prompt": "What is the best test for detecting a substitution of the second page as a copy of the first one, when the total number of pages doesn’t change in case of an error?",
+        "options": [
+          "Verify that importing a two-page file is successful without any errors",
+          "Compare the number of pages and ensure that each page has its own content",
+          "Compare the content of both pages in sequence, using different samples from the original file",
+          "Re-import the files and compare the results with those obtained during the first attempt"
+        ],
+        "answers": [2],
+        "explanation": "The same error can occur twice. Different original pages provide independent expectations, which helps in detecting substitutions."
+      }
+    ]
+  },
+  "coverage": {
+    "options": [
+      "How much time did the API take to complete the task?",
+      "Whether the worker collected coverage data and its files were included in the report",
+      "How many lines of code were involved in calling the API method?",
+      "How often the worker received messages last month"
+    ],
+    "questions": [
+      {
+        "prompt": "You collected coverage in the API process. A queue worker runs separately and doesn’t appear in the report. What should you check first?",
+        "answers": [1],
+        "explanation": "An omitted file and a file with zero coverage mean different things. First check which processes and files the report includes."
+      },
+      {
+        "prompt": "A boundary test failed. The next command generated a report showing 100% coverage and exited successfully. How should CI assess this revision?",
+        "options": [
+          "Accept the version based on the code of the last executed command",
+          "Accept the revision if the test suite covers both branches of the condition",
+          "Recalculate the percentage without using the threshold scenario",
+          "Save the report and mark the test as failed due to the lowered threshold value"
+        ],
+        "answers": [3],
+        "explanation": "The report indicates that the code was executed. As long as the program returns an incorrect result, a successful evaluation of the threshold coverage does not cancel out the failure of the test."
+      }
+    ]
+  }
+}

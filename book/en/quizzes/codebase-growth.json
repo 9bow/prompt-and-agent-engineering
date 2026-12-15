@@ -1,0 +1,228 @@
+{
+  "growth-timing": {
+    "options": [
+      "Move each tab into its own class",
+      "Modify the signature and verify it in the settings window",
+      "Replace the existing mechanism for creating menus",
+      "Divide the file evenly among several modules"
+    ],
+    "questions": [
+      {
+        "prompt": "The agent needs to modify the signature in the settings window. The file is large, but the signature is set in one place, and the data composition remains the same. What’s the best way to approach this task?",
+        "answers": [1],
+        "explanation": "Editing is done locally. For transferring larger amounts of code, there needs to be a specific task or a recurring error related to the module’s functionality.",
+        "revision": 2
+      },
+      {
+        "prompt": "A video loses its audio during export. You need to extract the encoding function before you can add a test. What intermediate result would separate the refactoring from the bug fix?",
+        "options": [
+          "After selecting the function on the same video, the loss of sound still occurs",
+          "After transferring the encoding parameters, all the codec parameters have new values",
+          "After transferring and fixing the defect at the same time, sound is restored on the video",
+          "After selecting the function, the export process runs faster without sound on the video"
+        ],
+        "answers": [0],
+        "explanation": "Checking the same video shows that the original behavior is still maintained when transferring. The next individual fix should restore the sound. The other properties of the export also need to be checked.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-history": {
+    "options": [
+      "3 out of 20",
+      "3 out of 10",
+      "3 out of 4",
+      "4 out of 10"
+    ],
+    "questions": [
+      {
+        "prompt": "Out of 20 tasks, 10 involved changes to the API. In 4 cases, the indexer was changed. In 3 cases, both components were changed. What proportion of the tasks where the indexer was changed involved adjustments to the API?",
+        "answers": [2],
+        "explanation": "There are four tasks where the indexer was changed. In three of these cases, both the API and the indexer were changed. The proportion of 3 out of 10 answers the reverse question.",
+        "revision": 2
+      },
+      {
+        "prompt": "The agent found that the two packages often changed together. What actions can be taken to determine whether the team still implements one rule twice?",
+        "options": [
+          "Group the commits by tasks and analyze the reasons for joint revisions",
+          "Organize the files based on the number of lines changed over the past month",
+          "Determine where each package is making the corresponding decisions at present",
+          "Consider each commit as a separate change to the requirements for the packages"
+        ],
+        "answers": [0, 2],
+        "explanation": "A combined commit could be a renaming, while several commits could be handling the same task. Checking the current code will show whether there are still two implementations left.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-duplicates": {
+    "options": [
+      "3",
+      "5",
+      "6",
+      "9"
+    ],
+    "questions": [
+      {
+        "prompt": "The queue allows the task to be executed no more than twice. Each execution triggers the library, which makes up to three network attempts, including the first attempt. How many requests are possible when there is a persistent error that allows repetitions at both levels?",
+        "answers": [2],
+        "explanation": "With each new execution, the library has three attempts at a time. The upper limit is 2 × 3 = 6 requests.",
+        "revision": 2
+      },
+      {
+        "prompt": "The form and the server both check the maximum size of the attachments. What fact explains why both checks are useful?",
+        "options": [
+          "Both implementations use the same numerical limit",
+          "The form warns before sending the files, while the server accepts files from other customers as well",
+          "These checks appear in different commits of the same task",
+          "The sizes can be expressed in different units on both the form and the server"
+        ],
+        "answers": [1],
+        "explanation": "The places where these checks are performed yield different results. One check provides early feedback, while the other ensures that the limit is respected by all customers.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-boundaries": {
+    "options": [
+      "Pass the object of the window that was created without being displayed on the screen into the calculations",
+      "The reading of the tabs should be separated into a separate module within the generator",
+      "Two copies of the formulas should be saved for manual and background execution",
+      "The period and currency should be passed to the overall calculation function"
+    ],
+    "questions": [
+      {
+        "prompt": "The report generator imports the window module to read the period and currency. How can we break this dependency and use only one set of formulas in the interface and the scheduler?",
+        "answers": [3],
+        "explanation": "Explicit parameters can be obtained from various sources. The calculation no longer depends on the window, and it remains common for both methods of execution.",
+        "revision": 2
+      },
+      {
+        "prompt": "The export process doesn’t import the document module. After the column in the document table was renamed, it stopped working. What should the agent check first?",
+        "options": [
+          "What version of the user interface library is installed?",
+          "Does the export process still request the old column directly from the database?",
+          "How often do the two modules be released on the same day?",
+          "What events occur after the export process is completed?"
+        ],
+        "answers": [1],
+        "explanation": "The overall data structure connects the programs, even without imports. The request for the old column explains why changing the table might cause problems with the export process.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-lab": {
+    "options": [
+      "3 changes",
+      "4 changes",
+      "5 changes",
+      "8 changes"
+    ],
+    "questions": [
+      {
+        "prompt": "Refactoring took 12 hours. The comparable task took 7 hours before refactoring, and now it takes 4 hours, including the time spent on deployment. After how many such tasks will the savings first exceed the cost of relocation?",
+        "answers": [1],
+        "explanation": "The savings per task is 7 - 4 = 3 hours. With the same savings, four tasks will result in a total of 12 hours of savings.",
+        "revision": 2
+      },
+      {
+        "prompt": "Both applications handle the specified waiting time in the same way. When there is no parameter provided, one application waits for 30 seconds, while the other disables the timeout mechanism. Both behaviors are necessary. Which option should be used to satisfy the requirements?",
+        "options": [
+          "It’s better to pass the same value as a default value for both applications",
+          "Instead of having no parameter, set it to zero before passing the data to each application",
+          "Choose a default value based on the order in which the applications are executed",
+          "Share the code that parses the supplied string and let each application decide when to skip it"
+        ],
+        "answers": [3],
+        "explanation": "The analysis of the explicit value is the same, but the absence of a parameter has a different meaning. Test both applications, both for the specified value and for the skipped value.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-migration": {
+    "options": [
+      "Old users will encounter an unfamiliar field",
+      "All developers have already been given a new schema",
+      "Updated users will read the events that were recorded before, without having to use the new field",
+      "All events from the last release have the same size"
+    ],
+    "questions": [
+      {
+        "prompt": "In an event related to document editing, the author’s identifier is also added. What are the two checks that are necessary, if old clients are still working, and if analysts are reviewing the history again?",
+        "answers": [0, 2],
+        "explanation": "An old client may reject an unfamiliar field. A new processor might fail when reading historical events where the identifier still doesn’t exist.",
+        "revision": 2
+      },
+      {
+        "prompt": "The new version of the analytics tool combines the profiles of various authors without an identifier. After returning the old version, incorrect amounts remained in the reports. What needs to be determined to correct these already calculated amounts?",
+        "options": [
+          "Is it possible to restore the reports from the original events?",
+          "Does the old version distinguish between new events and existing events?",
+          "Do all consumers still use the old version of the report?",
+          "When will the old events stop being processed in the queue?"
+        ],
+        "answers": [0],
+        "explanation": "Returning to the old program does not cancel any recorded transactions. Determine which data has been corrupted and whether it can be recalculated.",
+        "revision": 2,
+        "draftRevision": 3
+      }
+    ]
+  },
+  "growth-checks": {
+    "options": [
+      "Compare the total number of accesses with the previous version",
+      "Check whether the proportion of scripts that still access the environment variable remains the same",
+      "Make sure that the old script no longer accesses the environment variable directly",
+      "Compare the current locations of access with the list of allowed exceptions"
+    ],
+    "questions": [
+      {
+        "prompt": "The two old scripts directly accessed the environment variable. One of them was fixed, but the same workaround was added to the new module. How can we detect this new violation?",
+        "answers": [3],
+        "explanation": "The number of exceptions remains the same. Since there are no new modules or call locations in the list of allowed exceptions, comparing the contents will reveal any workaround used.",
+        "revision": 2
+      },
+      {
+        "prompt": "All modules receive their settings through a common function. After the priorities are changed, the program ignores the explicit startup parameter, if a context variable is specified. What kind of testing would reveal an error?",
+        "options": [
+          "Test the imports of the common function in all consumers",
+          "Run the program with different parameter values and check the result",
+          "Run the program with the same value in two different sources",
+          "Count the calls to the function that reads the context variables"
+        ],
+        "answers": [1],
+        "explanation": "When the values are the same, the reordering of priorities is not noticeable. Different values allow us to determine which source was actually chosen by the program.",
+        "revision": 2
+      }
+    ]
+  },
+  "growth-decision": {
+    "options": [
+      "Compare the time from the first edit to submitting the code for review",
+      "Add up the person-hours spent by all participants from the beginning until the release",
+      "Compare the time from the start of the task to the release, taking into account expectations",
+      "Compare the duration of testing and deployment for the three applications"
+    ],
+    "questions": [
+      {
+        "prompt": "Moving a rule to a library means developers now edit it in one place, but three teams must coordinate and release each change. How can you tell whether comparable changes reach users sooner?",
+        "answers": [2],
+        "explanation": "For users, the time from the start of work to the release is important. This includes the time spent on approvals, reviews, and deployment. The person-hours required by the team can be reduced, even if this time period increases.",
+        "revision": 2,
+        "draftRevision": 3
+      },
+      {
+        "prompt": "In a small library, there are dozens of external clients. The large internal application is released as a complete package. What should be determined before changing the format in which the library responds to requests?",
+        "options": [
+          "What versions of the clients are currently in use, and when can they be updated?",
+          "How many lines of code are required for each package of the library?",
+          "What percentage of the files has changed over the past month?",
+          "What proportion of the repository can be read by an agent in one call?"
+        ],
+        "answers": [0],
+        "explanation": "Compatibility requirements are determined by the current users and the ability to coordinate their updates. This cannot be determined based on the size of the library.",
+        "revision": 2
+      }
+    ]
+  }
+}

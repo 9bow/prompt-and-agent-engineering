@@ -1,0 +1,211 @@
+{
+  "system-drift": {
+    "options": [
+      "The contents of the weekly report depend on the export period",
+      "Editing the price in the catalog changes its value in all display locations",
+      "The product has an identifier, which allows it to be located in the catalog",
+      "The developer can check the current price of the product on the product card"
+    ],
+    "questions": [
+      {
+        "prompt": "Previously, the application would read the price from the catalog every time it was opened. Then, an agent added weekly reports, in which the price was copied during the preparation process. What assumptions should be re-evaluated?",
+        "answers": [1],
+        "explanation": "The already prepared report stores its own copy. First, determine whether the price should reflect the time of its creation or the current state of the catalog."
+      },
+      {
+        "prompt": "The service prepares the email in advance, along with a link to the webinar. After replacing the link, the page for the webinar shows a new address. How can we check whether the participant will receive a new link, if the email has already been prepared?",
+        "options": [
+          "Change the link before preparing the email and check the page",
+          "Prepare the email and send it without modifying the address",
+          "After changing the link, open the page in two browsers",
+          "Change the link before sending the email and check the received email"
+        ],
+        "answers": [3],
+        "explanation": "Changing the data between these two steps helps to ensure that both the page and the prepared email have been properly modified. Separate checks for these functions do not cover this connection.",
+        "draftRevision": 2
+      }
+    ]
+  },
+  "review-capacity": {
+    "options": [
+      "4",
+      "5",
+      "7",
+      "8"
+    ],
+    "questions": [
+      {
+        "prompt": "At the beginning of the week, three changes are expected. Over the next four days, agents will report five new changes each day. The team will complete the review of four changes. How many changes remain at the end of the fourth day, assuming no changes are withdrawn?",
+        "answers": [2],
+        "explanation": "In four days, 20 changes have been reported, and 16 have been accepted. Three of the original changes have been added, along with four more changes. Seven changes are expected to be reviewed."
+      },
+      {
+        "prompt": "One agent is responsible for canceling the reservation, while another agent is responsible for sending the confirmation message again in case of any failures. Their files do not overlap with each other. What needs to be agreed upon before implementing this parallel approach?",
+        "options": [
+          "What should be done regarding the resending of confirmation messages after the reservation is canceled?",
+          "In what order should reports on local tests be published?",
+          "How should the files be divided between the two working copies?",
+          "Which agent should be the first to complete the preparation for their branch?"
+        ],
+        "answers": [0],
+        "explanation": "Both of these tasks affect the fate of one confirmation message. Without a general rule, local tests may still be carried out, but the user will receive an email regarding the cancellation of the reservation."
+      }
+    ]
+  },
+  "understanding-signals": {
+    "options": [
+      "To find the appropriate handler, the developer specifies the class name in the editor",
+      "The same test took different amounts of time in two builds",
+      "The agent renamed more local variables than expected",
+      "When changing the tariff, the developer forgets to consider the overnight recalculation"
+    ],
+    "questions": [
+      {
+        "prompt": "Which observation most strongly indicates a flaw in the developer’s understanding of the system’s relationships?",
+        "answers": [3],
+        "explanation": "The recurring omission of dependent processes makes it impossible to fully predict the consequences. Simply finding the class name or the number of renamed variables doesn’t reveal this flaw."
+      },
+      {
+        "prompt": "To choose the language of the report, the agent offers a new setting. However, the user’s language is already stored in their profile. How can we distinguish between this new requirement and any duplicates?",
+        "options": [
+          "Compare the names of the fields in the two configuration tables",
+          "Determine when it’s necessary for the language of the report to be different from that of the profile",
+          "Specify how long the agent will continue to transfer the settings to the new table",
+          "Calculate how many components read the current profile language"
+        ],
+        "answers": [1],
+        "explanation": "For example, if the report needs to be in a foreign language, then the language of the report can be independent of the interface language. The number of users and the cost of transferring the settings don’t determine this requirement."
+      }
+    ]
+  },
+  "architecture-map": {
+    "options": [
+      "When each component reads the settings, and how does it update its copy?",
+      "In what order were the commands for importing and creating the web form developed?",
+      "In which directories are the files with the settings names located?",
+      "How many documents are processed per day by each component?"
+    ],
+    "questions": [
+      {
+        "prompt": "The web form and background import use the same setting for limits. After the setting is changed, the form applies the new limit, while the handler applies the previous limit until it is restarted again. What should be added to the system’s map to explain this discrepancy?",
+        "answers": [0],
+        "explanation": "The overall source does not guarantee simultaneous updates of copies. Distinguish between reading at each request and a single read at startup."
+      },
+      {
+        "prompt": "According to the service’s map, when a subscription is canceled, the prepared emails don’t change. The sending requirements must also cease. What two actions can help determine the actual behavior?",
+        "options": [
+          "Replace the old schema with the desired behavior",
+          "Check whether the processor checks the subscription status before sending the email",
+          "In staging, test what happens to a queued email after cancellation",
+          "Compare the dates of when the schema and its requirements were last edited"
+        ],
+        "answers": [1, 2],
+        "explanation": "The code shows possible checks, but the actual execution of these checks is what determines whether the prepared email is sent. The date of the document doesn’t confirm that the behavior has been implemented."
+      }
+    ]
+  },
+  "system-inventory": {
+    "options": [
+      "Compare the number of calls found in both reports",
+      "Take the findings from the current branch as a description of the released version",
+      "Replicate the scenario on one version with the same general settings",
+      "Ask a third agent to evaluate the reliability of both reports"
+    ],
+    "questions": [
+      {
+        "prompt": "Two agents are arguing whether the old method of exporting is still used. One agent is analyzing the current branch, while the other is analyzing the released version with different export settings. Where should we start comparing their findings?",
+        "answers": [2],
+        "explanation": "Since the code and settings differ, both agents may accurately describe different systems. The common conditions allow us to investigate any significant differences between them."
+      },
+      {
+        "prompt": "For each request to create a report, two tasks were found in the queue. One agent considers this to be double processing, while another agent considers it to be keeping track of history. How can we verify this result?",
+        "options": [
+          "Compare the dates when the two records were created in the queue",
+          "Count the number of lines with the request number in the database",
+          "Check whether the parameters of the two tasks are the same",
+          "Determine which tasks are allowed and which ones have been initiated"
+        ],
+        "answers": [3],
+        "explanation": "A task remaining in the queue may still be processed even after it’s canceled. The conditions under which tasks are initiated, as well as the actual events related to specific tasks, help to distinguish between keeping track of history and double processing."
+      }
+    ]
+  },
+  "rebuild-understanding": {
+    "options": [
+      "Only job 15 is eligible because it arrived last",
+      "Only job 16 is eligible because it’s current",
+      "Both jobs are eligible because they refer to the same document",
+      "Neither job is eligible because they arrived in reverse order"
+    ],
+    "questions": [
+      {
+        "prompt": "Print jobs 15 and 16 refer to the same document. The worker may print only the job marked as current. Job 16 becomes current before either check. The worker then receives 16 followed by 15. What follows from the rule?",
+        "answers": [1],
+        "explanation": "The check uses the current job ID. Arrival order doesn’t change that ID. Whether printing actually succeeded still needs separate confirmation."
+      },
+      {
+        "prompt": "The log indicates that the handler has received a request and has sent it to the email service. There is no final status for the email in the log. What can be recorded as a confirmed action?",
+        "options": [
+          "The handler has sent the request, but the delivery status is still unknown",
+          "The recipient has received the email, but the reading has not yet been confirmed",
+          "The email service has rejected the email; a retry is required",
+          "A retry will not be performed, as the handler has already completed the delivery process"
+        ],
+        "answers": [0],
+        "explanation": "The last observed action is the sending of the request. To report on delivery, rejection, or retry, information about the subsequent steps is needed."
+      }
+    ]
+  },
+  "development-pace": {
+    "options": [
+      "Transfer the calculation to the form, according to the existing diagram",
+      "Duplicate the calculation for the second client and compare the results",
+      "Postpone the integration until all modules of the server are reviewed again",
+      "Fix the diagram and confirm the verified testing scenario"
+    ],
+    "questions": [
+      {
+        "prompt": "The application’s diagram indicates that the final result is calculated by the form. Testing the code and running it showed that it’s indeed the server that calculates the result, as required by the specifications. What should be done before connecting the second client?",
+        "answers": [3],
+        "explanation": "discrepancies were found in the documentation. The implementation meets the requirements. The current diagram and the example of testing will enable the second client to properly use the server’s calculation functions."
+      },
+      {
+        "prompt": "Before adding the second delivery channel, it was found that sometimes the old reminder is sent after the meeting has been moved. What two tasks can be performed until the cause is determined?",
+        "options": [
+          "Connect the new channel to the current queue for all users",
+          "Test the prototype of the new notification using prepared data",
+          "Track the sending and re-sending of one moved meeting",
+          "Allow automatic re-delivery of old tasks to the new channel"
+        ],
+        "answers": [1, 2],
+        "explanation": "The prototype does not require actual sending. Research helps to determine the cause. Connecting a new delivery channel may spread the previous issue to the second channel as well."
+      }
+    ]
+  },
+  "system-understanding": {
+    "options": [
+      "Compare the number of changes in the catalog and the discount calculation services",
+      "Check that the prices match across all screens before the recalculations",
+      "Predict where prices will change, and compare the update paths",
+      "Compare the pricing schemes in the catalog with those in the partner downloads"
+    ],
+    "questions": [
+      {
+        "prompt": "The team is planning to add overnight price recalculations. In just one month, agents have already implemented discounts on the website, mobile catalog, and for partners through download services. How can one verify their understanding of the implications before implementing this?",
+        "answers": [2],
+        "explanation": "A forecast for each consumer helps identify any missed dependencies or duplicate data. A static example with unchanged prices won’t reveal any differences in update times."
+      },
+      {
+        "prompt": "After the inventorying process is completed, the developer can list all the services. How can we ensure that they understand the interactions between these services when revising the schedule?",
+        "options": [
+          "Compare the forecast for the new order of events with the launch log",
+          "Compare the list of services with the names of the directories in the repository",
+          "Read the reports from the agents regarding the input of each service again",
+          "Ask the agent to complete the map with links to all the files related to the services"
+        ],
+        "answers": [0],
+        "explanation": "Independent forecasting and verification in the new scenario require integration of multiple components. A complete list of files or services does not prove this ability."
+      }
+    ]
+  }
+}

@@ -3,6 +3,7 @@
 from contextlib import ExitStack
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
 from pathlib import Path
 import shutil
 import threading
@@ -15,6 +16,7 @@ except ImportError:
 
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
+SHARED_SECTIONS = json.loads((DIST.parent / "book/quiz-sections.json").read_text(encoding="utf-8"))
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -226,7 +228,7 @@ class KnowledgeChecks(unittest.TestCase):
             group.locator(".knowledge-action").click()
             expect(self.page.locator("#knowledgeDialog fieldset")).to_have_count(3)
 
-    def test_consolidated_checks_restore_previous_results_and_count_core_separately(self):
+    def test_consolidated_checks_restore_previous_results_and_show_edition_progress(self):
         page = self.page
         page.goto(f"{self.base}/ru/book.html")
         page.evaluate("""() => {
@@ -239,10 +241,13 @@ class KnowledgeChecks(unittest.TestCase):
             localStorage.setItem(prefix + 'agent-spec', JSON.stringify({
                 answers: {'spec-acceptance-case.1-v2': [0]}, graded: ['spec-acceptance-case.1-v2']}));
         }""")
-        for language, summary in (("ru", "Основной курс: 1 из"), ("en", "Core course: 1 of")):
+        for language, summary in (
+                ("ru", "Тем изучено: 2 из {total}"), ("en", "Topics completed: 2 of {total}"),
+                ("es", "Temas completados: 2 de {total}"), ("ko", "완료한 주제 2/{total}개"),
+                ("zh", "已完成 2/{total} 个主题")):
             page.goto(f"{self.base}/{language}/book.html")
-            core = page.locator('article[data-track="core"] .knowledge-panel').count()
-            expect(page.locator(".progress-count")).to_contain_text(f"{summary} {core}")
+            total = page.locator(".knowledge-panel").count()
+            expect(page.locator(".progress-count")).to_have_text(summary.format(total=total))
             self.assertEqual(page.locator("#learningProgress progress").evaluate("bar => bar.value"), 2)
             expect(page.locator("#mistakesTotal")).to_have_text("3")
             page.locator('[id="agent-spec"]').locator("..").locator(":scope > .knowledge-panel .knowledge-action").click()
@@ -271,8 +276,149 @@ class KnowledgeChecks(unittest.TestCase):
                 self.assertEqual(self.page.locator(f'#app .concept-group a[href="#{section}"]').count(), 1)
             self.assertIn(["agent-feature-milestones", "agent-order-criteria", "agent-entropy-routine"], routes)
             self.assertIn(["agent-review-input", "agent-review-example", "agent-review-decision"], routes)
+            self.assertIn(["agent-compact", "agent-compact-check"], routes)
+            self.assertIn(["agent-docs-timing", "agent-docs-rules", "agent-docs-audit"], routes)
+            self.assertIn(["agent-done-criteria", "agent-diminishing-returns", "agent-iteration-budget",
+                           "agent-good-enough-rules"], routes)
+            self.assertIn(["agent-growth-timing", "agent-growth-boundaries", "agent-growth-lab",
+                           "agent-growth-migration"], routes)
         for edition in editions[1:]:
             self.assertEqual(edition, editions[0])
+
+    def test_agent_map_groups_keep_links_reachable_during_and_after_search(self):
+        page = self.page
+        page.goto(f"{self.base}/ru/book.html#vi")
+        catalog = page.locator("#app .topic-catalog")
+        groups = catalog.locator("details")
+        targets = catalog.locator("a").evaluate_all("links => links.map(a => a.hash)")
+        self.assertGreaterEqual(len(targets), 78)
+        self.assertEqual(len(set(targets)), len(targets))
+        for group in groups.all():
+            count = group.locator("a").count()
+            self.assertGreater(count, 0)
+            expect(group.locator("summary")).to_have_attribute("data-count", str(count))
+        button = catalog.locator(".topic-toggle-all")
+        expect(button).to_have_text("Свернуть все")
+        expect(catalog.locator("a:visible")).to_have_count(len(targets))
+        button.click()
+        expect(button).to_have_text("Развернуть все")
+        expect(catalog.locator("details[open]")).to_have_count(0)
+        button.click()
+        expect(catalog.locator("a:visible")).to_have_count(len(targets))
+        button.click()
+        expect(catalog.locator("details[open]")).to_have_count(0)
+        docs = catalog.locator('a[href="#agent-docs"]')
+        groups.filter(has=page.locator('a[href="#agent-docs"]')).locator("summary").press("Enter")
+        expect(docs).to_be_visible()
+        search = page.locator("#documentationSearch")
+        search.fill("избыточный код")
+        expect(catalog.locator('a[href="#agent-growth-duplicates"]')).to_be_visible()
+        expect(docs).to_be_hidden()
+        search.press("Escape")
+        expect(docs).to_be_visible()
+        expect(catalog.locator("details[open]")).to_have_count(1)
+        docs.click()
+        expect(page).to_have_url(f"{self.base}/ru/book.html#agent-docs")
+
+    def test_corrected_ui_example_starts_open_and_search_restores_manual_collapse(self):
+        page = self.page
+        page.goto(f"{self.base}/ru/book.html#agent-ui-composition")
+        example = page.locator("article:has(> #agent-ui-consistency) details")
+        mockup = example.locator('[role="img"]')
+        expect(mockup).to_be_visible()
+        example.locator("summary").press("Enter")
+        expect(mockup).to_be_hidden()
+        search = page.locator("#documentationSearch")
+        search.fill("Это название уже занято")
+        expect(mockup.locator("mark.search-highlight")).to_be_visible()
+        search.press("Escape")
+        expect(mockup).to_be_hidden()
+        example.locator("summary").click()
+        expect(mockup).to_be_visible()
+
+    def test_codebase_growth_route_quizzes_and_language_switch(self):
+        page = self.page
+        url = f"{self.base}/ru/book.html#agent-growth-lab"
+        page.goto(url)
+        chapter = page.locator("article:has(> #agent-codebase-growth)")
+        expect(chapter.locator(".chapter-previous")).to_have_attribute("href", "#agent-cross-review")
+        expect(chapter.locator(".chapter-next")).to_have_attribute("href", "#agent-skills")
+        page.locator("#documentationSearch").fill("стоимость самого переноса")
+        expect(chapter.locator("mark.search-highlight").first).to_be_visible()
+        page.locator("#documentationSearch").press("Escape")
+        expect(chapter.locator(".knowledge-panel:visible")).to_have_count(9)
+        # Choose by content, independently of the answer keys and randomized display order.
+        answers = [
+            (["Изменить подпись"], ["на том же ролике"]),
+            (["3 из 4"], ["Сгруппировать коммиты", "Проследить, где сейчас каждый пакет"]),
+            (["6"], ["Форма предупреждает"]),
+            (["Передавать период и валюту"], ["Запрашивает ли выгрузка"]),
+            (["4 изменения"], ["Объединить разбор переданной строки"]),
+            (["Преобразовывать версию 1 при чтении"], ["Сверить внешние расписания"]),
+            (["Старые потребители примут", "прочитают ранее записанные события"],
+             ["восстановить отчёты из исходных событий"]),
+            (["Сравнить текущие места чтения"], ["с разными значениями параметра"]),
+            (["Сравнить время от начала задач до выпуска"], ["Какие версии клиентов"]),
+        ]
+        dialog = page.locator("#knowledgeDialog")
+        for panel, choices in zip(chapter.locator(".knowledge-panel").all(), answers, strict=True):
+            panel.locator(".knowledge-action").click()
+            for field, texts in zip(dialog.locator("fieldset").all(), choices, strict=True):
+                for text in texts:
+                    field.locator("label").filter(has_text=text).locator("input").check()
+            dialog.locator('[type="submit"]').click()
+            expect(dialog).to_be_hidden()
+        page.reload()
+        expect(chapter.locator(".topic-learned")).to_have_count(9)
+        page.locator('a.edition-link[hreflang="en"]').click()
+        page.wait_for_url("**/en/book.html#agent-growth-lab")
+        expect(page.locator("#agent-growth-lab")).to_be_visible()
+        expect(chapter.locator(".topic-learned")).to_have_count(9)
+        self.assertEqual(page.locator("#learningProgress progress").evaluate("bar => bar.value"), 9)
+        page.locator('a.edition-link[hreflang="ru"]').click()
+        page.wait_for_url(url)
+        expect(chapter.locator(".topic-learned")).to_have_count(9)
+
+    def test_topic_links_keep_the_same_section_in_every_edition(self):
+        page = self.page
+        local = json.loads((DIST.parent / "book/ru/quiz-sections.json").read_text(encoding="utf-8"))
+        languages = ("ru", "en", "es", "ko", "zh")
+        for source in languages:
+            page.goto(f"{self.base}/{source}/book.html")
+            for section in local:
+                with self.subTest(source=source, section=section):
+                    page.goto(f"{self.base}/{source}/book.html#{section}")
+                    heading = page.locator(f'#{section}')
+                    expect(heading).to_be_visible()
+                    fallback = heading.get_attribute("data-edition-fallback") or heading.locator(
+                        "xpath=ancestor::article/h1").get_attribute("data-edition-fallback")
+                    self.assertIn(fallback, SHARED_SECTIONS)
+                    for language in languages:
+                        if language == source:
+                            continue
+                        link = page.locator(f'a.edition-link[hreflang="{language}"]')
+                        expect(link).to_have_attribute("href", f"{self.base}/{language}/book.html#{section}")
+        page.goto(f"{self.base}/en/book.html#agent-spec-challenge")
+        page.locator('a.edition-link[hreflang="es"]').click()
+        page.wait_for_url("**/es/book.html#agent-spec-challenge")
+        expect(page.locator("#agent-spec-challenge")).to_be_visible()
+
+    def test_growth_quiz_revision_preserves_credit_without_prefilling_old_choices(self):
+        page = self.page
+        page.goto(f"{self.base}/ru/book.html#agent-growth-lab")
+        page.evaluate("""() => {
+            const prefix = 'prompt-and-agent-engineering:knowledge:v1:';
+            localStorage.setItem(prefix + 'agent-growth-lab', JSON.stringify({
+                passed: true, answers: {'growth-lab.1': [0], 'growth-lab.2': [2]}
+            }));
+            localStorage.setItem(prefix + 'agent-growth-timing', JSON.stringify({
+                answers: {'growth-timing.1': [1]}, graded: ['growth-timing.1']
+            }));
+        }""")
+        page.reload()
+        expect(page.locator("#agent-growth-lab.topic-learned")).to_have_count(1)
+        page.locator('section:has(> #agent-growth-timing) > .knowledge-panel .knowledge-action').click()
+        expect(page.locator("#knowledgeDialog input:checked")).to_have_count(0)
 
     def test_diagrams_match_across_editions_and_fit_the_reading_column(self):
         self.page.set_viewport_size({"width": 1280, "height": 800})
@@ -294,9 +440,56 @@ class KnowledgeChecks(unittest.TestCase):
                 with self.subTest(language=language, section=diagram["section"]):
                     self.assertTrue(diagram.get("description"))
                     self.assertTrue(diagram["fits"])
-            editions.append([diagram["section"] for diagram in diagrams])
+            sections = [diagram["section"] for diagram in diagrams]
+            self.assertIn("agent-trace-behavior", sections)
+            self.assertIn("agent-compact", sections)
+            self.assertIn("agent-docs-timing", sections)
+            self.assertIn("agent-improvement-loop", sections)
+            self.assertEqual(sections.count("agent-diminishing-returns"), 2)
+            self.assertIn("agent-quality-gates", sections)
+            self.assertIn("agent-iteration-budget", sections)
+            self.assertIn("agent-growth-boundaries", sections)
+            self.assertIn("agent-growth-migration", sections)
+            editions.append(sections)
         for edition in editions[1:]:
             self.assertEqual(edition, editions[0])
+
+    def test_agent_principles_lead_to_practice_and_checks_in_all_editions(self):
+        baseline = None
+        for language in ("ru", "en", "es", "ko", "zh"):
+            self.page.goto(f"{self.base}/{language}/book.html")
+            chapters = self.page.locator('article[data-path^="chapters/agent-development/"]')
+            self.assertGreater(chapters.count(), 0)
+            # A chapter can introduce its first exercise. Each leaf section
+            # still needs its own result check, even if all editions omit it.
+            uncovered = chapters.locator('.doc-section').evaluate_all("""sections => sections
+                .filter(s => !s.querySelector(':scope > .doc-section, :scope > .result-check'))
+                .map(s => s.firstElementChild.id)""")
+            self.assertEqual(uncovered, [], language)
+            layout = chapters.evaluate_all("""articles => articles.map(article => {
+                const steps = [...article.querySelectorAll('.principle, .result-check, .knowledge-panel')];
+                return steps.flatMap((step, index) => {
+                    if (step.matches('.knowledge-panel')) return [];
+                    const next = steps[index + 1];
+                    const section = step.parentElement.firstElementChild.id;
+                    if (step.matches('.result-check')) {
+                        return [[section, 'check', next?.matches('.knowledge-panel')]];
+                    }
+                    const hasExample = next && [...article.querySelectorAll('.doc-block')].some(block =>
+                        (step.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+                        (block.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING));
+                    return [[section, 'principle', !!step.querySelector('strong') &&
+                        !!next?.matches('.result-check') && hasExample]];
+                });
+            })""")
+            for chapter in layout:
+                self.assertTrue(chapter, language)
+                self.assertEqual([kind for _, kind, _ in chapter], ["principle", "check"] * (len(chapter) // 2))
+                for section, _, valid in chapter:
+                    self.assertTrue(valid, (language, section))
+            if baseline is None:
+                baseline = layout
+            self.assertEqual(layout, baseline, language)
 
     def test_reading_paths_and_chapter_navigation(self):
         editions = []
@@ -317,7 +510,7 @@ class KnowledgeChecks(unittest.TestCase):
                 analogies: [...a.querySelectorAll('.analogy')].map(box =>
                     box.closest('section, article').firstElementChild.id)
             }))""")
-            editions.append(chapters)
+            editions.append([(c["id"], c["track"], c["analogies"]) for c in chapters])
             ids = [chapter["id"] for chapter in chapters]
             for i, chapter in enumerate(chapters):
                 with self.subTest(language=language, chapter=chapter["id"]):
@@ -367,6 +560,9 @@ class KnowledgeChecks(unittest.TestCase):
                 self.assertEqual(page.evaluate("getComputedStyle(document.documentElement).overflowY"), "hidden")
                 topics = dialog.locator("details")
                 self.assertTrue(topics.first.get_attribute("open") is not None)
+                expect(dialog.locator("details[open]")).to_have_count(topics.count())
+                topics.nth(1).locator("summary").click()
+                expect(topics.nth(1).locator("ul")).to_be_hidden()
                 topics.nth(1).locator("summary").click()
                 expect(topics.nth(1).get_by_text("Artificial Analysis · Coding Agents", exact=True)).to_be_visible()
                 urls = dialog.locator("a").evaluate_all("links => links.map(a => a.href)")
@@ -541,7 +737,8 @@ class KnowledgeChecks(unittest.TestCase):
         page.locator('a.edition-link[hreflang="en"]').click()
         page.wait_for_url("**/en/book.html*")
         self.assertEqual(panel.locator("strong:visible").inner_text(), "Learned")
-        self.assertIn(f"Topics completed: 1 of {total}", progress.inner_text())
+        en_total = page.locator(".knowledge-panel").count()
+        self.assertIn(f"Topics completed: 1 of {en_total}", progress.inner_text())
         self.assertEqual(page.locator(".knowledge-panel > strong:visible").count(), 1)
 
         for language, learned in (("es", "Completado"), ("ko", "학습 완료"), ("zh", "已掌握")):
@@ -615,6 +812,49 @@ class KnowledgeChecks(unittest.TestCase):
         self.assertEqual(dialog.locator("input:checked").count(), 0)
         self.assertEqual(dialog.locator(".knowledge-result[data-result]").count(), 0)
         expect(page.locator("#mistakesTotal")).to_have_text("3")
+
+    def test_local_quiz_revision_drops_old_drafts_and_shares_matching_editions(self):
+        page = self.page
+        page.goto(f"{self.base}/ru/book.html#agent-method-fit")
+        page.evaluate("""() => {
+            const prefix = 'prompt-and-agent-engineering:knowledge:v1:';
+            localStorage.setItem(prefix + 'agent-methods', JSON.stringify({
+                passed: true, answers: {'method.1-v2': [1], 'method-unknown-case.1-v2': [0]}
+            }));
+            localStorage.setItem(prefix + 'agent-method-fit', JSON.stringify({
+                answers: {'method.1-v2': [0]}, graded: ['method.1-v2'],
+                previousChoices: {'method.1-v2': '0'}, totalMistakes: 1
+            }));
+        }""")
+        page.reload()
+        expect(page.locator("#agent-methods.topic-learned")).to_have_count(1)
+        panel = page.locator('#agent-method-fit').locator('..').locator(':scope > .knowledge-panel')
+        dialog = page.locator('#knowledgeDialog')
+        panel.locator('.knowledge-action').click()
+        expect(dialog.locator('input:checked, .knowledge-result[data-result]')).to_have_count(0)
+        dialog.locator('fieldset').first.locator('input[value="0"]').check()
+        dialog.locator('[type="submit"]').click()
+        expect(page.locator('#mistakesTotal')).to_have_text("2")
+        page.reload()
+        panel.locator('.knowledge-action').click()
+        expect(dialog.locator('input:checked')).to_have_count(1)
+        expect(dialog.locator('.knowledge-result[data-result="incorrect"]')).to_have_count(1)
+        dialog.locator('[type="submit"]').click()
+        expect(page.locator('#mistakesTotal')).to_have_text("2")
+        for language in ("en", "es", "ko", "zh"):
+            page.goto(f"{self.base}/{language}/book.html#agent-method-fit")
+            panel.locator('.knowledge-action').click()
+            expect(dialog.locator('input:checked')).to_have_count(1)
+            expect(dialog.locator('.knowledge-result[data-result="incorrect"]')).to_have_count(1)
+        page.goto(f"{self.base}/ru/book.html#agent-method-fit")
+        panel.locator('.knowledge-action').click()
+        for field, answer in zip(dialog.locator("fieldset").all(), [1, 2, 0], strict=True):
+            field.locator(f'input[value="{answer}"]').check()
+        dialog.locator('[type="submit"]').click()
+        expect(dialog).to_be_hidden()
+        page.goto(f"{self.base}/en/book.html#agent-method-fit")
+        expect(page.locator("#agent-method-fit.topic-learned")).to_have_count(1)
+        expect(page.locator("#mistakesTotal")).to_have_text("2")
 
     def test_progress_restores_valid_chapters_and_subsections_and_syncs_tabs(self):
         page = self.page

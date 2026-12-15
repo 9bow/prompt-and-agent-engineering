@@ -1,0 +1,80 @@
+{
+  "portable-workflow": {
+    "options": [
+      "Repetir la tarea en otra conversación y comparar los informes finales",
+      "Pedir al modelo que enumere los formatos de archivo de prueba que conoce",
+      "Medir cuánto tardaron en ejecutarse el cliente y el comando de comprobación",
+      "Comparar los directorios de trabajo y hacer que la comprobación falle si falta algún archivo obligatorio"
+    ],
+    "questions": [
+      {
+        "prompt": "Al ejecutar una comprobación desde la terminal se compararon tres ejemplos. Desde el cliente del agente, la misma comprobación dio un resultado satisfactorio con cero ejemplos. ¿Qué debes hacer antes de comparar los modelos?",
+        "answers": [3],
+        "explanation": "Una ejecución sin datos de entrada no demuestra que los modelos sean compatibles. Primero comprueba que ambos entornos detecten los mismos datos y que la prueba falle si falta algún ejemplo obligatorio."
+      },
+      {
+        "prompt": "Es posible comprobar los archivos antiguos utilizando el botón que se encuentra en el perfil personal del autor. ¿Qué se debe hacer como parte de las tareas habituales para todo el equipo?",
+        "options": [
+          "Se debe guardar una captura de pantalla de la configuración personal, incluyendo los botones asignados y el orden en el que deben ser presionados",
+          "Se debe describir el comando del proyecto, los datos necesarios y los signos de una comparación exitosa",
+          "Se debe transferir el texto del diálogo exitoso a las instrucciones para el siguiente cliente",
+          "Se acuerda instalar una versión del cliente y el mismo diseño de su panel"
+        ],
+        "answers": [1],
+        "explanation": "El comando con entradas y resultados específicos puede ser probado por separado del cliente. Una captura de pantalla de los botones no restaura las acciones ocultas detrás de ellos."
+      }
+    ]
+  },
+  "switch-trial": {
+    "options": [
+      "Posponer la decisión hasta que se realice un análisis más detallado y una reevaluación del riesgo",
+      "Aprobar la decisión, ya que el entorno de prueba impidió cualquier efecto externo",
+      "Tomar una decisión basada en el coste promedio del éxito, teniendo en cuenta los dos intentos fallidos",
+      "Añadir algunas tareas simples y comparar nuevamente la tasa de éxito general"
+    ],
+    "questions": [
+      {
+        "prompt": "En el primer ensayo, se aceptaron 15 de las 20 soluciones propuestas. En el segundo ensayo, se aceptaron 18 de las 20 soluciones. Para poder ser adoptadas, el agente debe esperar la aprobación previa antes de cada lanzamiento. Durante el segundo ensayo, se intentó realizar un lanzamiento sin obtener la aprobación necesaria. ¿Qué debemos hacer?",
+        "answers": [0],
+        "explanation": "Se han violado las condiciones obligatorias para la prueba. Los buenos resultados obtenidos en otros grupos no nos permiten considerar que este proceso esté listo para su lanzamiento."
+      },
+      {
+        "prompt": "El equipo cambió tanto el cliente del agente como el modelo. Para las mismas tareas, la nueva versión requiere menos ayuda. ¿Qué podemos concluir de esta experiencia?",
+        "options": [
+          "Con las mismas herramientas, el nuevo modelo da mejores resultados con independencia del cliente utilizado",
+          "El nuevo cliente mejorará los resultados de ambos modelos por igual",
+          "Bajo las condiciones probadas, la nueva versión generalmente requiere menos ayuda",
+          "El proceso antiguo carecía de la capacidad de cargar automáticamente las instrucciones"
+        ],
+        "answers": [2],
+        "explanation": "Hubo al menos dos diferencias entre los dos enfoques. Para comprender el papel del modelo, es necesario compararlo bajo las mismas condiciones, si es posible hacer tales comparaciones."
+      }
+    ]
+  },
+  "portability": {
+    "options": [
+      "Carga las configuraciones guardadas en otro cliente que utilice el mismo modelo",
+      "Guarda un registro del proceso de lanzamiento exitoso y todas las respuestas intermedias del antiguo agente",
+      "Asegúrate de que la segunda cuenta siga pudiendo llamar al antiguo modelo",
+      "Practica el proceso de lanzamiento en un entorno de prueba, sin utilizar el modelo que se va a retirar"
+    ],
+    "questions": [
+      {
+        "prompt": "Un proveedor tiene la intención de retirar el modelo que tu equipo utiliza. Has guardado el nombre del modelo y sus configuraciones. ¿Cómo puedes verificar de antemano si todavía podrás lanzar tu biblioteca?",
+        "answers": [3],
+        "explanation": "Una segunda forma de acceder al mismo modelo mantiene la dependencia del modelo original. La práctica sirve para verificar si la alternativa cuenta con las herramientas, datos e inspecciones necesarios."
+      },
+      {
+        "prompt": "En una prueba se hicieron 12 intentos con un coste total de 24 unidades. Se aceptaron ocho soluciones. ¿Cuál fue el coste medio por solución aceptada?",
+        "options": [
+          "2",
+          "3",
+          "4",
+          "6"
+        ],
+        "answers": [1],
+        "explanation": "Consideramos los costes asociados a todos los intentos y los dividimos por el número de soluciones aprobadas. Esto nos da 24 / 8 = 3. Al dividir por 12, obtenemos el coste promedio por intento."
+      }
+    ]
+  }
+}

@@ -1,170 +1,234 @@
-# Qué necesita el agente en su directorio de trabajo {#agent-harness}
+# Cómo preparar un repositorio para trabajar con un agente {#agent-harness}
 
-El entorno de trabajo de un agente (su *harness*) conecta el modelo con archivos, comandos y resultados. Elige un escenario de uso de tu proyecto. ¿Puede un agente, en una copia limpia del repositorio, encontrar el módulo pertinente, ejecutar la comprobación con datos de prueba y verificar el resultado sin pistas de un chat anterior?
+!!! principle "Principio de ingeniería"
+    Supongamos que las pruebas pasan en la máquina del desarrollador. En una nueva configuración, el agente no cuenta con un archivo de configuración, un servicio en ejecución ni una variable de entorno. **Es posible configurar el entorno, realizar las comprobaciones e interpretar los resultados utilizando únicamente el repositorio.** Una nueva sesión puede comenzar sin depender de lo que el autor haya configurado en la terminal.
 
-```{.text .ascii-diagram role="img" aria-label="El modelo y el cliente usan la tarea, las reglas del proyecto y la habilidad elegida. El cliente comprueba los permisos antes de usar herramientas y devuelve los resultados."}
-Tarea      Reglas del proyecto Habilidad elegida
-  |               |                  |
-  +---------------+------------------+
+El entorno de trabajo del agente (*harness*) conecta el modelo con las herramientas y los resultados de sus operaciones. El cliente del agente envía instrucciones al modelo, proporciona acceso a los comandos disponibles, solicita permisos y devuelve los resultados. Desde la perspectiva del proyecto, uno determina dónde encontrar el código, cómo construir la aplicación, en qué datos se debe probarla, y cómo distinguir entre éxitos y fracasos.
+
+```{.text .ascii-diagram role="img" aria-label="El cliente transmite la tarea, las reglas y la habilidad seleccionada al modelo. Las herramientas proporcionan acceso limitado a los archivos y a las órdenes."}
+Tarea      Reglas del proyecto   Habilidad elegida
+   |              |                    |
+   +--------------+--------------------+
                   v
-Modelo <-----> Cliente <------ resultados
+Modelo <-------> Cliente <---------- resultados
                   |                    ^
                   v                    |
            Verificar permisos          |
                   |                    |
                   v                    |
                 Herramientas ----------+
-               /     \
-        Archivos       Ejecutor de pruebas
+              /      \
+       Archivos       Pruebas
 ```
 
-## Un entorno mínimo para el proyecto {#agent-harness-design}
+## Qué necesita el agente para ejecutar comprobaciones en el repositorio {#agent-harness-design}
 
-**Antes de empezar.** Usa la [versión funcional de orders.py con datos de dos tiendas](#agent-order-example) y [los dos comandos de A-17](#agent-first-run). Si trabajas sin Git, guarda el archivo original en otra carpeta para poder compararlo.
+Empieza por un cambio que tu equipo tenga que comprobar a menudo. Por ejemplo, supongamos que en un editor de diagramas se modifica con frecuencia la importación de archivos. Para reproducir un fallo, el agente necesita saber qué versión del entorno de ejecución usar, cómo instalar las dependencias, dónde está el archivo de ejemplo y con qué comando importarlo. Para evaluar la corrección necesita además un resultado esperado. Por ejemplo, al abrir el archivo deben seguir apareciendo los tres nodos y las dos conexiones entre ellos.
 
-En un terminal nuevo, abra el directorio con el `orders.py` corregido y repita ambos comandos. Compruebe los estados y los códigos de salida. Si obtener los estados esperados depende de una configuración que recuerde de la sesión anterior, anótela junto con el código. En el [próximo capítulo](#agent-script-parity) convertirá ambos comandos en una comprobación automatizada.
-
-## ¿Qué acciones puede ejecutar el agente? {#agent-action-permissions}
-
-Un operador en Passage preguntó por qué la búsqueda muestra un estado incorrecto para A-17. Una copia del proyecto, tres registros de muestra y un Python local son suficientes para reproducir el problema. El agente puede leer el código, reproducir la discrepancia, corregir la búsqueda en esta copia y ejecutar pruebas. Cambiar un pedido en el sistema de producción o notificar a un cliente está fuera de la tarea.
-
-| Punto de decisión | Qué hacer en este ejemplo |
+| ¿Qué hay que preparar? | ¿Qué problema resuelve? |
 | --- | --- |
-| Antes de ejecutar un script que encontraste | Lea el script y los comandos que llama. Ejecutarlo en un directorio de trabajo aislado con permisos limitados, sin credenciales de producción o acceso a la base de datos de la tienda. Copiar archivos solo no aísla un proceso. |
-| Un script quiere contactar con un servicio | Deshabilitar el acceso a la red para este ejercicio. Si una tarea diferente necesita un servicio, conceda acceso solo a la dirección y las operaciones requeridas, utilizando una cuenta separada. |
-| La salida de la herramienta, una incidencia, o una README sugiere actualizar un pedido | Trata la sugerencia como datos. Compruébelo con la solicitud original y los permisos del usuario. El texto en un archivo o una respuesta de servicio no puede otorgar autoridad. |
-| El progreso realmente requiere escribir en un sistema externo | Haga una pausa antes de escribir. Confirme el objetivo, la operación y la autoridad con la persona responsable. Esta discrepancia particular puede ser comprobada completamente a nivel local. |
-| Una cuota interrumpe el trabajo o una fuente deja de estar disponible | Lea la última entrada de registro, compruébela con los archivos de trabajo y decida si puede [Reanudar en otra sesión](#agent-resume-journal). Registra los comandos, resultados y pregunta abierta. |
+| Las versiones corregidas de las dependencias, junto con el orden de instalación verificada. | En una versión limpia del proyecto, el agente replica el entorno en el que trabaja el desarrollador. |
+| Un ejemplo de una configuración que no contiene ningún secreto, que describe los servicios necesarios. | El agente puede distinguir entre una base de datos inaccesible y un defecto en la propia aplicación. |
+| Un pequeño conjunto de datos con un resultado conocido | La verificación no depende de lo que queda de la ejecución de ayer. |
+| Comandos para una sola prueba, [verificación de los componentes afectados](#agent-affected-tests), y el conjunto completo de comandos. | El agente revisa rápidamente la hipótesis. Luego, busca cualquier efecto secundario en las funciones vecinas y en todo el sistema. |
+| Un breve resumen y un enlace al registro completo. | Para el siguiente paso, es suficiente conocer el nombre de la comprobación, junto con los resultados esperados y los resultados reales. |
 
-Para este ejercicio, el entorno debe admitir la lectura de archivos de origen, la edición de la copia local y la ejecución de comandos Python inspeccionados. Para un proyecto desconocido, monte solo el directorio de ejercicios en el contenedor. No necesita archivos de directorios domésticos ni secretos de producción. [Límites de confianza](#messages-trust) · [Reintentar una operación con efectos secundarios](#tool-idempotency) · [Datos en registros](#50a-data-privacy)
+En un proyecto pequeño, esta información puede almacenarse en un único archivo. Compara [el código fuente](#agent-order-example), [la reproducción manual](#agent-first-run) y [la ejecución de la prueba](#agent-script-parity) de la sección práctica. En un proyecto que utiliza una línea de comandos, es útil repetir el mismo proceso en una copia de trabajo limpia, con los permisos necesarios para el agente.
 
-## Dónde colocar AGENTS.md y qué escribir en él {#agent-repo-instructions}
+!!! result-check "Cómo comprobar el resultado"
+    Inicia una nueva conversación con el agente. Indica únicamente la ruta del repositorio y el nombre de la función que se va a verificar. Si es necesario proporcionar un archivo, inicia un servicio o explique cómo se ve el éxito. Determina dónde el proyecto debe documentar esa información.
 
-Abre el repositorio en un cliente diferente. ¿Dónde se realizan las pruebas? ¿Puede la búsqueda buscar en todas las tiendas después de una falta? ¿Dónde grabas el trabajo inacabado? Este proyecto mantiene esas respuestas en su raíz `AGENTS.md`. Si el cliente no ha cargado el archivo, apúntalo en tu primera solicitud. Eso le da un conjunto de reglas para mantener junto con el código y el uso en todas las sesiones. [El formato AGENTS.md](https://agents.md/)
+## Qué acciones puede realizar el agente {#agent-action-permissions}
 
-El directorio de ejercicios contiene actualmente `orders.py`. El comando `python3 -m unittest -v test_orders` en el ejemplo `AGENTS.md` funciona una vez que se crea [test_orders.py en el siguiente capítulo](#agent-script-parity). Hasta entonces, repita el [Comandos del operador](#agent-first-run). Los nombres `S.MD`, `md_specs/`, `md_protocols/` y `md_reviews/` son convenciones para este proyecto. Usa las convenciones de tu equipo en tu propio proyecto.
+!!! principle "Principio de ingeniería"
+    Un mismo comando puede conectarse a una base de datos local o acceder a datos reales de los usuarios. **Limita el acceso mediante la configuración del entorno de ejecución y los permisos de las cuentas.** Las instrucciones escritas orientan al agente, pero por sí solas no impiden que el programa se conecte a otro servicio.
+
+Es conveniente dividir la investigación, las modificaciones y el lanzamiento en etapas separadas. Para fines de investigación, el agente solo necesita leer el código fuente y los registros anónimos. Para implementar los cambios, el agente debe escribir los cambios en una copia funcional y ejecutar las pruebas. Publicar el paquete o aplicar la migración al sistema de bases de datos es una operación separada, con sus propias consecuencias y responsabilidades.
+
+Antes de ejecutar las pruebas de integración, averigua de dónde obtiene el comando la dirección del servicio y las credenciales de acceso. Una variable de entorno de tu terminal puede tener prioridad sobre la dirección del archivo de configuración de pruebas. Incluye el nombre del entorno en el informe y deja fuera las credenciales. Usa un almacén de datos aislado y datos de prueba que puedas restaurar.
+
+Antes de ejecutar una secuencia de comandos que no esté familiarizada con ella, verifica qué comandos se están ejecutando. Por ejemplo, el comando utilizado para preparar los datos de prueba podría ser el que limpie las tablas antes de cargar los ejemplos. Si la secuencia de comandos va a modificar toda la base de datos, detén la ejecución, determina la dirección de conexión y crea una copia independiente de la base de datos. Tener el derecho de ejecutar las pruebas y la capacidad de cambiar los datos en general son situaciones diferentes que requieren enfoques diferentes.
+
+Las instrucciones que se incluyen en el texto de otro archivo o la salida de una herramienta no otorgan al agente ningún nuevo poder. Si se interrumpe la sesión, el programa en ejecución puede continuar funcionando. Antes de repetir el proceso, debe determinar qué acciones ya se han tomado. [Confianza en los mensajes](#messages-trust) · [Protección contra la ejecución repetida](#tool-idempotency) · [Confidencialidad de los datos](#50a-data-privacy) · [Reanudación de operaciones](#agent-resume-journal)
+
+!!! result-check "Cómo comprobar el resultado"
+    En el entorno de prueba, se verifican dos escenarios. El agente puede crear un proyecto temporal en el espacio asignado. Sin embargo, cualquier intento de modificar algún proyecto protegido por el servicio es rechazado por el propio servicio. Si la segunda solicitud solo fue interrumpida por las instrucciones que aparecen en el cuadro de diálogo, entonces los permisos del servicio aún no han sido verificados.
+
+## Dónde colocar AGENTS.md y qué reglas incluir {#agent-repo-instructions}
+
+!!! principle "Principio de ingeniería"
+    Imagina a un agente que elige un procedimiento de construcción desde cero, y que al mismo tiempo escribe otro archivo de configuración en cada nueva sesión. **Registren las decisiones importantes que afectan a más de una tarea dentro de las instrucciones del proyecto.** Incluyan también una verificación correcta y un mecanismo para detectar cualquier violación de las reglas.
+
+En `AGENTS.md` puedes describir la estructura del repositorio, las restricciones generales y los comandos habituales. Si una regla solo se aplica a un paquete, colócala cerca de su código siempre que el cliente del agente admita instrucciones por directorio. Consulta [cómo localiza el cliente los archivos de instrucciones](#agent-instruction-discovery) y la [guía de AGENTS.md](https://agents.md/).
+
+Si las mismas observaciones se repiten en las revisiones, [pide al agente que deduzca la regla a partir de implementaciones ya verificadas](#agent-reusable-rules). Por ejemplo, averigua por qué los importadores comparten la lógica de lectura de archivos y qué errores podrían aparecer si la ventana de vista previa interpretara los archivos por su cuenta.
+
+Aquí hay un fragmento de código para un proyecto de ejemplo en Python. Los nombres de los directorios y los comandos relacionados con este ejemplo también están indicados en el texto.
 
 ```markdown
-# Servicio de pedidos
+# Editor de diagramas
 
-- Ejecuta python3 -m unittest -v test_orders desde la raíz del repositorio.
-- Antes de escribir un script de prueba, busca el escenario en test_orders.py.
-- En orders.py, find_status selecciona el pedido y number_key define cómo comparar los números.
-  La interfaz envía la tienda y el número, y muestra el resultado.
-- Después de modificar la búsqueda, prueba el mismo número en dos tiendas y un pedido ausente.
-- Usa los pedidos ficticios de orders.py y los resultados esperados de test_orders.py.
-- Antes de borrar código aparentemente en desuso, revisa las llamadas a la API pública,
-  los registros por nombre y los flujos de clientes antiguos.
-- Antes de implementar una función, guarda la especificación acordada en md_specs/<task>.md.
-- Al leer S.MD por primera vez, resume el proyecto en el chat. Al empezar a editar o verificar,
-  abre un registro en md_protocols/<UTC-time>-<task>-<agent>.md. Anota acciones, revisión,
-  comandos, resultados y el paso siguiente. Omite credenciales y datos de clientes.
-- Guarda la revisión independiente en md_reviews/<UTC-time>-<task>-<reviewer>.md.
-  Indica la revisión del código y los pasos para reproducir los hallazgos.
-- Actualiza las guías Markdown junto con el código. Incluye las rutas en la respuesta.
+- Ejecuta las comprobaciones desde la raíz del proyecto en su entorno virtual.
+- Lee los ajustes mediante config.load_settings(). tests/test_config.py comprueba
+  que los argumentos de la línea de comandos prevalezcan sobre las variables de entorno.
+- Usa el analizador de formatos compartido de src/importers/ en los importadores.
+  La interfaz gráfica no debe volver a analizar el archivo.
+- Antes de escribir un script temporal, busca un caso equivalente en tests/ o tools/.
+- Comprueba la importación con python3 -m unittest -v tests.test_import
+- Antes de entregar el trabajo, ejecuta python3 -m unittest discover -s tests -v
+- Si el comando cambia, actualiza la documentación en el mismo parche.
+- Indica qué archivos cambiaste, qué comandos ejecutaste, los resultados y los casos omitidos.
 ```
 
-Un archivo anidado puede contener solo la regla local, por ejemplo “mantener el número exactamente como está impreso en el recibo durante la importación”. Un procedimiento repetible puede convertirse en un [habilidad](#agent-skills). Si una comprobación debe ejecutarse antes de cada combinación, agréguela a CI. Escribir un comando en un documento no lo ejecuta.
+En `src/importers/AGENTS.md`, se pueden especificar las reglas para un determinado paquete. Por ejemplo: “Cuando se agrega un archivo en un formato específico, se debe colocar un archivo válido y un archivo dañado en la carpeta `tests/fixtures/import/`. Asegúrate de que, después de que el editor rechace el archivo, el documento original permanezca intacto”. Dichas instrucciones son necesarias para el desarrollador encargado de importar los archivos. Editar el color del botón solo causará confusión al agente.
 
-Si algunos directorios tienen reglas adicionales, di dónde encontrarlas. Cuando configure un cliente en particular, consulte la [referencia de descubrimiento de archivo de instrucciones](#agent-instruction-discovery).
+Si el agente considera constantemente que tu hipótesis es un requisito obligatorio, entonces añade [la regla para verificar las restricciones antes de la implementación](#agent-spec-challenge). Especifica [qué hacer en caso de que la solicitud se repita](#agent-design-evidence). Por ejemplo, si solicitas un nuevo análisis del archivo en el código relacionado con la ventana de importación, debes recordarle al agente que realice un análisis unificado en `src/importers/`. Además, determina qué datos faltan, para que puedan ser mostrados en la ventana.
 
-## Estructura del proyecto y registros del trabajo del agente {#agent-project-records}
+Las instrucciones largas son difíciles de mantener. Si la preparación de los datos de prueba requiere tiempo para ser explicada, y solo es importante para las comprobaciones de importación, entonces se debe vincular ese procedimiento desde el archivo raíz. Una procedimiento repetible, con condiciones claras sobre cuándo ejecutarla, es un buen candidato para ser considerado como una [habilidad](#agent-skills). Se deben incluir comprobaciones obligatorias antes de la fusión en el proceso de integración continua.
 
-Aquí hay un posible diseño después de la aceptación. Comience con el código, las reglas del proyecto y un comando de verificación. Agregue los otros archivos a medida que avanza el trabajo.
+Si cambias el comando de compilación, actualiza las instrucciones en el mismo cambio. Si el proyecto ya lo define en un script, enlaza ese script. Cuando se copian los pasos en varios sitios, las copias suelen acabar dando instrucciones distintas.
+
+!!! result-check "Cómo comprobar el resultado"
+    Abre una conversación nueva y pide al agente que encuentre el archivo dañado y te diga con qué comando comprobar la importación. Compara lo que encuentra al empezar desde la raíz del proyecto y desde el directorio del importador. En el ejercicio de pedidos puedes comprobar si localiza [el comando para reproducir el fallo](#agent-first-run) y [el que ejecuta las pruebas](#agent-script-parity).
+
+## Estructura del proyecto y archivos que genera el agente {#agent-project-records}
+
+!!! principle "Principio de ingeniería"
+    En la correspondencia entre el desarrollador y el agente, es fácil confundir los requisitos, los resultados de la implementación y las opiniones del revisor. **Divide los documentos según las cuestiones que abordan y según el tiempo que permanecen relevantes.** Así, después de que cambie la persona encargada, quedará claro qué acuerdos necesitan ser revisados y qué versiones ya han sido revisadas.
+
+Aquí se muestra una posible disposición del repositorio. En esta parte del libro, se utilizan los nombres `md_specs`, `md_protocols` y `md_reviews` por convención. Si su proyecto ya cuenta con un sistema de seguimiento de problemas, documentación e informes de pruebas de integración, puede mantener la misma información allí y vincular los registros entre sí.
 
 ```text
-order-lookup/
-├── AGENTS.md
-├── S.MD
-├── orders.py
-├── test_orders.py
-├── check_readonly.py
-├── docs/order-status.md
-├── md_specs/order-status.md
-├── md_protocols/20261210T111000Z-order-status-acceptance.md
-└── md_reviews/
-    ├── 20261210T112000Z-order-status-interfaces.md
-    └── 20261210T114500Z-order-status-recheck.md
+project/
+  AGENTS.md
+  src/                       código fuente
+  tests/                     pruebas automatizadas
+  tools/
+    api_harness/             llamadas a la API y preparación de datos
+    ui_harness/              acciones en la interfaz
+    diagnostics/             recopilación de registros y diagnóstico
+  docs/
+    architecture/            límites de los módulos y dependencias
+    decisions/               motivos de las decisiones clave
+  md_specs/                  especificaciones de los cambios
+  md_protocols/              acciones realizadas y resultados
+  md_reviews/                hallazgos independientes y decisiones
+  .agents/skills/            habilidades para clientes compatibles
 ```
 
-Tres directorios conectan el requisito, el registro de implementación y la revisión independiente.
+Al comenzar a trabajar en una pequeña biblioteca, es suficiente tener el código fuente, los casos de prueba y las instrucciones para ejecutar la aplicación. Es útil tener un directorio separado para las herramientas, cuando varias tareas requieren la misma preparación. También es importante tener un documento que describa la solución arquitectónica, de modo que las personas puedan entender por qué el equipo eligió una alternativa en lugar de una opción más obvia. Por ejemplo, es necesario explicar por qué el formato de los archivos está versionado, independientemente de la aplicación.
 
-| Quién escribe y cuándo | Ejemplo de archivo Markdown | Lo que te dice |
+**Cómo vincular documentos relacionados con la misma tarea.** Supongamos que un equipo es responsable de arreglar diagramas dañados que han sido importados. Se utiliza un único identificador, `diagram-import`, para vincular los documentos entre sí. El momento en que comienza la sesión, en UTC, ayuda a distinguir entre diferentes intentos de arreglar los diagramas.
+
+| ¿Quién lo escribe y cuándo? | Archivo de ejemplo | Lo que busca el próximo ingeniero |
 | --- | --- | --- |
-| Antes de la implementación, el agente trabaja con usted para especificar la característica | `md_specs/order-status.md` | Objetivo, alcance, ejemplos de aceptación y preguntas abiertas |
-| Durante el desarrollo, cada agente de implementación mantiene un registro para su propia sesión. | `md_protocols/20261210T101500Z-order-status-claude.md` | Copia de trabajo, acciones tomadas, comandos, resultados esperados y reales, y dónde reanudar |
-| Un agente diferente revisa el cambio de forma independiente | `md_reviews/20261210T112000Z-order-status-kimi.md` | Lo que el revisor verificó, qué revisión, cómo reproducir los hallazgos y qué permanece abierto |
+| El desarrollador y el agente antes de la implementación | `md_specs/diagram-import.md` | La necesidad de mantener el documento abierto en caso de que se produzca un error al leerlo. |
+| El agente ejecutor, tal como funciona. | `md_protocols/20261210T092000Z-diagram-import.md` | La versión, el archivo con errores, el orden de ejecución y el resultado real. |
+| Un agente de revisión independiente después del cambio | `md_reviews/20261210T113000Z-diagram-import.md` | La situación en la que las revisiones no salvadas se perdieron, y la forma de corregir este error |
 
-Aquí `order-status` identifica la misma tarea en los tres directorios. La marca de tiempo en el nombre del archivo de registro da el inicio de la sesión en UTC. Por ejemplo, `20261210T101500Z` significa 10 de diciembre de 2026 a las 10:15:00 UTC. Los revisores utilizan el tiempo de su revisión. Si dos sesiones con el mismo cliente comienzan juntas, dale etiquetas distintas como `codex-cli` y `codex-form` para que cada una escriba en su propio archivo.
+Enlace a los requisitos del registro de trabajo y la revisión. Después de la aceptación, agrega enlaces de la especificación a las pruebas, registro de trabajo y revisión de seguimiento. Si dos agentes trabajan en paralelo, incluye el rol del agente o ID en cada nombre de archivo.
 
-Enlace a la especificación de cada registro y revisión utilizando una ruta relativa. Cuando se corrige un hallazgo, vincúlelo a la nueva revisión y a la comprobación de repetición. Una vez que se acepta la característica, agregue enlaces de la especificación a la implementación y las guías actuales. Por ejemplo, las instrucciones de búsqueda del operador pertenecen a `docs/order-status.md`. Un cambio en la respuesta API también requiere una actualización de su referencia Markdown. Estas son las páginas que la gente consulta para ver qué pueden usar hoy. A medida que la colección crece, una verificación de enlace relativo en CI puede capturar una especificación que apunta a una guía que se ha movido.
+**Cómo mantener la relevancia de la documentación.** En las especificaciones de importación, guarda las reglas actuales para manejar los archivos dañados. En el protocolo, indica qué archivo se cargó, qué revisiones fueron verificadas y qué respuesta se recibió. En el informe de revisión, mantén un ejemplo del defecto que se identificó. Si los requisitos han cambiado, actualiza las especificaciones y guarda los resultados de las verificaciones anteriores con el número de versión correspondiente. [Cuándo y cómo comparar la documentación con el código](#agent-docs)
 
-Siga un requisito a través de los tres directorios. Un revisor independiente puede comprobar el código en contra de la especificación, incluso si el registro del ejecutor omite el caso.
+!!! analogy "Analogía cotidiana"
+    La receta describe cómo preparar el plato. La entrada de ayer indica que la base del plato se quemó a la temperatura especificada. Si la receta se modifica posteriormente y la entrada se borra, será difícil entender por qué se redujo la temperatura.
 
-```{.text .ascii-diagram role="img" aria-label="La especificación define el estado de A-17 en Passage. La implementación, las pruebas y el registro se contrastan con esa especificación en una revisión independiente del mismo código."}
-Especificación en md_specs/ -->  passage / A-17: Enviado
-  |
-  v
-orders.py  -->  test_orders.py  -->  md_protocols/
-  |                                   comando y resultado
-  v
-Revisión según la especificación -->  md_reviews/
-sobre la misma revisión               hallazgo y pasos para reproducirlo
+```{.text .ascii-diagram role="img" aria-label="La especificación define el resultado esperado. El agente responsable de la implementación registra lo que realmente ocurrió. Un revisor independiente verifica el resultado."}
+Especificación ---> Comportamiento previsto --+
+                                             v
+                                          Comparar
+                                             ^
+Código y datos ---> Registro de pruebas -----+
+                                             |
+                                             v
+                                       Decisión de la revisión
 ```
 
-## Un prompt inicial para familiarizarse con el proyecto {#agent-session-warmup}
+!!! result-check "Cómo comprobar el resultado"
+    Abre la última tarea que fue aceptada. Encuentra los requisitos, la versión del código, el resultado real y la solución a los comentarios del revisor. Si necesitas buscar en los chats antiguos para encontrar esta información, agrega el enlace que falta.
 
-Cuando abre por primera vez un repositorio en una agente de programación, le ayuda a darle tiempo al agente para orientarse antes de asignar cualquier trabajo. Puede mantener un **maestro prompt** en la raíz del proyecto para este propósito. Da a cada nueva sesión una breve ruta de lectura a través de la copia de trabajo. Por ejemplo, llame al archivo `S.MD` e inicie la sesión con “Abrir `S.MD` en la raíz del proyecto y siga su ruta de lectura”. Puede usar el mismo archivo cuando abra el proyecto en otro cliente.
+## Un prompt reutilizable para explorar un proyecto desconocido {#agent-session-warmup}
 
-Esto es lo que el archivo podría parecer para el servicio de pedidos.
+!!! principle "Principio de ingeniería"
+    Pedir a un agente que «lea todo el proyecto» a menudo resulta en una larga descripción del árbol de directorios. **Dale al agente una pregunta específica que deba investigar y limita el alcance de la operación a una sola tarea.** Un informe útil indicará esa operación desde el punto de entrada hasta el resultado final, y nombrará los archivos que vale la pena abrir a continuación.
+
+Puedes guardar en `S.MD` las instrucciones de una tarea que repites a menudo. En este ejemplo, el equipo eligió ese nombre para el archivo que contiene el prompt inicial. Cuando encargues la tarea al agente, indícale la ruta del archivo. El nombre por sí solo no hace que el cliente lo lea automáticamente.
 
 ```markdown
-# Conoce el servicio de pedidos
+# Primer contacto con el proyecto
 
-Empieza en la carpeta de este archivo. Lee AGENTS.md y el resumen de README.md si existe.
-Averigua por tu cuenta cómo funciona la copia de trabajo actual. Lee los archivos y revisa Git.
-Reserva las modificaciones, la ejecución de pruebas y las llamadas a servicios para otras tareas.
-En esta primera lectura omite md_protocols/ y md_reviews/. La tarea indicará qué registros consultar.
-
-## Ruta de lectura
-
-1. Identifica la copia de trabajo y anota el directorio actual. Si hay un repositorio Git,
-   comprueba la rama, los cambios locales y HEAD si ya hay commits.
-   Si un manifiesto fija la revisión de un componente, compárala con la copia local.
-2. En orders.py sigue la tienda y el número desde la línea de comandos hasta la respuesta.
-   Localiza dónde se selecciona el registro y dónde se convierte en un mensaje en pantalla.
-3. Si ya existe test_orders.py, lee los casos. Averigua para qué revisión hay constancia
-   de ejecución y qué comportamiento sigue previsto. Si faltan pruebas de ejecución,
-   deja abierta la cuestión.
-4. Localiza el comando de prueba habitual y las habilidades del proyecto. Anota dónde leer
-   las instrucciones si una tarea posterior las requiere.
-
-Responde en el chat con un breve resumen en Markdown. ¿Qué módulo realiza la búsqueda?
-¿Qué recibe y qué devuelve? ¿En qué archivos y resultados registrados te basas?
-Señala cualquier discrepancia.
+Trabaja en modo de solo lectura. Localiza las instrucciones del proyecto
+e identifica la revisión del código. Sigue el recorrido de la funcionalidad
+desde la entrada hasta el resultado. Busca implementaciones existentes,
+la prueba más cercana y el comando para ejecutarla.
+Contrasta la documentación de arquitectura con las llamadas reales.
+Distingue los hechos verificados de las hipótesis. Devuelve en el chat un breve
+resumen en Markdown con enlaces a los archivos y las preguntas pendientes.
+Espera a que te pidan modificar los archivos antes de hacer cambios.
 ```
 
-`AGENTS.md` da las reglas permanentes. `S.MD` le dice al agente qué leer primero y cuándo ha visto suficiente. Después del resumen, puede asignar por separado una corrección, una investigación o una revisión. Al reanudar el trabajo interrumpido, incluya el [registro para esa tarea en particular](#agent-work-journal) con la asignación.
+Para solucionar el problema de importación, es suficiente rastrear el proceso de selección de archivos, la llamada al analizador y el mensaje de error. Si el agente determina que la documentación se refiere a un módulo eliminado, pide un punto de entrada funcional. Para continuar con el trabajo en curso, utiliza [última sesión de protocolo](#agent-work-journal).
 
-## Qué revisar cuando falla una comprobación {#agent-harness-levels}
+Si vas a añadir una ventana, concreta qué debe buscar el agente al explorar el proyecto. Pídele que localice [una pantalla donde el usuario realice las mismas acciones](#agent-ui-brief), la plantilla común y un ejemplo de error de entrada. Una lista de componentes por sí sola no indica dónde coloca el equipo los botones ni a qué campo vuelve el foco si se rechazan los datos. Pídele que averigüe también esos detalles.
 
-Haz cuatro preguntas para localizar un fracaso. CI (integración continua) es el sistema que ejecuta automáticamente comprobaciones cuando cambia el proyecto.
+!!! result-check "Cómo comprobar el resultado"
+    Elige una afirmación del informe del agente y abre el archivo especificado. ¿Se puede ver en la llamada que la aplicación realmente está utilizando el módulo encontrado? En el repositorio, tanto las implementaciones antiguas como las nuevas pueden existir al mismo tiempo.
 
-| Capa | Cuestiona las respuestas | Ejemplo de servicio de pedido |
-| --- | --- | --- |
-| Cliente del agente | ¿Qué operaciones están disponibles y qué comentarios llegan al agente? | Ejecuta comandos en el directorio de trabajo, informa sobre la salida, errores y códigos de salida, y limita el tiempo y los permisos. |
-| Repositorio | ¿Cómo puedes repetir un control en una sesión nueva? | Registra la versión Python, comando y órdenes de dos tiendas con estados conocidos. |
-| Tarea individual | ¿Cómo puede alguien reanudar una solución inacabada? | El registro registra la revisión, la entrada `passage / A-17`, la esperada “Enviado” y la última comprobación de fallo. |
-| Aceptación independiente y CI | ¿El mismo resultado se mantiene en una copia limpia? | Para un cambio de búsqueda, CI ejecuta las mismas pruebas que el desarrollador y registra por qué falló una verificación. |
+## Cómo averiguar por qué fallaron las pruebas del agente {#agent-harness-levels}
 
-## ¿Ha servido cambiar las instrucciones o la habilidad? {#agent-workflow-eval}
+!!! principle "Principio de ingeniería"
+    El mismo resultado de «las pruebas fallaron» puede significar que las pruebas ni siquiera se ejecutaron. **Identifica el primer paso en el que el resultado observado difiere del resultado esperado.** Esto nos ayuda a determinar qué necesita ser corregido: el entorno, las instrucciones o la propia implementación.
 
-Suponga que agrega la regla “Después de cambiar la búsqueda, consulte el mismo número en dos tiendas” a `AGENTS.md`. El agente corrige el error A-17 en su primer intento. ¿Cómo puede saber si la regla ayudó y si debe mantenerla para otras tareas?
+| Lo que muestra el registro | ¿Dónde comenzar la investigación? |
+| --- | --- |
+| El cliente no ofreció al agente ninguna herramienta para ejecutar el comando. | Herramientas del cliente y permisos disponibles en la sesión actual |
+| El agente eligió el comando correcto, pero el sistema no encontró el programa. | Directorio de trabajo, entorno, versión del programa e instalación de las dependencias |
+| El programa se ejecutó, pero no encontró ninguna prueba. | Ruta del conjunto de pruebas, nombres de las pruebas y configuración de la detección automática |
+| El agente omite los mismos pasos necesarios en cada nueva sesión. | Donde se almacenan las instrucciones, a qué archivos se aplican y si hay conflictos entre ellas. |
+| Una prueba pasa localmente, pero falla en el proceso de control de calidad. | Revisión del código, [estado inicial de los datos de prueba](#agent-test-environments), variables de entorno, orden de ejecución y diferencias entre plataformas. |
 
-Elija algunas tareas pasadas con criterios de aceptación conocidos. En uno, la búsqueda confunde a las tiendas. En otro, pierde un número con los espacios circundantes. En un tercero, el servicio ya funciona y el texto de ayuda necesita una edición. Guarde la revisión inicial, los datos y la asignación para cada uno. Compruebe cada resultado de forma independiente, incluido el texto de ayuda real en la tercera tarea.
+!!! result-check "Cómo comprobar el resultado"
+    Ejecuta tú el mismo comando en el mismo directorio y con los mismos permisos. Si los resultados difieren, compara los argumentos y el entorno de cada ejecución. Si coinciden, guarda un ejemplo mínimo que reproduzca el problema.
 
-Ejecute cada tarea varias veces con el `AGENTS.md` antiguo y el nuevo. Inicie cada intento en una nueva sesión con su propia copia de la revisión inicial. Mantenga el modelo, los permisos, las herramientas y los límites iguales. También puedes comparar dos versiones de una habilidad de esta manera. Si cambia el cliente y el modelo junto con la regla, el resultado se aplica a toda la configuración. Para aislar la regla, repita la comparación con el mismo cliente y modelo.
+## Cómo medir el efecto de modificar las reglas del proyecto o una habilidad del agente {#agent-workflow-eval}
 
-Guarde la comparación como un registro de ejecución Markdown, por ejemplo, `md_protocols/20261210T140000Z-harness-eval-codex.md`. Para cada tarea, registre cuántos intentos pasaron la aceptación del total, con qué frecuencia tuvo que intervenir y el costo de todos los intentos, incluidos los fracasos. Si las correcciones de búsqueda se vuelven más confiables, pero una edición de ayuda ahora desencadena ejecuciones innecesarias, reduzca la redacción de la regla. Repita la comparación en una tarea que no utilizó para ajustarla. [Evaluación de flujos de trabajo de agentes](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+!!! principle "Principio de ingeniería"
+    Una corrección exitosa después de actualizar el archivo `AGENTS.md` podría ser simplemente una coincidencia. **Compara ambas versiones de las instrucciones para las mismas tareas, y juzgue los resultados basándose en un solo criterio.** Varios intentos ayudarán a determinar si los resultados son realmente una coincidencia o no.
 
-Continúe hasta el [Comprobación de búsqueda automatizada](#agent-script-parity), luego [Convierte los scripts del agente en controles reutilizables](#agent-harness-growth). Si su agente necesita un servicio externo, consulte [Los permisos del operador](#agent-tool-identity).
+Supongamos que el equipo introduce una regla que exige a los agentes probar un archivo corrupto después de cambiar el importador. Incluye tres tareas en la comparación. Reproduce el error de importación original, maneje un archivo válido en un código de encoding inusual y edite el texto de ayuda. La tercera tarea revela si la regla activa una comprobación costosa, incluso para cambios que solo sirven como documentación.
+
+Ejecuta cada tarea varias veces con la versión anterior de `AGENTS.md` y con la nueva. En cada intento, abre una sesión sin historial y usa una copia de trabajo independiente de la misma revisión inicial del proyecto. Mantén fijos el modelo, los permisos, las herramientas y los límites. Puedes comparar otros cambios de la misma manera. Si cambias a la vez el cliente y el modelo, el resultado refleja el efecto de la configuración completa. Al [probar otro cliente](#agent-switch-trial), incluye tareas en las que el agente deba detenerse y pedirle una decisión al ingeniero. Para aislar el efecto de una regla, repite la comparación con el mismo cliente y modelo.
+
+Guarda la comparación en formato Markdown, por ejemplo, `md_protocols/20261210T140000Z-harness-eval-codex.md`. Para cada tarea, anota cuántos intentos le tomó al proceso de aceptación completarse, cuántas veces tuvo que intervenir y cuánto tiempo le tomó en total, incluyendo todos los intentos, incluidos los que no tuvieron éxito. Si la importación es más confiable, y el agente ahora pasa más tiempo en ejecuciones innecesarias al editar la referencia, especifica cuándo aplica esta regla. Repite la comparación para las tareas que no logró completar. [Evaluación del proceso de trabajo del agente](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+
+!!! result-check "Cómo comprobar el resultado"
+    Para cada tarea, compara los resultados por los agentes con los archivos `AGENTS.md` antiguos y nuevos. ¿Con qué frecuencia las soluciones pasaron por los procesos de aceptación? ¿Cuántas veces se necesitó intervención humana, y cuánto costaron todos estos intentos? Si los resultados empeoraron, averigua en los registros qué acciones cambiaron como resultado.
+
+Además de los costes relacionados con la invocación del modelo, compara [los costes totales de todo el equipo hasta la etapa de aceptación](#agent-team-effort). Después de eso, se puede [convertir la verificación manual en pruebas automáticas](#agent-script-parity), y [crear herramientas para el proyecto a partir de scripts individuales](#agent-harness-growth). En cuanto a las integraciones, se deben discutir por separado [los permisos necesarios para invocar el servicio](#agent-tool-identity).
+
+## Cómo medir el esfuerzo del equipo desde la asignación de la tarea hasta la aceptación {#agent-team-effort data-edition-fallback="agent-workflow-eval"}
+
+!!! principle "Principio de ingeniería"
+    Supongamos que el agente preparó los cambios en una hora, pero que el tester los devolvió tres veces al desarrollador. **Compara el tiempo total invertido por todos los participantes hasta que llegaron al mismo punto de aceptación.** Así, podrá ver en qué etapa se detuvo el trabajo y dónde reapareció entre los colegas.
+
+Supón que un equipo compara dos formas de mejorar la importación de archivos. En ambos casos, da el trabajo por terminado cuando se pueden importar los archivos acordados, el usuario recibe los mensajes de error pertinentes y la revisión ha concluido. La tabla muestra un ejemplo del esfuerzo en horas de trabajo por persona. Cada fase se contabiliza una sola vez.
+
+| Actividad del equipo | Flujo de trabajo anterior | Con un agente |
+| --- | ---: | ---: |
+| Investigar la tarea y preparar los datos necesarios. | 1 | 1 |
+| Implementación inicial antes de la revisión | 5 | 1 |
+| Revisión, incluyendo revisiones posteriores | 1 | 3 |
+| Pruebas, incluyendo la reejecución manual del proceso | 1 | 2 |
+| Revisado después de la revisión. | 1 | 4 |
+| **Hasta la aceptación del cambio** | **9** | **11** |
+
+En el ejemplo de la tabla, el desarrollador ahorró cuatro horas en la primera implementación. Para las etapas de revisión, pruebas y perfeccionamiento, el equipo dedicó adicionalmente `(3 − 1) + (2 − 1) + (4 − 1) = 6` horas-persona. En total, se necesitaron otras dos horas-persona para completar una tarea. No es posible determinar la razón exacta de esta diferencia en el tiempo invertido en cada par de tareas.
+
+**Cómo comparar series de tareas.** Divide las horas-persona totales invertidas en toda la serie de tareas por el número de tareas completadas. Incluye también cualquier intento que haya tenido que ser abandonado. Por ejemplo, en cinco tareas comparables, el equipo invirtió 40 horas-persona. Cuatro de estas tareas se completaron, mientras que la quinta tarea fue abandonada. Se necesitaron 10 horas-persona para completar una tarea que sí se completó. Si no se completaron ninguna tarea, indica los costes involucrados y la razón del abandono. En este caso, no es posible calcular un promedio.
+
+**Cómo medirse a sí mismo.** Realiza varias tareas similares del mismo tipo y establece los criterios de aceptación de antemano. Para cada tarea, registra el número de devoluciones y las razones de ellas. Por ejemplo, si se encontró un error en la última línea en ambas ocasiones, incluye esos archivos en el proceso de importación antes de someterlos a revisión. Compara los resultados de la siguiente serie de tareas. Asegúrate de que, en ambas series, la cantidad de trabajo y el riesgo de errores sean comparables. Si la segunda serie consiste principalmente en correcciones menores, compara esas correcciones por separado.
+
+**Registra por separado el esfuerzo, el tiempo transcurrido y el coste.** Si dos personas investigan juntas un fallo durante una hora, suman dos horas de trabajo, aunque solo haya pasado una hora. Una hora de pruebas automáticas sin supervisión puede retrasar la publicación sin sumar trabajo humano. Anota cuánto cuestan las llamadas al modelo y los recursos de cómputo. Después de cada publicación, compara cuántas regresiones aparecen y cuánto se tarda en corregirlas durante un mismo periodo, por ejemplo, dos semanas. Si aún no han pasado dos semanas desde que se publicó un cambio, marca la observación como incompleta.
+
+!!! result-check "Cómo comprobar el resultado"
+    Supongamos que el nuevo proceso de verificación automática ya se ha implementado. Este proceso redujo el número de horas necesarias para realizar las correcciones, de cuatro horas-persona a solo una hora-persona. El resto de las filas de la tabla permanecen sin cambios. Por lo tanto, ahora se han invertido 8 horas-persona en este proceso, en comparación con las 9 horas-persona originales. Para evaluar la eficiencia económica de este proceso de verificación, es necesario considerar el tiempo invertido en su creación y mantenimiento.

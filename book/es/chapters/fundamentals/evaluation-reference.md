@@ -1,15 +1,20 @@
-# Evaluación de respuestas en detalle {#eval-statistics}
+# Cómo medir la calidad de las respuestas en detalle {#eval-statistics}
 
-Utilice esta referencia para cuantificar la incertidumbre en una comparación, seleccionar una métrica de generación de código o decidir qué respuestas necesitan revisión humana. En el [ejemplo trabajado](#eval-paired-holdout), la nueva versión fijó 15 respuestas y rompió cinco en los mismos 100 registros. La ganancia promedio fue de diez puntos porcentuales.
+Utiliza esta sección para evaluar la fiabilidad de la comparación de prompts, elegir una métrica para la generación de códigos o decidir qué respuestas requieren revisión humana. En el [ejemplo con 100 incidencias](#eval-paired-holdout), el nuevo prompt corrigió 15 respuestas y introdujo 5 errores. La ganancia neta fue de 10 puntos porcentuales.
 
-**¿Qué tan estable es esa estimación?** En un bootstrap pareado, dibuje una muestra del mismo tamaño que el conjunto de prueba, con reemplazo. Mantenga los resultados de ambas versiones juntos para cada registro seleccionado. Esto preserva qué errores específicos corrigió la nueva versión. El siguiente código reproduce un intervalo de percentil 95% aproximado para la tabla de ejemplo.
+**¿Qué tan estable es esa estimación?** Supongamos que probaste los nuevos y los antiguos prompts en los mismos 100 incidencias de clientes. Cada incidencia proporciona un par de resultados. ¿El modelo respondió correctamente con el prompt antiguo? ¿Respondió correctamente con el nuevo prompt?
 
-**Antes de empezar.** Mira el [100 casos emparejados](#eval-paired-holdout). Las dos versiones acordaron la corrección en 80 casos, por lo que esos pares contribuyen con cero a la diferencia. Guarde el código como `bootstrap.py` y ejecute `python3 bootstrap.py`. Los datos están incluidos. La biblioteca estándar Python 3.12 es suficiente.
+En el bootstrap pareado, elige una incidencia al azar, anota los resultados de ambos modelos para esa incidencia y devuélvela al conjunto antes de volver a elegir. Haz 100 extracciones. Una incidencia puede aparecer varias veces y otras pueden no aparecer. Calcula la diferencia de exactitud en esa muestra. El código siguiente repite el procedimiento 10 000 veces y estima un intervalo de confianza del 95 % a partir de los percentiles de las diferencias obtenidas.
+
+!!! analogy "Analogía cotidiana"
+    Imagina una caja con 100 cartas. Cada carta muestra dos puntuaciones para la misma obra, una según el sistema de puntuación antiguo y otra según el nuevo sistema. Saquen una carta, anoten ambas puntuaciones y vuelvan a colocarla en su lugar. Repitan este proceso hasta que hayan realizado 100 sacadas. Algunas cartas aparecerán varias veces, mientras que otras no aparecerán en absoluto. Las dos puntuaciones siempre permanecen juntas.
+
+**Para esta práctica**, utiliza la [tabla de comparación que contiene dos prompts, cada uno con 100 solicitudes](#eval-paired-holdout). En 70 solicitudes, ambos prompts dieron respuestas correctas. En otras 10 solicitudes, ambos prompts cometieron errores. Estas 80 solicitudes no contribuyeron en nada a la diferencia de resultados. En las 20 solicitudes restantes, el nuevo prompt corrigió 15 errores y añadió 5 respuestas correctas. Guarda el código como `bootstrap.py`, y ejecuta `python3 bootstrap.py`. Todos los datos ya están incluidos en el código; se utiliza la biblioteca estándar de Python 3.12.
 
 ```python
 from random import Random
 
-# Aporte de cada caso al cambio de exactitud. Corregir un error suma 1 e introducirlo resta 1.
+# Contribución de una incidencia a la diferencia de exactitud sobre 100 incidencias, en puntos porcentuales.
 changes = [0] * 80 + [1] * 15 + [-1] * 5
 rng = Random(42)
 gains_pp = []
@@ -17,107 +22,125 @@ for _ in range(10_000):
     sample = rng.choices(changes, k=len(changes))
     gains_pp.append(100 * sum(sample) / len(sample))
 gains_pp.sort()
-print(gains_pp[249], gains_pp[9749])  # De 2.0 a 19.0 puntos porcentuales
+print(gains_pp[249], gains_pp[9749])  # 2.0 19.0 puntos porcentuales
 ```
 
-El intervalo de +2 a +19 puntos porcentuales describe la incertidumbre para muestras similares, suponiendo que los registros son independientes. Si una incidencia produce varias observaciones, vuelve a muestrear incidencias enteras. Para otro público hay que repetir la comprobación. Las ocho generaciones del [experimento sobre el orden de los bloques](#2) proceden de un único par de registros de control. Variar la semilla mide la variabilidad con la misma entrada sin aumentar el número de entradas independientes. [Comparación estadística en PLN](https://aclanthology.org/P18-1128/)
+Cada número en `gains_pp` representa el cambio en la proporción de respuestas correctas obtenidas en cada muestreo repetido. Después de ordenar los datos de izquierda a derecha, los cambios más pequeños aparecen en el lado izquierdo, mientras que los cambios más grandes aparecen en el lado derecho. Para obtener el 95 % central de los resultados, necesitamos encontrar los límites en el 2.5 % y 97.5 %.
 
-## Rúbricas para un modelo que actúa como juez {#53-eval-rubrics}
+Con 10 000 valores, las posiciones son `10,000 × 0.025 = 250` y `10,000 × 0.975 = 9,750`. Tomamos los valores que ocupan las posiciones 250 y 9 750 tras ordenar la lista. En Python los índices empiezan en cero, así que usamos `249` y `9749`.
 
-Un operador pregunta por el estado de A-17 en Passage. Dele al juez la pregunta, la respuesta y el registro de esa tienda y número de pedido en el momento de la solicitud. Marcar un registro que falta explícitamente. En este ejemplo, una respuesta debe dar un estado. Puede omitir el número y almacenar, pero cualquier identificador que proporcione debe coincidir con la solicitud.
+El intervalo de +2 a +19 puntos porcentuales refleja la incertidumbre de la mejora estimada con esta muestra. El cálculo supone que las solicitudes son independientes. Si varios mensajes pertenecen a una misma incidencia, toma la incidencia completa con todos sus mensajes como unidad de muestreo. Si cambia el público, vuelve a evaluar el sistema. En el [experimento sobre el orden de los bloques](#2) obtuvimos ocho respuestas a partir de dos descripciones de fotos. Cambiar la semilla permite observar la variación de las respuestas para una entrada conocida. El número de entradas independientes sigue siendo el mismo. [Comparación estadística en procesamiento del lenguaje natural (NLP)](https://aclanthology.org/P18-1128/)
+
+## Rúbricas para automatizar la evaluación con un modelo como juez {#53-eval-rubrics data-toc-label="Rúbricas para evaluar con un LLM"}
+
+Supongamos que el operador está solicitando información sobre el estado del pedido A-17 en la tienda Passage. Comunica la pregunta a los modelos, junto con la respuesta verificada y una descripción del pedido en el momento de la solicitud. Si no hay información disponible, indica claramente ese hecho. En esta tarea, **toda la respuesta** es aceptable. La respuesta debe indicar el estado del pedido. El número del pedido y la tienda pueden omitirse, pero si se especifican, deben coincidir con la información solicitada en la solicitud. Para obtener detalles adicionales (como la fecha de entrega), también se requieren datos para su verificación.
 
 ```
-Comprueba las condiciones en orden y aplica la primera que se cumpla.
-1. reject si falta el estado o si se menciona explícitamente otro pedido u otra tienda.
-2. human_review si las pruebas del pedido y de la tienda indicados no bastan
-   para verificar el estado en el momento de la solicitud.
-3. reject si el estado contradice el estado confirmado del pedido.
-4. accept si el estado coincide con el estado confirmado del pedido.
+Aplica las condiciones en orden y elige la primera decisión que corresponda.
+1. reject - falta el estado o la respuesta menciona otro pedido u otra tienda.
+2. reject - alguna afirmación sobre el pedido contradice los datos de referencia.
+3. human_review - no hay contradicciones, pero los datos no permiten confirmar
+   el estado al recibir la consulta o alguna otra afirmación sobre el pedido.
+4. accept - se confirman el estado y todas las demás afirmaciones sobre el pedido.
 
-Justifica la decisión. Puntúa de 1 a 5 los aspectos que puedas verificar.
-Si no se puede comprobar la exactitud, usa null para accuracy.
+Explica la decisión. Puntúa cada aspecto de la respuesta del 1 al 5.
+Si detectas un error inequívoco, tenlo en cuenta en la puntuación de exactitud.
+Si no detectas errores pero no puedes verificar la exactitud, asigna null a accuracy.
 
-1. EXACTITUD. ¿Son correctas todas las afirmaciones?
+1. EXACTITUD: ¿Son ciertas todas las afirmaciones?
    5 = todos los datos son correctos
    3 = imprecisiones menores
    1 = errores de hecho graves
 
-2. EXHAUSTIVIDAD. ¿La respuesta cubre todos los aspectos de la pregunta?
+2. EXHAUSTIVIDAD: ¿Cubre la respuesta todos los aspectos de la pregunta?
    5 = respuesta completa
-   3 = incluye lo esencial, pero omite detalles
+   3 = aborda lo esencial pero faltan detalles
    1 = incompleta o fuera de tema
 
-3. FORMATO. ¿La respuesta respeta el formato solicitado?
+3. FORMATO: ¿Se ajusta la respuesta al formato solicitado?
    5 = coincidencia exacta
    3 = pequeñas desviaciones
-   1 = incumple los requisitos de formato
+   1 = formato incorrecto
 
-Devuelve un objeto JSON con decision, reason, accuracy, completeness y format.
+Devuelve un objeto JSON con los campos decision, reason, accuracy, completeness y format.
 ```
 
-El registro del pedido A-17 en la tienda Passage indica “Enviado”, pero la respuesta dice “Listo para recoger”. Aunque las puntuaciones de 1, 5 y 5 den una media de 3,67, la decisión es `reject`. Las puntuaciones de exhaustividad y formato sirven para elegir entre las respuestas aceptables.
+Supón que en Passage el pedido A-17 figura como «Enviado», pero el modelo dice «Listo para recoger». Aunque la respuesta obtenga 1 en exactitud, 5 en exhaustividad y 5 en formato, con una media de 3,67, el veredicto es `reject`. La exhaustividad y el formato sirven para elegir entre las respuestas que ya cumplen los requisitos obligatorios.
 
-```{.text .ascii-diagram role="img" aria-label="Rechaza la respuesta si falta el estado o si el pedido o la tienda no coinciden. Si faltan pruebas, pide una revisión humana. Con pruebas suficientes, acepta solo un estado coincidente."}
+```{.text .ascii-diagram role="img" aria-label="Si falta el estado del pedido, se cita otra tienda u otro pedido o algún dato contradice los registros, rechaza la respuesta. Si no hay contradicciones pero faltan pruebas, pide una revisión humana. Acepta la respuesta cuando todo esté confirmado."}
 ¿La respuesta indica un estado?
   +-- no ----------------------------------> reject
   v sí
 ¿Menciona otro pedido u otra tienda?
-  +-- sí  ---------------------------------> reject
+  +-- sí ----------------------------------> reject
   v no
-¿Se puede verificar el estado en el momento de la consulta?
+¿Alguna afirmación contradice los datos del pedido?
+  +-- sí ----------------------------------> reject
+  v no
+¿Se ha verificado todo lo que se dice del pedido?
   +-- no ----------------------------------> human_review
-  v sí
-¿Coincide el estado con el registro?
-  +-- no ----------------------------------> reject
   v sí
 accept
 ```
 
-**Si falta el registro**, compare tres respuestas a la misma pregunta. “I’ll check later” obtiene `reject` por omitir el estado. “A-71 Enviado” obtiene `reject` por nombrar otro orden. “A-17 Enviado” obtiene `human_review` y `accuracy: null` porque el estado aún no se puede verificar.
+**Si el modelo que evalúa la respuesta no puede consultar el pedido, ¿qué errores puede detectar de todos modos?** Compara tres respuestas a «¿En qué estado está el pedido A-17 de Passage?». «Lo comprobaré más tarde» recibe `reject` porque falta el estado. «Se ha enviado A-71» también recibe `reject` porque el número es otro. Para «Se ha enviado A-17» corresponde `human_review` con `accuracy: null`. El número coincide, pero todavía no se puede verificar el envío.
 
-Verifique el acuerdo sobre los ejemplos anotados de forma independiente por dos personas, especialmente cerca del umbral de decisión.
+**¿Qué pasa si el modelo promete una fecha de entrega?** Supón que responde «El pedido A-17 se ha enviado y se entregará hoy». El registro confirma el envío. Si no consta la fecha de entrega, el evaluador elige `human_review`. Si el transportista confirma que la entrega se aplaza hasta mañana, elige `reject`. Para emitir `accept` debe haber pruebas de ambas afirmaciones.
 
-## Cómo elegir una métrica de evaluación {#53-eval-metrics}
+!!! analogy "Analogía cotidiana"
+    El mensajero verifica la dirección. El paquete está dirigido al número 8, pero la etiqueta indica que el número de la casa es 6. Incluso si el empaquetado es perfecto, eso no ayuda a pasar la inspección. Y si el número en la etiqueta está borroso debido a la lluvia, entonces es necesario confirmar la dirección. En el primer caso, la discrepancia ya ha sido identificada. En el segundo caso, todavía no hay datos disponibles para resolver el problema.
 
-| Tarea | Métrica | Qué mide |
+Pídele a dos personas que evalúen de forma independiente las mismas respuestas, utilizando las reglas establecidas para el modelo de juez. Primero, analiza los casos en los que las personas eligieron soluciones diferentes. Luego, compara las soluciones del modelo de juez con las evaluaciones realizadas por las personas, especialmente en aquellas situaciones en las que es difícil decidir si se debe desviarse de la respuesta estándar o si se debe realizar una verificación manual.
+
+## Cómo elegir una métrica para evaluar las respuestas {#53-eval-metrics data-toc-label="Métricas de calidad de las respuestas"}
+
+| Tarea | Métrica | Lo que mide |
 | --- | --- | --- |
-| Clasificación | Exactitud, precisión, exhaustividad y F1 | Proporción de etiquetas correctas, proporción de predicciones positivas acertadas, proporción de positivos reales detectados y media armónica de precisión y exhaustividad. [Ejemplo con 100 reseñas](#48-safety-filter-content-moderation) |
-| Extracción | Coincidencia exacta, token F1 | Acuerdo exacto o solapamiento de token con una referencia |
-| Resumen | ROUGE-L, BERTScore | ROUGE-L utiliza la subsecuencia común más larga. BERTScore compara las representaciones de token contextuales. |
-| Generación de código | pase .k | Probabilidad estimada de que al menos una de las k soluciones pase todas sus pruebas |
-| Preguntas abiertas | LLM-as-a-juez con una rúbrica | Evaluación de un modelo contra los criterios establecidos |
-| Evaluación de expertos | Evaluación humana | Calificaciones de la gente usando instrucciones acordadas |
+| Clasificación | Exactitud, precisión, exhaustividad y F1 | La exactitud mide la proporción de aciertos. La precisión indica qué proporción de las predicciones positivas era correcta. La exhaustividad indica qué proporción de los casos positivos se detectó. F1 es la media armónica de precisión y exhaustividad. [Cálculo con 100 reseñas](#48-safety-filter-content-moderation) |
+| Extracción de datos | Coincidencia exacta y nivel de token en F1 | La verificación de coincidencia exacta determina si todo el texto extraído coincide con el estándar de referencia. El valor F1, para los tokens, indica cuántos tokens coinciden y cuántos son incorrectos o faltan. |
+| Resumen | ROUGE-L, BERTScore | ROUGE-L utiliza las subsecuencias más comunes. BERTScore compara las representaciones contextuales de los tokens. |
+| Generación de código | pass@k | Estimar la probabilidad de que al menos una de las k soluciones al problema pase todos sus testes. |
+| Preguntas abiertas | El LLM juzga utilizando una rúbrica. | Un modelo evalúa la respuesta según los criterios especificados. |
+| Revisión por un experto | Evaluación humana | Los revisores siguen las directrices acordadas. |
 
-Supongamos que se generaran cinco soluciones para una tarea. Dos pasaron todas las pruebas y tres fallaron. Hay diez posibles pares de soluciones distintas, y solo tres contienen dos fallas. La estimación de paso +2 es `1 − 3/10 = 0.7`. En general, con n intentos, c éxitos, y n ≥ k, usar `1 − C(n−c, k)/C(n, k)`, tratar el numerador como cero cuando n−c < k. Promedio de las estimaciones a través de las tareas. [Métrica HumanEval](https://arxiv.org/abs/2107.03374)
+**F1 para una clase.** En el apartado 48, el filtro detectó 8 infracciones (TP), bloqueó 4 reseñas legítimas (FP) y dejó pasar 2 infracciones (FN). Para la clase «infracción», la precisión es `8/12` y la exhaustividad, `8/10`. Puedes calcular su media armónica directamente a partir de la matriz de confusión.
 
-Utilice la revisión humana donde un error es costoso, la respuesta de referencia se disputa o un control automatizado cubre solo una parte de la tarea. Un validador a menudo es suficiente para el formato. Para el tono o fundamentación en fuentes en una fuente, decida de antemano qué casos revisará la gente y qué rúbrica utilizará.
+`F1 = 2 × TP / (2 × TP + FP + FN) = 16 / (16 + 4 + 2) ≈ 72.7%`.
 
-Mantenga el [prompt revisión](#58-prompt-versioning){.term-link} con los resultados de la evaluación para que pueda volver a la redacción exacta que probó.
+Tanto los bloqueos injustificados como las infracciones que pasan inadvertidas aumentan el denominador de F1. Si las consecuencias de ambos errores son muy distintas en tu aplicación, examina también cada tipo de error por separado antes de elegir un modelo.
+
+Supongamos que el modelo ha generado cinco soluciones para un problema. Dos de estas soluciones pasaron todas las pruebas, mientras que tres de ellas contenían errores en sus cálculos. Si elegimos dos soluciones diferentes de entre estas diez parejas, entonces solo hay tres parejas que consisten en dos soluciones no exitosas. La puntuación para pass@2 es igual a `1 − 3/10 = 0.7`. En general, para n soluciones y c éxitos, la puntuación se calcula como `1 − C(n−c, k)/C(n, k)`, donde el numerador se considera cero cuando n−c < k. Para un conjunto de problemas, las puntuaciones se promedian sobre cada problema. [Metrica HumanEval](https://arxiv.org/abs/2107.03374)
+
+Involucra a las personas en situaciones donde el coste de cometer errores es alto, donde los estándares son subjetivos, o donde la verificación automática solo cubre una parte de los resultados. Para verificar el formato, a menudo es suficiente utilizar un validador. En cuanto al tono de la respuesta y a la referencia a las fuentes, se debe determinar de antemano qué casos necesitan ser verificados manualmente y en qué categorías se encuentran.
+
+Guarda [la versión en formato prompt](#58-prompt-versioning){.term-link} junto con los resultados de la evaluación, de modo que podamos volver a la formulación verificada en cualquier momento.
 
 ---
 
-## Calibración de la confianza y derivación a una persona {#calibration-abstention}
+## Cómo comprobar la calibración del clasificador y decidir cuándo pedir ayuda a una persona {#calibration-abstention}
 
-Un clasificador devuelve `{"label":"allow","confidence":0.95}` y el esquema lo acepta. ¿Qué significa 0.95? Antes de interpretar la puntuación como la probabilidad de una decisión correcta, compare puntuaciones similares con precisión observada en datos etiquetados separados. Esto prueba **calibración**. Una puntuación también se puede derivar de la etiqueta logprobs. [Probabilidad del siguiente token](#20-token-probability-log-probability) describe la continuación del texto. Su relación con la corrección de la decisión debe medirse empíricamente.
+Supongamos que un clasificador devuelve `{"label":"allow","confidence":0.95}`. El campo pasa la validación del esquema. ¿Qué significa 0.95? Antes de tratarlo como la probabilidad de una decisión correcta, compara las puntuaciones en ese rango con la fracción de decisiones correctas en un conjunto de datos etiquetado por separado. Esto comprueba **calibración**. También puede obtener una puntuación de la logprobs de las etiquetas. [Probabilidad de Next-Token](#20-token-probability-log-probability) te dice qué tan probable es una continuación. Para ver qué tan bien predice la puntuación la corrección, se necesita evidencia empírica.
 
-Aquí hay un conjunto de sintonización ilustrativo de 100 incidencias. Cada fila agrupa los casos para los que el modelo dio la puntuación indicada.
+Imagina que clasificas 100 solicitudes. La tabla las agrupa según el valor de `confidence` que devuelve el modelo. A partir de estos resultados de ejemplo, vamos a elegir el umbral de confianza a partir del cual la aplicación aceptará una respuesta automáticamente.
 
-| Puntuación | Incidencias | Etiquetas correctas | La fracción observada es correcta |
+| Puntuación | Solicitudes | Etiquetas correctas | Exactitud observada |
 | ---: | ---: | ---: | ---: |
-| 0.60 | 30 | 18 | 60% |
-| 0.85 | 40 | 32 | 80% |
-| 0.95 | 30 | 28 | 93.3% |
+| 0.60 | 30 | 18 | 60 % |
+| 0.85 | 40 | 32 | 80 % |
+| 0.95 | 30 | 28 | 93.3 % |
 
-Una política simple acepta una etiqueta automáticamente en o por encima de un umbral y envía el resto para revisión humana (*abstención*). **Cobertura** es la fracción de todos los casos decididos automáticamente. **Riesgo entre los casos aceptados** es la tasa de error dentro de esas decisiones automáticas.
+La aplicación asigna automáticamente una etiqueta si la puntuación alcanza el umbral establecido. Por debajo de ese umbral, la decisión se deja en manos del revisor humano (*abstencion*). **Cobertura** es la proporción de todas las solicitudes que son manejadas de forma automática. **Riesgo**, por otro lado, es la proporción de esas decisiones automáticas que son incorrectas.
 
-| Umbral | Cobertura | Errores entre los casos aceptados | Enviado para revisión |
+Para ver de dónde proviene la primera fila de la siguiente tabla, establece el umbral en 0.85. Ahora ambos grupos califican para decisiones automáticas. El grupo con una puntuación de 0.85 tiene `40 − 32 = 8` errores. El grupo con una puntuación de 0.95 tiene `30 − 28 = 2` errores. El sistema maneja 70 de los 100 pedidos de forma automática. Para estimar el riesgo, divide el número de errores por esos 70 decisiones automáticas.
+
+| Umbral | Cobertura | Errores entre los casos aceptados | Se envió para su revisión. |
 | ---: | ---: | ---: | ---: |
-| 0.85 | 70/100 = 70% | 10/70 ≈ 14.3% | 30 |
-| 0.95 | 30/100 = 30% | 2/30 ≈ 6.7% | 70 |
+| 0.85 | 70/100 = 70 % | 10/70 ≈ 14.3 % | 30 |
+| 0.95 | 30/100 = 30 % | 2/30 ≈ 6.7 % | 70 |
 
-Si una aprobación false es especialmente costosa, cuéntela por separado entre las aprobaciones automáticas. Elija el umbral basado en el riesgo aceptable y la capacidad de revisión humana. Arréglalo y confirma el resultado en una prueba de retención. Las tarifas en grupos pequeños son ruidosas. Vuelva a verificar la calibración cuando cambie el modelo o la audiencia. [Calibración de probabilidad](https://proceedings.mlr.press/v70/guo17a.html), [Predicción selectiva bajo cambio de dominio](https://aclanthology.org/2020.acl-main.503/)
+Si autorizar una solicitud por error resulta especialmente costoso, mide qué proporción de las solicitudes aprobadas automáticamente debía haberse rechazado. Elige un umbral en función del riesgo tolerable y del volumen que pueda revisar una persona. Fíjalo y comprueba el resultado con datos que hayas reservado para la prueba final. En una muestra de 20 solicitudes, un solo error cambia la tasa en 5 puntos porcentuales. Si cambias de modelo o de público, vuelve a medir la calibración. [Calibración de probabilidades](https://proceedings.mlr.press/v70/guo17a.html) y [respuesta selectiva al cambiar de dominio](https://aclanthology.org/2020.acl-main.503/).
 
 !!! analogy "Analogía cotidiana"
-    **Decidir cuándo pintar una valla.** Un pronóstico da una probabilidad 90% de tiempo seco. Para juzgar ese número, pregunte cuántos de cada cien días comparables realmente se quedaron secos. Pintar solo en los días con las previsiones más seguras pospone más trabajo. La fracción de días que tomas un pincel se parece a la cobertura. La fracción de esos trabajos de pintura arruinados por la lluvia se asemeja al riesgo.
+    **Elegir cuándo pintar el cerco.** La previsión indica que hay un 90 % de probabilidad de que haga buen tiempo. Para saber qué valor tiene esa predicción, observa los 100 días con la misma previsión. ¿Cuántos días realmente tuvieron clima seco? Si solo pintas cuando la probabilidad de que haga buen tiempo sea muy alta, posponerás el trabajo con más frecuencia. La fracción de días en los que puedes seguir adelante corresponde a la «cobertura». La fracción de esos días en los que la lluvia arruina tu trabajo corresponde al «riesgo».
 
 ---

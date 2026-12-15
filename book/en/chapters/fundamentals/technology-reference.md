@@ -1,106 +1,108 @@
-# Reference: document retrieval and protocols {#technology-reference}
+# Reference guide to document retrieval and protocols {#technology-reference}
 
-If an answer disagrees with a document, start by [checking the citation](#rag-evidence). This reference supports the next two decisions: how to configure retrieval, and how to connect observability or an external service.
+When an answer contradicts a document, start by [checking the citation](#rag-evidence). This section covers what comes next, from tuning retrieval to adding monitoring and connecting external services.
 
 ## 41a. Embedding models and vector databases {#41a-embedding-models-vector-db data-toc-label="41a. Embedding models and vector databases"}
 
-[RAG](#40-rag-retrieval-augmented-generation) can use lexical search, vector search, or both. For retrieval with dense [vectors](#6-embedding), choose how to encode documents and queries, where to store the vectors, and how to measure similarity.
+In [RAG](#40-rag-retrieval-augmented-generation), you can search for documents based on keywords, vectors, or by combining both methods. For dense [vectors](#6-embedding), you need to decide how to encode the documents and queries, where to store the vectors, and which metric should be used for comparing them.
 
-### Embedding models {#41a-embedding-models}
+### How embedding models represent queries and documents for search {#41a-embedding-models}
 
-A retrieval embedding model learns to place related queries and passages near one another in vector space. Many systems use a separate model for this step.
+The search embedding model teaches how to place similar queries and fragments together in a vector space. To do this, a separate model is often used.
 
-The dimensions below come from model cards checked on December 10, 2026. Vectors with the same number of coordinates can still belong to incompatible spaces. When changing models, check that the query and document encoders are compatible and measure Recall@k on queries with known relevant passages.
+Having the same number of coordinates doesn’t mean that the requests and documents are encoded in compatible spaces. Imagine that the new encoder simply swapped the positions of the two axes. The same text now has the vector `(0, 1)` instead of `(1, 0)`. If this text is presented as a request, and the new vector is compared with the old vector of the document, the angle between them will be 90 degrees. The cosine similarity will be equal to zero.
 
-| Model | Dimensions | Details |
+When changing the embedding model, make sure to check the compatibility of the request and document encoders. Also, measure the Recall@k for requests with known relevant fragments. The sizes are taken from the model cards dated December 10, 2026.
+
+| Model | Dimensions | Description |
 | --- | ---: | --- |
-| `text-embedding-3-small` / `text-embedding-3-large` | 1,536 / 3,072 by default | The API supports shorter embeddings for these models. [OpenAI documentation](https://developers.openai.com/api/docs/guides/embeddings) |
-| `voyage-3` | 1,024 | Multilingual retrieval. [Voyage AI documentation](https://docs.voyageai.com/docs/embeddings) |
-| `BAAI/bge-m3` | 1,024 | Also supports retrieval representations other than its dense vector. [BGE-M3 model card](https://huggingface.co/BAAI/bge-m3) |
-| `intfloat/e5-mistral-7b-instruct` | 4,096 | Format the search query with an instruction describing the task. [E5-Mistral model card](https://huggingface.co/intfloat/e5-mistral-7b-instruct) |
-| `embed-multilingual-v3.0` | 1,024 | The `light` variant of the same generation has 384 dimensions. [Cohere reference](https://docs.cohere.com/docs/cohere-embed) |
+| `text-embedding-3-small` / `text-embedding-3-large` | 1536 / 3072 by default | For these API models, dimensionality reduction is supported. [OpenAI documentation](https://developers.openai.com/api/docs/guides/embeddings) |
+| `voyage-3` | 1024 | Multilingual search. [Description of Voyage AI](https://docs.voyageai.com/docs/embeddings) |
+| `BAAI/bge-m3` | 1024 | In addition to the dense vector, the model also supports other representations for searching. [BGE-M3 Card](https://huggingface.co/BAAI/bge-m3) |
+| `intfloat/e5-mistral-7b-instruct` | 4096 | The search query should be formatted with instructions for the task. [E5-Mistral Card](https://huggingface.co/intfloat/e5-mistral-7b-instruct) |
+| `embed-multilingual-v3.0` | 1024 | In the `light` variant of the same generation, the size is 384. [Cohere Manual](https://docs.cohere.com/docs/cohere-embed) |
 
-**Similarity metrics**
+**Similarity metrics:**
 
-- **Cosine similarity** is the cosine of the angle between two nonzero vectors and lies in [−1, 1]. The unit vectors (1, 0) and (−1, 0) have similarity −1. Normalizing length leaves direction unchanged.
-- **Dot product** takes both direction and length into account. For unit vectors it equals cosine similarity. Check whether your search service reports raw similarity, distance, or a transformed score.
-- **Euclidean distance** is the ordinary distance between points. Smaller values mean closer points.
+- **Cosine similarity** is equal to the cosine of the angle between the non-zero vectors. It lies within the range of [−1, 1]. The unit vectors (1, 0) and (−1, 0) yield a value of −1. Normalizing the length does not change the direction of the vector.
+- The **dot product** takes into account both the direction and the length of the vectors. For two unit vectors, it is equivalent to cosine similarity. Clarify whether the search service returns the original similarity, the distance, or the transformed score.
+- **Euclidean Distance** - This is a standard measure of the distance between points. The smaller the value, the closer the two points are.
 
-**In practice.** When comparing embedding models, measure how often the required passage appears in the top k results for your queries. If retrieval finds it but the prompt omits it, check the subsequent [passage selection](#rag-evidence).
+**In practice.** When choosing an embedding model, check how often the desired fragment appears among the first k results of your queries. If it is found, but not present in the prompt, then check the subsequent [fragment selection](#rag-evidence).
 
 ### Vector databases {#41a-vector-db}
 
-Vector search finds nearest neighbors, for example the ten passages whose vectors are closest to a question vector. You can use an index library, a dedicated store, or an extension to an existing database. PostgreSQL with pgvector supports both similarity search and field equality checks.
+In the process of finding the nearest neighbors, the system compares vectors. For example, it can find ten fragments whose vectors are closest to the vector representing the “question”. This can be achieved by using index libraries, separate storage mechanisms, or by extending existing databases. For instance, PostgreSQL, with pgvector, supports both nearest-neighbor search and normal equality conditions for field comparisons.
 
-| Store or library | Type | Characteristics |
+| Store or library | Type | Features |
 | --- | --- | --- |
-| FAISS | Vector index library | Save and load CPU indexes with `write_index` and `read_index`. Move GPU indexes to the CPU before writing them. The application supplies server access and transactions. [FAISS documentation](https://github.com/facebookresearch/faiss/wiki/Index-IO%2C-cloning-and-hyper-parameter-tuning) |
-| Chroma | Embeddable database | A straightforward option for prototypes and small projects |
-| Pinecone | Cloud service | Managed service that handles administration and scaling |
-| Qdrant | Open-source server | Implemented in Rust, with filtering and an emphasis on performance |
-| Weaviate | Open-source server | Embedding model integrations and hybrid search |
-| pgvector | PostgreSQL extension | Can use your existing PostgreSQL database |
+| FAISS | Vector indexing library | The CPU index can be written to and read from using `write_index` and `read_index`. The GPU index is transferred to the CPU before being written to the storage device. Server access and transactions are handled by the application itself. [FAISS documentation](https://github.com/facebookresearch/faiss/wiki/Index-IO%2C-cloning-and-hyper-parameter-tuning) |
+| Chroma | Embeddable | It’s simple and suitable for prototypes and small projects. |
+| Pinecone | Cloud service | Managed, scalable, no need for administration |
+| Qdrant | Open-source server | Rust, high performance, filtering |
+| Weaviate | Open-source server | Built-in embedding models and hybrid search |
+| pgvector | PostgreSQL extension | If you already use PostgreSQL, there’s no need for a separate database. |
 
-**Example of [RAG](#40-rag-retrieval-augmented-generation) with dense vectors.** Split documents into [chunks](#41-chunking), encode them, and index the vectors. Encode the query in a compatible space, retrieve nearby chunks, and select context for the model.
+**Example [RAG](#40-rag-retrieval-augmented-generation) with dense vectors.** Documents are divided into [sections](#41-chunking). Their vectors are calculated, and an index is constructed. Questions are encoded in a compatible format. The nearest sections are found, and the context is selected for modeling purposes.
 
 ---
 
 ## 41b. Reranking and hybrid search {#41b-reranking}
 
-If irrelevant passages rank highly or retrieval misses product codes, compare two changes: reranking the retrieved candidates and adding keyword search.
+If unnecessary fragments end up in the top positions, or if the search misses certain items, it’s worth comparing two changes: re-ranking the items and adding a word-based search function.
 
 ### Reranking {#41b-reranking-detail}
 
-After initial retrieval, a **reranker** scores the candidate passages again in the context of the query.
+After the initial search for **reranker**, it re-evaluates the found fragments, taking into account the query.
 
-- A **bi-encoder** computes query and document vectors separately. Document vectors can be prepared during indexing.
-- A **cross-encoder** processes the query together with each candidate. This can improve ranking but costs an extra computation per pair.
+- **Bi-encoder** calculates the vectors for the request and the document separately. The vectors for the documents can be prepared during indexing.
+- The **Cross-encoder** processes the request together with each candidate. This kind of matching can improve the order in which results are returned. However, it requires additional calculations for each pair of candidates.
 
 !!! analogy "Everyday analogy"
-    A first assistant quickly selects 20 articles from the catalog by topic. An expert then reads those 20 with your actual question in mind and chooses the five best matches. The assistant resembles a bi-encoder retriever and the expert a cross-encoder reranker.
+    The Bi-encoder is a tool that quickly scans the catalog and selects 20 articles that are “related in theme”. It doesn’t go into detail when making these selections. The Cross-Encoder/Re-Ranker is an expert who carefully reads each of these 20 articles and selects 5 that are truly suitable for inclusion in the final list.
 
-**Examples of rerankers** include Cohere Rerank, BGE Reranker, Jina Reranker, and Voyage Rerank.
+**Popular reranker models include:** Cohere Rerank, BGE Reranker, Jina Reranker, and Voyage Rerank.
 
-For example, a reranker might choose five passages from 50 candidates. It cannot recover a relevant passage missing from the original 50. Measure top-result quality and added latency on real queries.
+For example, out of the 50 fragments that are found by reranker, it selects 5 fragments as the answer. If the desired fragment isn’t among the 50 fragments found, then reordering them won’t bring it back into the list. Compare the quality of the first positions and the additional delay caused by this process for working requests.
 
 ### Hybrid search {#41b-hybrid-search}
 
-Hybrid search combines vector and lexical results. For example, BM25 ranks documents by matching terms, taking into account term frequencies and document length. Exact field equality is a separate check.
+Hybrid search combines the results of vector-based and lexical searches. For example, BM25 ranks documents based on the similarity of terms, taking into account both the frequency of those terms and the length of the document. Exact matches of fields are checked separately.
 
-| Search method | Strengths | Limitations |
+| Search type | Works well for | Struggles with |
 | --- | --- | --- |
-| **Semantic (embedding)** | Synonyms, paraphrases, and similar meanings | Can miss exact matches, rare terms, and document numbers |
-| **Lexical (BM25)** | Matching rare terms, names, and codes in the index | Can miss paraphrases. The analyzer determines how codes split into terms |
-| **Hybrid** | Combines rankings based on words and meaning | Requires a ranking combination rule. Measure the benefit on real requests. |
+| **Semantic (embedding)** | Synonyms, paraphrases, “find something similar in meaning” | Exact matches, rare terms, document numbers |
+| **Lexical (BM25)** | Search for rare words, names, and symbols from the index. | It may ignore paraphrasing. The division of the code into parts depends on the analyzer used. |
+| **Hybrid** | It combines lists obtained based on words and their meanings. | It requires alignment of ranks. The checks are performed based on operational requests. |
 
-**Example.** Find product `ZX-81` in a catalog that also contains `ZX-18`. For an exact lookup, normalize both codes the same way and compare the entire field. In full-text search the [analyzer](https://www.elastic.co/docs/reference/text-analysis/analysis-standard-analyzer) may split `ZX-81` into `zx` and `81`. Compare the position of the correct product under exact, lexical, and vector search.
+**Example.** Find product `ZX-81` in a catalog that also contains `ZX-18`. For exact matching, compare the complete product codes after applying the same normalization to both. In full-text search an [analyzer](https://www.elastic.co/docs/reference/text-analysis/analysis-standard-analyzer) may split `ZX-81` into `zx` and `81`. Compare the product’s rank in exact, lexical and vector search.
 
-**In practice.** Measure candidate recall before reranking and top-result quality afterward. A reranker can promote only a passage it was given.
+**Practice.** Before re-ranking, check how often the desired snippet appears in the list of found documents. After the re-ranking, calculate how often it appears among the top results that the application returns to the models. Re-ranking can make a relevant snippet more prominent, provided that it has already been included in the set of candidates.
 
 ---
 
 ## What an A2A agent card contains {#a2a-reference}
 
-**A2A (Agent2Agent)** is an open protocol for communication between agents. For example, support could ask a pickup-counter agent to find an order’s holding period. In A2A 1.0, an `Agent Card` describes capabilities and lists `supportedInterfaces`. Each interface specifies its address, protocol binding, and version. The client chooses a compatible interface. Even when the card’s signature is verified, the service must separately authorize access to the particular store’s task. [Changes in A2A 1.0](https://a2a-protocol.org/latest/whats-new-v1/)
+**A2A (Agent2Agent)** - An open protocol for interaction between agents. For example, a support agent can send a task to another agent to clarify the retention period of an order. In A2A 1.0, the `Agent Card` describes the capabilities and a list of `supportedInterfaces`. Each interface specifies its address, protocol version, and other relevant information. The application that sends the task selects a compatible interface from the agent’s card. Even if the signature on the card is verified, the service still checks separately whether the requesting party has access to the task for a specific store. [Changes in A2A 1.0](https://a2a-protocol.org/latest/whats-new-v1/)
 
-Look in `skills` for the tasks the agent offers. To check for streaming responses, see whether the card declares `capabilities.streaming = true`. [Agent Card fields](https://a2a-protocol.org/latest/specification/)
+To find out what tasks the agent can perform, look for the `skills` field in its `Agent Card`. To check whether it supports streaming responses, see if `capabilities.streaming = true` is set. [Fields of the Agent Card](https://a2a-protocol.org/latest/specification/)
 
 !!! analogy "Everyday analogy"
-    A directory lists a pickup counter’s address and services, so you can find the right window. To collect a particular parcel, you still need an ID or pickup code.
+    The reference guide provides the address and services offered at the delivery point. By following the instructions in the guide, one can find the desired window. To pick up a specific package, the customer still needs to present a document or code for verification.
 
-## Fields to look for in an OpenTelemetry trace {#otel-reference}
+## Tracing a model call with OpenTelemetry {#otel-reference}
 
-**Reading an agent trace in OpenTelemetry.** Pick one operator request. Follow the agent step, model call and tool call within that trace.
+**How to read the agent’s trace in OpenTelemetry.** Find one operator request and follow the steps of the agent within that request, including the calls to models and tools.
 
 | Field | What to check |
 | --- | --- |
-| `span_id` | Which individual call are you inspecting? |
-| `gen_ai.operation.name` | Which operation ran? Look for `chat` for a chat model or `execute_tool` for a tool. |
-| `gen_ai.usage.input_tokens` | If available, does the count match the model's usage report? |
+| `span_id` | Which individual call are you currently considering? |
+| `gen_ai.operation.name` | What operation was performed? To call the model in dialog mode, look for `chat`. For the tool, look for `execute_tool`. |
+| `gen_ai.usage.input_tokens` | If the counter is available, does it match the report of the model? |
 
-Record the conventions version used by your library. Inspect the exported data to confirm that the calls are linked and that credentials and customer data are absent. [OpenTelemetry GenAI conventions](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
+Indicate which version of the OpenTelemetry agreements applies to the names of fields in your tracing library. In the exported trace, check whether you can link the operator’s requests with the model and tool calls. Make sure that sensitive keys and customer data aren’t included in the fields of the trace. [OpenTelemetry Agreements for GenAI](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md)
 
-Open the search span in the trace tree. Its start and end times give its duration. Its parent reference takes you to the call that started the search. If you have only exported records, find the span in the same trace whose `span_id` matches the search span’s parent ID. [Example of parent and child spans](https://opentelemetry.io/docs/concepts/signals/traces/#traces)
+In the operator’s request path, open the search span that contains information about the call of the tool that was used to find the order. At the beginning and end of the span, you can calculate the duration of the call. By clicking on the parent span, you can see which call initiated the search. If you only have exports of individual spans, find the span in the same path whose `span_id` matches the ID of the parent span specified in the search. [Example of parent and child spans](https://opentelemetry.io/docs/concepts/signals/traces/#traces)
 
 !!! analogy "Everyday analogy"
-    A mechanic’s work order lists “diagnostics, 10:00–10:20” and a separate entry for “battery check, 10:03–10:08, part of diagnostics.” The second entry tells you how long the check took and which job it belonged to. Its own entry number helps you find it in the log.
+    Suppose a technician records “Diagnostics, 10:00-10:20” on a work order and adds a separate line, “Battery check, 10:03-10:08, part of diagnostics”. The second line tells you how long the check took and which larger task it belonged to. Its own ID lets you find it in the log.

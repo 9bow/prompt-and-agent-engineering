@@ -1,111 +1,206 @@
-# Revisión independiente basada en riesgos {#agent-cross-review}
+# Cómo organizar una revisión de código independiente en función del riesgo {#agent-cross-review}
 
-Su agente le propone simplificar la búsqueda. El registro del implementador en `md_protocols/` muestra que A-17 en Depot sigue siendo Listo para recoger. ¿Qué verá un operador en Passage cuando solo Depot tenga el número de pedido? Abra una sesión separada para una verificación independiente. Puede usar su cliente habitual o, por ejemplo, Kimi Code CLI, siempre que pueda acceder a la revisión en revisión y ejecutar Python localmente. [Código Kimi CLI](https://github.com/MoonshotAI/kimi-code)
+!!! principle "Principio de ingeniería"
+    El autor de los cambios y las pruebas que escribió pueden tener la misma suposición errónea. **Dale al agente de revisión una descripción detallada de los requisitos, la versión exacta del código y las instrucciones para ejecutar el programa. Pide que se proporcione una entrada que permita que el programa cumpla con esos requisitos.** Un revisor independiente agrega valor cuando puede determinar el resultado esperado de forma independiente.
 
-## Qué entregar al revisor {#agent-review-input}
+Imagina que, a petición suya, el agente agregó una visualización de las construcciones página por página en la API. La prueba genera diez construcciones, solicitando cinco entradas por página. Se muestran dos páginas completas. Para extraer datos de la siguiente página, el agente utiliza el tiempo de la última construcción de la página anterior. El servicio almacena este tiempo con precisión hasta el segundo. Si dos construcciones se completan en un segundo, y los límites de las páginas se cruzan entre sí, ¿se incluirán ambas páginas en el historial? Con datos que tienen etiquetas de tiempo únicas, este error puede ser fácilmente pasado por alto.
 
-Dele al agente la revisión original, la revisión propuesta, la diferencia, el acuerdo con el operador y el comando para ejecutar. Usted puede discutir la explicación del autor una vez que el revisor ha obtenido sus propios resultados. Comience con una solicitud:
+Dale al segundo agente los requisitos originales: «Cuando se itera a través de la historia sin cambios, cada construcción completada debe ser encontrada exactamente una vez». Deja que el agente de revisión elija los datos que se utilizarán en el proceso de verificación. Esto se puede hacer abriendo una nueva sesión en el cliente habitual, o utilizando otra herramienta como [Kimi Code CLI](https://github.com/MoonshotAI/kimi-code). La independencia de los resultados depende de si el segundo agente puede verificar los resultados sin ninguna indicación del autor sobre qué casos deben considerarse suficientes.
 
-> Compruebe si un operador en Passage puede ver el estado del pedido de otra tienda. Solo Depot tiene B-04. Búscalo en ambas tiendas y compara los resultados con los registros en `orders.py`. Para cada almacén, informe el comando, el estado esperado, la respuesta real y el código de salida. Guarde un informe Markdown en `md_reviews/20261210T112000Z-order-status-kimi.md` y deje el código fuente sin cambios.
+Si insistes en ordenar las versiones de software según el tiempo, entonces la solicitud «Confirmar que el ordenamiento según el tiempo es suficiente» indica el resultado deseado para el revisor. [Deja abierta la decisión controvertida para verificación](#agent-design-evidence). Pide una explicación sobre cuándo una versión podría desaparecer entre las páginas, y compara este escenario con las limitaciones de la base de datos.
 
-Puede repetir la consulta que expuso una discrepancia. Si el formulario ha cambiado, también pida al revisor que trace una solicitud desde la selección de la tienda hasta el mensaje en pantalla. Si se cambia una herramienta externa, compruebe qué permisos utiliza y qué escribe en el registro.
+## Qué información dar al agente revisor {#agent-review-input}
 
-## Cómo reunir los hallazgos y decidir si integrar los cambios {#agent-review-decision}
+Indica qué versión sirve de referencia y qué commits hay que revisar. Si hay cambios sin confirmar en la copia de trabajo, adjunta el parche y los archivos nuevos. Proporciona al agente los criterios de aceptación, los comandos que debe ejecutar y las instrucciones para preparar los datos de prueba. Aclara qué operaciones están permitidas, dónde registrar los resultados y qué archivos no puede modificar. Por defecto, `git diff` no muestra los archivos sin seguimiento ni los cambios ya añadidos al índice. Asegúrate de que el revisor vea la misma versión que vas a aceptar.
 
-Puede darle a un agente la revisión bajo revisión y esta tarea:
+**Elige preguntas relacionadas con las posibles consecuencias de posibles errores.** Para la edición local, a un revisor se le pueden asignar varias preguntas. Al cambiar la API general, es útil dividir las comprobaciones de almacenamiento, clientes y pruebas entre diferentes agentes. Cada agente debe registrar sus hallazgos antes de compararlos con los de sus colegas.
+
+| Perspectiva de revisión | ¿Qué se puede preguntar sobre la función de historia de compilación? |
+| --- | --- |
+| Arquitectura | Seguir la solicitud proveniente de la página del proyecto hacia la base de datos. Verificar si las configuraciones disponibles en el servicio todavía son válidas, o si el nuevo manejador está leyendo la tabla ignorando las reglas del proyecto. |
+| Duplicación parcial | Descubre cómo la lista que se muestra en el navegador y su exportación a un archivo determinan el orden de los resultados. Compara el comportamiento cuando las fechas son iguales, incluso si las funciones tienen nombres diferentes. |
+| Corrección funcional | Utiliza tres configuraciones con el mismo tiempo de registro y un tamaño de página de dos. Verifica los IDs en ambas páginas, busca duplicados y asegúrate de que la paginación se termine correctamente. |
+| La capacidad de las pruebas para detectar errores | En una copia separada del código corregido, elimina la condición que requiere pasar a la página siguiente para comparar el número de versiones con el mismo tiempo. Asegúrate de que la prueba detecte cualquier pérdida de una versión específica. La prueba, que calcula la lista de temas esperados utilizando la misma consulta, podría no detectar los errores. |
+| Rendimiento | Compara el número de solicitudes enviadas a la base de datos y el tiempo que se tarda en responder a estas solicitudes para historias idénticas, tanto antes como después de la edición. Comprueba si cada detalle se carga como una solicitud separada para cada línea. |
+| Compatibilidad | Ejecuta al antiguo cliente con la nueva API. Se determina si es posible distinguir entre la última página y un error. Además, se verifica si es posible continuar procesando las páginas utilizando el antiguo puntero, si tal soporte se promete. |
+| Mantenibilidad | Simula la adición de un nuevo campo de ordenación. Enumera los lugares en los que es necesario modificar la solicitud, el formato del puntero de página y las reglas de comparación al mismo tiempo. |
+
+Para corregir los errores en la descripción de la columna, es suficiente verificar la visualización y las traducciones. Para reemplazar el método de evitación del historial, es útil verificar los datos y ejecutar nuevamente al antiguo cliente. Es justificado contar con otro agente cuando se verifican los riesgos significativos, para los cuales el equipo aún no tiene una respuesta confiable. Siete filas en la tabla no requieren siete ejecuciones separadas.
+
+Al revisar un nuevo cuadro de diálogo, pregunta al agente a [compararlo con un diálogo aprobado que sirva para el mismo propósito](#agent-ui-review). "No me gusta el diseño del botón" le da al autor poco con qué trabajar. Un hallazgo útil identifica dónde cambió el orden de acción, muestra la diferencia en dos capturas de pantalla y explica qué sucederá cuando los usuarios presionen Enter por costumbre.
+
+!!! result-check "Cómo comprobar el resultado"
+    Abre la revisión y intenta reproducir el problema más grave. Necesitará la versión del código, los datos de entrada, las solicitudes, los resultados esperados y la respuesta real. Si el agente se basa únicamente en la inspección del código, encuentra la condición que identificó y decide qué ejecutar para verificar su conclusión.
+
+## Cómo conciliar los hallazgos de la revisión y decidir si el cambio está listo {#agent-review-decision}
+
+!!! principle "Principio de ingeniería"
+    Varios agentes podrían notar diferentes manifestaciones del mismo error. **Agrupa las observaciones según las causas confirmadas, manteniendo todos los modos en los que se puede reproducir el error.** Verifica cada uno de ellos después de corregir el problema. Uno de los clientes podría seguir utilizando la implementación antigua.
+
+Un ejemplo de tarea para verificar la corrección de la API en el entorno de prueba del proyecto.
 
 ```text
-Revisa los límites de las interfaces. Sigue una solicitud desde la selección de tienda
-hasta el mensaje al operador. Para cada hallazgo indica ubicación, usuario afectado,
-entrada, resultado esperado y resultado observado. Si ejecutaste un ejemplo, da el comando.
-Si revisaste el código, identifica la función y la condición. Enumera los requisitos
-pendientes y los escenarios sin probar. Guarda el informe en Markdown en
-md_reviews/20261210T112000Z-order-status-interfaces.md. Incluye la revisión, el enlace
-a la especificación y los comandos para repetir la prueba.
+Comprueba si se puede recorrer todo el historial de compilaciones sin omisiones ni duplicados.
+Mantén el historial fijo durante la prueba. Elige un caso en el límite entre páginas.
+Para cada problema indica la revisión, el archivo, la función, las entradas, los pasos
+para reproducirlo y el efecto en el cliente. Distingue los resultados de la ejecución
+de las conclusiones de leer el código. Señala los casos que no hayas podido verificar.
+Guarda el informe en md_reviews/build-history-pages.md sin modificar la implementación.
 ```
 
-Aquí hay un extracto del archivo en `md_reviews/` con una revisión ilustrativa. Al revisar ediciones locales, incluya un enlace a una instantánea accesible o un parche contra esa confirmación para que otro agente pueda verificar el mismo código.
+Así es como podría verse un fragmento de informe. En este ejemplo, la API ordena las construcciones según el momento en que se crearon. Si hay varias construcciones con el mismo momento de creación, se las ordena según sus IDs. El valor devuelto por el cursor se refiere a la información que el cliente envía al servidor para obtener la siguiente página de datos.
 
 ```markdown
-# Revisión de la búsqueda de pedidos · límites de interfaces
+# Revisión del historial de compilaciones
 
-Versión revisada: order-status, commit 82bd913, copia de trabajo limpia.
-Criterio: [devolver el estado de la tienda seleccionada](../md_specs/order-status.md).
-Hallazgo R1 · abierto. El operador de Passage recibe el estado del pedido de otra tienda.
-Desde la raíz del proyecto: python3 orders.py --store passage --number A-17
-Se esperaba «Enviado», salida 0. Se observó «Listo para recoger», salida 0.
-orders.py pasa store, pero find_status solo compara el número.
-Se comprobó la CLI. No se ejecutó el formulario web en esta revisión.
+Revisión 82bd913, copia de trabajo limpia. El problema R1 sigue abierto.
+La [especificación](../md_specs/build-history.md) exige que cada compilación aparezca una vez.
+El proyecto 7 solo tiene las compilaciones 43, 42 y 41, todas del mismo día a las 10:00:00 UTC.
+GET /projects/7/builds?limit=2 devolvió [43, 42] y un cursor.
+Repetí la solicitud con el mismo límite y el cursor de la primera respuesta.
+Esperaba [41] y recibí []. La compilación 41 no aparece en la lista de la interfaz gráfica.
+En history.py, list_builds descartó las tres filas al aplicar finished_at < cursor_time.
+Lo comprobé mediante la API. No ejecuté la exportación del informe.
 ```
 
-Agrupa los hallazgos por causa y consecuencia. Si dos agentes encuentran que la búsqueda ignora la tienda, usted tiene dos observaciones de un defecto. Una discrepancia de espacio en blanco tiene su propia entrada y solución. Si los agentes no están de acuerdo sobre si puede indexar órdenes solo por número, pídales que recuperen ambos estados A-17 a su vez. Resuelva las preguntas sobre lo que el operador debe ver con el propietario del requisito.
+Si el segundo agente informa que falta una línea en la exportación, verifica si la exportación utiliza la misma función `list_builds`. Por razones comunes, agrega otra forma de reproducir el problema en la descripción para R1. Si la exportación pierde una línea al guardar el archivo, toma nota de esto por separado.
 
-| Resultado del examen | Acción antes de fusionar |
+!!! analogy "Analogía cotidiana"
+    Imagina que las luces en dos habitaciones se apagaron al mismo tiempo. Si solo uno de los automáticos se activó, entonces, después de eliminar la causa del problema, las luces se revisan en ambas habitaciones. Es posible que la luz en la segunda habitación también se haya apagado al mismo tiempo.
+
+| Situación | Decisión antes de fusionar |
 | --- | --- |
-| Un criterio se viola demostrablemente | Dele al agente implementador la entrada y el fallo observado. Después de la corrección, pídale al revisor que repita esa entrada y revise la otra tienda. |
-| Falta el escenario prometido | Pregunte al propietario del requisito si pertenece a esta versión. Si es así, asigne la implementación y verifique. Si se aplaza, registre la decisión. |
-| Se propone una simplificación o se descubre un defecto más antiguo | Establecer su efecto sobre el cambio actual. Si se aplaza, identifique a un propietario y cuándo volver a visitarlo. |
-| Dos máquinas dan resultados diferentes | Compara revisiones, datos, comandos y entornos. Grabar una reproducción en una instantánea compartida o en la pregunta restante. |
+| El revisor detecta un elemento que falta, pero el autor tiene la lista completa. | Verifica los commits, los cambios locales, los datos con fecha de creación, los comandos y el entorno en el que se realizan las operaciones. Ejecuta nuevamente las solicitudes para el mismo conjunto de datos. |
+| Los agentes están de acuerdo sobre qué hacer cuando aparece una nueva construcción durante el proceso de inspección. | Encuentra los requisitos relacionados con el cambio de historia. Si no existe tal requisito, discuta el comportamiento esperado con el propietario de la función, y documenta los límites del lanzamiento actual. |
+| Se falló en cumplir un criterio obligatorio. | Den al autor un ejemplo de mala calidad. Después de la corrección, pidan al revisor que lo ejecute nuevamente en la nueva versión y que verifique un caso relacionado. |
+| Una simplificación que puede esperar… | Anota las consecuencias de retrasar el proceso, las responsabilidades involucradas y las condiciones necesarias para volver a la situación original. Para cualquier comentario que se retrase, incluye también la justificación detrás de ese comentario. |
 
-Después de la corrección, identifique la nueva revisión. El revisor repite su ejemplo. Ejecuta el escenario de extremo a extremo del operador en la versión final y decide si acepta el cambio. El soporte necesita un resultado corto: “Para A-17, la versión verificada muestra ‘Enviado’ en Passage. La orden de Depot todavía muestra ‘Listo para recoger’”. El implementador registra la corrección en su registro Markdown en `md_protocols/`. El revisor guarda la comprobación de repetición como un nuevo archivo `.md` en `md_reviews/`, vinculando el hallazgo original y la revisión fija.
+Para la historia sin cambios, puede escribir el cursor en el momento y el número único de la última versión desde la página. En nuestro ejemplo, después de la versión 42, queda la versión 41 con el mismo timestamp. Si se elige el orden correcto, la próxima página mostrará versiones anteriores y versiones con el mismo timestamp pero con un número menor. Prueba este caso con tres timestamps idénticos, luego agrega una versión anterior y repite el proceso. Así, probará ambas condiciones.
 
-Compare la [estructura del proyecto](#agent-project-records) con la evidencia de aceptación. Comience en `md_specs/order-status.md`. Además de la regla "buscar en el almacén seleccionado", agregue enlaces relativos a `../orders.py`, `../test_orders.py` y `../docs/order-status.md`. Un ejemplo es suficiente para la guía del operador: `python3 orders.py --store passage --number A-17` imprime “Enviado” y sale con el código 0. Junto a esa regla en la especificación, agregue una nota como esta:
+Bajo las [reglas de registro del proyecto](#agent-project-records), el agente responsable guarda los comandos y los resultados en el directorio `md_protocols/`. El agente encargado de la revisión registra las comprobaciones en un archivo nuevo, ubicado en el directorio `md_reviews/`. En la especificación se indican los hallazgos originales y las revisiones que incluyen las correcciones. Los enlaces a esos archivos son suficientes para que se entienda el contenido de las especificaciones.
 
 ```markdown
-Comprobado mediante la CLI. Consulta el [registro de aceptación](../md_protocols/20261210T111000Z-order-status-acceptance.md)
-y la [segunda revisión](../md_reviews/20261210T114500Z-order-status-recheck.md).
+[Aceptación del historial de compilaciones](../md_protocols/build-history.md)
+[Nueva comprobación de R1](../md_reviews/build-history-recheck.md)
 ```
 
-El primer enlace le da al ingeniero el comando y el resultado observado. El segundo identifica la revisión verificada y enlaza de nuevo con el hallazgo original.
+**Cuándo se debe completar la revisión.** Según los criterios requeridos, es necesario que los resultados sean reproducibles; los comentarios deben ser bloqueados mediante una nueva verificación. Los riesgos restantes son comprendidos por la persona responsable de la liberación del producto. Si los agentes repiten el mismo hallazgo, es mejor verificarlo en comparación con la versión completa del código. Se necesita una nueva ronda de pruebas cuando las correcciones afecten a otro contrato o cuando existan dudas específicas que puedan ser verificadas. La decisión de liberar el producto está tomada por el ingeniero responsable. Si solo quedan nuevas solicitudes, [evalúelas por separado de los comentarios relacionados con la tarea actual](#agent-improvement-triage).
 
-## Cuándo trabajar en solitario, con un revisor independiente o en paralelo {#agent-work-patterns}
+!!! result-check "Cómo comprobar el resultado"
+    En el informe sobre la reverificación, busca la versión con las correcciones marcadas como R1. Indica también las versiones utilizadas en ambas páginas, así como los resultados de la verificación del exportado. Si se encontraron algos problemas durante el proceso de verificación, esto debe estar claramente indicado en el informe. También debe quedar claro qué riesgos aún no han sido resueltos y quién tomó las decisiones relacionadas con estos problemas.
 
-| Acuerdo | Cuándo usarlo | Qué proporcionar |
+## ¿Hay que leer cada línea de código que escribe el agente? {#agent-review-depth data-edition-fallback="agent-review-decision"}
+
+!!! principle "Principio de ingeniería"
+    **Comienza identificando el alcance completo del cambio.** Decide qué tan detalladamente se debe revisar cada parte, en función del coste que implica cometer errores, de cuán fácil es revertir las acciones y de la calidad de las verificaciones independientes. Una sola línea en una condición de eliminación puede requerir más atención que mil líneas de código generado de forma reproducible.
+
+Antes de la revisión, crea una lista de todos los archivos que han sido modificados, agregados o eliminados. Compara esta lista con los requisitos que se le dieron al agente. Indica individualmente qué ha cambiado en las configuraciones, las dependencias, las pruebas y el proceso de construcción. Si esperabas ver cambios en el formulario, pero en lugar de eso aparece una migración de base de datos en la lista, determina primero por qué es necesario hacerlo. Para verificar una solución específica, a veces es necesario leer el código original que llama a la función modificada.
+
+| ¿Qué cambió el agente? | ¿Por dónde empezar a revisar? | ¿Cuándo es necesario investigar más a fondo? |
 | --- | --- | --- |
-| Un agente trabaja secuencialmente | La causa es desconocida y cada paso depende de la última observación. | El informe del operador, las órdenes ficticias y el estado esperado. |
-| Un ejecutor y un revisor separado | La auto-revisión podría repetir el punto ciego del autor | La especificación, los cambios y las instrucciones de inicio del servicio. El revisor busca una entrada que viole la regla. |
-| Dos agentes trabajan en paralelo | Se acuerda el contrato y los cambios tocan archivos separados | Asigne la búsqueda y el comando en `orders.py` a un agente y las comprobaciones en `test_orders.py` al otro. Da la tabla de resultados esperados. |
+| Texto de ayuda | Revisa el significado, la traducción y cómo se muestra en pantalla. | El texto explica las consecuencias de una operación irreversible. Comprueba que describa lo que hace el programa. |
+| Formulario estándar del kit de interfaz | Revisa cómo se usa la plantilla común. Introduce datos incorrectos y corrígelos. | El agente ha implementado su propia lógica de guardado o ha cambiado el comportamiento de la plantilla. |
+| Cambios repetitivos hechos por un generador | Lee el esquema de origen y los cambios en el generador. Vuelve a generar los archivos, compara los resultados y comprueba casos representativos. | No puedes reproducir el resultado, hay cambios manuales o algunos campos siguen reglas especiales. |
+| Reglas de negocio, permisos o límites de una transacción | Lee en detalle todas las rutas de decisión afectadas, incluidas las salidas anticipadas y la gestión de errores. | No sabes qué clientes se saltan la ruta común. Identifícalos antes de aceptar el cambio o pide ayuda a la persona responsable del subsistema. |
+| Script de migración o eliminación de datos para un solo uso | Prueba en una copia de los datos qué registros se eligen y en qué orden se escriben. Simula una interrupción, repite la operación y comprueba la recuperación. | No puedes restaurar los datos originales o el ensayo ha afectado a registros ajenos a la operación. Detén la ejecución hasta eliminar el riesgo. |
 
-Si una búsqueda devuelve `None` para un error mientras su llamante espera una excepción, su integración podría mostrar un `None` literal en lugar de “Pedido no encontrado”. Cada parte podría pasar pruebas aisladas escritas alrededor de expectativas incompatibles. Acordar un ejemplo de error antes de dividir el trabajo. Árboles de trabajo Git separados permiten a cada agente editar archivos y ejecutar comprobaciones de forma independiente. Después de fusionar, repita el escenario compartido. [Patrones de flujo de trabajo del agente](https://www.anthropic.com/research/building-effective-agents) · [Árboles de trabajo Git](https://git-scm.com/docs/git-worktree)
+**¿Cuándo conviene leer el código de forma selectiva?** Supón que un agente añade un campo de fecha opcional a la especificación de una API. El diff ocupa 1800 líneas. Un generador de código produjo 1760 y un desarrollador escribió las otras 40. Son cifras ilustrativas. ¿En qué centrarías la revisión?
 
-## Delegar una pregunta de investigación en un subagente {#agent-delegate-research}
+1. Lee los cambios en el esquema y todas las ediciones manuales. Aclara las diferencias entre una fecha faltante, un valor claramente vacío y una fecha específica. Verifica cómo el cliente anterior manejará la nueva respuesta.
+2. Determina si la versión del generador, sus plantillas y sus parámetros han cambiado. Realiza el proceso de generación nuevamente sobre una copia limpia, con el nuevo esquema. Compara **todos** los archivos resultantes con la versión propuesta. Así, podrás detectar cualquier inserción manual dentro del código idéntico.
+3. Verifica el comportamiento del cliente utilizando ejemplos independientes de respuestas. Si hay coincidencias, significa que estos archivos pueden obtenerse según el esquema especificado, bajo las condiciones dadas. El mismo error en la plantilla también se reproducirá. Para cada forma diferente de representar la fecha, verifica un ejemplo por separado.
+4. Si el resultado coincide con las expectativas, y las plantillas son conocidas y han sido probadas, además de que se abarcan todos los casos relevantes, entonces el equipo puede simplemente revisar las partes características del código generado. Si has habido cambios en la propia plantilla, es necesario identificar a todos sus usuarios y reevaluar el alcance de las pruebas.
 
-El almacén quiere que el comando de consulta devuelva JSON. Coordinas el cambio desde tu sesión principal. Antes de modificar la salida, necesitas saber qué programas leen el formato actual. Si averiguarlo lleva tiempo, el agente principal puede delegar la investigación en un **subagente**, un agente independiente que responde a una pregunta concreta y devuelve sus hallazgos a la sesión principal. Si ya sabes qué script consume la salida, es más rápido abrirlo directamente.
+**¿Qué hacer cuando los cambios son demasiado importantes para tomar una decisión segura?** Pídele al agente que separe los cambios mecánicos de los cambios de comportamiento. Requerir que cada parte pueda ser probada en su propia versión, y luego repetir el proceso de aceptación para la versión combinada al final. Muchas líneas idénticas, escritas por un modelo sin un generador reproducible, no proporcionan ninguna base para la lectura selectiva.
 
-> En la misma revisión, busque las personas que leen el texto impreso por `orders.py`. Para cada uno, identifique el archivo y la línea o condición que depende del formato. Da una entrada para la cual reemplazar el texto con un objeto JSON rompería la comprobación. Deja los archivos sin cambios. Devuelva sus hallazgos a la sesión principal en un mensaje corto de Markdown. Mencione cualquier consumidor externo que permanezca desconocido.
+> Separa los cambios según el método utilizado para obtener los archivos. Para los archivos generados, especifica el esquema original, la versión del generador y el comando necesario para reproducirlos. Indica cualquier modificación manual, incluyendo la configuración y las pruebas. Para cada modificación, describe el comportamiento que afecta y muestra los datos de entrada en los que esto se ve claramente. Por ahora, deja la copia de trabajo sin cambios.
 
-Puede comprobar la respuesta contra el [scripts de soporte](#agent-script-inventory). Por ejemplo, `check-passage.sh` compara toda la línea con “Enviado”. Para A-17, `{"status":"Enviado"}` fallaría esa comparación incluso si el comando saliera con el código 0. El agente principal abre el script y comprueba la condición. Ahora tiene una razón para mantener el texto como predeterminado y proponer un modo JSON separado para el almacén. El subagente informa en el chat, el agente principal registra el hallazgo en su registro Markdown en `md_protocols/` y actualiza el plan, y usted decide qué compatibilidad preservar. [Delegar investigaciones enfocadas](https://www.anthropic.com/research/building-effective-agents)
+En el informe de revisión, indica qué secciones se leyeron detenidamente, qué fue verificado mediante la generación y ejecución del código, y cualquier duda que aún persiste. Si el proyecto requiere una revisión exhaustiva de ciertos archivos, entonces cumpla con este requisito.
 
-## Cuando un cambio afecta a varios módulos {#agent-review-example}
+!!! result-check "Cómo comprobar el resultado"
+    Supongamos que has vuelto a generar los archivos y los has comparado con la versión editada del agente. Solo hay una línea que difiere. En la versión del agente, esta línea contiene la fecha actual, si no hay un campo para la fecha disponible. ¿Podemos aceptar los demás cambios basándonos en esta comparación? Primero, determina la fuente de la discrepancia y las razones por las cuales falta la fecha. Verifica el cliente con la respuesta antigua, sin el campo para la fecha. Incluso si todas las demás líneas son idénticas, esta única línea cambia el significado del documento.
 
-Un revisor puede cubrir varias preguntas para un cambio local. Cuando un servicio compartido y sus llamantes cambian juntos, dele a los agentes la misma revisión y diferentes asignaciones. Haga que cada uno investigue su riesgo de forma independiente antes de [comparar hallazgos](#agent-review-decision).
+## Cómo comprobar que entiendes la corrección del agente {#agent-review-prediction data-edition-fallback="agent-review-decision"}
 
-```{.text .ascii-diagram role="img" aria-label="Revisa por separado el comportamiento, las interfaces y la duplicación en la misma revisión. Reproduce los fallos antes de decidir cómo resolverlos."}
-Misma especificación y revisión del código
+!!! principle "Principio de ingeniería"
+    Un ejemplo extraído de un informe de un agente sigue siendo válido, incluso cuando los criterios de selección de datos sean incorrectos. **En el nuevo ejemplo, primero se determina el resultado esperado basándose en los requisitos. Luego, se predice de forma independiente el resultado basándose en el código.** Cualquier discrepancia indica que existe un defecto o una condición que no se tuvo en cuenta en los requisitos.
+
+**Reglas de autoevaluación**
+
+1. Define una propiedad que deba conservarse para todos los datos válidos. Por ejemplo, cuando se itera a través de una lista inmutable, cada elemento se encuentra exactamente una vez.
+2. Encuentra en el código la condición que determina si un registro aparece en los resultados. Elige los datos de prueba tanto a ambos lados de esa línea de demarcación, como justo en ella.
+3. Deriva el resultado esperado a partir de los requisitos establecidos. Luego, analiza el código manualmente, teniendo en cuenta el orden de las clases y el tamaño de la página.
+4. Compara su predicción con la ejecución real del programa. Si su predicción fue incorrecta, encuentra el primer paso en el que se produjo la divergencia. Si el programa también estaba equivocado, proporcione al agente la entrada y los requisitos que no se cumplieron.
+5. Cambien una de las condiciones y repitan el ejercicio. ¿Pueden explicar en qué se basa la solución que propusieron?
+
+**Pruébalo por tu cuenta.** Una API devuelve cuatro compilaciones del mismo día. Las compilaciones 43, 42 y 41 terminaron a las 10:00:00. La 40 terminó a las 09:59:59. El servidor las ordena de la más reciente a la más antigua y, en caso de empate, coloca primero la de número más alto. En cada página caben dos registros. En la primera aparecen 43 y 42. El historial permanece fijo mientras pasas de una página a otra.
+
+El agente propone seleccionar todas las filas cuyo tiempo de finalización sea **menor o igual** al del último registro de la página anterior. El cursor solo muestra la hora, 10:00:00. Anota los números de compilación que espera en la página dos antes de continuar leyendo.
+
+| Regla de selección | Registros que coinciden en el orden de los resultados | Segunda página |
+| --- | --- | --- |
+| Antes de las 10:00:00, sin incluir esa hora | 40 | 40 |
+| Hasta las 10:00:00 inclusive | 43, 42, 41, 40 | 43, 42 |
+| Antes de las 10:00:00, o a las 10:00:00 si el número de compilación es menor que 42 | 41, 40 | 41, 40 |
+
+Bajo la regla propuesta por el agente, la construcción 41 cumple con los requisitos, pero aun así no aparece en la página dos. Las construcciones 43 y 42 ocupan ambos espacios. Para la última regla de la tabla, el servidor necesita tanto el timestamp como el número de la construcción del último registro mostrado. Una prueba que solo verifique el número de filas en la página dos omitirá los duplicados.
+
+!!! result-check "Cómo comprobar el resultado"
+    Ahora cambia la regla para que, en caso de empate, aparezca primero la compilación con el número más bajo. La primera página mostrará la 41 y la 42. Para continuar después de la 42 con la misma marca de tiempo, selecciona las compilaciones con un número **mayor que** 42. Las de fechas anteriores siguen yendo después. En la segunda página deberías ver la 43 y la 40. Invertir el sentido de las dos comparaciones sería un error.
+
+## Cuándo recurrir a un solo agente revisor y cuándo dividir el trabajo {#agent-work-patterns}
+
+!!! principle "Principio de ingeniería"
+    Los implementadores pueden crear partes del sistema que no sean compatibles entre sí. **Antes de trabajar en paralelo, es necesario coordinar los términos del contrato, los ejemplos de control y los límites de las modificaciones.** Después de completar la integración, se debe verificar la interacción entre los componentes en la versión común.
+
+Por ahora, la razón para saltar el proceso de construcción es desconocida. Un agente puede comparar secuencialmente la respuesta de la API, los datos en la memoria del cliente y las filas de la tabla. Si es necesario verificar la solución corregida, asigna a un agente independiente para comparar los resultados con las especificaciones. Si tanto el cliente como el servicio necesitan ser desarrollados al mismo tiempo, primero describa el formato de intercambio de datos (*enfoque contract-first*).
+
+Por ejemplo, estén de acuerdo en que la última página debe contener `next_cursor: null`. Una historia vacía devolverá un array vacío, junto con el mismo indicador de finalización. Proporcionen ejemplos de las primeras, últimas y páginas vacías. De lo contrario, el servidor puede devolver `null`, y el cliente tendrá que esperar una cadena vacía y volver a cargar la primera página.
+
+Separa los cambios realizados por el cliente y por el servicio, según las categorías correspondientes. Asigna a una persona que sea responsable del esquema general de la API, y acuerden quién será el encargado de actualizar el código generado por el cliente. [Git working trees](https://git-scm.com/docs/git-worktree) ayuda a aislar los archivos. Asegúrate de que los agentes no sobrescriban los datos de prueba del otro en la base de datos compartida. [Opciones para organizar las operaciones de los agentes](https://www.anthropic.com/research/building-effective-agents)
+
+!!! result-check "Cómo comprobar el resultado"
+    Conecta a un cliente real al servicio modificado. Verifica que el cliente muestre los tres resultados en dos solicitudes, y que se detenga después de la segunda página. Repite la verificación en el proyecto, sin mostrar ningún resultado.
+
+## Cómo delegar una pregunta de investigación en un subagente {#agent-delegate-research}
+
+!!! principle "Principio de ingeniería"
+    La identificación de las dependencias puede ocupar una parte importante del contexto del agente principal. **Dale al subagente un número limitado de preguntas, un rango de áreas de búsqueda y un formato para las respuestas verificadas.** El agente principal puede verificar las dependencias identificadas utilizando el código original.
+
+Un **subagente** se encarga de una tarea separada y reporta sus resultados al agente principal. Supongamos que `build-status` imprime una sola palabra: `passed`. Los desarrolladores quieren que este script devuelva JSON que contenga el número de construcción y el tiempo de finalización. Antes de cambiar el resultado por defecto, averigua qué se lee en la salida estándar (`stdout`). Si sabe que solo hay un script, abre ese script. Si los llamadores están distribuidos por todo el proyecto, puede delegar esa investigación separadamente de la implementación.
+
+> En esta revisión, revisa la configuración de CI, los scripts de lanzamiento y los ejemplos de documentación. Encuentra a los consumidores de la salida de build-status. Para cada uno de ellos, identifica el archivo y la línea que analiza la salida, y explica qué sucedería si el comando se cambiara a JSON. Proporciona un ejemplo reproducible. Deja los archivos sin cambios y indica lo que ha buscado.
+
+Si el script de ejecución compara toda la línea con `passed`, entonces la respuesta `{"status":"passed"}` violará la comparación, incluso cuando el código de salida sea 0. El agente principal abre el script encontrado, verifica la condición y registra la dependencia en el protocolo. Ahora, se puede implementar un modo separado `--json`, donde el formato original se mantiene por defecto. Los consumidores de comandos externos pueden permanecer fuera del repositorio. [Ejemplo de análisis de script](#agent-script-inventory) · [Delegar las investigaciones](https://www.anthropic.com/research/building-effective-agents)
+
+!!! result-check "Cómo comprobar el resultado"
+    Toma la condición del script encontrado y pruébela tanto en el formato antiguo como en el nuevo formato JSON. Indica qué consumidores han sido confirmados, y cuáles no tienen información disponible en este momento.
+
+## Ejercicio. Cómo pueden ocultarse mutuamente dos fallos en la búsqueda de pedidos {#agent-review-example}
+
+!!! principle "Principio de ingeniería"
+    La respuesta esperada a veces ocurre por razones incorrectas. **Verifica cómo cambia la respuesta del programa cuando cada defecto se corrige por separado.** Compara los nombres de las pruebas que fallan. El número total de errores puede permanecer igual, aunque ahora un escenario diferente está causando el fallo.
+
+En este ejercicio, una sola función debe restringir la búsqueda únicamente a la tienda seleccionada y manejar el espacio en blanco de manera consistente, según el orden en que se reciben los números y se leen desde el almacenamiento. Resuelve tú mismo las tres preguntas del diagrama, o asígnalas a agentes que revisen la misma versión. Luego, [compare las conclusiones obtenidas](#agent-review-decision).
+
+```{.text .ascii-diagram role="img" aria-label="Revisar el comportamiento, las interfaces y la duplicación en una sola revisión. Reproducir los hallazgos y verificar las correcciones realizadas."}
+Una especificación y una revisión del código
   |
-  +--> Conducta: ¿qué estado ve el operador? ----------+
-  +--> Interfaz: ¿a dónde se envía store? -------------+
-  +--> Duplicación: ¿dónde se comparan los números? ---+
+  +--> Comportamiento: ¿de qué pedido se ve el estado? --+
+  +--> Interfaz: ¿a dónde llega store? -----------------+
+  +--> Duplicación: ¿dónde se comparan los números? ----+
                                                         |
   +-----------------------------------------------------+
   v
-Contrastar los resultados y reproducir los fallos
+Comparar los informes de los agentes y reproducir los fallos
   |
   v
 Decidir cómo abordar cada hallazgo
 ```
 
-| Punto de vista | Qué preguntar | Evidencia para solicitar |
-| --- | --- | --- |
-| Arquitectura y anti-patrones | Rastrear el número de pedido de entrada a respuesta. ¿Una “tienda actual” global ha hecho que una solicitud dependa de otra? | El punto de decisión, la dirección de dependencia y un posible escenario de fallo. |
-| Cobertura de la aplicación | Coincidir cada promesa al operador con el comportamiento que el operador puede alcanzar. ¿Qué sucede después de una falla en el Passage? | La regla, la ruta verificada y cualquier brecha restante. |
-| Bugs y regresiones | Pruebe el mismo número en dos tiendas y un número almacenado con los espacios circundantes. | Una entrada mínima, salida esperada y salida real. |
-| Simplicidad de código y módulo | ¿Cuántos lugares deben cambiar para una regla de comparación? ¿Qué llamadas justifican nuevas clases o modos? | Llamadores concretos y una implementación más sencilla con un comportamiento equivalente. |
-| Límites de interfaz | ¿Quién suministra la tienda, quién encuentra el pedido y quién convierte `None` en un mensaje? | Entradas y salidas de límite, además de una comprobación utilizando la persona que llama real. |
-| Calidad del ensayo | ¿Qué entrada distingue la versión rota de la fija? Si una prueba cambia, ¿qué requisito acordado justifica su nueva expectativa? | La consulta de control en ambas versiones y los cambios en las pruebas. [Ejemplo de aceptación independiente](#agent-independent-verification) |
-| Permisos y datos | Si se trata de una herramienta externa, ¿quién comprueba el acceso a la tienda del operador? ¿Qué ha cambiado en los scripts y dependencias ejecutados? | Un caso permitido y uno denegado utilizando datos de prueba, la revisión verificada de la herramienta y un registro sin campos innecesarios. |
+Para cada solicitud, obtener el resultado esperado a partir de los datos originales. [Ejemplo de aceptación independiente](#agent-independent-verification)
 
-Guarde los [servicio de trabajo](#agent-order-example) y [Cinco pruebas desde la aceptación](#agent-regression-suite) en un directorio separado y confirme que `python3 -m unittest -v test_orders` pasa. A continuación se muestra una simplificación que un agente podría proponer. Para ver sus efectos, reemplace solo la definición de `find_status` en su copia.
+**Para esta práctica**, necesitas Python 3 y un terminal. Guarda el archivo [working_service](#agent-order-example) y los [cinco pruebas de la práctica de aceptación](#agent-regression-suite) en un directorio separado. Verifica que el comando `python3 -m unittest -v test_orders` funcione correctamente. A continuación, se presenta una simplificación que un agente podría proponer. Para ver qué cambios se realizan, reemplaza solo la definición de `find_status` en tu copia del código.
 
 ```python
 def find_status(orders, store, number):
@@ -116,20 +211,27 @@ def find_status(orders, store, number):
     return None
 ```
 
-Primero escriba su propia observación desde cada punto de vista, luego compárela con el análisis.
+Antes de leer el análisis, examina `find_status` desde tres perspectivas diferentes. ¿Qué estado tendrá el operador en Passage para A-17? ¿Dónde se utiliza el código proporcionado por tienda? ¿Trata igualmente los espacios en el número de entrada y el número almacenado?
 
 | Revisor | Observación | Implicación |
 | --- | --- | --- |
-| Comportamiento | `python3 orders.py --store passage --number A-17` imprime “Listo para recoger”. Se espera “Enviado”. | La solicitud del operador reproduce el defecto. El estado existe, pero pertenece a otra tienda. |
-| Interfaz | El comando pasa `store`. La función también recibe `order_store`, luego devuelve la primera fila con un número coincidente. | Esto explica el primer hallazgo. La corrección no requiere cambiar la interfaz del comando. |
-| Simplicidad | La consulta pasa a través de `strip().casefold()`, pero el número almacenado pasa solo a través de `casefold()`. Para `depot / b-04`, el programa dice “Pedido no encontrado”. | Esta es una discrepancia separada. La regla `number_key` existente se adapta a ambos lados de la comparación. |
+| Agente que revisa el comportamiento de la búsqueda | `python3 orders.py --store passage --number A-17` muestra «Listo para recoger». Se esperaba «Enviado». | La consulta del operador reproduce el fallo. El estado que aparece corresponde a otra tienda. |
+| Agente que revisa la interfaz de la función | El comando pasa `store`. La función lee `order_store` de cada pedido, pero nunca lo compara con `store`. Devuelve el estado del primer pedido cuyo número coincide. | Ya sabemos qué causa el primer fallo. Para corregirlo no hace falta cambiar los argumentos del comando. |
+| El agente verifica si hay código duplicado. | Al número de la consulta se le aplica `strip().casefold()`. Al de la fila guardada solo se le aplica `casefold()`. Para `depot / b-04`, el programa devuelve «Pedido no encontrado». | Se ha identificado una discrepancia separada. La regla existente `number_key` funciona tanto en el lado derecho como en el izquierdo de la comparación. |
 
-**¿Por qué una prueba pasó por accidente?** Solo Depot tiene `" B-04 "`. En la función rota, los espacios en el valor almacenado enmascaran otro error: la comparación de la tienda que falta. Observa los dos resultados mientras restauras las reglas de una en una.
+**¿Por qué pasó una de las pruebas por casualidad?** En estos datos solo Depot tiene un pedido con el número `" B-04 "`. Los espacios en el registro ocultan otro fallo de la función. La búsqueda no comprueba si el pedido pertenece a la tienda seleccionada. Fíjate en cómo cambian los dos resultados a medida que corriges los fallos.
 
 | Versión de búsqueda | `depot / b-04` | `passage / B-04` |
 | --- | --- | --- |
-| Código anterior | Pedido no encontrado - equivocado | Pedido no encontrado: esperado, pero solo por los espacios |
-| Solo se ha fijado la comparación de números | En preparación - Correcto | En preparación pertenece a la otra tienda |
-| La comparación de tiendas también se restauró | En preparación - Correcto | Pedido no encontrado - Correcto |
+| Código del ejemplo anterior | Pedido no encontrado (incorrecto) | «Pedido no encontrado» es lo esperado, pero la búsqueda falló por los espacios. |
+| Solo se ha corregido la comparación del número de pedido | En preparación (correcto) | En preparación (pedido de otra tienda) |
+| Se ha restablecido también la comparación de la tienda | En preparación (correcto) | Pedido no encontrado (correcto) |
 
-Después de la revisión, restaure la función de trabajo y ejecute las cinco pruebas. Haz un balance con el [Lista de verificación del desarrollo con agentes](#agent-practice-checklist). En una segunda pasada, [convertir el control en una habilidad](#agent-skills).
+**Compara los nombres de las pruebas que fallaron.** Con la función errónea del código anterior, ejecuta `python3 -m unittest -v test_orders`. Luego, muestra los nombres de las pruebas marcadas como `FAIL`. Para obtener el número promedio de líneas de la tabla, sustituye solo la condición en el bucle: `if order_number.casefold() == key:`, por `if number_key(order_number) == key:`. Ejecuta nuevamente la prueba.
+
+En las dos ejecuciones fallaron tres de las cinco pruebas, pero no fueron las mismas tres. Ahora pasa `test_spaces_in_source` y falla `test_missing_in_selected_store`. La búsqueda ya encuentra B-04 aunque haya espacios en el registro original. Al mismo tiempo, ha quedado al descubierto otro fallo. El programa devuelve ese pedido al buscarlo en Passage porque no filtra por tienda.
+
+Después de revisar las evaluaciones, devuelve la función correcta y ejecuta los cinco pruebas. Si durante el proceso de revisión todavía encuentras copias de la misma regla aplicada a diferentes tareas, [evalúa si es necesario cambiar los límites de los módulos](#agent-codebase-growth). Resume los resultados basándote en la [lista de comprobaciones para el desarrollo de agentes](#agent-practice-checklist). Cómo [documentar las comprobaciones repetitivas como habilidades](#agent-skills) se discutirá utilizando un ejemplo de verificación de la traducción de texto en una aplicación web.
+
+!!! result-check "Cómo comprobar el resultado"
+    Para cada riesgo identificado por el agente de revisión, se debe buscar el resultado de la comprobación correspondiente a la revisión especificada. Por ejemplo, el orden de búsqueda A-17 y la respuesta del programa pueden indicar si el programa devolvió un pedido de otro tienda. Si una comprobación no pudo realizarse, se debe indicar exactamente qué sigue sin saberse y por qué.

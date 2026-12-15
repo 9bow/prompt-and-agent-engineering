@@ -1,8 +1,11 @@
-# 分类示例 {#9_1}
+# 分类任务参考示例 {#9_1}
 
-## 示例 1　评论情感与发布规则 {#1_1}
+## 示例一 评论情感与发布规则 {#1_1}
 
-“Damn delicious! I’ll be back tomorrow.”（太好吃了！我明天还来。）咖啡馆老板想知道顾客是否喜欢这里的食物，审核员则需要判断这条评论能否立即发布。本例中，编辑将英文单词“damn”列入了需要审核的词表。
+假设有一条英文评论“Damn good! I’ll be back tomorrow!”（太好吃了！明天我还来！）。咖啡馆老板想知道顾客是否喜欢这里的食物，审核员则要判断这条评论能否直接发布。在这个例子中，编辑把英文单词“damn”列入了需要复核的词表。
+
+!!! analogy "生活中的类比"
+    在报纸上有一条规定：包含个人电话号码的信件会被保留下来，直到该号码被删除为止。读者会对编辑部表示感谢，并留下自己的电话号码。当该号码被删除后，信件就可以被刊登了。此时，信件的积极态度仍然保持不变。
 
 ```text
 ## RULES
@@ -13,30 +16,30 @@ otherwise set it to PUBLISH.
 Return only a JSON object with the three fields named above. Use a Boolean for contains_flagged_word.
 
 ## INPUT
-Review: Damn delicious! I’ll be back tomorrow.
+Review: Damn good! I’ll be back tomorrow!
 ```
 
-对于这条英文评论，预期输出如下。
+在初步评审中，我们期望得到这样的响应：
 
 ```json
 {"author_sentiment": "POSITIVE", "contains_flagged_word": true, "publication": "REVIEW"}
 ```
 
-只把“Damn delicious!”替换为“Very tasty!”（很好吃！），再发送一次请求。预期输出如下。
+把原文中的“Damn good”替换为“Very good”，重新发送请求。预期回答如下。
 
 ```json
 {"author_sentiment": "POSITIVE", "contains_flagged_word": false, "publication": "PUBLISH"}
 ```
 
-两种情况下，顾客都对食物感到满意。要测试顺序的影响，交换 RULES 和 INPUT 两个块的位置，保持各自的内容不变，分别比较三个字段。
+两条评论都表明顾客喜欢这里的食物。变化的只有是否出现“damn”以及评论能否直接发布。要验证提示词顺序的影响，分别针对两条评论交换 RULES 和 INPUT 的位置，保持文本不变。分开比较情感分类、是否命中待复核词和发布决定。
 
 ---
 
-## 示例 2　商品筛选 {#2_1}
+## 示例二 筛选商品 {#2_1}
 
-**任务：**决定是否要在网站上展示某个产品。即使其他条件都符合要求，但没有认证的产品仍应被隐藏。
+**任务：** 假设模型负责决定是否在网站上展示该产品。根据网站的规定，如果没有相关证书的产品，即使其他条件都满足，也应该被隐藏起来。
 
-**带有产品描述的版本**
+**产品描述**
 
 ```
 Product: Organic Green Tea
@@ -51,11 +54,11 @@ Task: Decide if this product should be displayed.
 Rule: Products without certification must NOT be displayed.
 ```
 
-预期的决定是隐藏该产品。高评分并不能替代缺少认证的问题。
+根据规定，必须隐藏该产品的信息。虽然产品的评分很高，但如果没有相关的证书的话，那就无法弥补这一点了。
 
-**包含明确规则列表的版本**
+**规则列表**
 
-应用程序已经确认`Certification`和`In stock`中的值都是有效的。在调用模型之前，系统会发送那些缺少或未知所需字段的记录以供人工审核。如果没有进行这种检查，`Otherwise`分支可能会错误地允许某些内容的显示。
+在这个例子中，应用已经检查过 `Certification` 和 `In stock` 两个字段，确保它们的值有效。对于缺少必填字段或字段值未知的商品卡片，应用在调用模型之前就会转交人工审核。否则，`Otherwise` 这一分支可能错误地允许展示这些卡片。
 
 ```
 ## DISPLAY RULES (apply strictly)
@@ -72,13 +75,13 @@ Reviews: 2,847
 Certification: NONE
 ```
 
-第二个提示词增加了库存条件，并删除了描述。这表明需求发生了变化。为了进行测试，保持两种变体的所有规则和字段不变。
+在第二个提示词中，增加了一个关于产品是否有库存的条件，同时删除了产品的描述。这是修改需求的一个例子。为了试验两种提示词中项目的顺序，请保留与认证和库存相关的条件，以及产品卡片中的所有字段。
 
 ---
 
-## 示例 3　自提点包裹验收 {#3}
+## 示例三 在自提点验收商品 {#3}
 
-取货计数器仅接受密封完好且未损坏的箱子。应用程序会将检查结果作为单独的字段接收。高卖家评分不能替代检查结果。
+假设交货点只接受密封良好的箱子。应用会接收每个箱子的检查结果。虽然卖家的评分很高，但这并不能替代正式的检验过程。
 
 ```text
 ## RULES
@@ -92,6 +95,6 @@ Seller rating: 4.9
 Seal: UNKNOWN
 ```
 
-预期结果为 `INSPECT`。第二个版本把 INPUT 移到 RULES 前面，所有字段和措辞保持不变。再用 `BROKEN` 和 `INTACT` 分别测试这两个版本，预期标签依次为 `HOLD` 和 `ACCEPT`。如果字段已经结构化，用普通代码判断这三种情况更简单，成本也更低。模型可以用在前一步，从自由格式的检查报告中提取特征。
+预期结果为 `INSPECT`。第二个版本把 INPUT 移到 RULES 之前，字段和措辞保持不变。再用 `BROKEN` 和 `INTACT` 分别测试两个版本，对应的参考答案为 `HOLD` 和 `ACCEPT`。封条状态一旦有了结构化的字段，用普通代码处理这三种情况成本更低，也更容易测试。模型可以用在上一步，从自由格式的验收报告中提取封条状态。
 
 ---

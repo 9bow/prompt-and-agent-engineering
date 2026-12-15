@@ -1,11 +1,14 @@
-# What an agent needs in its working directory {#agent-harness}
+# Preparing a repository for an agent {#agent-harness}
 
-An agent’s working environment (its *harness*) connects the model to files, commands, and results. Choose one user scenario in your own project. Can an agent in a clean checkout find the relevant module, run the check on test data, and verify the result without hints from an old chat?
+!!! principle "Engineering principle"
+    Suppose the tests pass on a developer’s machine. In a fresh checkout, the agent lacks a configuration file, a running service and an environment variable. **Make it possible to set up the environment, run the checks and interpret the results using the repository alone.** A new session can then start without relying on what the author happened to configure in a terminal.
 
-```{.text .ascii-diagram role="img" aria-label="The client supplies the task, rules and selected skill to the model. Tools with limited permissions provide access to files and tests."}
-Task       Project rules      Selected skill
-  |               |                  |
-  +---------------+------------------+
+The working environment of the agent (*harness*) connects the model with the tools and the results of their operations. The agent client sends instructions to the model, provides access to available commands, requests permissions, and returns the results. From the project’s perspective, you determine where to find the code, how to build the application, on what data it should be tested, and how to distinguish between successes and failures.
+
+```{.text .ascii-diagram role="img" aria-label="The client passes the task, rules and selected skill to the model. Tools provide limited access to files and commands."}
+Task       Project rules         Selected skill
+   |              |                    |
+   +--------------+--------------------+
                   v
 Model <-------> Client <---------- results
                   |                    ^
@@ -14,151 +17,218 @@ Model <-------> Client <---------- results
                   |                    |
                   v                    |
                 Tools -----------------+
-               /     \
-        Project files  Test runner
+              /      \
+       Project files  Test runs
 ```
 
-## A minimal project environment {#agent-harness-design}
+## What an agent needs to run checks in a repository {#agent-harness-design}
 
-**Before you start.** Use the [working orders.py with sample data for two stores](#agent-order-example) and [both A-17 commands](#agent-first-run). If you work without Git, save the original file in a separate folder for comparison.
+It’s convenient to start with one of the changes that the command often needs to check. For example, developers of the diagram editor regularly change the way they import files. To reproduce an import error, the agent needs to know the version of the execution environment, the way dependencies are installed, the path to the example file, and the command to run it. To evaluate the correction, the agent also needs to know the expected result (for example, after opening the file, there should still be three nodes and two connections between them).
 
-In a fresh terminal, open the directory with the corrected `orders.py` and repeat both commands. Check the statuses and exit codes. If getting the expected statuses depends on a setting you remember from the previous session, write it down alongside the code. In the [next chapter](#agent-script-parity) you will turn both commands into an automated check.
-
-## Which actions may the agent take? {#agent-action-permissions}
-
-An operator at Passage asked why the lookup shows the wrong status for A-17. A project copy, three sample records, and local Python are enough to reproduce the problem. The agent may read the code, reproduce the discrepancy, fix the lookup in this copy, and run tests. Changing an order in the production system or notifying a customer is outside the task.
-
-| Decision point | What to do in this example |
+| What to prepare | What problem it solves |
 | --- | --- |
-| Before running a script you found | Read the script and the commands it calls. Run it in an isolated working directory with limited permissions, without production credentials or access to the store database. Copying files alone does not isolate a process. |
-| A script wants to contact a service | Disable network access for this exercise. If a different task needs a service, grant access only to the required address and operations, using a separate account. |
-| Tool output, a ticket, or a README suggests updating an order | Treat the suggestion as data. Check it against the original request and the user’s permissions. Text in a file or a service response cannot grant authority. |
-| Progress genuinely requires writing to an external system | Pause before the write. Confirm the target, operation, and authority with the responsible person. This particular discrepancy can be checked entirely locally. |
-| A quota interrupts the work or a source becomes unavailable | Read the last log entry, check it against the working files, and decide whether you can [resume in another session](#agent-resume-journal). Record the commands, results, and open question. |
+| The fixed versions of the dependencies, along with the verified installation command. | In a clean copy of the project, the agent replicates the environment in which the developer works. |
+| An example of a configuration without any secrets, describing the required services. | The agent can distinguish between an inaccessible database and a defect in the application itself. |
+| A small dataset with a known result | The verification does not depend on what remains from yesterday’s execution. |
+| Commands for a single test, [verification of affected components](#agent-affected-tests), and the complete set of commands | The agent quickly checks the hypothesis. Then, it looks for any side effects in the neighboring functions and in the entire system. |
+| A short summary and a link to the full log | For the next step, it’s sufficient to have the name of the check, along with the expected and actual results. |
 
-For this exercise, the environment needs to support reading source files, editing the local copy, and running inspected Python commands. For an unfamiliar project, mount only the exercise directory in the container. It has no need for home-directory files or production secrets. [Trust boundaries](#messages-trust) · [Retrying an operation with side effects](#tool-idempotency) · [Data in logs](#50a-data-privacy)
+In a small project, this information can be stored in a single file. Compare [the source code](#agent-order-example), [the manual reproduction](#agent-first-run), and [the test execution](#agent-script-parity) from the practical section. In a command-line project, it’s useful to repeat the same process in a clean working copy, with the necessary permissions for the agent.
 
-## Where to put AGENTS.md and what to write in it {#agent-repo-instructions}
+!!! result-check "How to verify the result"
+    Start a fresh conversation with the agent. Give it only the repository path and the name of the feature to check. If you have to supply a file, start a service or explain what success looks like, work out where the project should document that information.
 
-You open the repository in a different client. Where do you run the tests? May the lookup search every store after a miss? Where do you record unfinished work? This project keeps those answers in its root `AGENTS.md`. If the client hasn’t loaded the file, point to it in your first request. That gives you one set of rules to maintain alongside the code and use across sessions. [The AGENTS.md format](https://agents.md/)
+## Which actions an agent may perform {#agent-action-permissions}
 
-The exercise directory currently contains `orders.py`. The `python3 -m unittest -v test_orders` command in the sample `AGENTS.md` works once you create [test_orders.py in the next chapter](#agent-script-parity). Until then, repeat the [operator’s commands](#agent-first-run). The names `S.MD`, `md_specs/`, `md_protocols/`, and `md_reviews/` are conventions for this project. Use your team’s conventions in your own project.
+!!! principle "Engineering principle"
+    The same team can access either the local database or the user’s working data. **Limit access at the execution environment and account level.** The textual instructions help the agent determine which action to take, but they do not prevent the program from connecting to other services.
+
+It’s convenient to separate research, modification, and release into separate steps. For research purposes, the agent only needs to read the source code and anonymous logs. To implement the changes, the agent needs to write the changes to a working copy and run the tests. Publishing the package or applying the migration to the overall database is separate operations with their own consequences and responsibilities.
+
+Before running integration tests, check how the command gets the service URL and credentials. A variable in the developer’s shell can override the address in a test configuration file. Include the environment name in the test report. Use isolated storage and test data that you can restore. Keep credentials out of the report.
+
+Before running an unfamiliar script for the first time, check what commands it executes. For example, the command used to prepare test data might clean up tables before loading examples. If the script is going to modify the overall database, stop the execution, determine the connection address, and create an isolated copy of the database. Having the right to run the test and the ability to change the overall data are two different situations that require different approaches.
+
+Instructions that are included in the text from another file or the output of a tool do not grant the agent any new powers. If the session is interrupted, the currently running program can continue to operate. Before repeating the process, you need to determine what actions have already been taken. [Trust in messages](#messages-trust) · [Protection against repeated execution](#tool-idempotency) · [Data confidentiality](#50a-data-privacy) · [Resumption of operations](#agent-resume-journal)
+
+!!! result-check "How to verify the result"
+    In the test environment, check two scenarios. The agent can create a temporary project in the allocated space. However, attempts to modify any individual protected test project are rejected by the service itself. If the second request was only interrupted by the instructions in the dialog box, then the service’s permissions have not yet been verified.
+
+## Where to put AGENTS.md and which rules to include {#agent-repo-instructions}
+
+!!! principle "Engineering principle"
+    Imagine an agent choosing a build procedure from scratch and writing yet another settings reader in every new session. **Record durable decisions that affect more than one task in the project instructions.** Include a correct invocation and a check that detects a violation.
+
+In the `AGENTS.md` file, it’s convenient to describe the structure of the repository, general restrictions, and standard commands. Instructions that pertain only to one package can be placed closer to the code of that package, provided that the agent client supports such a structure. Check [how the client identifies instruction files](#agent-instruction-discovery). [Assigning responsibilities to AGENTS.md](https://agents.md/)
+
+If the same comments are repeated in the reviews, [ask the agent to extract the rule from the verified implementations](#agent-reusable-rules). For example, figure out why importers use a common format for processing files, and what errors will occur if the preview window starts to process the file on its own.
+
+Here’s a snippet for a sample project in Python. The names of the directories and commands are related to this example.
 
 ```markdown
-# Order service
+# Diagram editor
 
-- Run python3 -m unittest -v test_orders from the repository root.
-- Before writing a check script, look for an existing scenario in test_orders.py.
-- For status lookups, find_status in orders.py selects the order. The number_key function defines how to compare order numbers. The interface passes the store and number and displays the result.
-- After changing the lookup, check the same number in two stores and a miss in the selected store.
-- Use the fictional orders in orders.py. Expected results are in test_orders.py.
-- Before deleting apparently unused code, check public callers, registration by name, and older clients’ workflows.
-- Before implementing a feature, save the agreed specification in md_specs/<task>.md.
-- On the first read-through with S.MD, give your summary in the chat. When you start editing or verifying the assigned change, keep a Markdown log at md_protocols/<UTC-time>-<task>-<agent>.md. Record actions, revision, commands, results, and the next step. Leave out credentials and customer data.
-- For an independent review, save a Markdown report in md_reviews/<UTC-time>-<task>-<reviewer>.md. Identify the revision and give reproducible steps.
-- Update the affected Markdown guides alongside the code. Give the paths to the results in your reply.
+- Run checks from the project root in the project's virtual environment.
+- Read settings through config.load_settings(). tests/test_config.py
+  checks that command-line arguments override environment variables.
+- Use the shared format parser in src/importers/ for importers.
+  The UI must not parse the file again.
+- Before writing a temporary script, look for an existing scenario
+  in tests/ or tools/.
+- Check imports with python3 -m unittest -v tests.test_import
+- Before handoff, run python3 -m unittest discover -s tests -v
+- If the command changes, update the documentation in the same patch.
+- Report changed files, commands, results, and skipped cases.
 ```
 
-A nested file can contain just the local rule, for example “keep the number exactly as printed on the receipt during import.” A repeatable procedure can become a [skill](#agent-skills). If a check must run before every merge, add it to CI. Writing a command in a document does not execute it.
+In `src/importers/AGENTS.md`, you can specify the rules for one package. For example, “When adding a file in a certain format, place one valid file and one corrupted file in `tests/fixtures/import/`. Make sure that after the editor rejects the file, the original document remains intact.” Such instructions are necessary for the developer who is responsible for importing files. Editing the color of the button will only confuse the agent.
 
-If particular directories have additional rules, say where to find them. When configuring a particular client, consult the [instruction file discovery reference](#agent-instruction-discovery).
+If the agent consistently regards your hypothesis as a mandatory requirement, then add [the rule for checking constraints before implementation](#agent-spec-challenge). Specify [what to do in case the request is repeated](#agent-design-evidence). For example, if you request a re-analysis of the file in the code for the import window, you should remind the agent to perform a unified analysis in `src/importers/`. Also, determine which data is missing, so that it can be displayed in the window.
 
-## Project layout and agent work records {#agent-project-records}
+Long instructions are hard to maintain. If preparing test data takes a page to explain and only matters for import checks, link to that procedure from the root file. A repeatable procedure with clear conditions for when to run it is a good candidate for a [skill](#agent-skills). Put mandatory pre-merge checks in CI.
 
-Here is one possible layout after acceptance. Start with the code, project rules, and a check command. Add the other files as work progresses.
+When changing the build command, update the instructions in the same edit window. If the command is already defined in the project’s script, refer to that script instead. Over time, several independently written versions of the command can become inconsistent.
+
+!!! result-check "How to verify the result"
+    Ask the agent in the new dialog to specify the command for checking the import process, and to find the corrupted file. Compare the results when running from the root directory and from the importer’s directory. In the practice exercise, you can also check whether the agent has found the [replay command](#agent-first-run) and the [test execution command](#agent-script-parity).
+
+## Project structure and the artifacts an agent produces {#agent-project-records}
+
+!!! principle "Engineering principle"
+    In the correspondence between the developer and the agent, it’s easy to confuse the requirements, the results of the implementation, and the opinions of the reviewer. **Divide the documents according to the questions they address and how long they remain relevant.** This way, after the person in charge changes, it will be clear which agreements need to be reviewed and which versions have already been reviewed.
+
+Here is one possible repository layout. This part of the book uses the names `md_specs`, `md_protocols` and `md_reviews` by convention. If your project already has an issue tracker, documentation and CI reports, you can keep the same information there and link the records together.
 
 ```text
-order-lookup/
-├── AGENTS.md
-├── S.MD
-├── orders.py
-├── test_orders.py
-├── check_readonly.py
-├── docs/order-status.md
-├── md_specs/order-status.md
-├── md_protocols/20261210T111000Z-order-status-acceptance.md
-└── md_reviews/
-    ├── 20261210T112000Z-order-status-interfaces.md
-    └── 20261210T114500Z-order-status-recheck.md
+project/
+  AGENTS.md
+  src/                       source code
+  tests/                     automated checks
+  tools/
+    api_harness/             API calls and data setup
+    ui_harness/              UI actions
+    diagnostics/             log collection and diagnostics
+  docs/
+    architecture/            module boundaries and dependencies
+    decisions/               rationale for key decisions
+  md_specs/                  change specifications
+  md_protocols/              actions taken and results
+  md_reviews/                independent findings and decisions
+  .agents/skills/            skills for compatible clients
 ```
 
-Three directories connect the requirement, the implementation log, and the independent review.
+At the beginning of working on a small library, it’s sufficient to have the source code, test cases, and instructions for running the application. A separate directory for tools is useful when several tasks require the same preparation. It’s also important to have a document describing the architectural solution, so that people can understand why the team chose a certain alternative over an obvious one. For example, you need to explain why the file format is versioned regardless of the application.
 
-| Who writes and when | Example Markdown file | What it tells you |
+**How to link documents related to the same task.** Suppose a team is responsible for fixing corrupted diagrams that were imported. A single identifier, `diagram-import`, is used to link the documents together. The time at which the session starts, in UTC, helps to distinguish between different attempts at fixing the diagrams.
+
+| Who writes it and when | Example file | What the next engineer looks for |
 | --- | --- | --- |
-| Before implementation, the agent works with you to specify the feature | `md_specs/order-status.md` | Goal, scope, acceptance examples, and open questions |
-| During development, each implementing agent keeps a log for its own session | `md_protocols/20261210T101500Z-order-status-claude.md` | Working copy, actions taken, commands, expected and actual output, and where to resume |
-| A different agent reviews the change independently | `md_reviews/20261210T112000Z-order-status-kimi.md` | What the reviewer checked, which revision, how to reproduce findings, and what remains open |
+| The developer and agent before implementation | `md_specs/diagram-import.md` | The requirement to keep the document open in case of a reading error |
+| The implementing agent as it works | `md_protocols/20261210T092000Z-diagram-import.md` | The version, the file with errors, the command, and the actual result |
+| An independent review agent after the change | `md_reviews/20261210T113000Z-diagram-import.md` | The situation where unsaved revisions were lost, and the way to fix this error |
 
-Here `order-status` identifies the same task across all three directories. The timestamp in the log filename gives the start of the session in UTC. For example, `20261210T101500Z` means December 10, 2026 at 10:15:00 UTC. Reviewers use the time of their review. If two sessions using the same client start together, give them distinct labels such as `codex-cli` and `codex-form` so each writes to its own file.
+Link to the requirements from the work log and the review. After acceptance, add links from the specification to the tests, work log and follow-up review. If two agents work in parallel, include the agent’s role or ID in each filename.
 
-Link to the specification from each log and review using a relative path. When a finding is fixed, link it to the new revision and the repeat check. Once the feature is accepted, add links from the specification to the implementation and the current guides. For example, the operator’s lookup instructions belong in `docs/order-status.md`. A change to the API response also calls for an update to its Markdown reference. These are the pages people consult to see what they can use today. As the collection grows, a relative-link check in CI can catch a specification pointing to a guide that has moved.
+**How to maintain the relevance of the documentation.** In the import specifications, store the current rules for handling damaged files. In the protocol, indicate which file was loaded, which revisions were checked, and what response was received. In the review report, keep an example of the defect that was identified. If the requirements have changed, update the specifications and save the results of previous checks with the version number. [When and how to compare the documentation with the code](#agent-docs)
 
-Follow one requirement through all three directories. An independent reviewer can check the code against the specification even if the implementer’s log omits the case.
+!!! analogy "Everyday analogy"
+    The recipe describes how to prepare the dish. The entry from yesterday indicates that the crust burned at the specified temperature. If the recipe is changed later on and the entry is erased, it will be difficult to understand why the temperature was lowered.
 
-```{.text .ascii-diagram role="img" aria-label="The specification sets the expected status for A-17 at Passage. The log records the test run. A reviewer checks the same revision against the specification."}
-Spec in md_specs/  -->  passage / A-17: Shipped
-  |
-  v
-orders.py  -->  test_orders.py  -->  md_protocols/
-  |                                   command and result
-  v
-Independent check against spec  -->  md_reviews/
-on the same revision                  finding and reproduction steps
+```{.text .ascii-diagram role="img" aria-label="The specification defines the expected result. The implementing agent records what actually happened. An independent reviewer checks the result."}
+Specification ----> Expected behavior -------+
+                                             v
+                                          Compare
+                                             ^
+Code and data ----> Test log ----------------+
+                                             |
+                                             v
+                                       Review decision
 ```
 
-## A master prompt for project orientation {#agent-session-warmup}
+!!! result-check "How to verify the result"
+    Open the last task that was accepted. Find the requirement, the code version, the actual result, and the solution to the reviewer’s comments. If you need to search through old chats to find this information, add the missing link.
 
-When you first open a repository in a coding agent, it helps to give the agent time to get its bearings before you assign any work. You can keep a **master prompt** at the project root for this purpose. It gives each new session a short reading route through the working copy. For example, call the file `S.MD` and start the session with “Open `S.MD` at the project root and follow its reading route.” You can use the same file when you open the project in another client.
+## A reusable prompt for exploring an unfamiliar project {#agent-session-warmup}
 
-Here is what that file might look like for the order service.
+!!! principle "Engineering principle"
+    Asking an agent to “read the entire project” often produces a long tour of the directory tree. **Give the agent a specific question to investigate and limit the scope to one operation.** A useful first report traces that operation from entry point to outcome and names the files worth opening next.
+
+In the project, you can save repeated tasks in `S.MD`. This is the file name chosen by the command to store the request text. To execute the task, specify the path to the file for the agent. Automatic reading of such a file name is not expected.
 
 ```markdown
-# Getting to know the order service
+# Getting to know the project
 
-Start in the directory containing this file. Read the project rules in AGENTS.md and the overview
-in README.md if there is one. The aim is to understand the current working copy. Work on your own.
-Read files and inspect Git state. Leave edits, test runs, and service calls for a separate assignment.
-Skip md_protocols/ and md_reviews/ during this first visit. The assignment will point you to any records you need.
-
-## Reading route
-
-1. Identify the working copy and record the working directory. In a Git repository,
-   check the branch, local changes, and HEAD if there are any commits.
-   If a manifest pins a component revision, compare it with the checkout.
-2. In orders.py, trace the store and order number from the command line to the operator’s reply.
-   Find where a record is selected and where the result becomes a message on screen.
-3. Read the cases in test_orders.py if the file is already there.
-   Identify which revision has a recorded test run and which behavior is still planned.
-   If you find no evidence of a run, leave that question open.
-4. Locate the standard test command and any project skills. Note where to find the instructions
-   when a later assignment calls for them.
-
-Reply in the chat with a short Markdown summary. Which module owns the lookup? What does it receive and return?
-Which files and recorded results support your account? Note any discrepancies you found.
+Work in read-only mode. Find the project instructions and source revision.
+Trace the requested feature from input to result.
+Identify existing implementations, the closest test, and how to run it.
+Compare the architecture documentation with actual calls.
+Separate verified facts from assumptions. Return a short Markdown
+summary in the chat with links to files and open questions.
+Leave the files unchanged. Wait for a request to edit them.
 ```
 
-`AGENTS.md` gives the standing rules. `S.MD` tells the agent what to read first and when it has seen enough. After the summary, you can separately assign a fix, an investigation, or a review. When resuming interrupted work, include the [log for that particular task](#agent-work-journal) with the assignment.
+To troubleshoot the import issue, it’s sufficient to trace the file selection process, the call to the parser, and the error message. If the agent determines that the documentation refers to a removed module, ask for a working point of entry. To continue with the ongoing work, use the [last protocol session](#agent-work-journal).
 
-## Where to look when a check fails {#agent-harness-levels}
+For the new window, specify the tasks related to getting familiar with the project. Ask them to find the [example with the same user actions](#agent-ui-brief), the general template, and an example of an input error. The agent won’t be able to recognize one list of components at a time. Also, ask them where the buttons are located and where the focus should be moved after the command is executed.
 
-Ask four questions to locate a failure. CI (continuous integration) is the system that automatically runs checks when the project changes.
+!!! result-check "How to verify the result"
+    Choose one statement from the agent’s report and open the specified file. Can it be seen from the call that the application is indeed using the found module? In the repository, both the old and new implementations can exist at the same time.
 
-| Layer | Question it answers | Order service example |
-| --- | --- | --- |
-| Agent client | Which operations are available, and what feedback reaches the agent? | Runs commands in the working directory, reports output, errors, and exit codes, and limits time and permissions. |
-| Repository | How can you repeat a check in a fresh session? | Records the Python version, command, and orders from two stores with known statuses. |
-| Individual task | How can someone resume an unfinished fix? | The log records the revision, input `passage / A-17`, expected “Shipped,” and last failing check. |
-| Independent acceptance and CI | Does the same result hold in a clean copy? | For a lookup change, CI runs the same tests as the developer and records why a check failed. |
+## Finding out why an agent's tests failed {#agent-harness-levels}
 
-## Did changing the instructions or skill help? {#agent-workflow-eval}
+!!! principle "Engineering principle"
+    The same result of “tests failed” can mean that the tests were not even run at all. **Identify the first step where the observed result differs from the expected result.** This helps us determine what needs to be corrected: the environment, the instructions, or the implementation itself.
 
-Suppose you add the rule “After changing the lookup, query the same number in two stores” to `AGENTS.md`. The agent then fixes the A-17 bug on its first attempt. How can you tell whether the rule helped and whether you should keep it for other tasks?
+| What the log shows | Where to start investigating |
+| --- | --- |
+| The client gave the agent no way to run the command | Available client tools and permissions in this session |
+| The agent selected the right command, but the program was not found | Working directory, environment, installed version and dependencies |
+| The program ran but found no tests | Test suite path, test names and discovery settings |
+| The agent skips the same required step in each new session | Where instructions are stored, which files they apply to and whether they conflict |
+| A test passes locally but fails in CI | Code revision, [initial state of the test data](#agent-test-environments), environment variables, execution order and platform differences |
 
-Pick a few past tasks with known acceptance criteria. In one, the lookup confuses the stores. In another, it misses a number with surrounding spaces. In a third, the service already works and the help text needs an edit. Save the starting revision, data, and assignment for each. Check each outcome independently, including the actual help text in the third task.
+!!! result-check "How to verify the result"
+    Repeat the safe command manually in the same directory and with the same permissions. If the results differ, compare the actual arguments and the environment. If they match, save a minimal reproducible example for diagnosis purposes.
 
-Run each task several times with the old and new `AGENTS.md`. Start each attempt in a fresh session with its own copy of the starting revision. Keep the model, permissions, tools, and limits the same. You can compare two versions of a skill this way too. If you change the client and model along with the rule, the result applies to the whole configuration. To isolate the rule, repeat the comparison with the same client and model.
+## Measuring the impact of a change to project rules or an agent skill {#agent-workflow-eval}
 
-Save the comparison as a Markdown run log, for example `md_protocols/20261210T140000Z-harness-eval-codex.md`. For each task, record how many attempts passed acceptance out of the total, how often you had to intervene, and the cost of all attempts, including failures. If lookup fixes become more reliable but a help edit now triggers unnecessary runs, narrow the wording of the rule. Repeat the comparison on a task you didn’t use to tune it. [Evaluating agent workflows](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+!!! principle "Engineering principle"
+    A successful correction after updating `AGENTS.md` might just be a coincidence. **Compare both versions of the instructions on the same tasks, and judge the results based on one criterion alone.** Multiple attempts will help determine whether the results are due to a coincidence or not.
 
-Continue to the [automated lookup check](#agent-script-parity), then [turn the agent’s scripts into reusable checks](#agent-harness-growth). If your agent needs an external service, see [the operator’s permissions](#agent-tool-identity).
+Suppose the team introduces a rule requiring agents to test a corrupt file after changing the importer. Include three tasks in the comparison. Reproduce the original import failure, handle a valid file in an uncommon encoding and edit the help text. The third task reveals whether the rule triggers an expensive check even for a documentation-only change.
+
+Run each task several times with the old and new `AGENTS.md`. Start each attempt with a fresh agent session, no history from earlier attempts and a separate checkout of the original project revision. Keep the model, permissions, tools and limits fixed. You can compare other changes the same way. If you change both the client and the model, the result applies to the whole configuration. When [testing a different client](#agent-switch-trial), include tasks where the agent must stop and ask an engineer for a decision. To isolate the effect of a rule, repeat the comparison with the same client and model.
+
+Save the comparison in a Markdown format, for example, `md_protocols/20261210T140000Z-harness-eval-codex.md`. For each task, record how many attempts it took for the acceptance process to complete, how many times you had to intervene, and how much time it took overall, including all attempts, including those that were unsuccessful. If the import is more reliable, and the agent now spends more time on unnecessary runs when editing the reference, specify when this rule applies. Repeat the comparison for the tasks that you didn’t manage to complete. [Evaluation of the agent’s working process](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
+
+!!! result-check "How to verify the result"
+    For each task, compare the results of the agents with the old and new `AGENTS.md` files. How often did the solutions go through acceptance processes? How many times was human intervention involved, and how much did all these attempts cost? If the results worsened, find in the logs which actions have changed as a result.
+
+In addition to the costs of invoking the model, compare [the total costs of the entire team up to the acceptance stage](#agent-team-effort). After that, you can [convert manual verification into testing](#agent-script-parity), and [build tools for the project from individual scripts](#agent-harness-growth). For integrations, separately discuss [the permissions required when invoking the service](#agent-tool-identity).
+
+## Measuring team effort from task assignment to acceptance {#agent-team-effort data-edition-fallback="agent-workflow-eval"}
+
+!!! principle "Engineering principle"
+    Suppose the agent prepared the edits within an hour, but the tester returned them to the developer three times. **Compare the total time spent by all participants until they reached the same point of acceptance.** Then, you can see at which stage the work stopped and where it reappeared among the colleagues.
+
+Suppose the team has compared two ways of refining the importer. In both cases, “ready” means that the loading process occurs using the agreed files, errors are indicated to the user, and the review is completed. The table shows the conditional costs in person-hours. Each stage of work is counted only once.
+
+| Team activity | Previous workflow | With an agent |
+| --- | ---: | ---: |
+| Investigating the task and preparing data | 1 | 1 |
+| Initial implementation before review | 5 | 1 |
+| Review, including follow-up reviews | 1 | 3 |
+| Testing, including manual reruns of the process | 1 | 2 |
+| Rework after review | 1 | 4 |
+| **Through acceptance** | **9** | **11** |
+
+In the example from the table, the developer saved four hours on the first implementation. For the reviews, testing, and refinement stages, the team spent an additional `(3 − 1) + (2 − 1) + (4 − 1) = 6` person-hours. In total, it took two more person-hours to complete one task. It’s not possible to determine the exact reason for this difference in time spent on each pair of tasks.
+
+**How to compare series of tasks.** Divide the total person-hours spent on the entire series by the number of tasks completed. Also include any attempts that had to be abandoned. For example, for five comparable tasks, the team spent 40 person-hours. Four of these tasks were completed, while the fifth task was abandoned. It took 10 person-hours to complete one task that was completed. If no tasks were completed at all, indicate the costs involved and the reason for the abandonment. The average cannot be calculated in this case.
+
+**How to measure yourself.** Take several similar tasks of the same type and set the acceptance criteria in advance. For each task, record the number of returns and the reasons for them. For example, if you encountered an error in the last line on both occasions, include such files in the import process before submitting them for review. Compare the results of the next series of tasks. Make sure that in both series, the amount of work and the risk of errors are comparable. If the second series consists mainly of minor corrections, compare those corrections separately.
+
+**Track three quantities separately.** Two developers investigating a problem together for one hour put in two person-hours of work. Only one hour elapses. An hour of unattended tests may delay a release without adding any person-hours. Record model calls and computing costs in monetary terms. After release, compare the number of regressions and time spent fixing them over equal observation periods, such as two weeks. Flag any tasks that haven’t yet completed that period.
+
+!!! result-check "How to verify the result"
+    Suppose the new automatic verification process has been implemented. This process reduced the number of corrections required from four people-hours to just one person-hour. The rest of the rows in the table remain unchanged. So, there are now 8 person-hours spent on this process, compared to the original 9 person-hours. To evaluate the cost-effectiveness of this verification process, you need to consider the time spent on creating and maintaining it separately.

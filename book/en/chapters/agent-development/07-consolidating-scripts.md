@@ -1,12 +1,15 @@
-# Turning a manual check into a test {#agent-script-workshop}
+# Automating checks for a command-line program {#agent-script-workshop}
 
-**Before you start.** In your terminal, switch to the directory containing the working `orders.py`. Python 3 includes `unittest`. You only need `sh` for the [comparison with legacy scripts](#agent-script-inventory).
+!!! principle "Engineering principle"
+    In the order lookup exercise, every change means running `orders.py` for two stores and comparing the displayed statuses with the order records. **Move the repeated steps into a shared function. For each case, specify the store, order number, expected message and exit code separately.** You can then add a case without copying the entire test.
 
-You checked A-17 in both stores. After the next edit, you or an agent in a fresh session will need the same commands and expected statuses. Turn them into a check you can run from the project root.
+**For this exercise.** In the terminal, navigate to the directory containing the corrected `orders.py` file. The `unittest` module is included in Python 3. The `sh` shell is only needed for [comparing with older scripts](#agent-script-inventory).
 
-## Four cases in one file {#agent-script-parity}
+We’ll turn the manual verification process for the A-17 into a set of tests that can be carried out in two separate stores. The entire group can be managed by one team, starting from the project’s root.
 
-Save the `test_orders.py` below next to the working [orders.py](#agent-order-example) and run `python3 -m unittest -v test_orders` in that directory. Each test runs the operator’s actual command. All four use `check_lookup` to check the result, supplying their own store, number, and expectations. An exit code of 1 from `orders.py` is expected for a missing order. If the program returns that code and prints “Order not found,” the test passes.
+## Four order lookup tests in one file {#agent-script-parity}
+
+Save the example below as `test_orders.py` next to the working copy of [orders.py](#agent-order-example). Run `python3 -m unittest -v test_orders` from that directory. Each test runs the same command an operator would use. All four call `check_lookup` with a store code, order number, expected message and expected exit code. For example, when the order is missing, we expect `orders.py` to exit with code 1. If it does so and prints “Order not found”, the test passes.
 
 ```python
 from pathlib import Path
@@ -39,16 +42,37 @@ class OrderLookupTests(unittest.TestCase):
         self.check_lookup("passage", "B-04", "Order not found", 1)
 ```
 
-All four tests pass on the working version. Two fail with the original bug: Passage gets the other store’s status for A-17, and B-04 is found outside the selected store. In the next chapter, [make these checks part of the project harness](#agent-harness-growth).
-
 !!! analogy "Everyday analogy"
-    After replacing a hotel lock, try two key cards. The guest’s card should open the door, and the neighboring guest’s card should leave it locked. Trying only the first card would miss a lock that opens for everyone. In the lookup tests, B-04 must be found in Depot and produce “Order not found” in Passage.
+    Suppose the lock in the hotel has been replaced. The key opens the door. This test will still work even with a lock that allows everyone to enter. Add also a key from the neighboring room. The door should remain closed. The same role is played by finding an order in the store that doesn’t exist there.
 
-## If the project already has one-off scripts {#agent-script-inventory}
+If the lookup compares order numbers alone, two tests for Passage will expose the same bug in different ways. Look at the order of the two assertions in `check_lookup`.
 
-This example uses a POSIX `sh` shell. Suppose support wrote separate checks for Depot and Passage over the past month. Compare them with the first two tests above.
+- For A-17 at Passage, both versions find an order, whether or not they check the store. Exit code 0 satisfies the first assertion. The second catches the error because the program prints “Ready for pickup” instead of “Shipped”.
+- For B-04, the expected result is “Order not found” and code 1. If the search returns a foreign order from Depot with code 0, then the test will stop after just one comparison. It won’t get far before there’s a comparison of the text itself.
 
-Here are the two scripts from the working directory. Save them next to `orders.py`. The first, `check-depot.sh`, checks a number entered in lowercase with spaces around it.
+**Open a new dialog with the agent, without any history of test development.** Python 3 is required, as well as a folder containing the correct `orders.py` and `test_orders.py` files from this chapter. Ask the agent to find test A-17 in Passage and reproduce it without using any new scripts. In this project, the directory names serve as identifiers for the tests. Execute the commands one by one.
+
+```sh
+python3 -c "import unittest, test_orders as t; print(unittest.defaultTestLoader.getTestCaseNames(t.OrderLookupTests))"
+python3 -m unittest -q test_orders.OrderLookupTests.test_same_number_in_passage
+python3 -m unittest -q test_orders
+```
+
+The first command lists four test names without running them. The second runs one test and the third runs all four. In a copy of `orders.py`, remove `order_store == store and ` from the lookup condition. Repeat the last two commands. The single test fails because the program returns “Ready for pickup” instead of “Shipped”. In the full suite, two tests fail because the lookup also returns B-04 from the wrong store. Restore the working version.
+
+In the next chapter, we will discuss how to develop a harness for a project. [How to develop a harness for a project](#agent-harness-growth)
+
+!!! result-check "How to verify the result"
+    Run the four tests for order retrieval from `test_orders.py` using the correct version of the program. In a copy of `orders.py`, remove the condition `order_store == store and`, leaving the tests unchanged. Both tests for `passage` should fail, and both tests for `depot` should pass. Restore the condition and ensure that all four tests pass.
+
+## Moving checks from one-off scripts into a test suite {#agent-script-inventory}
+
+!!! principle "Engineering principle"
+    When you replace one-off order lookup scripts with a shared test suite, it’s easy to lose an assertion. **Match each old scenario to a new test and check that they verify the same properties, including whitespace in the status message and the command’s exit code.** Even a small change in how the test handles output can hide a regression.
+
+This comparison requires a POSIX `sh` shell. Suppose the support team has built separate checks for Depot and Passage over the past month. Compare them with the first two tests above.
+
+Here are two scripts from the working directory. Save them next to `orders.py`. The first script, `check-depot.sh`, checks whether the input number contains spaces and lowercase letters.
 
 ```sh
 #!/bin/sh
@@ -56,7 +80,7 @@ status=$(python3 orders.py --store depot --number ' a-17 ') || exit 1
 [ "$status" = "Ready for pickup" ]
 ```
 
-The second, `check-passage.sh`, checks the other store.
+The second script, `check-passage.sh`, checks whether the command for A-17 will print “Shipped” in the Passage.
 
 ```sh
 #!/bin/sh
@@ -64,10 +88,11 @@ status=$(python3 orders.py --store passage --number 'A-17') || exit 1
 [ "$status" = "Shipped" ]
 ```
 
-Run `sh check-depot.sh` and immediately check `echo $?`. Repeat for `check-passage.sh`. On the working version, both checks are silent and exit with code 0. If the lookup compares only the order number, the Depot check still passes and the Passage check returns 1.
+Run `sh check-depot.sh`. Immediately afterward, run `echo $?`. Repeat this process for `check-passage.sh`. In a working version, both checks return 0, indicating that everything is correct. In the version that only compares the order number, the script for Depot still returns 0, while the script for Passage returns 1.
 
-The old scripts exercise the same command with different data. In `test_orders.py`, `check_lookup` handles the shared invocation. Two separate tests preserve the original expectations. Two more cover whitespace in stored data and a miss at the selected store.
+Both scripts run `orders.py`, one for each store. In `test_orders.py`, the `check_lookup` helper runs the command. The `test_depot` and `test_same_number_in_passage` methods check the same two statuses for A-17 as the scripts. The remaining tests verify that the lookup finds B-04 at Depot despite spaces in the stored number, and that B-04 is absent at Passage.
 
-**Checking for extra spaces.** The `$(...)` substitution in `sh` removes trailing newlines and preserves spaces. For this output, Python’s `rstrip("\n")` does the same. In a copy of `orders.py`, replace `print(status)` with `print("  " + status + "  ")`. The Depot script exits with 1 and three status checks fail in the combined suite. Using `strip()` would hide the defect. Return to the working version for the next steps.
+**Checking for extra spaces.** The `$(...)` syntax in `sh` removes the trailing newline characters and preserves the spaces. To demonstrate this example in Python, simply use `rstrip("\n")`. In the copy of `orders.py`, replace `print(status)` with `print("  " + status + "  ")`. The script for Depot will return 1; overall, there will be three checks for status. With `strip()`, they would miss this flaw. For the next steps, go back to the corrected version.
 
-Before replacing the scripts, run the old and new checks against the same data, including a version with a known defect. If an old script exercised a real service, keep that integration check as well. Switch CI and other callers to the common command after comparing the results.
+!!! result-check "How to verify the result"
+    Compare the results of the old scripts and the new tests on two versions of `orders.py`. Both checks A-17 in Passage should pass on the working version, and errors should be detected on the version without comparing stores. Before replacing the scripts in CI, analyze the differences and restore the lost tests. Save the individual integrations tests with the real service.

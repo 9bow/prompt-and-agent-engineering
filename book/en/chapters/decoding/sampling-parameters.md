@@ -1,82 +1,88 @@
-# 2. Core sampling parameters {#2-sampling}
+# 2. Key sampling parameters {#2-sampling}
 
-## 2.1 Temperature {#21-temperature}
+## 2.1 Temperature in token selection {#21-temperature}
 
 | Parameter | Type | Range | Effect |
 | --- | --- | --- | --- |
-| `temperature` | float | 0.0–2.0+ | Scales [logits](#logits){.term-link} before token selection |
+| `temperature` | float | 0.0 – 2.0+ | It scales [logits](#logits){.term-link} before choosing a token. |
 
-### Formula {#_2}
+### How temperature changes logits {#_2}
+
+For a positive temperature `T`, the decoder divides each token’s logit by `T` before computing probabilities. In the formula, `logits[i]` is the score of the token at index `i`, and `temperature` is the value of `T`.
 
 ```
 logits[i] = logits[i] / temperature
 ```
 
-The formula applies to T > 0. As T decreases, probability mass over a fixed set of candidates concentrates near the maximum. At T = 0, llama.cpp uses greedy selection. At T > 1, the distribution is flatter than at T = 1.
+For example, when T = 0.5, tokens 3 and 2 will be transformed into 6 and 4 respectively. The difference between scores increases from 1 to 2. The lower the positive temperature, the greater the advantage for tokens with the highest scores. Here, we are comparing the same set of candidates. When T = 0, llama.cpp uses greedy selection. When T > 1, the distribution becomes more uniform compared to when T = 1.
 
-### Behavior {#_3}
+### How temperature affects token probabilities {#_3}
 
-| Temperature | Effect with fixed logits and a fixed candidate set |
+| Temperature | The effect when logits are fixed and a set of candidates is selected |
 | --- | --- |
-| 0 in ordinary llama.cpp decoding | Greedily select a maximum |
-| Between 0 and 1, exclusive | Increase the leaders’ advantage |
-| 1 | Preserve the original probability ratios |
-| Above 1 | Reduce the differences |
+| 0 in standard llama.cpp mode | Greedy selection of the highest score |
+| Between 0 and 1, exclusive | The leading tokens gain probability |
+| 1 | Temperature maintains the original relationships of probabilities. |
+| Above 1 | Differences shrink |
 
-Choose settings for classification, translation, or open-ended conversation using examples of that task. If only one token is allowed, adjusting temperature cannot change the choice.
+The value of the temperature for classification, translation, or free dialogue is determined based on examples from the problem. Changing the temperature when there is only one valid token is pointless.
 
-## 2.2 Top-K {#22-top-k}
+## 2.2 Top-K - filtering by rank {#22-top-k}
 
-| Parameter | Type | Default | Disable with |
+| Parameter | Type | Default value | How to disable it |
 | --- | --- | --- | --- |
 | `top_k` | int | 40 | 0 or -1 |
 
-With positive k, the filter retains at most k available candidates. It cannot restore tokens already excluded.
+When k is positive, the Top-K filter keeps only k tokens with the highest scores among the available candidates. Tokens that have already been excluded are not returned again.
 
 | top_k | Behavior |
 | --- | --- |
-| 1 | Strict [greedy choice](#greedy-sampling){.term-link} (argmax) |
-| 10–40 | [Sample](#sampling){.term-link} from a moderately sized shortlist |
-| 100+ | Allow up to k candidates. How restrictive this is depends on the distribution and vocabulary. |
+| 1 | Strictly [greedy](#greedy-sampling){.term-link} (equivalent to argmax) |
+| 10–40 | Moderate [sampling](#sampling){.term-link} |
+| 100+ | Up to k candidates are allowed. The level of restriction depends on the distribution and the vocabulary used. |
 | 0 | Disabled |
 
-> **In practice.** Top-K ignores the shape of the distribution. The same k can retain nearly all the probability mass of a sharply peaked distribution or only a small fraction of a flat one. Compare [Min-P](#24-min-p){.term-link} and [Top-P](#23-top-p-nucleus-sampling){.term-link}.
+> **Note:** Top-K is a simple, but crude filter. It doesn’t take into account the distribution pattern of the data. The same value of k can result in almost all the probability mass being allocated to a single point during a peak, while only a small portion of the probability mass is allocated to areas with a flat distribution. For comparison, you can try [Min-P](#24-min-p){.term-link} or [Top-P](#23-top-p-nucleus-sampling){.term-link}.
 
 ---
 
-## 2.3 Top-P (Nucleus Sampling) {#23-top-p-nucleus-sampling}
+## 2.3 Top-P - filtering by cumulative probability (nucleus sampling) {#23-top-p-nucleus-sampling}
 
-| Parameter | Type | Default | Disable with |
+| Parameter | Type | Default value | How to disable it |
 | --- | --- | --- | --- |
 | `top_p` | float (0–1) | 0.95 | 1.0 |
 
-Sort tokens by descending probability and keep the **smallest leading set** whose cumulative probability reaches or exceeds `p`. Mask the rest.
+To apply top-P, sort the tokens in descending order of probability. Starting at the top, add the probabilities until the running total reaches or exceeds `p`. **Keep the token that brings the total up to or past the threshold** along with all the tokens before it. Discard the rest.
+
+Suppose three tokens have probabilities 0.6, 0.3 and 0.1. With `top_p = 0.8`, the most likely token alone falls short of the threshold. Adding the second gives `0.6 + 0.3 = 0.9`. We keep both tokens even though their combined probability exceeds 0.8. We can drop the third.
 
 | top_p | Effect |
 | --- | --- |
-| 1.0 | Leave the current set intact |
-| 0.9–0.95 | Cover at least 90–95% of the current probability mass |
-| 0.5–0.8 | Restrict the available continuations |
-| &lt;0.5 | Filter aggressively |
+| 1.0 | Top-P keeps the current set intact |
+| 0.9–0.95 | To cover at least 90–95% of the current probable mass. |
+| 0.5–0.8 | Constrained output |
+| &lt;0.5 | Aggressive filtering |
 
-### Top-P vs Top-K {#top-p-vs-top-k}
+### How top-P and top-K limit the candidate set {#top-p-vs-top-k}
 
-At top_p = 0.9, a leader with probability 0.95 clears the threshold on its own. A flat distribution may require many tokens. This assumes a minimum set size of one. In contrast, positive top-K sets an upper limit on the candidate count.
+When top_p = 0.9, a leader has a probability of 0.95 of being able to cover the threshold alone. In a uniform distribution, more tokens are needed. Here, it is assumed that the minimum size of the set is 1. The Top-K approach limits the number of candidates from the top end when k is positive.
 
 !!! analogy "Everyday analogy"
-    To shortlist applications by votes, you can reserve five places, or take as many leaders as needed to cover at least 90% of the votes. Only the first rule tells you the maximum number of places in advance.
+    When selecting candidates based on the number of votes they receive, a maximum of five candidates can be selected. Alternatively, one can choose as many candidates as those who have received at least 90% of the votes. In the second case, the number of seats is not known in advance.
 
 ---
 
-## 2.4 Min-P {#24-min-p}
+## 2.4 Min-P - filtering relative to the most likely token {#24-min-p}
 
-| Parameter | Type | Default | Disable with |
+| Parameter | Type | Default value | How to disable it |
 | --- | --- | --- | --- |
 | `min_p` | float (0–1) | 0.05 | 0.0 |
 
-Min-P considers the candidates left by earlier filters. It keeps tokens whose probability is at least `min_p` times the highest probability in that set.
+Min-P works with candidates that remain after the previous filters. Tokens whose probability is not less than `min_p` × the probability of being a leader in this set are retained.
 
-### Formula {#_4}
+### Calculating the min-P threshold {#_4}
+
+Here `candidates` contains the tokens that survived the preceding filters. `P(t)` is the probability of token `t` within this set. Min-P multiplies the largest probability by `min_p`. The result, `threshold`, is the minimum probability a token needs to remain in the set.
 
 ```
 threshold = min_p * max(P(t) for t in candidates)
@@ -84,20 +90,22 @@ candidates = [t for t in candidates if P(t) >= threshold]
 ```
 
 !!! analogy "Everyday analogy"
-    A contest admits entries that scored at least half the winner’s points. If the winner scored 80, the cutoff is 40. If the winner scored 60, 30 is enough. Min-P likewise moves its threshold with the leader.
+    In the competition, only those works that score at least half of the leader’s score are considered eligible for selection. When the maximum score is 80, the threshold is 40. When the maximum score is 60, 30 is sufficient. The threshold for Min-P also changes along with the leader’s score.
 
-### Behavior {#_5}
+### Which tokens survive different min-P thresholds {#_5}
+
+The value of `min_p` determines the proportion of tokens that are leaders. When the setting value is the same, the number of tokens that pass the filter depends on how close their probabilities are to the probability of being a leader.
 
 | min_p | Effect |
 | --- | --- |
 | 0.0 | Disabled |
-| 0.01–0.05 | Light filtering of low-probability candidates |
-| 0.05–0.1 | Cutoff is 5–10% of the leader’s probability |
-| 0.1–0.3 | More aggressive filtering |
-| &gt;0.5 | At `min_p = 0.7`, tokens need at least 70% of the leader’s probability. Many may qualify when scores are close. |
+| 0.01–0.05 | Light noise filtering |
+| 0.05–0.1 | The threshold is between 5% and 10% probability of being a leader. |
+| 0.1–0.3 | Aggressive filtering |
+| &gt;0.5 | With `min_p = 0.7`, a token survives if its probability is at least 70% of the highest probability. Many tokens may qualify if the scores are close. |
 
-> **Example.** At `min_p = 0.1`, a leading probability of 0.6 gives a cutoff of 0.06. With the same settings and a leader at 0.2, the cutoff is 0.02.
+> **Example.** With `min_p = 0.1` and a leading token probability of 0.6, the threshold is 0.06. If the leading token has a probability of 0.2 instead, the same setting gives a threshold of 0.02.
 
 ---
 
-For other selection methods, see the [additional samplers reference](#additional-samplers).
+If you are configuring another selection method, refer to the [Additional Sampel Reference Guide](#additional-samplers).

@@ -1,8 +1,11 @@
-# Ejemplos de clasificación {#9_1}
+# Ejemplos de clasificación para consulta {#9_1}
 
-## Ejemplo 1. Sentimiento de la reseña y política de publicación {#1_1}
+## Ejemplo 1. Sentimiento de una reseña y regla de publicación {#1_1}
 
-“Damn delicious! I’ll be back tomorrow.” («¡Está buenísimo, carajo! Mañana vuelvo»). El dueño del café quiere saber si al cliente le gustó la comida. El moderador debe decidir si la reseña puede publicarse de inmediato. En este ejemplo, el editor ha incluido la palabra inglesa “damn” en la lista de términos que requieren revisión.
+Considera dos tareas a partir de la reseña «Damn good! I’ll be back tomorrow!» («¡Está buenísimo! ¡Mañana vuelvo!»). El dueño de la cafetería quiere saber si al cliente le gustó la comida. El moderador debe decidir si la reseña se puede publicar de inmediato. En este ejemplo, el editor ha incluido «damn» en la lista de palabras que requieren revisión.
+
+!!! analogy "Analogía cotidiana"
+    En los periódicos, existe una regla: las cartas que contienen números de teléfono personales se conservan hasta que ese número sea eliminado. El lector expresa su gratitud al equipo editorial y deja su número de teléfono. Cuando el número es eliminado, la carta puede ser publicada. El tono positivo de la carta se mantiene sin cambios en este caso.
 
 ```text
 ## RULES
@@ -13,30 +16,30 @@ otherwise set it to PUBLISH.
 Return only a JSON object with the three fields named above. Use a Boolean for contains_flagged_word.
 
 ## INPUT
-Review: Damn delicious! I’ll be back tomorrow.
+Review: Damn good! I’ll be back tomorrow!
 ```
 
-Esta es la respuesta esperada para la reseña original en inglés.
+Para la reseña inicial, esperamos esta respuesta:
 
 ```json
 {"author_sentiment": "POSITIVE", "contains_flagged_word": true, "publication": "REVIEW"}
 ```
 
-Sustituye “Damn delicious!” por “Very tasty!” («¡Muy rico!») y repite la solicitud. Este es el resultado esperado.
+Sustituye «Damn good» por «Very good» y repite la solicitud. Esta es la respuesta esperada.
 
 ```json
 {"author_sentiment": "POSITIVE", "contains_flagged_word": false, "publication": "PUBLISH"}
 ```
 
-El cliente está satisfecho en ambos casos. Para comprobar el efecto del orden, intercambia los bloques RULES e INPUT sin modificar su contenido y compara los tres campos por separado.
+En las dos reseñas, la comida le gustó al cliente. Solo cambian la presencia de «damn» y la decisión de publicación. Para comprobar si influye el orden de los bloques del prompt, intercambia RULES e INPUT en cada reseña sin modificar el texto. Compara por separado el sentimiento, la detección de la palabra marcada y la decisión de publicación.
 
 ---
 
 ## Ejemplo 2. Filtrado de productos {#2_1}
 
-**Tarea.** Decidir si mostrar un producto en un sitio web. Un producto sin certificación debe estar oculto incluso cuando todo lo demás parece favorable.
+**Tarea:** Supongamos que el modelo decide si mostrar o no el producto en el sitio web. Según las reglas del sitio web, los productos que no cuenten con un certificado deben ser ocultos, incluso si se cumplen todas las demás condiciones.
 
-**Versión con descripción del producto**
+**Descripción del producto**
 
 ```
 Product: Organic Green Tea
@@ -51,11 +54,11 @@ Task: Decide if this product should be displayed.
 Rule: Products without certification must NOT be displayed.
 ```
 
-La decisión esperada es ocultar el producto. Una calificación alta no anula el certificado que falta.
+La regla dice que se debe ocultar el producto. Una alta calificación no puede compensar la falta de un certificado.
 
-**Versión con una lista de reglas explícita**
+**Lista de reglas**
 
-La aplicación ya ha comprobado que `Certification` y `In stock` contienen valores válidos. Envía registros con campos requeridos faltantes o desconocidos para su revisión manual antes de llamar al modelo. Sin esa verificación, la rama `Otherwise` podría permitir la visualización incorrectamente.
+Aquí, la aplicación ya ha verificado que los campos `Certification` y `In stock` contienen valores válidos. Las tarjetas que carecen de algún campo requerido o que tienen campos desconocidos son enviadas para verificación manual antes de que se llame al modelo. De lo contrario, la rama `Otherwise` podría permitir incorrectamente la visualización de dichas tarjetas.
 
 ```
 ## DISPLAY RULES (apply strictly)
@@ -72,13 +75,13 @@ Reviews: 2,847
 Certification: NONE
 ```
 
-El segundo prompt añade una condición de existencias y elimina la descripción. Esto ilustra un cambio en los requisitos. Para probar el orden, mantenga ambas reglas y todos los campos en ambas variantes.
+En el segundo prompt, se agregó una condición relacionada con la disponibilidad del producto en stock. Además, se eliminó la descripción del producto. Este es un ejemplo de cómo se pueden editar los requisitos. Para experimentar con el orden de los elementos en ambos prompts, mantén las condiciones relacionadas con la certificación y la disponibilidad del producto en stock, así como todos los campos de la tarjeta del producto.
 
 ---
 
 ## Ejemplo 3. Recepción de un paquete en un punto de recogida {#3}
 
-Un mostrador de recogida acepta cajas solo con un sello intacto. La aplicación recibe el resultado de la inspección como un campo separado. Una calificación de vendedor alta no puede sustituir a una inspección.
+Supongamos que el punto de entrega solo acepta cajas que tengan un sello sólido. La aplicación recibe los resultados de la inspección para cada campo. Una puntuación alta del vendedor no sustituye el proceso de inspección.
 
 ```text
 ## RULES
@@ -92,6 +95,6 @@ Seller rating: 4.9
 Seal: UNKNOWN
 ```
 
-Esperar `INSPECT`. Para la segunda versión, mueva Entrada por delante de RULES, manteniendo todos los campos y palabras. Ejecute ambas versiones con `BROKEN` y `INTACT` también. Las etiquetas esperadas son `HOLD` y `ACCEPT`. Si el campo ya está estructurado, el código ordinario es una forma más simple y barata de verificar estas tres ramas. Un modelo puede ayudar antes, extrayendo la función de un informe de inspección de texto libre.
+El resultado esperado es `INSPECT`. En la segunda versión, coloca INPUT antes de RULES sin cambiar los campos ni el texto. Prueba también las dos versiones con `BROKEN` e `INTACT`. Las respuestas de referencia son `HOLD` y `ACCEPT`, respectivamente. Una vez que el estado del precinto está en un campo estructurado, resolver los tres casos con código cuesta menos y resulta más fácil de probar. El modelo puede ser útil en el paso anterior, al extraer el estado del precinto de un informe redactado en lenguaje natural.
 
 ---

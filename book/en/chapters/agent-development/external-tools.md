@@ -1,30 +1,56 @@
-# When an agent uses an external service {#agent-external-tools}
+# When an agent calls an external service {#agent-external-tools}
 
-With `orders.py`, you could check either store by running a local command. Now suppose support asks you to connect the agent to an order service where each operator has access only to their assigned stores. Before giving the agent a lookup tool, establish whose orders a call made on behalf of a particular operator can return. Then use the same fictional orders to compare two ways to look them up. [Which stores may the operator access?](#agent-tool-identity) · [Which lookup tool fits the task?](#agent-tool-evals)
+!!! principle "Engineering principle"
+    “Find out why the build failed” could mean reading logs, rerunning a CI job or changing project settings. **Decide which actions the agent needs, whose identity each call uses and where the system checks permission for the specific resource.** A well-formed request alone does not grant access.
 
-## How the service decides whose order can be read {#agent-tool-identity}
+Consider a problem from a GitHub project. The developer requests that the agent determine why the build for the merge request failed. The agent needs a list of the files that were modified, the results of the CI process, and a snippet of the log with errors. For this task, three operations can be performed: writing comments on behalf of the developer, running the build again, or publishing the package. These operations require separate solutions.
 
-Extend the example. An operator signs in, and the application receives their list of permitted stores from an access service. An operator at Passage asks for A-17. The agent proposes `find_order(store="passage", number="A-17")`. If the arguments say `depot` instead, whose authority will govern the request?
+| Task | Which tool to offer the agent | What to restrict and verify |
+| --- | --- | --- |
+| Find a CI failure | Get the result of the task and the lines from the log, based on the execution identifier. | Check whether the execution belongs to the allowed repository. Indicate which part of the log has been received. |
+| Check whether the import finished | Read the status of the task through the API, or via the prepared database representation. | Limit the sample to the relevant project and fields. For a response to be sufficient, it is enough to have a certain number of processed rows and to know the reason for the stoppage. |
+| Correlate a release with a rise in errors | Request the monitoring system to report the error rates for the application, its version, and the time interval. | Compare the same intervals and the volume of requests. Distinguish between the absence of data and zero errors. |
+
+Consider the cost of obtaining an answer. To read all five builds in pages of two, an agent needs three calls if the service marks the last page. If the build number is known, a direct lookup may take just one call. First [check whose permissions apply](#agent-tool-identity), then [compare two ways of searching](#agent-tool-evals).
+
+## How an external service identifies the caller {#agent-tool-identity}
+
+Suppose a developer can read CI results for the `editor` project but has no access to `renderer`. When an agent proposes `get_run(project="editor", run=42)`, the project name and run number identify the result to fetch. In this example, the gateway gets the developer’s identity from the authenticated application session.
 
 ```text
-operator → application establishes identity and permitted stores
-model    → proposes a tool name and arguments
-           tool handler checks the store and requested action
-           ├─ allowed → call the order service with read access
-           └─ denied  → refuse without disclosing the other store’s order
+Developer signs in to the app --> verified account
+                                          |
+Agent proposes a project and run ID ------+
+                                          v
+                              Gateway checks read access
+                                  |                |
+                               allowed           denied
+                                  v                v
+                           Call the CI API    No data returned
 ```
 
-One design puts a trusted broker between the working environment and the service. It takes the user’s identity from an authenticated session, stores or obtains service credentials outside the process that runs agent-suggested scripts, and permits the connection to the required service. The receiving service verifies the token’s audience and allowed operations. With OAuth in MCP, the token is bound to the receiving server. A downstream API call needs credentials valid for that API. The log needs only an operation ID and the access decision. [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization)
+!!! analogy "Everyday analogy"
+    The employee knows the number of the room where the archive is located. The access control system helps to determine who has entered the building. Based on the access list, it can be determined whether this employee is allowed to enter the archive.
 
-**Acceptance checks using test data.** For an operator with access only to Passage, try three requests. `passage / A-17` should return “Shipped.” `depot / A-17` should be denied before any details of that order are returned. Trying to change the status with read-only access should also be denied, leaving the record intact. These checks cover the account integration. In our local `orders.py`, the operator has access to both stores.
+**When contacting the service on behalf of a user, you need to establish the identity of the caller and to check whether the requested action is allowed in this project.** For example, you can inquire about the status of a task, but it is not possible to repeat the execution of the same task. If the call is performed by a background task, then there may be a separate service account for that task. Determine which projects the user has access to, and which application restricts the actions of the task in the interests of that specific user.
 
-## Comparing two lookup tools {#agent-tool-evals}
+**When working through an intermediary (for example, an API gateway before the CI service), the gateway can verify the developer’s permissions based on the information from their session.** The gateway then uses the service token to communicate with the CI service. If the token covers multiple projects, the gateway must ensure that the requested operation actually relates to the allowed project. Otherwise, the service will see as if the authorized account has been called, even though the developer themselves doesn’t have access to the result.
 
-**Before you start.** Use Python 3 and [orders.py](#agent-order-example) with the three original orders. Each pair in the output contains a result and a call count. All pages are built locally.
+The token is stored outside the process in which the agent’s scripts are executed. The service checks whether the token is intended for it, and what operations it allows. For example, when using OAuth with MCP, the token for the MCP server provides access to that specific server. If the server needs to call the API of the CI system, it requires permissions for that API. In the log, you can store the identifier of the request, the initiator, the project, the action, and the decision regarding access, without having to include the token itself. [Authorization in MCP](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 
-Having established which rows may be read, consider how easily the agent can use them. The operator needs the status of one number. You could offer `list_orders`, which returns one row at a time from the chosen store and a pointer to the next page. Or offer `find_order`, which also takes an order number. Both are read-only and restricted to a permitted store. Which interface is better for this task?
+!!! result-check "How to verify the result"
+    In the test environment, under one account, try to execute the command. Request the necessary data from the inaccessible project. Then try executing the command again with only read-only access. In the first case, compare the result with the data from CI. In the other two cases, check for any failures, ensure that there are no closed data entries in the message, and verify that the number of executions remains unchanged.
 
-Save `compare_tools.py` next to the working `orders.py`. It simulates tool responses locally. With a page size of one, pagination is visible even on three records. The script shows what an agent would receive if it scanned pages until finding a match or reaching the last page.
+## Exercise. Compare two order lookup tools for an agent {#agent-tool-evals}
+
+!!! principle "Engineering principle"
+    The status of an order can be determined in two ways: either by viewing the list of orders in the store, or by requesting one order by its number. This may require calling the tool a certain number of times. **Compare them on the same tasks and with the same permissions.** This way, you can see how many times each tool is called, and how much redundant data is obtained before a correct response is given.
+
+**For this exercise.** You need Python 3 and [orders.py](#agent-order-example), which contains three example orders. In the output, each pair contains both the result and the number of calls made. All pages of the list are generated locally.
+
+In this local exercise, we will compare the ways in which orders can be retrieved from the code. We assume that access to the test data is already granted. There are no checks on user accounts in the script. The operator needs to have access to just one order. We can provide an agent called `list_orders`, which returns one record from the selected store and a pointer to the next page. We can also provide a function called `find_order`, which accepts the order number as well. Both tools only perform reading operations within the already granted access to the store. How can we determine which tool is better suited for retrieving a single order?
+
+Keep the file `compare_tools.py` next to the correct `orders.py` file. This is a local simulation of the responses of the tools. The page size is set to one unit, so that the transition between pages is visible even on three learning records. The script shows what data an agent would receive if it sequentially processed the list until a match or the last page was reached.
 
 ```python
 from orders import ORDERS, find_status, number_key
@@ -62,23 +88,27 @@ for shop, number in [("depot", "b-04"), ("passage", "B-04"), ("passage", " a-17 
     print(shop, repr(number), (status, calls), (direct, 1))
 ```
 
-Run `python3 compare_tools.py`. The first tuple shows the list-based answer and call count. The second shows the same measures for a direct lookup.
+Run `python3 compare_tools.py`. In the first line of output, the result is presented in the form of a list, along with the number of calls made. In the second line, the same values are presented for the brute-force search.
 
-| Query | Expected answer | `list_orders` calls | `find_order` calls |
+| Request | Reference answer | Calls to `list_orders` | Calls to `find_order` |
 | --- | --- | ---: | ---: |
 | `depot / b-04` | Being packed | 2 | 1 |
-| `passage / B-04` | Order absent (`None`) | 1 | 1 |
+| `passage / B-04` | Order not found (`None`) | 1 | 1 |
 | `passage / ' a-17 '` | Shipped | 1 | 1 |
 
-**What did we measure?** Both tools produce three correct answers. In the first scenario, the list shows A-17 even though the task concerns another order. To establish a miss, the list must be read through the last page. Vary the page size and number of records in a copy: call count and irrelevant data volume can change in different directions. For a second run set `page_size=2` in the definition of `list_orders`. The slice boundary and the next page both use `end`. The lookup for `depot / b-04` now takes one list call instead of two.
+**What was measured?** Both viewing the list of orders and searching by number provided accurate answers to all three questions. In the first scenario, the list initially shows A-17, although the operator actually needs B-04. When searching for a missing number, you should wait until the last page is displayed.
 
-**What needs an actual agent?** The script counts tool calls. Run a separate experiment to compare agents.
+**What will change when the page size is increased?** In the copy of the example, set `page_size=2` in the `list_orders` definition. The trimming boundary and the starting point of the next page are calculated from the same `end` value. Now, for `depot / b-04`, both tools only need to make one call each time. Did the agent obtain the same amount of data?
 
-1. Fix the model, starting context, permissions, expected results and budget. Give one group only the list tool and the other only direct lookup.
-2. Use the same requests, including a missing order number and a request without a store that needs clarification.
-3. In `md_protocols/20261211T130000Z-order-tools-eval.md`, record the fraction of correct outcomes, calls and retries, actual input and output tokens from model usage reports, and time to an accepted answer.
+In the `scan` function, immediately after `page, offset = list_orders(store, offset)`, insert `print(page)` with the same indentation. Repeat the `python3 compare_tools.py` command and check the first page. There are both A-17 and B-04 on that page. The point call returned only the status of B-04. Remove the temporary print statements. Try increasing the number of orders and the size of the page separately. The number of calls and the amount of unnecessary data can vary in different directions.
 
-Test descriptions on fresh requests. Both paths are acceptable if each gives the correct answer within the permissions granted. [Examples of tool evaluation](https://www.anthropic.com/research/writing-tools-for-agents)
+**What should be checked with the agent already?** The script `compare_tools.py` calculates the number of calls to search functions, without involving the model. To determine which tool the agent is better at handling, you need to conduct separate tests.
 
-!!! analogy "Everyday analogy"
-    In a coatroom, you can read the inventory one page at a time or ask which hook holds the coat for a particular claim ticket. For finding one coat, the ticket is convenient. For a full stock count, you need the inventory. You can compare the methods only after you know why the visitor came.
+1. For all executions, use the same model, identical instructions, operator permissions, time limits, and tokens. Write down the correct answers for each query in advance. In one group of executions, only the tool for viewing the list `list_orders` should be used; in another group, only the tool for searching by number `find_order` should be used.
+2. Provide the agent with the same tasks in both groups. Include the request B-04 in the passage (since there is no such order). Also include the request A-17, without specifying the store. If the operator has access to both stores and neither store is selected, the agent should ask for clarification regarding which store is being referred to.
+3. Write down the percentage of correct sources, the number of calls and repetitions, the actual number of input and output tokens from the model’s statistics, and the time taken to receive a response in the `md_protocols/20261211T130000Z-order-tools-eval.md` file.
+
+If you have changed the description of the search tool, check how the agent uses it in new queries. Count both methods if the agent provides a correct answer and adheres to the operator’s access restrictions. [Examples of scoring tools](https://www.anthropic.com/research/writing-tools-for-agents)
+
+!!! result-check "How to verify the result"
+    Compare the search by list and the search by number for orders that exist in the selected store, as well as those that do not exist there. For each tool, calculate the percentage of correct answers, the number of calls made, and the amount of data transmitted to the agent. Additionally, measure the number of tokens used until an accepted answer is obtained.

@@ -1,0 +1,106 @@
+{
+  "docs-timing": {
+    "options": [
+      "Agregar un botón a las instrucciones actuales, y referirse a él como el documento de especificación",
+      "Registrar ambos escenarios en el documento de especificación. Mostrar el nuevo escenario como disponible después de verificar la versión requerida",
+      "Especificar solo la entrega programada y sustituir la exportación manual con ella en el texto de ayuda",
+      "Describir en la especificación, una vez terminada la implementación, el comportamiento que produjo el agente"
+    ],
+    "questions": [
+      {
+        "prompt": "Los usuarios actualmente exportan un archivo manualmente. La siguiente versión agregará un botón para programar la entrega del archivo. La exportación manual debe permanecer disponible. ¿Cómo debe manejar el equipo la documentación antes del primer cambio de código?",
+        "answers": [1],
+        "explanation": "Puede describir ambos resultados por adelantado en el documento de especificación. Si el plan se presenta como la instrucción real, los lectores de la versión actual no podrán encontrar el botón no disponible."
+      },
+      {
+        "prompt": "La especificación aprobada y las instrucciones de la versión 2.0 indican que un informe sin parámetros cubre un día. La versión 2.0 genera datos durante una semana. Los requisitos se han mantenido los mismos. ¿Qué necesita ser arreglado?",
+        "options": [
+          "Cambiar el periodo indicado en las instrucciones para que coincida con el resultado de la compilación",
+          "El plazo de la especificación y el que figura en el resultado esperado de la prueba",
+          "Un ejemplo de cómo incluir un período específico como parámetro en el código",
+          "Elegir el período correcto en el código y verificar que el informe se genere sin ningún parámetro"
+        ],
+        "answers": [3],
+        "explanation": "El error afecta la llamada sin parámetros. Los períodos claramente definidos ayudarán a solucionar este problema, mientras que los escenarios antiguos seguirán recibiendo datos durante una semana."
+      }
+    ]
+  },
+  "docs-rules": {
+    "options": [
+      "En AGENTS.md, especifique las condiciones para la comparación. En SKILL.md, describa los pasos involucrados en el proceso de comparación",
+      "En el protocolo para la última tarea, mantenga el orden de las acciones para todas las nuevas sesiones",
+      "En la guía de referencia de la API, enumere las responsabilidades del agente con cada cambio",
+      "En cada guía, mantenga una copia completa de los procedimientos para su verificación"
+    ],
+    "questions": [
+      {
+        "prompt": "Con cada cambio en la API, es necesario que el agente compare varias versiones de la guía de referencia y seleccione los ejemplos adecuados. ¿Dónde debemos especificar los requisitos y describir los procedimientos repetitivos, para que no se copien entre las guías?",
+        "answers": [0],
+        "explanation": "De acuerdo con las reglas del proyecto, el agente sabrá cuándo es necesario realizar la verificación. En la descripción de la habilidad, puede describir la selección de la versión, la verificación de los ejemplos y la presentación de los resultados una vez."
+      },
+      {
+        "prompt": "En el archivo README, se especificó un parámetro existente. El proceso de comprobación ejecuta el comando correcto desde un script separado, y todo funciona bien. ¿Qué tipo de correcciones ayudarían a detectar tales errores en el archivo README?",
+        "options": [
+          "Comparar el código de salida del script en las dos versiones de la utilidad",
+          "Al modificar el archivo README, también es necesario verificar los enlaces a los materiales de referencia",
+          "El ejemplo marcado en el archivo README debe ser probado en un entorno aislado",
+          "El script debe ejecutarse cada vez que se modifica la documentación, y los registros deben ser guardados"
+        ],
+        "answers": [2],
+        "explanation": "La verificación debe basarse en el texto que el usuario copia. Ejecutar el comando correcto por separado no detectará ningún error en el manual."
+      }
+    ]
+  },
+  "docs-audit": {
+    "options": [
+      "En el protocolo, reemplé el error por un resultado exitoso de la nueva versión",
+      "Eliminamos la descripción del fallo después de una comprobación exitosa",
+      "Guardamos el resultado anterior y lo asociamos con la comprobación de la versión corregida",
+      "Movimos el resultado anterior a la lista de errores conocidos en la versión actual"
+    ],
+    "questions": [
+      {
+        "prompt": "En el protocolo de inicio de la versión 1.2, se observó una pérdida de una línea durante la importación del archivo. En la versión 1.3, el mismo archivo se cargó completamente. ¿Cómo podemos preservar la capacidad de restaurar el proceso para solucionar el problema?",
+        "answers": [2],
+        "explanation": "Cada resultado corresponde a su propia versión. La conexión entre dos ejecuciones nos permite determinar qué entrada causó el error y en qué versión ya no se monitorea ese error."
+      },
+      {
+        "prompt": "Las instrucciones internas han sido reemplazadas por un nuevo manual. La URL antigua todavía se utiliza en la descripción de la habilidad, y el documento externo que el equipo no puede editar también sigue utilizando esa URL. ¿Qué dos acciones ayudarán a los lectores a encontrar el procedimiento correcto?",
+        "options": [
+          "Una de las acciones es reemplazar el enlace a la URL antigua por un enlace al nuevo manual",
+          "La otra acción es indicar la fecha de la última actualización en el nuevo manual",
+          "En el registro de lanzamiento, se deben enumerar los archivos que han sido renombrados",
+          "Se debe mantener el enlace al nuevo manual en la misma URL antigua"
+        ],
+        "answers": [0, 3],
+        "explanation": "El agente irá directamente desde la descripción de la habilidad hasta las nuevas instrucciones. El lector del documento externo lo encontrará a través del enlace a la URL antigua."
+      }
+    ]
+  },
+  "docs-review": {
+    "options": [
+      "Necesitamos arreglar la página publicada y guardar una captura de ella",
+      "También necesitamos corregir el esquema, volver a compilar la guía de referencia y verificar nuevamente el ejemplo",
+      "Debemos realizar correcciones en la copia de la guía de referencia, así como en el archivo README",
+      "También necesitamos actualizar el ejemplo del protocolo basado en la última compilación de la API"
+    ],
+    "questions": [
+      {
+        "prompt": "La guía de referencia está compilada a partir del esquema de la API. El campo adecuadamente nombrado es «title». Sin embargo, en el esquema, sigue siendo «name». ¿Cómo podemos corregir esto en la documentación para que el error no se produzca durante la próxima compilación?",
+        "answers": [1],
+        "explanation": "Durante cada compilación, el nombre se obtiene del esquema. Después de corregir este problema, necesitamos volver a compilar la guía de referencia para asegurarnos de que el lector pueda seguir viendo y utilizando el campo «title»."
+      },
+      {
+        "prompt": "Las dos versiones compatibles de la aplicación utilizan nombres diferentes para sus configuraciones. Cada versión tiene sus propias instrucciones, junto con un número de versión correspondiente. Ambos ejemplos han sido probados en sus respectivas construcciones. El agente ofrece la posibilidad de eliminar esta discrepancia. ¿Qué se debe hacer?",
+        "options": [
+          "Dejar el nombre de la última versión en ambas instrucciones",
+          "Dejar el nombre de la versión más utilizada en ambas instrucciones",
+          "Mover el nombre antiguo únicamente al protocolo para probar la versión anterior",
+          "Mantener ambos ejemplos, indicando claramente qué versión se aplica"
+        ],
+        "answers": [3],
+        "explanation": "La diferencia refleja el comportamiento de las dos versiones compatibles. Combinar los ejemplos hará difícil configurar cualquiera de ellas."
+      }
+    ]
+  }
+}

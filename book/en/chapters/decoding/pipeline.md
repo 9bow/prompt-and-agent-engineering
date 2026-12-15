@@ -1,45 +1,54 @@
-# 1. How decoding works {#1}
+# 1. How the decoder selects the next token {#1}
 
-## 1.1 The generation pipeline {#11}
+## 1.1 A single generation step {#11}
 
-At each step, the model returns **[logits](#logits){.term-link}**, scores for the candidate tokens. Three operations matter during generation:
+At each generation step the model returns **[logits](#logits){.term-link}**, one score for each possible next token. Three operations determine how those scores translate into a choice.
 
-1. Apply biases and any configured score transformations, such as a repetition penalty.
-2. If a [grammar](#4-grammar-gbnf) is active, permit only a token compatible with the prefix already generated.
-3. Select the next token, update the state, and check the stopping conditions.
+1. Apply the adjustments and customized transformations for scores, such as a penalty for repeated violations.
+2. If the [grammar](#4-grammar-gbnf) applies, only those tokens that can continue the already given part of the response according to the rules of this grammar should be kept.
+3. Select the following token, include it in the token history, and check whether it’s time to complete the generation process (for example, whether the limit for the number of response tokens has been reached).
 
-**Example of a mask.** Suppose a grammar permits a digit at this position. The mask excludes invalid continuations and the decoder chooses among the remaining tokens. Stages that need probabilities use softmax.
+**Example of the mask.** Suppose, at the current position of the order number, the grammar only allows digits. The mask excludes any other possible continuations, and the decoder chooses one of the allowed options. Softmax is needed at those stages where probabilities are used.
 
-**Further study.** The llama.cpp common sampler can also check a single selected token first. If the grammar rejects it, the sampler restores the scores, applies a mask to the entire set and selects again. [Selection and resampling implementation](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/sampling.cpp)
+**Why is it necessary to choose a token before checking the grammar?** The list above describes what kind of token can be generated. This condition can be checked in two ways. The first way is to apply a mask to all options immediately. The second method, shown below, allows for saving on checks. In the general sample file llama.cpp, you can first select one candidate and check only that candidate.
+
+If the grammar allows numbers, and the sampler suggests a letter, then the response will not be received. The sampler will return to the original scores for that step, apply a mask to the entire set, and repeat the sampling process. [Implementation of sampling and repeated sampling](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/sampling.cpp)
 
 ```text
-logits → ordinary filter chain and selection ─┐
-       ↘ separate Mirostat branch and selection ─┴→ candidate → grammar check
-                                                       ├─ allowed  → accept
-                                                       └─ rejected → apply the mask and select again
+logits → standard filter chain and selection ─┐
+       ↘ separate Mirostat path and selection ┴→ candidate → grammar check
+                                                           ├─ allowed → accept
+                                                           └─ rejected → mask and resample
 ```
 
-The diagram shows validation after a candidate is proposed. If the mask is applied first, selection starts among valid continuations.
+In both cases, only the permitted token is added to the text. While the selection process continues, the prefix of the response remains unchanged.
 
-## 1.2 The sampler chain {#12-sampler-chain}
+## 1.2 The order of operations in a sampler chain {#12-sampler-chain}
 
-In the revision examined here, the default ordinary chain has the following order. Names match the `--samplers` option.
+In llama.cpp, when the command `7de1119` is executed, the stages of processing candidates are performed in the order specified below. The names of these stages correspond to the values of the `--samplers` parameter.
 
 ```text
 penalties → dry → top_n_sigma → top_k → typ_p → top_p → min_p → xtc → temperature
 ```
 
-[Top-N-Sigma](#top-n-sigma) uses the spread of the logits. `typ_p` denotes typical sampling. Some stages have no effect at their default settings, for example DRY with a zero multiplier. The application can change the order, model settings can override values, and Mirostat uses a separate branch. [Default order and values](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/common.h#L235-L284)
+[Top-N-Sigma](#top-n-sigma) uses logit distributions. `typ_p` represents the typical sampling method. Some stages remain unchanged with standard values; for example, DRY with a factor of zero. The application can change the order of these stages, and the parameters of the model can be redefined. Mirostat selects a separate branch. [Default order and values](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/common.h#L235-L284)
 
-**Why does order matter?** Dividing by a positive temperature T preserves rank, so [top-K](#22-top-k) keeps the same candidates, all else equal. [Top-P](#23-top-p-nucleus-sampling) depends on cumulative probability. After candidates are removed, the remaining probabilities are normalized to sum to one.
+**Why is the order of applying temperatures and filters important?** Dividing by a positive temperature T preserves the ranks. Therefore, the [top-K](#22-top-k) composition remains the same under other conditions. [Top-P](#23-top-p-nucleus-sampling) depends on the sum of probabilities. After eliminating the candidates, the probabilities of the remaining tokens are renormalized so that their sum equals one.
 
-Suppose probabilities are 0.60 and 0.40 at T = 1. Set top-P to 0.70 and compare two orders.
+Suppose two tokens have probabilities 0.60 and 0.40 at T = 1. Set the top-P threshold to 0.70 and compare two orders of operations.
 
-| First step | Second step | Survivors |
+| First step | Second step | Candidates remaining |
 | --- | --- | --- |
-| T = 0.25 changes probabilities to about 0.835 and 0.165 | The leader alone reaches 0.70 | One token |
-| Top-P = 0.70 needs both tokens because 0.60 < 0.70 | T = 0.25 changes the probabilities of the selected tokens | Two tokens |
+| At T = 0.25 the probabilities become approximately 0.835 and 0.165 | The first token alone reaches the 0.70 threshold | One token |
+| When top-P = 0.70, both tokens are required. This is because 0.60 < 0.70. | T = 0.25 changes the probabilities of already selected tokens. | Two tokens |
 
-Given the probabilities at T = 1, raise each to the power 1/T for the new temperature T > 0 and divide by the sum of those powers. At T = 0.25 the leader gets `0.6⁴ / (0.6⁴ + 0.4⁴) ≈ 0.835`.
+**Why does lowering the temperature to 0.25 raise the first token’s probability from 0.60 to 0.835?** The calculation depends on which numbers you start with. Both approaches assume a positive temperature T and a fixed set of candidates.
+
+- If you have **logits**, divide each by T and apply softmax.
+- If the probabilities when **T = 1** are already known, then we raise each of these probabilities to the power of `1/T`, and then divide the result by the sum of all these numbers.
+
+Why does it result in the same value? For logit z, the expression `exp(z / T) = exp(z)^(1/T)` is used. The original probabilities also have a common denominator. When taking the exponent, it changes in the same way for all values, and it gets reduced when divided by the sum of all values.
+
+At T = 0.25, the exponent is `1 / 0.25 = 4`. The more likely token now has probability `0.6⁴ / (0.6⁴ + 0.4⁴) ≈ 0.835`. That leaves `1 − 0.835 = 0.165` for the other token.
 
 ---

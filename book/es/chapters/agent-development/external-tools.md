@@ -1,30 +1,58 @@
-# Cuando el agente utiliza un servicio externo {#agent-external-tools}
+# Cuando un agente llama a un servicio externo {#agent-external-tools}
 
-Con `orders.py`, puede comprobar cualquiera de las tiendas ejecutando un comando local. Ahora suponga que el soporte le pide que conecte el agente a un servicio de pedidos donde cada operador tiene acceso solo a sus tiendas asignadas. Antes de darle al agente una herramienta de búsqueda, establezca cuáles órdenes puede devolver una llamada realizada en nombre de un operador en particular. Luego, usa las mismas órdenes ficticias para comparar dos formas de buscarlas. [¿A qué tiendas puede acceder el operador?](#agent-tool-identity) · [¿Qué herramienta de búsqueda se ajusta a la tarea?](#agent-tool-evals)
+!!! principle "Principio de ingeniería"
+    «Descubra por qué la construcción falló». Esto podría significar leer los registros de actividad, ejecutar nuevamente la tarea de control de integración o cambiar la configuración del proyecto. **Decide qué acciones necesita el agente, cuál identidad utiliza cada llamada y dónde el sistema verifica los permisos para los recursos específicos.** Una solicitud bien formulada por sí sola no garantiza el acceso.
 
-## Cómo decide el servicio qué pedidos se pueden consultar {#agent-tool-identity}
+Consideremos un problema de un proyecto en GitHub. El desarrollador solicita que el agente determine por qué la construcción del archivo de solicitud de fusión falló. El agente necesita una lista de los archivos que fueron modificados, los resultados del proceso de control de integridad y un fragmento del registro de errores. Para esta tarea, se pueden realizar tres operaciones: escribir comentarios en nombre del desarrollador, ejecutar la construcción nuevamente o publicar el paquete. Estas operaciones requieren soluciones separadas.
 
-Extienda el ejemplo. Un operador inicia sesión y la aplicación recibe su lista de tiendas permitidas de un servicio de acceso. Un operador en Passage pregunta por A-17. El agente propone `find_order(store="passage", number="A-17")`. Si los argumentos dicen `depot` en su lugar, ¿qué autoridad gobernará la solicitud?
+| Tarea | ¿Qué herramienta debería ofrecer el agente? | ¿Qué se debe restringir y verificar? |
+| --- | --- | --- |
+| Localizar un fallo en CI | Obtén el resultado de la tarea y las líneas del registro, basado en el identificador de ejecución. | Verifica si la ejecución pertenece al repositorio permitido. Indica qué parte del registro ha sido recibida. |
+| Verifica si la importación se ha completado. | Consulta el estado de la tarea a través de la API, o mediante la representación en base de datos preparada. | Limita el muestreo al proyecto y a los campos relevantes. Para que la respuesta sea suficiente, basta con tener un cierto número de filas procesadas y conocer el motivo del cierre. |
+| Relacionar una publicación con un aumento en los errores. | Por favor, solicita al sistema de monitoreo que informe las tasas de error de la aplicación, de su versión y del intervalo de tiempo correspondiente. | Compara los mismos intervalos y el volumen de solicitudes. Distingue entre la ausencia de datos y cero errores. |
+
+Considera el coste de obtener una respuesta. Para leer las cinco versiones en páginas de dos, un agente necesita tres llamadas, si el servicio marca la última página. Si se conoce el número de la versión, una búsqueda directa podría requerir solo una llamada. Primero, [verifique cuáles son los permisos aplicables](#agent-tool-identity), luego, [compare dos formas de búsqueda](#agent-tool-evals).
+
+## Cómo identifica el servicio externo a quien realiza la llamada {#agent-tool-identity}
+
+Supongamos que un desarrollador puede leer los resultados de la prueba del proyecto `editor`, pero no tiene acceso al componente `renderer`. Cuando un agente propone la solicitud `get_run(project="editor", run=42)`, el nombre del proyecto y el número de ejecución identifican el resultado que se debe obtener. En este ejemplo, el gateway obtiene la identidad del desarrollador a partir de la sesión autenticada de la aplicación.
 
 ```text
-operador → la aplicación comprueba la identidad y las tiendas permitidas
-modelo   → propone el nombre de la herramienta y sus argumentos
-           el controlador comprueba la tienda y la acción solicitada
-           ├─ permitida → consultar el servicio de pedidos en modo de lectura
-           └─ denegada → rechazar sin revelar el pedido de la otra tienda
+Inicio de sesión en la aplicación --> cuenta verificada
+                                           |
+El agente propone proyecto y ejecución ----+
+                                           v
+                             La puerta de enlace verifica
+                                el permiso de lectura
+                                   |              |
+                               permitido       denegado
+                                   v              v
+                           Llamar a la API    Sin datos
+                               de CI
 ```
 
-Un diseño pone a un corredor de confianza entre el entorno de trabajo y el servicio. Toma la identidad del usuario de una sesión autenticada, almacena u obtiene credenciales de servicio fuera del proceso que ejecuta los scripts sugeridos por el agente y permite la conexión con el servicio requerido. El servicio de recepción verifica la audiencia del token y permite las operaciones. Con OAuth en MCP, el token está vinculado al servidor receptor. Una llamada API descendente necesita credenciales válidas para esa API. El registro solo necesita una operación ID y la decisión de acceso. [MCP autorización](https://modelcontextprotocol.io/specification/latest/basic/authorization)
+!!! analogy "Analogía cotidiana"
+    El empleado conoce el número de la habitación donde se encuentra el archivo. El sistema de control de acceso ayuda a determinar quién ha entrado en el edificio. Basándose en la lista de permisos, se puede determinar si este empleado tiene permiso para entrar en el archivo.
 
-**Comprobaciones de aceptación utilizando datos de prueba.** Para un operador con acceso solo a Passage, pruebe tres solicitudes. `passage / A-17` debe devolver "Enviado". `depot / A-17` debe ser negado antes de que se devuelvan los detalles de esa orden. Intentar cambiar el estado con acceso de solo lectura también debe ser denegado, dejando el registro intacto. Estos controles cubren la integración de la cuenta. En nuestra `orders.py` local, el operador tiene acceso a ambas tiendas.
+**Cuando se llama a un servicio en nombre de un usuario**, el servicio debe identificar a quien hace la llamada y comprobar si tiene permiso para esa operación en el proyecto. Por ejemplo, puede tener permiso para consultar el estado de una ejecución sin poder volver a iniciarla. Una tarea en segundo plano puede usar su propia cuenta de servicio. Averigua a qué proyectos tiene acceso esa cuenta y cómo limita la aplicación las acciones que la tarea puede realizar en nombre de cada usuario.
 
-## Comparación de dos herramientas de búsqueda de pedidos {#agent-tool-evals}
+**Cuando se trabaja a través de un intermediario (por ejemplo, una puerta de enlace API antes del servicio CI), la puerta de enlace puede verificar los permisos del desarrollador en función de la información de su sesión.** La pasarela utiliza entonces el token de servicio para comunicarse con el servicio CI. Si el token cubre varios proyectos, la puerta de enlace debe asegurarse de que la operación solicitada realmente se relaciona con el proyecto permitido. De lo contrario, el servicio verá como si se hubiera llamado a la cuenta autorizada, aunque el desarrollador no tenga acceso al resultado.
 
-**Antes de empezar.** Utilice Python 3 y [orders.py](#agent-order-example) con los tres pedidos originales. Cada par en la salida contiene un resultado y un recuento de llamadas. Todas las páginas se construyen localmente.
+El token se almacena fuera del proceso en el que se ejecutan los scripts del agente. El servicio verifica si el token está destinado a ese proceso y qué operaciones se permiten con él. Por ejemplo, cuando se utiliza OAuth con MCP, el token del servidor MCP proporciona acceso al servidor específico. Si el servidor necesita llamar a la API del sistema de CI, requiere permisos para esa API. En el registro, se puede almacenar el identificador de la solicitud, el iniciador, el proyecto, la acción y las decisiones relacionadas con el acceso, sin tener que incluir el propio token. [Autorización en MCP](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 
-Habiendo establecido qué filas se pueden leer, considere la facilidad con la que el agente puede usarlas. El operador necesita el estado de un número. Podrías ofrecer `list_orders`, que regresa una fila a la vez desde la tienda elegida y un puntero a la siguiente página. O ofrece `find_order`, que también toma un número de pedido. Ambos son de solo lectura y están restringidos a una tienda permitida. ¿Qué interfaz es mejor para esta tarea?
+!!! result-check "Cómo comprobar el resultado"
+    En el entorno de prueba, bajo un único cuenta, intenta ejecutar el comando. Solicita los datos necesarios del proyecto que no se puede acceder. Luego, intenta ejecutar el comando nuevamente, pero esta vez con solo acceso de lectura. En el primer caso, compara el resultado con los datos del proceso de comprobación. En los otros dos casos, verifica si hay algún error, asegúrate de que no haya entradas de datos cerradas en el mensaje, y verifica que el número de ejecuciones se mantiene constante.
 
-Guardar `compare_tools.py` junto a la `orders.py` en funcionamiento. Simula las respuestas de la herramienta localmente. Con un tamaño de página de uno, la paginación es visible incluso en tres registros. El script muestra lo que recibiría un agente si escaneara páginas hasta encontrar una coincidencia o llegar a la última página.
+## Ejercicio. Compara dos herramientas de búsqueda de pedidos para un agente {#agent-tool-evals}
+
+!!! principle "Principio de ingeniería"
+    Para averiguar el estado de un pedido, el agente puede recorrer la lista de pedidos de la tienda o consultar directamente el pedido por su número. El número de llamadas puede variar. **Compara ambos métodos con las mismas tareas y los mismos permisos.** Cuenta cuántas llamadas hace falta realizar y cuántos datos innecesarios recibe el agente antes de dar una respuesta correcta.
+
+**Para esta actividad**, necesitas Python 3 y el archivo [orders.py](#agent-order-example), que contiene tres ejemplos de pedidos. En el resultado, cada par contiene tanto el resultado como el número de llamadas realizadas. Todas las páginas de la lista se generan localmente.
+
+En este ejercicio local vamos a comparar dos formas de consultar pedidos desde el código. Damos por hecho que el acceso a los datos de prueba ya está autorizado. El script no comprueba las cuentas de los usuarios. El operador necesita consultar un solo pedido. Podemos ofrecer al agente la función `list_orders`, que devuelve una fila de la tienda seleccionada y una referencia a la página siguiente, o la función `find_order`, que también admite el número de pedido. Las dos herramientas solo leen datos de una tienda a la que ya se ha concedido acceso. ¿Cómo averiguar cuál resulta más adecuada para consultar un único pedido?
+
+Guarda el archivo `compare_tools.py` junto al archivo `orders.py` correcto. Se trata de una simulación local de las respuestas que dan las herramientas. El tamaño de la página se establece en una sola unidad, de modo que la transición entre páginas sea visible, incluso en tres registros de aprendizaje. El script muestra qué datos recibiría un agente si procesara secuencialmente la lista hasta que se encuentre una coincidencia o se llegue a la última página.
 
 ```python
 from orders import ORDERS, find_status, number_key
@@ -32,7 +60,7 @@ from orders import ORDERS, find_status, number_key
 
 def list_orders(store, offset, page_size=1):
     if page_size < 1:
-        raise ValueError("page_size must be positive")
+        raise ValueError("page_size debe ser positivo")
     rows = [(number, status) for shop, number, status in ORDERS if shop == store]
     end = offset + page_size
     page = rows[offset:end]
@@ -62,23 +90,27 @@ for shop, number in [("depot", "b-04"), ("passage", "B-04"), ("passage", " a-17 
     print(shop, repr(number), (status, calls), (direct, 1))
 ```
 
-Ejecutar `python3 compare_tools.py`. La primera tupla muestra la respuesta basada en lista y el recuento de llamadas. El segundo muestra las mismas medidas para una búsqueda directa.
+Ejecuta el comando `python3 compare_tools.py`. En la primera línea del resultado, el resultado se presenta en forma de lista, junto con el número de llamadas realizadas. En la segunda línea, se presentan los mismos valores para la búsqueda por fuerza bruta.
 
-| Consulta | Respuesta esperada | Llamadas `list_orders` | Llamadas `find_order` |
+| Solicitud | Respuesta de referencia | Llamadas a `list_orders` | Llamadas a `find_order` |
 | --- | --- | ---: | ---: |
 | `depot / b-04` | En preparación | 2 | 1 |
-| `passage / B-04` | Pedido ausente (`None`) | 1 | 1 |
+| `passage / B-04` | Pedido no encontrado (`None`) | 1 | 1 |
 | `passage / ' a-17 '` | Enviado | 1 | 1 |
 
-**¿Qué medimos?** Ambas herramientas producen tres respuestas correctas. En el primer escenario, la lista muestra A-17 a pesar de que la tarea se refiere a otro orden. Para establecer una falta, la lista debe ser leída a través de la última página. Varíe el tamaño de la página y el número de registros en una copia: el recuento de llamadas y el volumen de datos irrelevantes pueden cambiar en diferentes direcciones. Para un segundo conjunto de series `page_size=2` en la definición de `list_orders`. El límite de corte y la página siguiente usan `end`. La búsqueda de `depot / b-04` ahora toma una llamada de lista en lugar de dos.
+**¿Qué se midió?** Tanto la visualización de la lista de pedidos como la búsqueda por número proporcionaron respuestas precisas a todas las preguntas. En el primer escenario, la lista inicialmente muestra A-17, aunque el operador realmente necesita B-04. Cuando se busca un número que falta, es necesario esperar hasta que se muestre la última página.
 
-**¿Qué necesita un agente real?** El script cuenta las llamadas a herramientas. Realice un experimento separado para comparar agentes.
+**¿Qué cambiará cuando el tamaño de la página se aumente?** En la copia del ejemplo, establece `page_size=2` en la definición de `list_orders`. El límite de recorte y el punto de inicio de la página siguiente se calculan a partir del mismo valor `end`. Ahora, para `depot / b-04`, ambos herramientas solo necesitan realizar una llamada cada vez. ¿El agente obtuvo la misma cantidad de datos?
 
-1. Arreglar el modelo, el contexto inicial, los permisos, los resultados esperados y el presupuesto. Dele a un grupo solo la herramienta de lista y al otro solo la búsqueda directa.
-2. Use las mismas solicitudes, incluido un número de pedido faltante y una solicitud sin una tienda que necesite aclaración.
-3. En `md_protocols/20261211T130000Z-order-tools-eval.md`, registre la fracción de resultados correctos, llamadas y reintentos, tokens de entrada y salida reales de los informes de uso del modelo y el tiempo hasta una respuesta aceptada.
+En la función `scan`, justo después de `page, offset = list_orders(store, offset)`, añade `print(page)` con la misma sangría. Vuelve a ejecutar `python3 compare_tools.py` e inspecciona la primera página. Contiene tanto A-17 como B-04. La consulta directa solo devolvió el estado de B-04. Quita las impresiones temporales. Aumenta por separado el número de pedidos y el tamaño de página. Observa si al reducir el número de llamadas aumenta la cantidad de datos innecesarios.
 
-Descripciones de prueba en solicitudes nuevas. Ambas rutas son aceptables si cada una da la respuesta correcta dentro de los permisos otorgados. [Ejemplos de evaluación de herramientas](https://www.anthropic.com/research/writing-tools-for-agents)
+**¿Qué debería comprobarse ya con el agente?** El script `compare_tools.py` calcula el número de llamadas a las funciones de búsqueda, sin involucrar al modelo. Para determinar qué herramienta el agente es mejor en manejar, es necesario realizar pruebas separadas.
 
-!!! analogy "Analogía cotidiana"
-    En un guardarropa, puede leer el inventario una página a la vez o preguntar qué gancho sostiene el abrigo para una reclamación particular incidencia. Para encontrar una capa, la incidencia es conveniente. Para un recuento completo de existencias, necesita el inventario. Puede comparar los métodos solo después de saber por qué vino el visitante.
+1. En todas las ejecuciones, utiliza el mismo modelo, las mismas instrucciones, los mismos permisos para los operadores, los mismos límites de tiempo y los mismos tokens. Anota las respuestas correctas para cada consulta de antemano. En un grupo de ejecuciones, solo se debe utilizar la herramienta para ver la lista `list_orders`; en otro grupo, solo se debe utilizar la herramienta para buscar por número `find_order`.
+2. Asigna las mismas tareas al agente en ambos grupos. Incluye una consulta de B-04 en Passage, donde ese pedido no existe, y otra de A-17 sin indicar la tienda. Si el operador tiene acceso a ambas tiendas y no ha elegido ninguna, el agente debe preguntar en cuál buscar.
+3. Anota el porcentaje de fuentes correctas, el número de llamadas y repeticiones, el número real de tokens de entrada y salida según las estadísticas del modelo, y el tiempo que se tarda en recibir una respuesta en el archivo `md_protocols/20261211T130000Z-order-tools-eval.md`.
+
+Si has cambiado la descripción de la herramienta de búsqueda, verifica cómo el agente utiliza dicha descripción en las nuevas consultas. Cuenta tanto los casos en los que el agente proporciona una respuesta correcta, como aquellos en los que cumple con las restricciones de acceso establecidas por el operador. [Ejemplos de herramientas de puntuación](https://www.anthropic.com/research/writing-tools-for-agents)
+
+!!! result-check "Cómo comprobar el resultado"
+    Compara la búsqueda por lista y la búsqueda por número de pedidos que existen en la tienda seleccionada, así como aquellos que no existen allí. Para cada herramienta, calcula el porcentaje de respuestas correctas, el número de llamadas realizadas y la cantidad de datos transmitidos al agente. Además, medie el número de tokens utilizados hasta que se obtiene una respuesta aceptable.

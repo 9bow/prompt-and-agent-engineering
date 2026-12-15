@@ -1,0 +1,106 @@
+{
+  "team-data": {
+    "options": [
+      "Leave the log in place and remove the meeting names from the text of your request",
+      "Ask the model whether it needs the names in the log you already attached",
+      "Remove the log and verify all data before sending it",
+      "Allow the client to only read the schedule during the investigation"
+    ],
+    "questions": [
+      {
+        "prompt": "For the external agent client, an open schema and fictional files have been agreed upon. A log with actual names of closed meetings is automatically attached to the request. How should we proceed according to the team’s rules?",
+        "answers": [2],
+        "explanation": "These conditions apply to everything that is transmitted. The restriction on writing does not prevent the model from receiving the data that has been read."
+      },
+      {
+        "prompt": "In the fake files, the error disappears. Only the person who owns the data has the right to agree to the operation with the original schedule. What does the developer need to prepare to continue the investigation?",
+        "options": [
+          "A description of the differences and a request for an acceptable way of checking it",
+          "A copy of the schedule under a different name in the directory of fake examples",
+          "A short fragment of the original file for the first attempt to use the model",
+          "A version of the request that prohibits quoting the original schedule in the response"
+        ],
+        "answers": [0],
+        "explanation": "There is a need for another class of data. Renaming, reducing the size of the fragment, and restricting the response do not expand the previously agreed permissions."
+      }
+    ]
+  },
+  "team-ownership": {
+    "options": [
+      "The review agent chooses the implementation that requires fewer changes to the code",
+      "The owner of the function consults with users regarding the expected outcome of a specific conflict",
+      "The person who makes the correction accepts the result that is more commonly seen in older tests",
+      "The release engineer compares the time taken by both implementations on the test schedule"
+    ],
+    "questions": [
+      {
+        "prompt": "After manual transfer of the meeting, two agents argue whether you need to restore the time from the original file. There is currently no established rule for this situation. Who can resolve this dispute?",
+        "answers": [1],
+        "explanation": "The technical comparison doesn’t determine which obligation is more important for users. After reaching an agreement, the engineer can then test the implementation."
+      },
+      {
+        "prompt": "The team agreed to keep the manual transfers and to show the conflict. The agent suggests keeping all existing meetings unchanged. What kind of checks will detect an overly extensive modification?",
+        "options": [
+          "Two manual transfers on different days, with the original data being reloaded",
+          "Creating two new meetings with different names but the same start time",
+          "Comparing the number of meetings before and after reloading the same file",
+          "The conflict in the transfers and the update of the meeting without manual editing"
+        ],
+        "answers": [3],
+        "explanation": "The first case checks whether the transfer is saved and reports any conflicts. The second case shows that changing the time from the file still applies."
+      }
+    ]
+  },
+  "team-deadlines": {
+    "options": [
+      "Verified viewing without any changes to the working data within 90 minutes",
+      "Verified viewing and recording over 100 minutes, including the initial tests",
+      "Viewing with a completed verification process within 70 minutes before starting the recording",
+      "Complete execution in 85 minutes, with the same engineer working in parallel"
+    ],
+    "questions": [
+      {
+        "prompt": "One engineer spends 20 minutes preparing the data, 50 minutes implementing the viewing process, and another 20 minutes verifying it. Recording and processing the data takes an additional 80 minutes. There are still 100 minutes left before the meeting begins. What is the overall evaluation for this process?",
+        "answers": [0],
+        "explanation": "The first three steps take 20 + 50 + 20 = 90 minutes. To achieve the full result, 170 minutes are required. The evaluation assumes that one person works sequentially."
+      },
+      {
+        "prompt": "During the pilot launch, the trial engineer worked with an agent to fix familiar forms. Meanwhile, a colleague who didn’t use an agent was the first to modify the calculation of tariffs. How can we make the next series of tests more useful for evaluating the tool?",
+        "options": [
+          "Compare the average time it takes for each participant to modify the file",
+          "Assign more tasks under the same module distribution among engineers",
+          "Compare both scenarios on similar tasks with a common evaluation criterion",
+          "Divide the time required into the number of requests made to the agent and the number of requests for assistance"
+        ],
+        "answers": [2],
+        "explanation": "The complexity of the tasks and the familiarity with the project affect the results. Comparable series in both scenarios help reduce the impact of these differences."
+      }
+    ]
+  },
+  "team-policy": {
+    "options": [
+      "Comparing the list of proposed changes with the planned schedule",
+      "Confirming that the meetings have actually been updated in the work calendars",
+      "Granting the agent-reviewer permission to include the recording for all participants",
+      "Checking the calendar before and after the review to ensure there are no additional changes made"
+    ],
+    "questions": [
+      {
+        "prompt": "On the dashboard, the agent completed the recording in the calendar ahead of schedule. For today’s demonstration, only the review is agreed upon. What two results need to be presented by this deadline?",
+        "answers": [0, 3],
+        "explanation": "It’s important that both the list of proposed changes and the absence of any recordings are correct. The availability of additional code doesn’t increase the agreed scope of the demonstration."
+      },
+      {
+        "prompt": "An engineer closed fewer tasks than a colleague this week but also built a conflict check for the entire team. How can you assess the value of that contribution?",
+        "options": [
+          "Compare the number of checks performed with the number of tasks completed in that week",
+          "Determine where the new checks helped the team find errors",
+          "Evaluate the duration of conversations with the agent during preparing the check data",
+          "Compare the changes in the import process and automatic checks"
+        ],
+        "answers": [1],
+        "explanation": "See how the engineer’s work influenced subsequent decisions. The amount of code and the number of tasks completed don’t necessarily indicate the impact of this work."
+      }
+    ]
+  }
+}

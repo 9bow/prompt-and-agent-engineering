@@ -1,91 +1,93 @@
-# 5. Control de las repeticiones {#5}
+# 5. Cómo controlar las repeticiones en las respuestas del modelo {#5}
 
-Tres penalizaciones usan el historial de tokens dentro de una ventana especificada. Pueden afectar incluso a decodificación voraz si cambian la clasificación antes de que se seleccione el máximo.
+Las penalizaciones por repetición (`repeat_penalty`, `presence_penalty` y `frequency_penalty`) dependen de los tokens que han aparecido recientemente. Si la penalización cambia el orden de los candidatos antes de que el decodificador elija el de mayor puntuación, el resultado puede cambiar incluso con decodificación voraz.
 
-## 5.1 Penalización por repetición {#51-repeat-penalty}
+## 5.1 Penalización por repetición de tokens (repeat penalty) {#51-repeat-penalty}
 
-**Antes de empezar.** El fragmento de abajo muestra parte de un cálculo. Para ejecutarlo en Python 3, ponga `token, recent_tokens, logit, penalty = 7, [7, 9], -3, 1.2` antes y `print(logit)` después. Luego reemplace 7 en la lista con 8 y vea si la penalización aún se aplica.
+**Para este ejercicio.** A continuación se muestra un fragmento del cálculo. Para ejecutarlo en Python 3, añade antes del fragmento la línea `token, recent_tokens, logit, penalty = 7, [7, 9], -3, 1.2` y, al final, `print(logit)`. Luego cambia el 7 de la lista por un 8 y comprueba si se sigue aplicando la penalización.
 
-| Parámetro | Tipo | Valor neutro predeterminado |
+| Parámetro | Tipo | Valor predeterminado (sin efecto) |
 | --- | --- | --- |
 | `repeat_penalty` | float | 1.0 |
 
-Para un token en la ventana del historial, divida un logit positiva por la penalización y multiplique un logit negativa por ella. Un factor mayor que uno disminuye la puntuación en ambos casos.
+Si un token ya ha aparecido en la ventana de historia, el algoritmo divide su logit positivo por el coeficiente `repeat_penalty`. Luego, el logit negativo se multiplica por este coeficiente. Cuando el coeficiente es mayor que uno, ambas operaciones reducen la puntuación.
 
 ```python
 if token in recent_tokens:
     logit = logit / penalty if logit > 0 else logit * penalty
 ```
 
-Por ejemplo, con un factor de 1.2, un logit de 3 se convierte en 2.5 and −3 becomes −3.6. Si otro candidato tiene un logit de 2.8, el penalti puede cambiar al ganador incluso en top_k = 1. [Aplicación de penalizaciones](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp)
+Por ejemplo, cuando el coeficiente es 1.2, el logit de 3 se convierte en 2.5, y el logit de -3 se convierte en -3.6. Si otro candidato tiene un logit de 2.8, la penalización puede cambiar al ganador, incluso cuando top_k sea 1. [Implementación de las penalizaciones](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/src/llama-sampler.cpp)
 
-| repeat_penalty (p) | Efecto |
+Los rangos que se indican a continuación son solo guías para los primeros intentos. La eficacia de este efecto depende de los logits del modelo específico, así como del texto que debe continuarse a partir de ese modelo.
+
+| repeat_penalty (p) | Efecto esperado |
 | --- | --- |
 | 1.0 | Desactivado |
-| 1.0 &lt; p ≤ 1.1 | Reducción leve de las repeticiones |
-| 1.1 &lt; p ≤ 1.3 | Intervalo de ajuste habitual |
-| p &gt; 1.3 | Penalización fuerte que puede perjudicar la salida |
+| 1.0 &lt; p ≤ 1.1 | Penalización leve de las repeticiones |
+| 1.1 &lt; p ≤ 1.3 | Penalización más fuerte de las repeticiones |
+| p &gt; 1.3 | Una penalización excesiva puede deteriorar la respuesta. |
 
-> Para salida estructurada, comience con `repeat_penalty = 1.0`. La penalización se aplica al token IDs. Un colon por sí solo y un colon unido a una comillas en JSON pueden tener diferentes IDs. Una penalización grande puede desalentar una llave requerida de aparecer otra vez.
+> Para generar una salida estructurada, empieza con `repeat_penalty = 1.0`. La penalización se aplica por identificador de token. En JSON, los dos puntos aislados pueden tener un identificador distinto del que reciben cuando forman un solo token con las comillas. Una penalización demasiado alta puede dificultar que se repita una clave obligatoria en varios objetos.
 
 ---
 
-## 5.2 Ventana de repetición (Repeat Last N) {#52-repeat-last-n}
+## 5.2 Cuántos tokens previos examinar en busca de repeticiones (repeat last N) {#52-repeat-last-n}
 
-| Parámetro | Tipo | Valor predeterminado |
+| Parámetro | Tipo | Valor por defecto |
 | --- | --- | --- |
 | `repeat_last_n` | int | 64 |
 
-Establece la ventana de historial, medida en tokens, a la que se aplica la penalización por repetición.
+El parámetro `repeat_last_n` determina cuántos de los últimos tokens del texto deben tenerse en cuenta al calcular la penalización por las repeticiones.
 
-Con `repeat_last_n = 64`, el historial contiene hasta 64 tokens recientes. Una palabra puede ocupar varias posiciones en esa ventana.
+Cuando `repeat_last_n = 64`, la historia contiene hasta 64 tokens últimos. Una sola palabra puede ocupar varias posiciones dentro de este rango.
 
 | repeat_last_n | Efecto |
 | --- | --- |
 | 0 | Desactivado |
-| 64 | Ventana estándar |
-| 256+ | Una ventana ancha, atrapando repeticiones más alejadas |
-| −1 | Utilice el tamaño del contexto de trabajo |
+| 64 | Ventana predeterminada |
+| 256+ | Una ventana amplia evita las repeticiones en escalas grandes. |
+| −1 | Utiliza el tamaño de contexto activo. |
 
 ---
 
-## 5.3 Penalización por presencia {#53-presence-penalty}
+## 5.3 Penalización por la presencia de un token (presence penalty) {#53-presence-penalty}
 
-| Parámetro | Tipo | Valores de ejemplo |
+| Parámetro | Tipo | Ejemplos de valores: |
 | --- | --- | --- |
 | `presence_penalty` | float | −0.5, 0, 0.5 |
 
-El coeficiente se resta del logit **una vez** si el token ha aparecido en la ventana. Los valores positivos bajan la puntuación, los valores negativos la elevan y cero desactiva el efecto. El [llama.cpp CLI at revision `7de1119`](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/arg.cpp#L2096-L2115) comprueba que ambos coeficientes son finitos. El individuo APIs puede imponer sus propios límites.
+Si un token aparece en cualquier posición de la ventana del historial, el decodificador resta `presence_penalty` de su logit **una sola vez**. Un valor positivo reduce la puntuación, uno negativo la aumenta y cero desactiva la penalización. La [interfaz de línea de comandos (CLI) de llama.cpp en la revisión `7de1119`](https://github.com/ggml-org/llama.cpp/blob/7de1119facdc7d8184594929e9182774beaf16c4/common/arg.cpp#L2096-L2115) comprueba que `presence_penalty` y `frequency_penalty` sean números finitos. Una API puede imponer límites adicionales.
 
 ```
-logit[token] -= presence_penalty   (if the token appeared at least once)
+logit[token] -= presence_penalty   (si el token ha aparecido al menos una vez)
 ```
 
 ---
 
-## 5.4 Penalización por frecuencia {#54-frequency-penalty}
+## 5.4 Penalización por la frecuencia de un token (frequency penalty) {#54-frequency-penalty}
 
-| Parámetro | Tipo | Valores de ejemplo |
+| Parámetro | Tipo | Ejemplos de valores: |
 | --- | --- | --- |
 | `frequency_penalty` | float | −0.5, 0, 0.5 |
 
-La deducción es **proporcional al recuento de ocurrencias** en la ventana. Supongamos que un token ha aparecido tres veces y su logit es 4. Un coeficiente de 0.5 da `4 − 3 × 0.5 = 2.5`. Un coeficiente of −0.5 da `4 − 3 × (−0.5) = 5.5`, fomentando la repetición.
+Con `frequency_penalty`, el decodificador resta una cantidad **proporcional al número de ocurrencias** en la ventana. Supongamos que un token aparece tres veces y tiene un logit de 4. Un coeficiente de 0.5 da como resultado `4 − 3 × 0.5 = 2.5`. Un coeficiente de -0.5 da como resultado `4 − 3 × (−0.5) = 5.5`, lo cual fomenta la repetición.
 
 ```
 logit[token] -= frequency_penalty * count(token)
 ```
 
 !!! analogy "Analogía cotidiana"
-    En una tienda de copias, cada copia de una página cuesta dos centavos. Una copia agrega dos centavos al proyecto de ley y tres agregan seis. Con una penalización de frecuencia positiva, cada aparición de un token añade igualmente la misma cantidad a la deducción. Una penalización por presencia es como una tarifa única para la primera copia de cada página distinta.
+    Imagina que una copistería cobra 2 rublos por cada copia de una página. Una copia cuesta 2 rublos y tres cuestan 6. La penalización por frecuencia funciona así cuando es positiva. Cada aparición del token suma la misma cantidad a la penalización. La penalización por presencia sería como cobrar solo por la primera copia de cada página.
 
 ### Comparación de las penalizaciones por repetición, presencia y frecuencia {#repeat-presence-frequency-penalty}
 
 | Propiedad | [repeat_penalty](#51-repeat-penalty){.term-link} | [presence_penalty](#53-presence-penalty){.term-link} | frequency_penalty |
 | --- | --- | --- | --- |
-| Método | Ajustar según el signo del logit | Restar del logit | Restar penalización × número de apariciones |
-| Depende de la cuenta una vez que el token ha aparecido? | No | No | Sí |
-| Cuando se repite el desaliento | Reducir el atractivo de un plato ordenado antes | Marcar "ordenado antes" | Añadir un cargo por cada orden anterior del plato |
+| Cómo cambia el logit | Se ajusta según su signo. | Se resta una cantidad fija si el token ya apareció. | Se resta la penalización multiplicada por el número de apariciones. |
+| ¿Depende del número de apariciones? | No | No | Sí |
+| Analogía con los platos de una carta | El plato que ya pediste resulta menos atractivo. | El plato lleva una marca de «ya pedido». | Pagas un recargo por cada vez que pediste ese plato. |
 
-Comience desde configuraciones neutrales y varíe un coeficiente a la vez. Si se habilitan varias penalizaciones, sus efectos se combinan según el orden de las operaciones.
+Al seleccionar las sanciones para las acciones repetidas, comiencen con valores neutros: `repeat_penalty = 1`, `presence_penalty = 0`, `frequency_penalty = 0`. Ajusten cada coeficiente por separado. Si se aplican sanciones simultáneamente, sus efectos se suman entre sí, teniendo en cuenta el orden en que se aplican.
 
 ---

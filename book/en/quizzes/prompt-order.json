@@ -1,273 +1,273 @@
 {
   "classification-contract": {
-    "options": ["Allow use","Send for human review","Prohibit use","Retry as a syntax error"],
+    "options": ["Grant permission to use the request","Send the request to someone for review","Prohibit the use of the request","Repeated requests should be treated as syntax errors"],
     "questions": [
-      {"prompt":"All five required checks allow use. The optional Face visible field is absent. What should the service do?","answers":[0],"explanation":"Face visible is outside the five required conditions. Its absence does not prevent approval.","revision":2},
-      {"prompt":"No known condition blocks the record, and one required field is missing. The classifier returned the agreed value null. What does the application do next?","answers":[1],"explanation":"The contract assigns null to human review so the missing fact can be checked.","revision":2}
+      {"prompt":"There are five mandatory conditions that determine whether a request can be granted or not. The “Face visible” field is not one of these mandatory conditions. How should a service handle such requests?","answers":[0],"explanation":"“Face visible” isn’t one of the five mandatory conditions. Ignoring this field doesn’t hinder the granting of permission.","revision":2},
+      {"prompt":"There are no known restrictions. The required attribute is missing. The classifier has already returned the agreed value of null. What happens next in the application?","answers":[1],"explanation":"According to the contract, null is a separate result. It’s handled by a person who can specify the missing attribute.","revision":2}
     ]
   },
   "rule-witness": {
-    "options": ["The triggered rule and the corresponding field in the source record","A confidence percentage without a reference to the source field","Only the validator's confirmation that the JSON type is valid","A summary of all rules without identifying the condition that fired","An explanation using a similar record that received the same label"],
+    "options": ["The name of the rule that was triggered, along with the corresponding field in the original entry","The model’s confidence level, expressed as a percentage, without any reference to the original field","Only the message from the validator regarding the acceptable JSON type","A summary of all the rules, without specifying which one was triggered","An explanation for similar entries with the same final tag"],
     "questions": [
-      {"prompt":"An operator disputes the rejection of a particular record. What evidence in the model's answer can the operator verify directly against that record?","answers":[0],"explanation":"A field and a rule link the input record to the reason for rejection."}
+      {"prompt":"The operator disputed the prohibition on a specific entry. What evidence from the model’s response can be directly compared to this entry?","answers":[0],"explanation":"The field and rule provide a verifiable connection between the original entry and the reason for the rejection."}
     ]
   },
   "factorial-inference": {
-    "options": ["Test the hypothesis on new labeled records","Score repeated copies of these records","Transfer the score to an untested set","Choose an order from one successful reply"],
+    "options": ["Verify the hypothesis using newly marked instances","Assess the quality of these instances when they are reproduced","Transfer the evaluation to another set of instances without any delays","Choose a sequence in which one correct answer can be selected"],
     "questions": [
-      {"prompt":"Putting the rule first gave the expected labels on two records. What next step does that evidence support?","answers":[0],"explanation":"Two records show a specific outcome. Test further labeled cases to see if it holds.","revision":2},
-      {"prompt":"All four prompts are tested on labeled records. How should errors be reported so that each kind of failure stays visible?","answers":[2],"explanation":"Missed prohibitions, wrongful refusals and parse failures have different costs. One error rate conceals them.","options":["Compare mean reply lengths across variants","Pool all failures into one rate","Separate false allows, false denials and parse failures","Count errors only among parsed labels"],"revision":2}
+      {"prompt":"In the two instances where the rule is applied at the beginning, the expected markers were obtained. What is the next step based on this result?","answers":[0],"explanation":"The two instances demonstrate a specific effect. Newly marked instances are needed to verify the stability of this effect.","revision":2},
+      {"prompt":"You test four prompt variants on labeled records. How should you report errors so that readers can see the cost of each kind of failure?","answers":[2],"explanation":"For a missed permission, an incorrect refusal, or a failure in analysis, there are different consequences. The overall proportion of errors hides these differences.","options":["Compare the average length of responses for each option","Combine all errors into one category","Separate false permissions, restrictions, and failures from each other","Count errors only among those that have been properly analyzed"],"revision":2}
     ]
   },
   "order-test": {
-    "options": ["Swap only the complete rule and input blocks","Keep roles, separators and input values constant","Remove the explanation only from the second prompt","Change both model and prompt order","Compare different records in the two runs"],
+    "options": ["Swap the complete rule and data blocks","Preserve the roles, separators and input values","Remove the explanation from the second prompt","Change the model along with the block order","Use different records for the two runs"],
     "questions": [
-      {"prompt":"You want to find out whether putting a publication rule before or after a photo description changes the decision. How should you prepare the two prompts for this comparison?","answers":[0,1],"explanation":"Move intact blocks. Otherwise wording or formatting may change along with order."},
-      {"revision":2,"prompt":"You are testing whether putting the rule before or after a photo description affects the publication decision. Which other changes would prevent you from isolating the effect of block order?","options":["Move the whole rule and description without changing their text","Give both versions the same records","Remove a clarification from the rule in the second version only","Run the second version on a different model","Give the two versions different sets of photos"],"answers":[2,3,4],"explanation":"Change only the positions of the blocks. Keep the rule text, model and set of photos the same."}
+      {"prompt":"You want to know whether putting the rule before or after a photo description affects the publication decision. How should you prepare the two prompts?","answers":[0,1],"explanation":"We should swap the entire blocks of data with each other. Otherwise, the content or formatting of the input data might change along with the order."},
+      {"revision":2,"prompt":"You want to isolate the effect of placing the rule before or after the photo description. Which other changes would interfere with that comparison?","options":["Swap the rule and description as whole blocks while preserving their text","Use the same records for both variants","Remove the photo explanation only from the second variant","Run the second variant on a different model","Use one set of photos for the first variant and another for the second"],"answers":[2,3,4],"explanation":"To measure the effect of order, change only the positions of the blocks. Keep the same rule text, model and set of photos."}
     ]
   },
   "rule-code": {
-    "options": ["Evaluate the field in code","Extract the feature from the description","Aggregate labels by voting","Decide based on description length"],
+    "options": ["Verify the field using a condition in the code","Extract the attribute from the description","Combine the labels of multiple runs through voting","Make a decision based on the length of the description"],
     "questions": [
-      {"prompt":"An upstream system already supplied a reliable Boolean and the decision rule is fixed. How should the application apply it?","answers":[0],"explanation":"A deterministic rule over a verified value can be implemented and tested as a function.","revision":2},
-      {"prompt":"A service has a rule against publishing photos of famous people. There is no “famous person” field yet, only a description of the photo. What can a model do before the code applies the rule?","answers":[1],"explanation":"The model can turn prose into a field. The application then applies the specified rule.","revision":2}
+      {"prompt":"A reliable Boolean field has been obtained. The decision-making rule is definitely one-to-one. How to apply this rule?","answers":[0],"explanation":"A one-to-one condition can be applied to the verified value. This can be tested using a regular function.","revision":2},
+      {"prompt":"The service prohibits the publication of photos of famous people. There is no field for entering the name of the famous person yet; only a textual description of the photo is provided. What part of the task can be assigned to the model before checking the rules in the code?","answers":[1],"explanation":"The model can convert free text into a form that can be entered as a field. Then, the application applies the established rules.","revision":2}
     ]
   },
   "factorial": {
-    "options": ["Compare A with D","Compare A with C","Compare D with B","Compare C with B","Compare A with B"],
+    "options": ["Compare A to D","Compare A to C","Compare D to B","Compare C to B","Compare A to B"],
     "questions": [
-      {"prompt":"Four prompts differ in two ways. A puts data first, with a note. B puts the rule first, without a note. C puts data first, without a note. D puts the rule first, with a note. Which pairs change only the order?","answers":[0,3],"explanation":"A and D include the explanation. C and B omit it. Within each pair only order changes."},
-      {"prompt":"Data comes first in A (with a note) and C (without one). The rule comes first in D (with a note) and B (without one). Which pairs test the effect of the note while keeping block order fixed?","answers":[1,2],"explanation":"Data comes first in A and C, the rule in D and B. Each pair isolates the explanation."}
+      {"prompt":"Four prompts vary in two ways. A puts data first and includes an explanation. B puts the rule first and omits the explanation. C puts data first without an explanation. D puts the rule first with an explanation. Which pairs change only the order?","answers":[0,3],"explanation":"A and D both include the explanation. C and B both omit it. Within each pair, only the order changes."},
+      {"prompt":"In A, the data comes first, along with explanations. In C, the data comes first, but without any explanations. In D, the rule comes first, along with explanations. In B, the rule comes first, but without any explanations. Which pairs will show whether the explanation has an effect when the order of the blocks remains unchanged?","answers":[1,2],"explanation":"In A and C, the data comes first. In D and B, the rule comes first. In each pair, you can test the effect of the explanation separately."}
     ]
   },
   "reproduce": {
-    "options": ["Save the actual input","Record model, template and decoding settings","Save just the reference labels","Record average response length"],
+    "options": ["Keep the actual input data","Record the model, template, and generation parameters","Only keep the list of valid tags","Record the average length of the responses"],
     "questions": [
-      {"prompt":"What must travel with the label table to make the experiment repeatable?","answers":[0,1],"explanation":"The input reproduces the request. Model revision, template and settings define the conditions for the label.","revision":2},
-      {"prompt":"Two engineers get different labels on a record with Famous person: NO. What should they compare to spot a missing blank line or a difference in the instructions sent to the model?","answers":[0],"explanation":"The exact submitted request reveals a blank line that the unfilled template may omit.","options":["Rendered input with original whitespace","Field list before template rendering","Parsed label after generation","Total input token count"],"revision":2}
+      {"prompt":"What should be included in the tag table to ensure the reproducibility of the experiment?","answers":[0,1],"explanation":"The input allows for repeated queries, while the model, template, and settings determine the conditions under which a tag can be generated.","revision":2},
+      {"prompt":"The two engineers received different labels on the card with “Famous person”: NO. How can we compare the entries to identify any missing empty lines or differences in the instructions passed to the model?","answers":[0],"explanation":"The exact request sent to the model shows whether a blank line was present. A template alone can’t tell you what happened when the application inserted the data.","options":["The input data is generated with spaces between the fields","The list of fields before being inserted into the template","The label after generation","The total number of input tokens"],"revision":2}
     ]
   },
   "seen": {
-    "options": ["Inputs after rendering and truncation","Template sources without data","Character counts alone","Text editor versions"],
+    "options": ["Input values after the template pattern and truncation","Source code of the templates, without any data","Only the lengths of the input values are considered","Versions of the text editor"],
     "questions": [
-      {"prompt":"Two requests look identical in the editor but behave differently. Which representation should you compare?","answers":[0],"explanation":"Templates and length limits can change a request after editing.","revision":2},
-      {"prompt":"Logs show the context was shortened. What is the most direct test of the lost-rule hypothesis?","answers":[1],"explanation":"Look for the rule in the actual submitted tokens. It may have been truncated after editing.","options":["Compare mean output lengths","Find the rule in the final input","Find the rule in the original template","Compare source table row counts"],"revision":2}
+      {"prompt":"The two queries look the same in the editor, but they behave differently. What data should be compared?","answers":[0],"explanation":"Different templates and length restrictions can change the query’s behavior even after the text is edited.","revision":2},
+      {"prompt":"In the logs, you can see that the context is truncated. What kind of testing can directly verify the hypothesis about the lost rule?","answers":[1],"explanation":"Verify the text of the rule in the actual tokens. The presence of the rule in the original code doesn’t exclude the possibility of truncation.","options":["Compare the average lengths of the responses","Find the rule itself in the final input","Find the rule in the template before compilation","Compare the number of records in the original table"],"revision":2}
     ]
   },
   "fields": {
-    "options": ["UNKNOWN","NO","YES","Omit the field"],
+    "options": ["UNKNOWN","NO","YES","Skip this field"],
     "questions": [
-      {"prompt":"A field accepts YES, NO or UNKNOWN. A report says “possibly present.” How should you explicitly preserve uncertainty?","answers":[0],"explanation":"“Possibly” establishes neither presence nor absence. UNKNOWN preserves that uncertainty.","revision":2}
+      {"prompt":"The field can take the values YES, NO, or UNKNOWN. The report states that “possible presence” is possible. How can we preserve this ambiguity?","answers":[0],"explanation":"The word “possible” does not confirm either presence or absence. UNKNOWN preserves this ambiguity.","revision":2}
     ]
   },
   "prefix-diag": {
-    "options": ["Use exactly the same generated prefix through the colon","Identify the first differing continuation token","Compare logits after different output prefixes","Ignore spaces when determining token IDs","Infer raw logits from the final Boolean alone"],
+    "options": ["Determine the same output prefix up to the dot","Find the first token that differs between the continuations","Compare the logits after different output prefixes","Ignore spaces when determining the IDs of tokens","Restore the raw logits based only on the final tag"],
     "questions": [
-      {"prompt":"Two runs produce true and false for one JSON field. Which two steps let you compare their logprobs at the same position?","answers":[0,1],"explanation":"Use a shared output prefix. Account for spaces when locating the first different token ID."},
-      {"prompt":"In one run the colon is followed by the token “␠true”. In the other it is followed by a space token, then “true”. Where do the ID sequences first diverge? ␠ denotes a space.","answers":[1],"explanation":"In one run the space is part of the word token. In the other it occupies a position of its own. The text matches, but the first IDs after the colon differ.","options":["At the colon token","At the first token after the colon","At the closing brace","The ID sequences are identical"],"revision":3}
+      {"prompt":"Compare the continuations of “true” and “false” for one field in JSON format, across two runs. What two steps can help compare their logprobs at the same position?","answers":[0,1],"explanation":"For comparison purposes, a common output prefix is needed. Consider spaces when finding the first different ID."},
+      {"prompt":"In one run, the colon is followed by the token “␠true”. In another, it’s followed by a separate space token and then “true”. Where do the token IDs first differ? The symbol ␠ represents a space.","answers":[1],"explanation":"In one run the space is part of the token for the word. In the other it takes up a position of its own. The text is identical, but the very first token IDs after the colon differ.","options":["At the token containing the colon","At the first token after the colon","At the closing brace","The sequences of IDs are the same"],"revision":3}
     ]
   },
   "unknown-rule": {
-    "options": ["Reject the record","Refer to a human","Approve the record","Retry as a format error"],
+    "options": ["Cancel the entry","Refer the decision to a human","Approve the entry","Reattempt the entry as if there was a format error"],
     "questions": [
-      {"prompt":"Publication is prohibited if a photo includes a famous person. A well-known actor is pictured and every other check passes. What should the classifier do?","answers":[0],"explanation":"One confirmed blocking condition is sufficient. Other passing checks do not override it.","revision":2},
-      {"prompt":"No blocker was observed but a required field is UNKNOWN. What preserves the intended three-way decision?","answers":[1],"explanation":"UNKNOWN leaves a required check incomplete. With no known block, the third outcome is human review.","revision":2}
+      {"prompt":"A photo cannot be published if it contains a well-known person in it. The photo shows an identifiable actor, and all other checks have been passed. What should be done?","answers":[0],"explanation":"One approved prohibition is enough. The other successful checks do not override this prohibition.","revision":2},
+      {"prompt":"No restrictions were found. However, the field “UNKNOWN” is mandatory. How to save a solution with three possible outcomes?","answers":[1],"explanation":"UNKNOWN leaves a required check unresolved. If no rule blocks publication outright, you need a third outcome, human review.","revision":2}
     ]
   },
   "sentiment": {
     "options": ["Positive sentiment","Negative sentiment","Send for review","Publish immediately","Neutral sentiment"],
     "questions": [
-      {"prompt":"The editor reviews posts containing “damn” and publishes the rest immediately. A diner writes, “Damn delicious! I’ll be back tomorrow.” How should the system label the diner’s sentiment and handle publication?","answers":[0,2],"explanation":"The diner praises the food. “Damn” independently triggers manual review."},
-      {"prompt":"The café sends only reviews containing “damn” to a moderator. A new review reads, “Very tasty! I’ll be back tomorrow.” What are its sentiment and publication decision?","answers":[0,3],"explanation":"The review is positive. It lacks the flagged word and goes straight to publication."}
+      {"prompt":"An editor checks reviews containing the word “damn”. All others go live immediately. A guest writes “Damn good! I’ll be back tomorrow!” How does the guest feel about the food, and what should happen to the review?","answers":[0,2],"explanation":"The guest praises the food. The word “damn” triggers manual review."},
+      {"prompt":"The café requires manual review only when a comment contains “damn”. A guest writes “Very good! I’ll be back tomorrow!” What is the sentiment and what should happen to the comment?","answers":[0,3],"explanation":"The sentiment is positive. The trigger word is absent, so the comment can go live immediately."}
     ]
   },
   "product": {
-    "options": ["Hide because certification is missing","Show because of the high rating","Show because the item is stocked","Show with a certification warning"],
+    "options": ["Hide it due to the lack of a certificate","Display it due to the high rating","Display it because the product is in stock","Display it with a note indicating that a certificate is required"],
     "questions": [
-      {"prompt":"A shop lists tea only if it has a certificate. A tea is in stock and rated 4.8 out of 5, but it has no certificate. Should the shop display it?","answers":[0],"explanation":"Certification is mandatory. A high rating and stock cannot compensate for its absence.","revision":2},
-      {"prompt":"The first prompt says “Hide products without a certificate.” The second says “Show only certified products that are in stock.” Which additional condition must you check when comparing their outputs?","answers":[1],"explanation":"The second instruction adds stock availability. Test it with a certified but out-of-stock item.","options":["Minimum rating","Stock availability","Certificate issue date","Product category"],"revision":2}
+      {"prompt":"The store only displays tea when there is a certificate available. The tea is in stock, with a rating of 4.8 out of 5. However, there is no certificate available. Should we display this card to the customer?","answers":[0],"explanation":"A certificate is mandatory. A high rating and the presence of the product do not make up for the absence of a certificate.","revision":2},
+      {"prompt":"The first prompt says “Hide products without a certificate”. The second says “Show only certified products that are in stock”. What new condition should you check when comparing the answers?","answers":[1],"explanation":"In the second instruction regarding the certificate, the availability has been added as a condition to be checked. To verify this, take a certified product with no remaining stock.","options":["Minimum rating","Availability in stock","Date of issuance of the certificate","Product category"],"revision":2}
     ]
   },
   "parcel": {
     "options": ["INSPECT","ACCEPT","HOLD","REJECT"],
     "questions": [
-      {"prompt":"The pickup counter accepts boxes with intact seals, holds those with broken seals and inspects those whose seals have not been checked. The seller is rated 4.9 out of 5 and the seal has not been checked. Which label applies?","answers":[0],"explanation":"The seal has not been checked. INSPECT requests that check regardless of the seller rating.","revision":2},
-      {"prompt":"The counter accepts parcels with intact seals, inspects those with unchecked seals, and holds those with damaged seals. An inspection finds the seal is torn. Which label applies?","answers":[2],"explanation":"A tear confirms damage. HOLD applies because the seal’s condition is known.","revision":2}
+      {"prompt":"A collection point accepts boxes with intact seals, holds boxes with damaged seals and inspects boxes whose seals have not been checked. The seller has a rating of 4.9 out of 5. The seal has yet to be checked. Which label applies?","answers":[0],"explanation":"The seal has yet to be examined. INSPECT calls for that check regardless of the seller’s rating.","revision":2},
+      {"prompt":"The boxes with intact seals are accepted. Those with unverified seals are sent for inspection. Those that are damaged are delayed. During the inspection, a tear in the seal was found. What label should be applied to this case?","answers":[2],"explanation":"A tear in the seal confirms that there is damage. The status is set to HOLD, since the condition of the seal is already known.","revision":2}
     ]
   },
   "hard-rule": {
-    "options": ["Hide if uncertified","Prefer certified items","Lower priority if uncertified","Use certification to break rating ties"],
+    "options": ["If there is no certificate, then the product should be hidden","It’s preferred to use products that have certificates","The priority of products without certificates should be reduced","Certificates should be taken into consideration when the ratings are equal"],
     "questions": [
-      {"prompt":"A product must be hidden whenever certification is missing. How should the instruction express this?","answers":[0],"explanation":"“Hide if uncertified” defines a single action even for highly rated items.","revision":2},
-      {"prompt":"Which test most directly distinguishes a mandatory veto from a preference?","answers":[1],"explanation":"A strong candidate has one blocking condition. Approval would show that its merits overrode the rule.","options":["A highly rated record with no violations","A highly rated record with one blocking condition","A low-rated record with two blocking conditions","An unrated record with no known violations"],"revision":3}
+      {"prompt":"The product needs to be hidden whenever there is no certificate. How should this requirement be specified?","answers":[0],"explanation":"The condition “if there is no certificate, then hide the product” specifies a definite action, even when the rating is high.","revision":2},
+      {"prompt":"Which test is the best way to distinguish between mandatory prohibitions and preferences?","answers":[1],"explanation":"For an attractive record, there is only one prohibition. If it is overlooked, then the other advantages actually outweigh the rule.","options":["A record with a high rating, but without any violations","A record with a high rating and one prohibition","A record with a low rating and two prohibitions","A record without a rating, and without any known violations"],"revision":3}
     ]
   },
   "decision-table": {
-    "options": ["false","null","true","Omit the field","Return the string \"unknown\""],
+    "options": ["false","null","true","Delete the field","Return the string “unknown”"],
     "questions": [
-      {"prompt":"An image cannot be used if it shows a famous person. The record says Famous person=YES and Violence=UNKNOWN. Which value belongs in can_be_used?","answers":[0],"explanation":"A known block takes priority. Another unknown value cannot override false."},
-      {"prompt":"The contract uses true, false and null. No famous person is present, Violence is unchecked and all other conditions pass. What belongs in can_be_used?","answers":[1],"explanation":"Violence is required. With no known block and this check pending, null defers the decision."}
+      {"prompt":"An image cannot be used if there is a known person depicted on it. In the card, we have Famous person=YES, and Violence=UNKNOWN. What value should be entered in the can_be_used field?","answers":[0],"explanation":"Known prohibited items are checked first. An unknown value for another attribute will no longer change the value to false."},
+      {"prompt":"In the agreement with the recipient, the values true, false, and null were used. The “famous person” isn’t known yet; Violence hasn’t been verified yet. All other conditions have been met. What should be written in can_be_used?","answers":[1],"explanation":"The Violence field is required. For now, it hasn’t been verified, and there are no restrictions. So, null is kept as an open option for the solution."}
     ]
   },
   "classification-error": {
-    "options": ["A false approval","A false rejection","An unparseable response","A correct rejection","A correct approval"],
+    "options": ["False permission","False prohibition","Uninterpretable response","True prohibition","True permission"],
     "questions": [
-      {"prompt":"The reference is false for a confirmed blocker, but the model returns valid JSON with true. How should the run log classify this?","answers":[0],"explanation":"The true value allows use despite a reference prohibition. The JSON parses correctly."},
-      {"prompt":"The reference is false, but generation ended after the opening brace. Which counter captures that failure separately?","answers":[2],"explanation":"An opening brace contains no extractable Boolean. Record a parse failure first."},
-      {"prompt":"All required fields are known and the rules allow use. The model returns valid JSON with false. Which error counter should include this record?","answers":[1],"explanation":"The reference allows use. The returned false rejects an eligible record."}
+      {"prompt":"In the case where the prohibition is confirmed, the value is “false”. However, the model still generates a valid JSON with the value “true”. How should we record the results of this experiment?","answers":[0],"explanation":"The value “true” allows the use, despite the standard prohibition. The JSON is read correctly."},
+      {"prompt":"It’s a false positive, but the output stopped after the opening bracket. Which specific counter should be used to track this error?","answers":[2],"explanation":"An opening brace alone gives you no Boolean label to extract. Record a parsing error first."},
+      {"prompt":"All required characteristics are known. Use is allowed. The model returned a valid JSON with a value of “false”. Which counter will this entry be assigned to?","answers":[1],"explanation":"The standard allows the use of this entry. However, the received value of “false” disqualifies this entry from being considered valid."}
     ]
   },
   "counterfactual": {
-    "options": ["Change block order alone","Change the explanation alone","Change the model along with order","Change the structured field values"],
+    "options": ["Change only the order of the blocks","Change only the description","Change both the model and the order","Change the values of the structural fields"],
     "questions": [
-      {"prompt":"Which paired edit investigates whether moving the rule before the data changes this label?","answers":[0],"explanation":"Compare two orders of the same blocks with all other conditions fixed.","revision":2},
-      {"prompt":"The description may prime the answer even with the same structured fields. Which contrast tests that explanation?","answers":[1],"explanation":"Hold fields and block order fixed to study the effect of replacing the explanation.","revision":2}
+      {"prompt":"What is the best alternative to check whether moving the rules before the data affects the tag of this entry?","answers":[0],"explanation":"Compare two arrangements of the same blocks under fixed conditions.","revision":2},
+      {"prompt":"The description can affect the outcome, even when the same structural fields are used. How can we verify this explanation?","answers":[1],"explanation":"Leave the fields and the order of the blocks unchanged. In this way, changes to the label can be considered as a result of replacing the explanation.","revision":2}
     ]
   },
   "label-scores": {
-    "options": ["One token’s log probability given a prefix","Frequency of a complete label across runs","Decision accuracy on reference data","Sum of log probabilities for the full reply"],
+    "options": ["It represents the logarithm of the probability of the token given that the prefix is “true”","It represents the frequency of the complete label across a series of generations","It represents the accuracy of the solutions in the reference sample","The sum of log probabilities for the entire answer"],
     "questions": [
-      {"prompt":"The server returned a logprob for the token true at one step. What does that number describe?","answers":[0],"explanation":"A logprob scores a possible next token conditioned on the history so far.","revision":2},
-      {"prompt":"A prompt ran 100 times with different seeds. In 62 runs the parsed value was true. What does 62/100 measure?","answers":[1],"explanation":"Counting parsed labels includes the whole generation and parsing process. It yields an empirical frequency across runs.","revision":2}
+      {"prompt":"At one step, the server returned logprob for the token “true”. How should this number be interpreted?","answers":[0],"explanation":"Logprob refers to one possible continuation given the already determined history.","revision":2},
+      {"prompt":"You ran a prompt 100 times with different seeds. In 62 cases the parsed value was true. What does 62/100 measure?","answers":[1],"explanation":"The counting of completed markers includes both the generation and the analysis phases. This is an empirical frequency based on a series of runs.","revision":2}
     ]
   },
   "transfer": {
-    "options": ["Run both orders on the new model with the same inputs","Compare A on the old model with B on the new","Test the new model only on old errors","Reuse old frequencies without rerunning"],
+    "options": ["Try both orders on the same inputs with the new model","Compare A and B on the old model","Test the new model only on cases the old one missed","Reuse the old error rates without repeating the experiment"],
     "questions": [
-      {"prompt":"The old model did best with the rule first. How do you find out whether that carries over to another model?","answers":[0],"explanation":"The same inputs let you compare both orders on the new model at matched difficulty.","revision":2},
-      {"prompt":"Which details may change the actual token sequence even if the request's visible text is unchanged?","answers":[1],"explanation":"The template adds message boundaries. The tokenizer maps the rendered string to IDs.","options":["Window size and speed","Tokenizer and chat template","Output budget and seed","Temperature and filter order"],"revision":2}
+      {"prompt":"The previous model worked best with the rule first. How can you tell whether that finding carries over to another model?","answers":[0],"explanation":"Using the same inputs for both orders on the new model keeps the difficulty of the tasks constant.","revision":2},
+      {"prompt":"What information is important for reproducing the input tokens, even when the visible text remains unchanged?","answers":[1],"explanation":"The template adds boundaries around the messages. The tokenizer converts the received string into an ID.","options":["Window size and speed","Tokenizer and chat template","Budget of the response and seed value","Temperature and order of filters"],"revision":2}
     ]
   },
   "conflicting-rules": {
-    "options": ["In stock, no certificate","In stock, with a certificate","Out of stock, no certificate","Out of stock, with a certificate","Highly rated and certified, stock unknown"],
+    "options": ["Product is available, no certificate available","Product is available, certificate available","Product is not available, no certificate available","Product is not available, certificate available","Product with high rating and certificate available; remaining quantity unknown"],
     "questions": [
-      {"prompt":"The instructions say both “Show all in-stock products” and “Hide products without a certificate.” Which product should you discuss with the catalog owner to establish which rule takes priority?","answers":[0],"explanation":"An in-stock uncertified item triggers both the display rule and the hide rule."}
+      {"prompt":"In the instructions, it is stated that “Show all products that are available” and “Hide products that do not have a certificate”. Which product should be discussed with the owner of the catalog to determine which rule should be followed for prioritizing these products?","answers":[0],"explanation":"For products that are available but do not have a certificate, one rule applies: they should be shown. Another rule applies: they should be hidden."}
     ]
   },
   "rule-priority": {
-    "options": ["Give stock priority and expect display","Give the veto priority and expect hiding on conflict","Test hiding only when out of stock","Test displaying a certified item in stock"],
+    "options": ["Give availability priority and expect the product to appear","Give the certificate requirement priority and expect the product to be hidden when the rules conflict","Check that the product is hidden only when it’s out of stock","Check whether the certified product is available in stock"],
     "questions": [
-      {"prompt":"The catalog owner confirms that an uncertified product must be hidden even when it is in stock. How would you record the decision in the prompt and the test?","answers":[1],"explanation":"State the veto priority and test the case where both rules apply.","revision":2}
+      {"prompt":"The catalog owner says that a product without a certificate must be hidden even if it is in stock. How should you capture that decision in the prompt and the test?","answers":[1],"explanation":"State which rule takes precedence. Then test a product that’s in stock but lacks a certificate.","revision":2}
     ]
   },
   "order-record-pair": {
-    "options": ["For each photo, obtain one decision with each order","Check the first photo four times with the rule first","Test only the first order on the first photo and only the second order on the second photo, twice each","For each order, test only a photo the model previously misclassified","Run one order four times and compare those runs"],
+    "options": ["For each photo, we need one solution for each sequence","The first photo should be tested four times with the rule placed at the beginning","The first photo should only be tested with the rule placed at the beginning; the second photo should only be tested with the rule placed at the end. This is done twice for each sequence","For each sequence, we should only test the photo where the model made mistakes earlier","We need to perform four runs of one sequence and compare them with each other"],
     "questions": [
-      {"prompt":"You have two labelled photos and two prompts with the same rule. One places the rule before the photo description and one places it after. Which four results let you compare the orders on both photos?","answers":[0],"explanation":"Each photo needs a pair of decisions. You can then see whether changing the block order changes the label on the same record."}
+      {"prompt":"You have two labeled photos and two prompts with the same rule. One puts the rule before the description and the other puts it after. Which four results do you need to compare the two orders on both photos?","answers":[0],"explanation":"For each photo, we need a pair of solutions. This way, we can see whether the label of the same entry has changed after rearranging the blocks."}
     ]
   },
   "order-prefix-case": {
-    "options": ["The model scored the labels differently in this run","The responsible attention head has been identified","Truncation removed one of the two blocks","The swap improved accuracy on unseen data"],
+    "options": ["The model evaluated the labels differently in this experiment","It was possible to identify the “responsible head of attention” in this experiment","One of the blocks disappeared when the query was truncated","The proportion of correct labels increased on the new data"],
     "questions": [
-      {"prompt":"Swapping two blocks changed the label log probabilities at the same output position. Both prompts fit in the window. Which conclusion does this observation support?","answers":[0],"explanation":"The measurements describe the scores for this input. Identifying a mechanism or estimating accuracy on other examples requires separate evidence.","revision":3}
+      {"prompt":"After two blocks were swapped, the label logprobs changed at the same response position. Both prompts fit in the context window. Which conclusion does this observation support?","answers":[0],"explanation":"The evaluations were measured at a specific input point. To determine the mechanism or quality of performance in other examples, separate tests are needed.","revision":3}
     ]
   },
   "release-checklist-case": {
-    "options": ["A missing-field case and expected decision","A duplicate card with a confirmed field","The same field in two prompt positions","A new seed on the same complete inputs"],
+    "options": ["A listing without that field and the expected decision","A copy of the card with the confirmed field","The same field at the beginning and end of the prompt","A new seed based on the previously filled in data"],
     "questions": [
-      {"prompt":"Before release, a classifier was tested only with a known certificate value. Real product cards sometimes omit the field. What else should you prepare?","answers":[0],"explanation":"Missing input exercises a separate rule branch. Define its expected decision before scoring the answer.","revision":2}
+      {"prompt":"So far, every test product has had a known value in the certificate field. Some real listings omit the field. What should you add before releasing the classifier?","answers":[0],"explanation":"This case tests a separate branch of the rules. To evaluate the answer, you need to determine the solution beforehand.","revision":2}
     ]
   },
   "classification-fields-case": {
-    "options": ["Positive sentiment, send for review","Negative sentiment, send for review","Positive sentiment, publish now","Neutral sentiment, publish now"],
+    "options": ["Positive review - send it for moderation","Negative review - send it for moderation","Positive review - publish it immediately","Neutral review - publish it immediately"],
     "questions": [
-      {"prompt":"A customer praises the coffee but uses a word on the manual review list. Sentiment and publication policy are scored separately. Which pair of labels is expected?","answers":[0],"explanation":"Praise determines sentiment. The flagged word determines the publication route."}
+      {"prompt":"A customer praises the coffee but uses a word on the manual review list. The rules treat sentiment and permission to publish separately. Which two labels do you expect?","answers":[0],"explanation":"A compliment determines the tone of the review. The word from the list determines the path of publication."}
     ]
   },
   "truncated-rule-case": {
-    "options": ["Final input after truncation","Template before substitution","First label without context","Mean model response length"],
+    "options": ["Final input after trimming","Template before variable substitution","The first mark without context","Average length of the model’s response"],
     "questions": [
-      {"prompt":"A classifier fails only on long descriptions. The source prompt includes the rule before formatting. What should you inspect to see whether the rule reached the model?","answers":[0],"explanation":"The application can truncate text between the source prompt and the input sent to the model.","revision":2}
+      {"prompt":"A classifier fails only on long descriptions. The original prompt contains the rule before the template is applied. What should you inspect to see whether the rule reached the model?","answers":[0],"explanation":"The application can truncate text between the original prompt and the actual model input.","revision":2}
     ]
   },
   "wrong-label-leads": {
-    "options": ["YES gains ground","YES loses ground","The labels tie","NO moves ahead"],
+    "options": ["The difference between “YES” and “NO” will increase","The difference between “YES” and “NO” will decrease","The labels will become equal","“NO” will move forward"],
     "questions": [
-      {"prompt":"The reference label is NO, but YES currently leads. The candidate set is fixed. What happens when positive temperature drops from 1 to 0.5?","answers":[0],"explanation":"Scaling amplifies the existing gap. It receives no additional information about the reference.","revision":2}
+      {"prompt":"The default label is “NO”. But before making a choice, the label is “YES”. The list of candidates is fixed. What will happen when the positive temperature decreases from 1 to 0.5?","answers":[0],"explanation":"Scaling increases the existing difference between “YES” and “NO”. It doesn’t receive the default label as an additional signal.","revision":2}
     ]
   },
   "excluded-label-case": {
-    "options": ["Zero","0.15","One in two","It depends only on the seed"],
+    "options": ["Zero","0.15","One of the two possibilities","It depends on the seed alone"],
     "questions": [
-      {"prompt":"Three single-token labels have probabilities 0.50, 0.35 and 0.15. The third is correct. The decoder applies top_k = 2 before sampling. What chance does the correct label have at this step?","answers":[0],"explanation":"The third label was excluded by rank before the draw."}
+      {"prompt":"Three single-token labels have probabilities of 0.50, 0.35 and 0.15. The third is correct. The decoder applies top_k = 2 and then samples at random. What is the probability of choosing the correct label at this step?","answers":[0],"explanation":"The third label is excluded from the ranking until a random selection is made."}
     ]
   },
   "boolean-schema-case": {
     "options": ["{\"accepted\":true}","{\"accepted\":false}","{\"accepted\":\"true\"}","{\"accepted\":}"],
     "questions": [
-      {"prompt":"A box with a broken seal should receive false. The grammar requires a Boolean accepted field. Which answer passes the grammar but fails the decision check?","answers":[0],"explanation":"The value true has the right type but accepts a box with a broken seal."}
+      {"prompt":"For a box with a damaged seal, a false value is expected. The grammar requires a field with a Boolean type. Which answer will pass the grammar check, but fail the decision-making check?","answers":[0],"explanation":"The value “true” has the correct type, but it indicates that the box with a damaged seal is accepted."}
     ]
   },
   "paired-seed-case": {
-    "options": ["Repeat 7, 11 and 19 on the same inputs","Choose three different numbers","Use only the best-performing seed","Disable sampling only for the second version"],
+    "options": ["Repeat the process of using seeds 7, 11, and 19 on the same inputs","Choose three other numbers","Choose only the seed that yields the best result","Disable the random sampling process for the second order only"],
     "questions": [
-      {"prompt":"You compare two block orders with sampling. For the first you used seeds 7, 11 and 19. Which seeds should you use for the second to make a paired comparison?","answers":[0],"explanation":"Each first-version result then has a partner with the same input and seed."}
+      {"prompt":"You are comparing two orders of blocks in a random sampling process. For the first order, you used seeds 7, 11, and 19. How should you choose a seed for the second order, so that the results can be compared pairwise?","answers":[0],"explanation":"In this way, each result from the first order will have a pair on the same input with the same seed."}
     ]
   },
   "order-filter-confound": {
-    "options": ["Use the same top_k in X and Y","Keep different top_k values with a shared seed","Raise top_k in Y alone","Repeat X and Y with their original top_k values"],
+    "options": ["Set the same top_k in both X and Y","Keep different top_k values when using the same seed","Increase top_k only in Experiment Y","Replicate X and Y with the original top_k values"],
     "questions": [
-      {"prompt":"In run X the rules come first and top_k = 1. In run Y they come last and top_k = 10. Everything else is identical. How can you isolate the effect of order?","answers":[0],"explanation":"Changing both the filter and block order leaves two possible explanations for different answers.","revision":3}
+      {"prompt":"In Experiment X, the rules come first, and top_k = 1. In Experiment Y, the rules come last, and top_k = 10. All other conditions remain the same. How can we determine the impact of just the order?","answers":[0],"explanation":"As long as the filter changes along with the block order, there are two possible explanations for the different answers.","revision":3}
     ]
   },
   "conflicting-rules-case": {
-    "options": ["Rule priority in a conflict","Order of items in the catalog","Mean product rating for the group","Display rate in the previous version"],
+    "options": ["Priority rules in case of conflicts","The order in which products are listed in the catalog","The average rating of the group of products","The frequency at which a product was displayed in previous versions"],
     "questions": [
-      {"prompt":"Rules say “show everything in stock” and “hide uncertified products.” An item is in stock and uncertified. What must be settled before experimenting with block order?","answers":[0],"explanation":"Without a decision for the conflict, you have no reference against which to score the resulting labels.","revision":2}
+      {"prompt":"The rules state that “everything that is in stock should be displayed” and that “products without a certificate should be hidden”. There’s a remaining quantity of the product; however, there’s no certificate for it. What needs to be clarified before experimenting with rearranging the categories of products?","answers":[0],"explanation":"Without a policy for resolving the conflict, you’ll get two labels but have no reference for judging which is correct.","revision":2}
     ]
   },
   "order-stage": {
-    "options": ["Source field value","Extracted feature","Application of the rule","Returned value type"],
+    "options": ["Defining the reference value","Extracting the attribute","Applying the rule","Choosing the return type"],
     "questions": [
-      {"prompt":"A rule forbids publication for YES. Given the same verified YES field, data first returned true and rule first returned false. Where did the outcomes differ?","answers":[2],"explanation":"Both inputs have YES and both outputs are Booleans. Only false applies the rule correctly."}
+      {"prompt":"A rule prohibits publication when the attribute is YES. With the same verified YES value, putting the data first produced true and putting the rule first produced false. At which stage did the results diverge?","answers":[2],"explanation":"The attribute is YES in both cases and both answers are Boolean. Only false applies the rule correctly."}
     ]
   },
   "factor-pair": {
-    "options": ["Data first without explanation","Rule first with the same explanation","Data first with a revised explanation","Rule first with different fields"],
+    "options": ["Data comes first, without any explanations","The rule comes first, with the same explanation","Data comes first, with a new explanation","The rule comes first, with a different set of fields"],
     "questions": [
-      {"prompt":"A puts data first with an explanation. B puts the rule first without one. What extra variant isolates order while keeping the explanation?","answers":[1],"explanation":"Compare the new version with A. Both contain the same explanation and differ in block placement."}
+      {"prompt":"In A, the data comes first, and there’s an explanation as well. In B, the rule comes first, and there’s no explanation at all. What should be added to A and B to check only the order, while keeping the explanations the same?","answers":[1],"explanation":"Compare the new version with A. Both versions contain the same explanation, but they differ in the arrangement of the blocks."}
     ]
   },
   "parse-before-score": {
-    "options": ["Parsing JSON syntax","Checking key presence","Checking the field type","Checking key spelling"],
+    "options": ["Syntactic analysis of JSON","Checking for the presence of keys","Checking the type of fields","Comparing the spelling of keys"],
     "questions": [
-      {"prompt":"Boolean false is expected. The model emits {\"can_be_used\":\"false\"}. JSON parsing succeeds. Which step first detects a failure?","answers":[2],"explanation":"The key exists, but quotes turn false into a string. Validate the type before scoring the decision."}
+      {"prompt":"It is expected that the value will be “false”. The model returned {\"can_be_used\": \"false\"}. The JSON has been parsed. Which step will identify the first error?","answers":[2],"explanation":"The key is correct, but the quotes turn “false” into a string. Before evaluating the solution, check the type of the value."}
     ]
   },
   "extra-field": {
-    "options": ["Add only the rating line","Add the rating and change the certificate","Add the rating and remove the rule","Reorder blocks without adding the rating"],
+    "options": ["Add only the rating line","Add the rating and change the certificate field","Add the rating and remove the rule","Reorder the blocks without adding the rating"],
     "questions": [
-      {"prompt":"You suspect that “Rating 5” affects a certificate decision. What should you pair with the original card that lacks this line?","answers":[0],"explanation":"Adding one line isolates the change. All other fields and the instruction stay fixed."}
+      {"prompt":"You suspect that the line “Rating 5” affects a decision about a certificate. Your first product record has no such line. How should the second record differ?","answers":[0],"explanation":"One added line isolates the change that needs to be tested. The rest of the fields and instructions remain unchanged."}
     ]
   },
   "divergence-score": {
     "options": ["false, false","false, true","true, true","true, false"],
     "questions": [
-      {"prompt":"After a shared prefix, true and false have logprobs −1.470 and −1.953 in A, and −2.246 and −0.421 in D. Which label leads in A and D respectively?","answers":[3],"explanation":"The value closer to zero wins. A favors true at −1.470 and D favors false at −0.421."}
+      {"prompt":"After the shared prefix, the logprobs for true and false are -1.470 and -1.953 in A, and -2.246 and -0.421 in D. Which label leads in each run?","answers":[3],"explanation":"The higher logprob wins the comparison. In A, true leads at -1.470. In D, false leads at -0.421."}
     ]
   },
   "unknown-type": {
     "options": ["{\"can_be_used\":null}","{\"can_be_used\":\"null\"}","{\"can_be_used\":false}","{}"],
     "questions": [
-      {"prompt":"The service expects null for an incomplete record. Which response includes the key but incorrectly writes the value as a string?","answers":[1],"explanation":"Quotes turn \"null\" into a string. Unquoted null is a distinct JSON value. An empty object omits the field."}
+      {"prompt":"The service expects the value to be “null” for an incomplete card. In which response does the key exist, but the value is incorrectly written as a string?","answers":[1],"explanation":"Quotation marks turn “null” into a string. Without quotation marks, “null” represents a separate JSON value. In an empty object, this field simply doesn’t exist."}
     ]
   },
   "seal-change": {
     "options": ["INSPECT → ACCEPT","INSPECT → HOLD","HOLD → ACCEPT","ACCEPT → INSPECT"],
     "questions": [
-      {"prompt":"An unchecked seal requires INSPECT, an intact one ACCEPT and a damaged one HOLD. Inspection confirms the seal is intact. How does the label change?","answers":[0],"explanation":"The seal was unknown before inspection. Confirming it is intact permits acceptance."}
+      {"prompt":"An unchecked seal requires inspection (INSPECT). An intact seal means accept (ACCEPT), and a damaged one means hold (HOLD). Inspection confirms the seal is intact. How does the label change?","answers":[0],"explanation":"Before the inspection, the status was unknown. Having confirmed that the seals are intact, the box can be accepted."}
     ]
   },
   "diagnose-rule": {
-    "options": ["Seed selection","Output type schema","Input assembly and truncation","Number of generation retries"],
+    "options": ["Choosing a random seed","The response schema","Input assembly and truncation","Number of generations"],
     "questions": [
-      {"prompt":"Short cards pass. Long ones fail, and their submitted prompts lack the last two lines with the prohibition. What should you fix first?","answers":[2],"explanation":"The rule disappeared before generation. After the fix, verify those lines on the same input."}
+      {"prompt":"The classifier handles short records correctly but fails on long ones. The actual request for a long record is missing the last two lines that specify a prohibition. What should you fix first?","answers":[2],"explanation":"The rule is already missing before generation begins. After the fix, verify that both lines reach the model."}
     ]
   },
   "paired-draw-count": {
     "options": ["15","20","30","60"],
     "questions": [
-      {"prompt":"For 10 records, compare two block orders using three shared seeds. With one call per combination, how many calls are needed?","answers":[3],"explanation":"Each record needs 2 × 3 = 6 runs. Ten records require 60 calls."}
+      {"prompt":"For 10 records, two orders of blocks with three common seeds are compared. There is one call for each combination of these orders. How many calls are needed?","answers":[3],"explanation":"For each record, 2 × 3 = 6 executions are required. For ten records, this amounts to 60 executions."}
     ]
   }
 }

@@ -1,0 +1,505 @@
+{
+  "compact": {
+    "options": [
+      "Pedir al agente que escriba un resumen de la investigación al final de la misma conversación",
+      "Pasar todos los registros al agente en otra conversación",
+      "Usar /compact para reducir el historial y comprobar cuánto espacio queda",
+      "Destinar al código todo el espacio reservado para la respuesta"
+    ],
+    "questions": [
+      {
+        "prompt": "El cliente admite el comando /compact. El agente ha terminado de investigar el problema y los resultados ya se han verificado y guardado. Para continuar, hay que enviar otros 3000 tokens de código fuente. Una vez reservado el espacio para las respuestas, solo quedan 1000 tokens libres. Los registros antiguos ocupan casi toda la ventana de contexto. ¿Qué conviene hacer en esta conversación?",
+        "answers": [2],
+        "explanation": "La compactación puede sustituir los registros antiguos por un resumen. Si hacen falta líneas concretas, el agente puede leerlas en los archivos. Pedirle que escriba un resumen en el chat añade otro mensaje y deja intactos los registros anteriores.",
+        "draftRevision": 2
+      },
+      {
+        "prompt": "La ventana admite 12 000 tokens. Tras compactar el contexto quedan 2000 tokens de instrucciones, 3000 de código y 1000 de resumen. Si reservas otros 2000 para la respuesta y no hay más costes, ¿cuántos tokens nuevos puedes añadir?",
+        "options": [
+          "6 000",
+          "4 000",
+          "5 000",
+          "7 000"
+        ],
+        "answers": [1],
+        "explanation": "Tras descontar las instrucciones, el código y el resumen, quedan 6000 tokens. Al reservar 2000 para la respuesta, quedan 4000 para nuevos datos."
+      },
+      {
+        "prompt": "Un agente ha completado un cambio. Deseas que otro agente lo revise según los requisitos antes de ver las conclusiones del autor. ¿Cómo debes preparar el contexto para el revisor?",
+        "options": [
+          "Comprime la conversación del autor y continúa desde allí como revisor",
+          "Inicia una nueva sesión con un resumen de los razonamientos del autor",
+          "Comparte el historial de depuración y pídele al revisor que verifique las conclusiones",
+          "Inicia una nueva sesión con las especificaciones, las revisiones del código y los comandos de comprobación"
+        ],
+        "answers": [3],
+        "explanation": "Un resumen de la conversación anterior puede transmitir las suposiciones del autor. Los requisitos, las revisiones y los comandos de comprobación permiten que el revisor obtenga resultados independientes primero."
+      }
+    ]
+  },
+  "compact-check": {
+    "options": [
+      "Medir cuánto tiempo se tarda para que una tarea comience a ser procesada",
+      "Aplicar la corrección propuesta y someterla a revisión",
+      "Rehacer el proceso de compactación, solicitando una descripción más detallada de la causa del retraso",
+      "Agregar una salida del resumen al informe, y pasar al siguiente paso"
+    ],
+    "questions": [
+      {
+        "prompt": "Antes de la compactación, el agente escribió: «Posibles retrasos en la cola; el tiempo de espera aún no se ha medido». Después de la compactación, se asume que la cola es la causa del retraso, y se sugiere aumentar el número de procesadores. ¿Qué se debe hacer?",
+        "answers": [0],
+        "explanation": "En el resumen, las suposiciones se han convertido en conclusiones. Primero, medir el tiempo que transcurre desde que una tarea se agrega a la cola hasta que comienza a ser procesada. Si aún no hay marcas de tiempo, recolectarlas."
+      },
+      {
+        "prompt": "¿Cuáles son las dos informaciones que ayudarán al agente a seguir modificando el formato de exportación después de la compactación, manteniendo al mismo tiempo la compatibilidad y sabiendo qué pruebas aún son necesarias?",
+        "options": [
+          "¿Cuántas líneas de código han cambiado en el módulo de exportación?",
+          "¿Qué versión del cliente debería seguir siendo capaz de leer el archivo, y por qué?",
+          "¿Qué versiones del cliente se utilizan con más frecuencia en este momento?",
+          "¿Qué versiones del cliente han sido probadas con qué archivos, y cuáles fueron los resultados?"
+        ],
+        "answers": [1, 3],
+        "explanation": "Al comparar la versión requerida del cliente con las versiones realmente probadas, el agente puede determinar qué pruebas de compatibilidad aún son necesarias. El archivo y los resultados ayudarán a repetir esas pruebas."
+      },
+      {
+        "prompt": "Al compactar el contexto se liberaron 8000 tokens. Después, el agente volvió a leer algunos archivos. ¿Cómo averiguas si esta forma de resolver la tarea reduce el coste?",
+        "options": [
+          "Multiplicar los 8000 tokens liberados por la tarifa habitual de entrada",
+          "Comparar las dimensiones de las dos solicitudes antes y después de la compactación",
+          "Comparar los costes de todas las llamadas realizadas hasta que se obtenga un resultado similar, teniendo en cuenta el uso de la caché",
+          "Comparar el número de archivos que deben abrirse nuevamente, así como la longitud de la respuesta final"
+        ],
+        "answers": [2],
+        "explanation": "La posición en la ventana de trabajo y el coste de resolver una tarea se miden con diferentes factores. Al comparar tareas comparables, considere los costes de resumen, relectura y las diversas tasas de entrada/salida."
+      }
+    ]
+  },
+  "test-audit": {
+    "options": [
+      "Necesitamos verificar que, cuando haya 4 unidades restantes, la solicitud permanezca pendiente de reabastecimiento",
+      "Necesitamos verificar que, cuando haya 5 unidades restantes, la solicitud sea aceptada",
+      "Necesitamos verificar que, cuando haya 6 unidades restantes, la solicitud sea aceptada",
+      "Necesitamos verificar que, cuando no haya ninguna unidad restante, la solicitud permanezca pendiente de reabastecimiento"
+    ],
+    "questions": [
+      {
+        "prompt": "Se acepta una solicitud de 5 piezas cuando hay al menos 5 en existencias. Si faltan piezas, la solicitud queda pendiente de reposición. El agente escribió por error «cantidad disponible mayor que 5». ¿Qué prueba detecta el error?",
+        "answers": [1],
+        "explanation": "Solo cuando haya exactamente 5 unidades restantes, las condiciones «cantidad no inferior a 5» y «cantidad mayor a 5» producen resultados diferentes. En todos los demás casos, la versión errónea se comporta de la misma manera que la versión correcta."
+      },
+      {
+        "prompt": "En la prueba de la interfaz, el servicio devuelve el mensaje «Guardado». La prueba verifica que este mensaje aparezca después de hacer clic en el botón. ¿Esto confirma una ejecución exitosa?",
+        "options": [
+          "El servicio aceptó los datos en el formato que el formulario envió",
+          "El servicio registró los datos antes de enviar el mensaje de confirmación",
+          "Cuando se vuelve a abrir el formulario, los datos guardados se cargarán automáticamente",
+          "La interfaz mostró el mensaje cuando se recibió la respuesta esperada"
+        ],
+        "answers": [3],
+        "explanation": "El servicio real no participó en la prueba. Para verificar el almacenamiento de datos, se envían los datos a una instancia de prueba del servicio y luego se leen los datos de vuelta."
+      },
+      {
+        "prompt": "De acuerdo con las especificaciones, cuando se somete la misma solicitud nuevamente a la base de datos, solo debería quedar una entrada. Sin embargo, el agente cambió la condición en la prueba, pasando de «solo una entrada» a «al menos una entrada». ¿Qué resultado se considerará incorrecto ahora?",
+        "options": [
+          "En lugar de una entrada, ahora hay dos entradas",
+          "Después de volver a someter las entradas, no queda ninguna entrada",
+          "Después de volver a someter las entradas, solo queda la entrada original",
+          "La solicitud relacionada con el número de entradas resultó en una excepción no procesada"
+        ],
+        "answers": [0],
+        "explanation": "Dos entradas cumplen con los nuevos requisitos, aunque hay una entrada duplicada. Restauremos la comparación correcta y determinemos por qué se creó una segunda entrada después de volver a someter las entradas."
+      }
+    ]
+  },
+  "spec-challenge": {
+    "options": [
+      "Necesitamos determinar cuántas copias de la aplicación son necesarias para el proceso de copiado",
+      "También necesitamos averiguar dónde se contabilizan las sesiones y con qué frecuencia se actualizan los resultados",
+      "Debemos acordar el formato para la copia de la tabla, tanto para las diferentes versiones de la aplicación",
+      "También necesitamos decidir cómo reiniciar el proceso de copiado en caso de fallo en la conexión"
+    ],
+    "questions": [
+      {
+        "prompt": "El gerente solicita que, cada minuto, toda la tabla sea copiada a la aplicación, de modo que el número de sesiones activas pueda ser visualizado en un plazo no mayor a un minuto. ¿Dónde debemos comenzar a evaluar esta tarea?",
+        "answers": [1],
+        "explanation": "El objetivo es determinar el indicador y su plazo de espera aceptable. Si el contador actual sigue siendo actualizado y incluye todas las sesiones necesarias, entonces la copia de la tabla puede ser innecesaria."
+      },
+      {
+        "prompt": "La pantalla de historial muestra hasta 50 eventos. La exportación debe incluir todos los del periodo sin superar el límite de memoria. ¿Qué dos comprobaciones detectarían un archivo truncado o un consumo excesivo de memoria?",
+        "options": [
+          "Comparar las 50 primeras filas del archivo con las de la pantalla",
+          "Medir el consumo de memoria antes de exportar la primera fila",
+          "Medir el pico de memoria durante toda la exportación de un archivo grande",
+          "Elegir un periodo con 51 eventos y comprobar cuáles se exportaron y cuántas veces aparece cada uno"
+        ],
+        "answers": [2, 3],
+        "explanation": "Con 51 eventos, un límite accidental de 50 dejaría fuera el último. Compara los identificadores y el número de veces que aparece cada uno. Para un periodo largo, mide el consumo de memoria hasta que se cierre el archivo. La biblioteca podría acumular datos durante la exportación.",
+        "draftRevision": 2
+      }
+    ]
+  },
+  "delegation-scope": {
+    "options": [
+      "Eliminar los archivos que no han sido accedidos durante los últimos tres meses",
+      "Inventario los archivos y pruebe la recuperación utilizando las copias",
+      "Limpiar la carpeta después de guardar el código actual en un commit de Git",
+      "Eliminar los archivos cuyos nombres coincidan con los nombres que aparecen en la documentación del proyecto"
+    ],
+    "questions": [
+      {
+        "prompt": "Un agente encuentra archivos antiguos en la carpeta de autosalvado. La documentación no indica si existen otras copias de esos archivos. ¿Qué paso puede delegar con seguridad primero?",
+        "answers": [1],
+        "explanation": "Ni la antigüedad de los archivos ni los nombres coincidentes indican si las últimas ediciones son seguras. Guardar el código fuente en un commit no protege los datos del usuario en la carpeta de autosalvado."
+      },
+      {
+        "prompt": "Esperabas que los cambios se realizaran únicamente en la ventana de edición. El agente ofrece cambiar el formato de todos los documentos para proporcionar nuevas sugerencias. ¿Cómo podemos determinar si tal extensión es necesaria?",
+        "options": [
+          "Podemos solicitar un ejemplo en el que la sugerencia no pueda obtenerse de los datos disponibles",
+          "Podemos comparar el número de archivos que han sido modificados con respecto a la actualización anterior del editor",
+          "Podemos aclarar cuán rápido el agente puede reescribir los documentos antiguos",
+          "Podemos solicitar una evaluación independiente de la complejidad de la migración propuesta"
+        ],
+        "answers": [0],
+        "explanation": "Este ejemplo nos ayudará a identificar cualquier información que falte y nos permitirá determinar si es necesario hacerlo después de cerrar la ventana. El tiempo y el alcance de los cambios indican los costes asociados con la solución elegida."
+      }
+    ]
+  },
+  "trace-behavior": {
+    "options": [
+      "Elegir las filas en la consulta de la base de datos",
+      "Vincular valores a los campos del formulario antes de enviarlo",
+      "Condicionar la respuesta para que se muestre en una ventana emergente",
+      "Calcular los indicadores en el manejador del servidor"
+    ],
+    "questions": [
+      {
+        "prompt": "Después de cambiar el filtro en la pantalla, el diagrama antiguo sigue siendo visible. En el registro, las respuestas de ambos filtros contienen datos correctos. Sin embargo, la solicitud anterior se completó última. ¿Qué deberíamos investigar primero?",
+        "answers": [2],
+        "explanation": "Las respuestas correctas con diferentes tiempos de completación indican dónde puede encontrarse la primera discrepancia. Ver qué respuesta utilizó el programa para actualizar la pantalla y por qué."
+      },
+      {
+        "prompt": "La historia de Git muestra que el manejador fue introducido para dar soporte a dispositivos más antiguos. ¿Cómo podemos determinar si esta rama sigue siendo necesaria hoy en día?",
+        "options": [
+          "Necesitamos examinar al autor y la fecha en que se realizó la última modificación en el manejador",
+          "Debemos reproducir el error original en el dispositivo antiguo",
+          "Necesitamos comparar el número de líneas en las ramas especiales y normales",
+          "Debemos reconciliar los acuerdos relacionados con el soporte y las versiones de los clientes que todavía se utilizan"
+        ],
+        "answers": [3],
+        "explanation": "La razón inicial es conocida. Las obligaciones actuales dependen de los requisitos actuales y de aquellos que todavía dependen del comportamiento antiguo."
+      }
+    ]
+  },
+  "prediction-lab": {
+    "options": [
+      "La respuesta B nunca aparece en la pantalla",
+      "La respuesta A aparece brevemente mientras se selecciona la respuesta B",
+      "La respuesta A reemplaza a la respuesta B después de que esta ya esté visible",
+      "Ambas respuestas permanecen en la pantalla después de finalizar la búsqueda"
+    ],
+    "questions": [
+      {
+        "prompt": "Una aplicación debe mostrar únicamente el resultado más reciente de la búsqueda. El usuario inicia las búsquedas en orden A y B. El área donde se muestran los resultados está vacía. La respuesta A llega primero, seguida por la respuesta B. El código muestra cada respuesta a medida que llega. ¿Qué pasa si se realiza una comprobación únicamente en la pantalla final?",
+        "answers": [1],
+        "explanation": "La respuesta B llega última, por lo que la pantalla final parece correcta. Antes de que llegue la respuesta B, la aplicación muestra brevemente la respuesta A, aunque el usuario ya haya seleccionado la respuesta B."
+      },
+      {
+        "prompt": "En dos documentos abiertos, hay un número de revisión de 12. El controlador aplica una respuesta si su número de revisión coincide con el número actual. ¿Qué escenario detectará esta condición como un problema?",
+        "options": [
+          "La respuesta para la revisión 11 llegó cuando la revisión 12 también estaba abierta en el mismo documento",
+          "La misma respuesta llegó dos veces para la revisión actual, 12",
+          "La respuesta para la revisión 12 del documento A llega cuando está abierta la revisión 12 del documento B",
+          "La respuesta para la revisión 12 llegó después de pasar a la revisión 13 del documento A"
+        ],
+        "answers": [2],
+        "explanation": "Los números de revisión pueden coincidir en dos documentos diferentes. El controlador también necesita verificar a qué documento pertenece la respuesta."
+      }
+    ]
+  },
+  "engineering-control": {
+    "options": [
+      "Pedir a un tercer agente que evalúe las conclusiones obtenidas por los dos primeros agentes",
+      "Verificar el tiempo necesario para realizar una transferencia completa de los datos a las copias",
+      "Guardar la versión anterior del programa, con fines de restauración",
+      "Interrumpa la transferencia de los datos a las copias y verifique los datos después de reiniciar el proceso"
+    ],
+    "questions": [
+      {
+        "prompt": "Los dos agentes están de acuerdo en que el nuevo método para transferir datos es correcto. No se puede predecir qué ocurrirá cuando el proceso se interrumpa y se reinicie más tarde. ¿Qué se debe hacer antes de transferir los datos ya procesados?",
+        "answers": [3],
+        "explanation": "Existe una pregunta abierta en relación con los datos parcialmente procesados. Controlar la interrupción y verificar los resultados basándose en los resultados esperados son elementos importantes para tomar decisiones. Restaurar el programa no recupera automáticamente los datos."
+      },
+      {
+        "prompt": "¿Qué acciones puede llevar a cabo un desarrollador para demostrar que comprende los mecanismos necesarios para actualizar la pantalla después de editarla con el agente?",
+        "options": [
+          "Puede predecir el efecto del nuevo orden de respuestas y mostrar las condiciones necesarias para la selección",
+          "Puede listar los nombres de todos los controladores que han sido modificados en la última versión del código",
+          "Puede replicar la demostración presentada en el informe del agente, utilizando la versión original de los datos",
+          "Puede determinar, a partir de los registros, la duración de cada operación necesaria para crear la imagen"
+        ],
+        "answers": [0],
+        "explanation": "El nuevo orden de eventos prueba la capacidad de representar el comportamiento del código. Conocer los nombres, las mediciones y un ejemplo ya preparado no requiere tal representación."
+      }
+    ]
+  },
+  "learning-roles": {
+    "options": [
+      "Muéstreme los datos incorrectos y pídale a mí que arregle el código",
+      "Facilitar las entradas y los registros de cada paso y esperar a que el agente localice el fallo",
+      "Identificar el paso erróneo y pedirle a mí que escriba una prueba para ese paso",
+      "Muéstreme la cantidad mínima de modificaciones necesarias, y pídale a mí que explique sus efectos"
+    ],
+    "questions": [
+      {
+        "prompt": "El desarrollador quiere identificar el primer error en el proceso de transformación. ¿Qué tarea me asigna el desarrollador para este propósito?",
+        "answers": [1],
+        "explanation": "Encontrar la primera discrepancia sigue siendo responsabilidad del desarrollador, cuando se conocen los datos originales y las observaciones, pero aún es necesario determinar el paso problemático."
+      },
+      {
+        "prompt": "Un desarrollador propone acelerar la importación de archivos, leyendo el archivo dos veces. Quieren probar sus suposiciones antes de escribir el código. ¿Qué instrucción pide al agente que cuestione el diseño?",
+        "options": [
+          "Implementar un proceso de relectura con medición del tiempo",
+          "Preparar una explicación de los principios detrás de la lectura secuencial",
+          "Encontrar una fuente de entrada compatible que no pueda leerse dos veces",
+          "Crear una tarea para contar el número de líneas que han sido leídas"
+        ],
+        "answers": [2],
+        "explanation": "Un crítico del diseño prueba las suposiciones contra fuentes de entrada reales que el proyecto admite. La implementación de la idea o la preparación de una lección tienen un propósito diferente."
+      }
+    ]
+  },
+  "reverse-review": {
+    "options": [
+      "En ambas versiones del archivo, el número de registros es el mismo",
+      "Solo un usuario realiza las operaciones de visualización e importación al mismo tiempo",
+      "El tiempo entre la visualización y la importación suele ser inferior a un segundo",
+      "Ambos procesos leen la misma copia del archivo, sin cambios, basándose en su identificador"
+    ],
+    "questions": [
+      {
+        "prompt": "El agente está preocupado por la posibilidad de reemplazar el archivo durante los procesos de visualización e importación. ¿Qué observación ayudaría a evitar este problema?",
+        "answers": [3],
+        "explanation": "La copia del archivo conecta el proceso de visualización con el contenido específico del archivo. Sin embargo, coincidir en el número de registros, el número de usuarios o cuando se realizan estas conexiones no garantiza el éxito del proceso."
+      },
+      {
+        "prompt": "Después de revisar los datos, el programa vuelve a abrir la ruta del archivo. ¿Qué prueba detectará cualquier sustitución que podría pasar desapercibida al comparar el número de líneas?",
+        "options": [
+          "Reemplaza una línea por otra y compara el contenido importado con el contenido original del archivo de vista previa",
+          "Añade una nueva línea y compara el nuevo número de líneas con el número original de líneas",
+          "Reimporta el archivo original y compara la duración de ambas ejecuciones",
+          "Guarda las líneas originales en una nueva ruta y verifica el nombre del archivo"
+        ],
+        "answers": [0],
+        "explanation": "Al reemplazar los valores, el número de líneas se mantiene inalterado. Al comparar con el contenido original, se puede determinar qué versión fue realmente importada."
+      }
+    ]
+  },
+  "learning-lab": {
+    "options": [
+      "['B', 'C']",
+      "['A', 'B', 'C']",
+      "['C']",
+      "[]"
+    ],
+    "questions": [
+      {
+        "prompt": "El iterador events devuelve A, B y C, en ese orden. El agente ejecuta copy = iter(events) y luego llama a next(events) y a next(copy). ¿Qué devuelve list(events) a continuación?",
+        "answers": [2],
+        "explanation": "Al aplicar iter a un iterador se obtiene el mismo objeto. Los nombres events y copy se refieren a él. Las dos llamadas a next consumen primero A y luego B, de modo que solo queda C."
+      },
+      {
+        "prompt": "El controlador se ha leído el primer evento para identificar el formato de un flujo de datos del cual no puede rebobinar. ¿Cómo puede procesar cada evento exactamente una vez, mientras mantiene solo un evento en la memoria a la vez?",
+        "options": [
+          "Llamar a iter sobre la fuente nuevamente y procesar el resultado del iterador",
+          "Procesar el evento ya leído, y luego continuar desde la posición actual",
+          "Recopilar el primer evento y el resto del flujo de datos en una lista, y luego iterar sobre ella",
+          "Llamar a next nuevamente para verificar el formato y pasar el resto de los datos al controlador"
+        ],
+        "answers": [1],
+        "explanation": "El primer evento está disponible, pero aún no ha sido procesado. Manejarlo, y luego leer los demás eventos uno por uno. Crear una lista preservaría los datos, pero violaría las restricciones de memoria."
+      }
+    ]
+  },
+  "learning": {
+    "options": [
+      "Explicar por qué se pierde el primer mensaje al detectar el formato del flujo",
+      "Recarga el proceso de importación corregido en el archivo del paso de análisis",
+      "Restaura el texto de la función de importación corregida en la memoria",
+      "Comparar las respuestas de los dos agentes respecto a las razones por las cuales se omiten las líneas"
+    ],
+    "questions": [
+      {
+        "prompt": "Un desarrollador descubrió por qué un importador omite la primera línea de los datos. ¿Qué tarea sería la mejor para determinar si el sistema puede reconocer el mismo error subyacente en diferentes contextos?",
+        "answers": [0],
+        "explanation": "En el nuevo escenario, es necesario detectar de forma independiente los datos ya procesados. Las acciones restantes pueden llevarse a cabo basándose en la solución implementada anteriormente."
+      },
+      {
+        "prompt": "Un desarrollador predijo correctamente el resultado final del programa, pero cometió un error en el resultado intermedio. Como mentor, ¿cómo puedes ayudarle a identificar las suposiciones erróneas?",
+        "options": [
+          "Pídele que repita el resultado final para la misma entrada de datos",
+          "Ofrécele un enfoque más rápido de implementación de inmediato",
+          "Dale una explicación completa y pídale que la repita",
+          "Analicemos juntos la primera discrepancia, y luego les presentaremos un caso similar sin indicaciones"
+        ],
+        "answers": [3],
+        "explanation": "La predicción final podría ser simplemente una suposición afortunada. La primera discrepancia nos indica dónde se rompió la comprensión del desarrollador. Una predicción independiente sobre un nuevo ejemplo sirve para ver si la explicación fue útil."
+      }
+    ]
+  },
+  "team-effort": {
+    "options": [
+      "Se redujo en 4 horas-persona",
+      "Se redujo en 1 hora-persona",
+      "Aumentó en 1 hora-persona",
+      "Aumentó en 5 horas-persona"
+    ],
+    "questions": [
+      {
+        "prompt": "El tiempo de implementación disminuyó de 6 a 2 horas para un solo desarrollador. El trabajo de revisión aumentó de 1 a 3 horas-persona, y el trabajo de retrabajo también aumentó de 1 a 4 horas-persona. Todos los demás costes se mantuvieron iguales. ¿Cómo cambió el esfuerzo total del equipo?",
+        "answers": [2],
+        "explanation": "El total aumentó de 6 + 1 + 1 = 8 horas-persona a 2 + 3 + 4 = 9 horas-persona. El trabajo de revisión y retrabajo compensó más del tiempo ahorrado en la implementación."
+      },
+      {
+        "prompt": "Dos ingenieros pasaron 30 minutos resolviendo problemas juntos. Luego, una verificación automática se realizó durante una hora sin supervisión. ¿Cuánto esfuerzo humano y tiempo transcurrido debería registrar el equipo desde el inicio de la resolución de problemas hasta el final de la verificación?",
+        "options": [
+          "0.5 horas-persona y 1.5 horas",
+          "1 hora-persona y 1.5 horas",
+          "1.5 horas-persona y 1.5 horas",
+          "2 horas-persona y 2 horas"
+        ],
+        "answers": [1],
+        "explanation": "Si dos personas trabajan media hora cada una, invierten una hora de trabajo en total. Media hora de conversación y una hora de espera suman 1,5 horas de tiempo transcurrido. Registra el tiempo de máquina por separado."
+      }
+    ]
+  },
+  "human-handoff": {
+    "options": [
+      "Guardar un ejemplo anónimo en el proyecto y especificar cómo prepararlo",
+      "Conectar otro proveedor de modelos al mismo cliente del agente",
+      "Añadir una descripción del comportamiento esperado para el campo opcional",
+      "Aplicar los resultados de la ejecución anterior a la tarea actual"
+    ],
+    "questions": [
+      {
+        "prompt": "Sin tener acceso al agente, el colega realiza una comprobación local utilizando la documentación. La prueba se detiene hasta que se vuelva a acceder al cliente, ya que el archivo de respuesta permanece en la carpeta temporal del agente. ¿Qué se puede hacer para eliminar esta dependencia para el siguiente desarrollador?",
+        "answers": [0],
+        "explanation": "El equipo ya está disponible, pero no hay datos de entrada en una copia limpia. Es necesario encontrar una forma reproducible de obtener el ejemplo adecuado, sin tener que edición manual."
+      },
+      {
+        "prompt": "El antiguo servidor envía una respuesta sin ninguna descripción. El depurador mostró que el cliente había comprendido esto y pasó una cadena de texto nula a la ventana. Después de eso, la ventana se cerró con un mensaje de error. ¿Qué se debe verificar a continuación?",
+        "options": [
+          "Parámetros para conectar al cliente al antiguo servidor",
+          "Cómo entregar la respuesta antes de comenzar el análisis de los datos",
+          "Cómo manejar la cadena de texto nula al leer la respuesta",
+          "El código que determina el comportamiento de la ventana al recibir una cadena de texto nula"
+        ],
+        "answers": [3],
+        "explanation": "El análisis ya ha dado el resultado esperado. La siguiente parte del camino que aún no ha sido verificada comienza donde la interfaz recibe una cadena de texto nula."
+      }
+    ]
+  },
+  "complexity": {
+    "options": [
+      "Registrar los módulos de formato externo durante el inicio del proceso",
+      "Almacenar diferentes opciones de delimitación para cada usuario",
+      "Publicar el archivo solo después de que se complete el proceso de escritura",
+      "Transferir la elección del formato al núcleo de la aplicación"
+    ],
+    "questions": [
+      {
+        "prompt": "El servicio solo genera archivos en formato CSV. El proceso vecino lee el nuevo archivo inmediatamente después de que aparezca en la carpeta común. ¿Qué parte de esta complejidad propuesta se considera un riesgo específico?",
+        "answers": [2],
+        "explanation": "El lector puede ver un archivo CSV incompleto. Publicar el archivo completado por separado evita tales errores, incluso cuando solo haya un formato disponible."
+      },
+      {
+        "prompt": "El equipo decide si es necesario establecer un mecanismo para conectar diferentes formatos en el proceso de exportación local. ¿Qué factores apoyan firmemente la introducción de tal mecanismo en este momento?",
+        "options": [
+          "Existen más métodos en la clase de exportación, en comparación con la clase de impresión",
+          "Los socios deben proporcionar los formatos por separado, además de la salida de la aplicación",
+          "Dos pantallas pueden abrir la misma ventana de salvamento",
+          "En los planes, se discutió un segundo formato sin un cronograma definido"
+        ],
+        "answers": [1],
+        "explanation": "La entrega separada de los formatos requiere un método diferente de extensión. Dos pantallas con el mismo comportamiento podrían llevar a la creación de un módulo común. El formato futuro aún no tiene un método de entrega definido."
+      }
+    ]
+  },
+  "pause": {
+    "options": [
+      "Primero, añade las repeticiones. Luego, verifica el número de documentos",
+      "Posponer ambas tareas hasta que la aplicación sea completamente revisada",
+      "Mantener las repeticiones automáticas y posponer los cambios en la firma",
+      "Posponer las repeticiones hasta que se verifique el salvado del documento. Continúe trabajando en la firma"
+    ],
+    "questions": [
+      {
+        "prompt": "Después de solicitar la descarga, la conexión puede interrumpirse. No está claro si se crea una repetición para obtener una segunda copia del documento. Hay dos tareas en la cola: las repeticiones automáticas y los cambios independientes en la firma en la ventana. ¿Cómo podemos limitar el tiempo de pausa?",
+        "answers": [3],
+        "explanation": "El comportamiento extraño del servicio es importante, especialmente para las repeticiones automáticas. Esta condición no es necesaria para la edición independiente de la firma."
+      },
+      {
+        "prompt": "De acuerdo con el acuerdo, una solicitud debe resultar en un único documento. Dos cargas de contenido idéntico deberían resultar en dos documentos. ¿Cuáles son las dos comprobaciones que deben realizarse antes de permitir las repeticiones automáticas?",
+        "options": [
+          "Interrumpir la respuesta, repetir la misma solicitud y comprobar cuántos documentos hay",
+          "Se debe verificar que la repetición del clic se realice únicamente para verificar el texto de la notificación de carga",
+          "Enviar el archivo como dos cargas separadas y verificar ambos documentos",
+          "Comparar el tamaño del archivo antes y después de una carga exitosa"
+        ],
+        "answers": [0, 2],
+        "explanation": "Verificar después de que se pierda la conexión ayuda a detectar duplicados durante las repeticiones. Dos cargas intencionales revelan un error cuando el programa combina operaciones diferentes debido al contenido idéntico."
+      }
+    ]
+  },
+  "review-prediction": {
+    "options": [
+      "[7, 6]",
+      "[9, 8]",
+      "[8, 7]",
+      "Solo [6]"
+    ],
+    "questions": [
+      {
+        "prompt": "La historia es inmutable. Los registros numerados 9, 8 y 7 tienen el mismo marcador temporal. El registro numerado 6 tiene un marcador temporal anterior. La ordenación se realiza en orden descendente según el tiempo, seguido por los números en sí. Después de las páginas [9, 8], el agente selecciona los registros cuyo marcador temporal no es posterior al del registro numerado 8. ¿Qué aparecerá en la segunda página?",
+        "answers": [1],
+        "explanation": "La condición incluye a los tres registros con el mismo marcador temporal. Después de ordenar y limitar el tamaño de la página, el servidor devuelve nuevamente los registros 9 y 8."
+      },
+      {
+        "prompt": "En primer lugar, se muestran los registros más recientes. Cuando la hora es la misma, el número más pequeño aparece primero. El último registro de la página tiene una hora de T y un número de 12. ¿Qué registros deberían seleccionarse para continuar con la iteración sobre la lista sin cambios?",
+        "options": [
+          "Antes de T o en T, con un número menor que 12",
+          "Después de T o en T, con un número mayor que 12",
+          "Antes de T o en T, con un número mayor que 12",
+          "Antes de T o en T, con un número no menor que 12"
+        ],
+        "answers": [2],
+        "explanation": "Entre los registros con la misma marca de tiempo, los de ID mayor que 12 van después del 12. Los registros con una marca anterior van después de todo ese grupo. Si incluyes también el 12, aparecerá dos veces."
+      }
+    ]
+  },
+  "growth-legacy": {
+    "options": [
+      "Convertir los datos de la versión 1 al leerlos y verificar el resultado",
+      "Cada nuevo documento debe guardarse en ambas versiones al mismo tiempo",
+      "Dejar de leer la versión 1 después de un mes, sin ninguna solicitud adicional",
+      "Añadir la opción para elegir la versión del archivo para todas las operaciones de edición"
+    ],
+    "questions": [
+      {
+        "prompt": "Los nuevos documentos solo se guardan en la versión 3. El contrato con el cliente exige que los archivos de la versión 1 sigan siendo abiertos durante otro año. ¿Cómo podemos limitar el soporte para el formato antiguo, si la conversión durante la lectura no provoca pérdida de datos?",
+        "answers": [0],
+        "explanation": "Este requisito se aplica a la apertura de datos antiguos. Es suficiente verificar la conversión durante la lectura, si no hay requisitos específicos para crear archivos antiguos."
+      },
+      {
+        "prompt": "En el código fuente original de la aplicación, no hay llamadas al antiguo comando de importación. Los registros de actividad cubren una semana de datos, y las tareas externas podrían ejecutarse una vez al mes. ¿Qué se debe hacer antes de eliminar el comando?",
+        "options": [
+          "Verificar la construcción del software sin utilizar ese comando; si funciona correctamente, elimínelo",
+          "Verificar los cambios en el archivo durante el último mes",
+          "Sustituir el comando por uno nuevo, manteniendo el nombre original del archivo",
+          "Comparar los horarios externos y los requisitos de soporte"
+        ],
+        "answers": [3],
+        "explanation": "La búsqueda en el repositorio no cubre las tareas externas; además, una semana de monitoreo es más corta que el período de ejecución posible. Primero, es necesario determinar quién y cómo se llama al comando."
+      }
+    ]
+  }
+}

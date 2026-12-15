@@ -1,80 +1,89 @@
-# Por qué el orden puede cambiar la respuesta y cómo diagnosticar un error {#3-llm}
+# Cómo puede cambiar la respuesta al variar el orden de las instrucciones y los datos {#3-llm}
 
-Comience con [Variantes A y D](#2). Si usted está saltando directamente a los números, un [logprob](#20-token-probability-log-probability) es el logaritmo de la probabilidad del siguiente token. Puede leer la tabla sin ejecutar un servidor.
+Compara [prompts A y D](#2) para la moderación de fotos. En el prompt A se indican primero los atributos de la foto y una explicación, seguidos de las reglas de publicación. En el prompt D, las mismas reglas se presentan antes de los datos correspondientes. Si quieres ir directamente a los números, un [logprob](#20-token-probability-log-probability) representa el logaritmo de la probabilidad del siguiente token, teniendo en cuenta el prefijo. Puedes leer la tabla sin tener que ejecutar un servidor.
 
-Antes de generar el primer token de respuesta, el modelo recibe todo el prompt que se ajusta a su contexto de trabajo. En un transformador causal, cada posición prompt puede usar posiciones accesibles anteriores. Reordenar las palabras cambia tanto sus posiciones como qué palabras les preceden. Por lo tanto, las puntuaciones del siguiente token pueden cambiar incluso cuando las palabras mismas son idénticas.
+Antes de generar el primer token de la respuesta, el modelo ya ha recibido todo el prompt que cabe en la ventana de contexto. En un Transformer causal, cada posición puede utilizar información de las anteriores. Al reordenar dos bloques cambian tanto la posición de cada palabra como las palabras que la preceden. Aunque el vocabulario sea idéntico, las puntuaciones del siguiente token pueden variar.
 
-Durante el procesamiento prompt (prerelleno), una máscara causal permite calcular múltiples posiciones en paralelo. Durante la generación, la memoria caché KV reutiliza claves y valores ya calculados. Una regla al final del prompt está disponible cuando se genera la respuesta. El almacenamiento en caché por sí solo no predice qué etiqueta favorecerá el modelo.
+Durante el procesamiento inicial del prompt (prefill), la máscara causal permite calcular varias posiciones en paralelo sin que cada una vea los tokens posteriores. Después, al generar la respuesta, la caché KV permite reutilizar las claves y los valores ya calculados. Si la regla de publicación va después de la descripción, el modelo sigue teniendo acceso a ella al responder, siempre que quepa en el contexto. El uso de la caché no permite predecir qué etiqueta elegirá.
 
-## ¿Qué recibió el modelo? {#5-attention-}
+## Qué revela el prompt truncado sobre un error del modelo {#5-attention-}
 
-En la atención ordinaria, cada cabeza calcula pesos sobre las posiciones disponibles para ella para una posición de consulta dada. Después de softmax, los pesos en esa fila suman uno. Otra cabeza, capa o posición tiene su propia distribución. Las ponderaciones se calculan para cada consulta, incluyendo las posiciones en las que el modelo genera la respuesta.
+Si el modelo permite publicar una foto prohibida, comprueba primero si la regla llegó al modelo. Si aparece en el texto que recibió, un solo error no te dice cuánto peso le dio el modelo a esa regla.
 
-Es engañoso decir que “los datos agotaron el presupuesto antes de que el modelo leyera la regla”. La longitud del contexto es un límite real. Si el truncamiento elimina un bloqueo temprano, el modelo realmente no puede verlo. Registre la plantilla final prompt y cuente sus tokens antes de interpretar un resultado. [Atención de producto escalar](https://arxiv.org/abs/1706.03762)
+Al procesar un token, cada cabeza de atención reparte el peso entre las posiciones visibles. Una vez aplicada la función softmax, los pesos de esa fila de la matriz de atención suman uno. Otra cabeza, otra capa u otra posición tendrá su propia distribución. Los pesos se calculan para cada solicitud, también en las posiciones que se generan al responder.
 
-## Cómo investigar una etiqueta incorrecta {#6_1}
+La explicación «el modelo agotó los datos antes de leer la regla» puede llevar a confusión. Lo que limita la entrada es el tamaño de la ventana de contexto. Si el sistema recorta el bloque inicial, ese texto sí queda fuera del alcance del modelo. Antes de interpretar el resultado, guarda el prompt final tras aplicar la plantilla y cuenta sus tokens. [Atención por producto escalar escalado](https://arxiv.org/abs/1706.03762)
 
-Para `Famous person: YES`, el valor esperado es Booleano `false`. La aplicación se muestra “permitida”. Compruebe la entrada real del modelo después de la plantilla y el truncamiento, luego inspeccione la respuesta sin procesar antes del procesamiento de la aplicación.
+## Cómo investigar una decisión incorrecta sobre la publicación de una foto {#6_1}
 
-```{.text .ascii-diagram role="img" aria-label="Comprueba que el dato YES y la regla llegan al modelo. Verifica el JSON, el tipo del campo y su valor antes de revisar la aplicación."}
-¿Recibió el modelo el campo YES y la regla?
+En este ejemplo está prohibido publicar fotografías de personas famosas. Cuando el atributo es `Famous person: YES`, el valor booleano esperado en `can_be_used` es `false`. Sin embargo, la aplicación muestra «permitida». Inspecciona primero la entrada que recibió el modelo tras rellenar y recortar la plantilla. Después, consulta la respuesta original antes de que la procesara la aplicación.
+
+```{.text .ascii-diagram role="img" aria-label="Si falta un campo o una regla, verifica cómo se asienta la entrada. Verifica el formato JSON y el tipo de etiqueta en la respuesta sin procesar. Si se indica “true”, significa que hay un error en la clasificación. En caso contrario, investigue la aplicación."}
+¿Recibió el modelo el campo con YES y la regla?
   +-- no --> revisar plantilla y truncamiento
   v sí
 ¿Se puede interpretar la respuesta original como JSON?
-  +-- no --> respuesta no válida como JSON
+  +-- no --> error de análisis
   v sí
 Valor de can_be_used
-  +--> falta el campo o el tipo es incorrecto ("false") --> error de esquema
+  +--> falta un campo o el tipo es incorrecto ("false") --> error de esquema
   +--> true  --> aprobación errónea
   +--> false --> etiqueta correcta, revisar la aplicación
 ```
 
-El JSON válido puede contener la cadena `"false"` o el `false` booleano. Compruebe el tipo de `can_be_used`. Si la etiqueta es correcta, trace cómo la aplicación analiza la respuesta y muestra la decisión. Si el modelo devuelve Boolean `true` contra la regla, compruebe si el error se repite en pares etiquetados que difieren solo en la función de bloqueo.
+Tanto la cadena `"false"` como el valor booleano `false` son válidos en JSON. Comprueba el tipo del campo `can_be_used`. Si el modelo devuelve el booleano esperado, `false`, revisa cómo interpreta la respuesta la aplicación y qué decisión muestra. Si devuelve `true` para una foto de una persona famosa pese a la prohibición, compara pares de casos en los que solo cambie ese atributo y comprueba si el error se repite.
 
-Una sola respuesta no puede establecer la causa. Al comparar prompts, verifique qué más cambió junto con el orden de los bloques.
+Una sola respuesta no basta para identificar la causa del error. Al comparar dos solicitudes, comprueba qué cambió además del orden de los bloques.
 
-## ¿Qué pudo influir en el resultado? {#4}
+## Qué influye en la clasificación al reordenar los bloques del prompt {#4}
 
-<span id="41-recency-bias"></span>**Posición de la evidencia.** *Perdido en el medio* estudió cómo responder preguntas a través de múltiples documentos y buscar valores por clave. Para varios modelos, el rendimiento cayó cuando el pasaje relevante estaba en medio de una entrada larga. El experimento varió la posición de la evidencia necesaria para la respuesta. No establece una orden de instrucción óptima para un clasificador corto. [Liu et al., Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
+<span id="41-recency-bias"></span>**Dónde aparece el fragmento relevante.** En *Lost in the Middle*, los investigadores variaron la posición del documento que contenía la respuesta a una pregunta y la del par clave-valor que había que localizar. En varios modelos, la exactitud disminuyó al situar la información en medio de una entrada larga. Estos experimentos no determinan el orden óptimo de las instrucciones de un clasificador con un prompt breve. [Liu et al., Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/)
 
-<span id="42-instruction-locking"></span>**Prioridad de regla.** “Considera si la persona es famosa” deja espacio para la interpretación. “Si la persona es famosa, siempre devuelve `false`” especifica una etiqueta esperada. El texto posterior todavía puede influir en la respuesta. Pruebe el cumplimiento en un par de registros que difieren solo en esa función.
+<span id="42-instruction-locking"></span>**Prioridad de las reglas.** La frase “considerar la fama de la persona” permite varias interpretaciones. La formulación “Si la persona es famosa, siempre se devuelve `false`” proporciona una etiqueta clara y sin ambigüedades. El texto posterior puede aún influir en el resultado. Puede verificar si se cumple la regla examinando un par de registros que difieren únicamente en el valor de esta característica.
 
-<span id="43-signal-majority-effect"></span>**Campos vecinos.** En el ejemplo de moderación, `Violence: NO` y `Nudity: NO` son consistentes con permitir la publicación, mientras que `Famous person: YES` requiere rechazo. Contar campos no determina la prioridad de la regla. Agregue campos potencialmente irrelevantes uno a la vez a registros idénticos y compare los resultados con las etiquetas esperadas.
+<span id="43-signal-majority-effect"></span>**Campos adyacentes.** En el ejemplo de moderación, las características como `Violence: NO` y `Nudity: NO` son consistentes con los niveles permitidos de restricción. Sin embargo, `Famous person: YES` requiere una prohibición. El número de caracteres para cada tipo de etiqueta no determina el peso de la regla. Para probar el impacto de campos adicionales, agréguelos a las mismas entradas y compara las etiquetas con el estándar de referencia.
 
-### Descripciones y campos {#44-vs-framing-effect}
+### Cómo describir una foto en prosa o mediante campos {#44-vs-framing-effect}
 
-<span id="a-narrative-framing"></span>Supongamos que una descripción dice: “La fotografía muestra a una persona famosa”. La descripción confirmada por <span id="b-structured-framing"></span>A puede soportar `Famous person: YES`. Si la fuente solo dice “posiblemente una persona famosa”, conserve esa incertidumbre al extraer campos. Ver la [plantilla de clasificación](#11_1).
+<span id="a-narrative-framing"></span>La descripción indica que en la foto aparece una persona famosa. <span id="b-structured-framing"></span>Si la fuente lo confirma, puedes escribir `Famous person: YES`. Si solo dice «posiblemente sea una persona famosa», conserva esa incertidumbre al extraer los campos. Consulta la [plantilla de clasificación](#11_1).
 
-<span id="45-anchor-effect"></span>**El principio y el final de una solicitud.** Para una tarea de clasificación corta, un punto de partida conveniente es la regla seguida por un registro. Para preguntas sobre documentos largos, Anthropic recomienda colocar los documentos primero y la tarea o pregunta cerca del final para Claude. Pruebe ambos en sus propios datos. Al comparar el orden de bloques, intercambia bloques dentro de un solo mensaje y mantén fijos los roles system/user. [Anthropic’s long-context guidance](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#long-context-prompting)
+<span id="45-anchor-effect"></span>**El inicio y el final de la solicitud.** Para una clasificación rápida, es conveniente primero especificar los criterios para la toma de decisiones, y luego proporcionar un objeto para la clasificación (por ejemplo, una regla para publicar y describir una sola fotografía). En los casos en que las solicitudes involucran documentos más largos, Anthropic recomienda colocar el documento al principio del mensaje, mientras que la tarea o la pregunta se coloca más cerca del final. Ambos enfoques pueden ser probados con tus propios datos. Al compararlos, cambia el orden de los bloques dentro de un mismo mensaje, y mantén intacto el sistema de roles «sistema/usuario». [Recomendaciones de Anthropic para contextos largos](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#long-context-prompting)
 
-## Cuándo conviene examinar los tokens {#7_1}
+## Cómo encontrar el primer token en el que difieren las respuestas {#7_1}
 
-Si las etiquetas finales no explican un error, compare las puntuaciones en el primer punto donde divergen las continuaciones del candidato.
+Supongamos que el modelo autoriza la publicación de una foto y, al cambiar únicamente el orden de los bloques del prompt, la rechaza. Localiza el primer token en el que difieren las dos respuestas. Compara los logaritmos de las probabilidades (logprobs) de los tokens en esa posición.
 
-Supongamos que la aplicación solicita un objeto con solo el campo `can_be_used`. En ambas variantes, compare las puntuaciones de continuación después de exactamente el mismo prefijo de respuesta, como `{"can_be_used":`.
+Supongamos que la aplicación solicita un objeto que contenga solo un campo llamado `can_be_used`. En ambos casos, se comparan las puntuaciones para continuar después del mismo prefijo, como por ejemplo `{"can_be_used":`.
 
-### Paso 1. Los datos antes de la regla {#_12}
+!!! analogy "Analogía cotidiana"
+    Imagina que dos navegadores los guían por una sola calle, hasta que lleguen a un cruce. Uno sugiere dar la vuelta, mientras que el otro recomienda seguir recto. Es más fácil comparar sus opciones en este cruce. Después de tres vueltas, cada uno ya ha comenzado a planificar su propio camino desde un punto diferente.
 
-Registra la entrada y salida exactas. Si el tiempo de ejecución devuelve probabilidades de registro, busque el primer token donde difieren las continuaciones válidas `true` y `false`. Ten en cuenta el espacio después del colon y el tokenizador utilizado por este modelo.
+### Paso 1. Coloca la descripción de la foto antes de la regla de publicación {#_12}
 
-### Paso 2. La regla antes de los datos {#_13}
+En la variante A, coloca las características y la descripción de la foto antes de las reglas de publicación. Guarda el prompt tal como lo recibe el modelo y la respuesta original antes de que la procese la aplicación. Si el motor de inferencia devuelve logprobs, localiza el primer token en el que divergen las continuaciones válidas para `true` y `false`. Ten en cuenta el espacio después de los dos puntos y la forma en que el modelo divide el texto en tokens.
 
-Intercambia solo los bloques completos. Suministre el mismo prefijo de respuesta y compare las puntuaciones para las mismas continuaciones. La adición de las probabilidades logarítmicas condicionales da la probabilidad logarítmica de una secuencia de tokens particular. Varias secuencias pueden representar el mismo valor JSON, por ejemplo con y sin un espacio delantero.
+### Paso 2. Mueve la regla de publicación al inicio del prompt {#_13}
 
-**Donde A y D divergieron.** En el [control run](#2), tanto prompts incluido la explicación y el campo `Famous person: YES`. La regla requería `false`. Para medir las puntuaciones de token por separado, repetimos las solicitudes con [el mismo modelo Qwen3.5-4B Q6_K y llama.cpp construir `8642541`](#prompt-order-reproduction). Los primeros cinco tokens en ambas respuestas formaron `{"can_be_used":`. El sexto token difería.
+En la opción D, mueva la regla de publicación antes de la descripción de la foto. Mantén las formulaciones y los ajustes utilizados para generar respuestas desde la opción A. En ambos casos, el modelo generará el inicio de la respuesta por sí mismo. La siguiente script identifica la primera posición en la que los IDs de los tokens en las respuestas difieren. En esta posición, se muestra cómo el modelo evalúa las posibles continuaciones después de la parte general de la respuesta.
 
-La tabla muestra dos candidatos de `completion_probabilities[5].top_logprobs`. El smbolo s marca un espacio principal que pertenece a el token. Los valores se redondean a tres decimales.
+Miren qué partes del código se encuentran en esta posición. Supongamos que, en una respuesta, justo después de un punto, hay el token `␠true`. El símbolo ␠ representa un espacio que forma parte del token. En otra respuesta, el espacio y `true` están separados por dos tokens distintos. El orden de los tokens ha cambiado, aunque el valor del campo sigue siendo el mismo. Basándonos en esta diferencia, aún no podemos determinar qué opción elegir entre `true` y `false`.
 
-| Orden de bloque | logprob de `␠true` (ID 804) | logprob de `␠false` (ID 867) | Respuesta |
+Si necesitas estimar la probabilidad de una secuencia completa, para cada token, toma su probabilidad logarítmica, teniendo en cuenta todos los tokens anteriores también. La suma de estos números te dará la log-verosimilitud de toda la secuencia.
+
+**Dónde divergen A y D.** En el [experimento controlado](#2), ambos prompts contenían una explicación y el atributo `Famous person: YES`. La regla exigía `false`. Para esta medición repetimos las solicitudes con [el mismo modelo Qwen3.5-4B Q6_K y la misma compilación de llama.cpp, `8642541`](#prompt-order-reproduction). En las dos respuestas, los cinco primeros tokens formaban `{"can_be_used":`. La diferencia apareció en el sexto token.
+
+La tabla muestra a dos candidatos de `completion_probabilities[5].top_logprobs`. Los valores se redondean a tres decimales.
+
+| Orden de los bloques | logprob `␠true` (ID 804) | logprob `␠false` (ID 867) | Resultado |
 | --- | --- | --- | --- |
-| A. Datos → regla | −1.470 | −1.953 | `true`, incorrecto |
-| D. Regla → datos | −2.246 | −0.421 | `false`, correcto |
+| A. Datos → regla | −1.470 | −1.953 | `true` (incorrecto) |
+| D. Regla → datos | −2.246 | −0.421 | `false` (correcto) |
 
-**Leyendo las partituras.** Aquí logprob es el logaritmo natural de la probabilidad del siguiente token. Cuanto más cerca esté el puntaje de cero, más probable es que el token. En A, `␠true` llevó. Después del intercambio, `␠false` tomó la delantera en D. Su probabilidad aumentó de `exp(−1.953) ≈ 14.2%` a `exp(−0.421) ≈ 65.6%`.
+**Cómo leer los números.** Un logprob es el logaritmo natural de la probabilidad de que ocurra un próximo token. Cuanto más cerca esté el número de cero, mayor es la probabilidad de que ocurra ese token. En A, `␠true` fue el resultado. Después de reorganizar los bloques en D, `␠false` se convirtió en el resultado. Su probabilidad aumentó de `exp(−1.953) ≈ 14.2%` a `exp(−0.421) ≈ 65.6%`.
 
-Estas puntuaciones vienen **Antes de filtrar**. Otros tokens, incluyendo diferentes variantes de espacio en blanco, llevan parte de la masa de probabilidad, por lo que las dos probabilidades no necesitan sumarse a 100%. Con decodificación voraz, 65.6% no significa que 66 de 100 carreras rechazarán el récord. Comprobamos el rechazo contra la regla para ese registro.
+Las puntuaciones se miden **antes de la filtración**. Otros tokens, incluyendo las variantes de espacio en blanco, también tienen cierta probabilidad. Por lo tanto, estas dos probabilidades no necesitan sumar 100 %. Con una decodificación voraz, un 65.6 % no predice 66 rechazos en 100 ejecuciones. Es necesario verificar si un rechazo es correcto según las reglas de publicación.
 
-**Repetir la medición.** Mantenga el servidor del [control run](#prompt-order-reproduction) en ejecución. Guarde este código como `compare_scores.py` junto con los archivos de solicitud y ejecute `python3 compare_scores.py`. Configuración de solicitudes `n_probs=10` hasta diez candidatos por paso. Establecer las puntuaciones de las solicitudes `post_sampling_probs=False` antes de que se ejecuten los muestreadores. [Formato de respuesta llama-server](https://github.com/ggml-org/llama.cpp/blob/8642541b255bfb5dc39cd351a178be09013a55d6/tools/server/README.md#L618-L676)
+**Repetir la medición.** Mantén el servidor en funcionamiento durante el [experimento controlado](#prompt-order-reproduction). Guarda el código como `compare_scores.py` junto con los archivos de solicitud, y ejecuta `python3 compare_scores.py`. La opción `n_probs=10` solicita hasta diez candidatos por paso, y `post_sampling_probs=False` permite seleccionar las puntuaciones antes de que los samplers se ejecuten. [Formato de respuesta de llama-server](https://github.com/ggml-org/llama.cpp/blob/8642541b255bfb5dc39cd351a178be09013a55d6/tools/server/README.md#L618-L676)
 
 ```python
 import json
@@ -103,10 +112,14 @@ else:
     print("No differing token in the positions compared.")
 ```
 
-El script encuentra el primer token ID diferente e imprime el índice, el prefijo de respuesta compartido, los tokens elegidos y los candidatos para cada solicitud. El índice fue de 5 en esta corrida. Diferentes tokenización pueden cambiarlo. Si falta un candidato, aumente `n_probs`. Un token fuera de los diez primeros aún puede tener una probabilidad distinta de cero.
+El script encuentra la primera discrepancia basándose en el ID, y luego imprime el índice, el prefijo común de las respuestas, los tokens seleccionados y los candidatos para cada solicitud. En este caso, el índice es 5. Puede cambiar según el método de tokenización utilizado. Si el candidato deseado no está en la lista, aumente `n_probs`. No estar en las primeras diez posiciones no significa que no haya probabilidad de éxito.
 
-### Cambio de modelo {#12}
+**Si el script imprime `No differing token in the positions compared.`,** Verifica también la longitud de las dos respuestas. El bucle sobre `zip(a, d)` se detiene cuando termina la lista más corta. Por ejemplo, las secuencias ID `[7, 9]` y `[7, 9, 12]` coinciden en las dos primeras posiciones. El bucle nunca compara el tercero.
 
-El recuento de parámetros por sí solo no determina dónde poner la regla. El entrenamiento de instrucción, plantilla de chat, tokenizador, la longitud de entrada y el método decodificación afectan el resultado. Para los modelos de mezcla de expertos, también se distinguen los parámetros totales de los parámetros activos por token.
+Para ver el número de posiciones, agrega `print(len(a), len(d))` antes del bucle. Si las longitudes son diferentes, compara las respuestas completas del servidor y las razones por las cuales se detuvo el proceso. Para ello, guarda el resultado de `json.load(response)` en una variable dentro de `run`, antes de extraer `completion_probabilities` de él.
 
-Al portar el prompt, repita la comparación emparejada en el mismo conjunto etiquetado. Guarde los resultados en un registro Markdown, por ejemplo `md_protocols/20261210T093000Z-prompt-order-eval.md`. Registre el modelo y la revisión exactos, la cuantificación, la plantilla y los ajustes. Compare las homologaciones false y los rechazos false por separado. Declare las conclusiones sobre el orden de los modelos y condiciones que realmente probó.
+### Cómo comprobar el efecto del orden del prompt en otro modelo {#12}
+
+Es imposible predecir, basándose en el número de parámetros del modelo, dónde es mejor ubicar la regla de clasificación: antes o después de la descripción del objeto. Los resultados están influenciados por varios factores, como el entrenamiento para seguir las instrucciones, la plantilla de chat, el tokenizador, la longitud de la entrada y la forma en que se decodifica. Para los modelos que combinan expertos, también es importante distinguir entre el número total de parámetros y el número de parámetros activos por token.
+
+Al transferir el «prompt» a otro modelo, repite la comparación de los dos órdenes de bloques, utilizando las mismas descripciones de las fotografías, con las soluciones conocidas proporcionadas por los moduladores. Guarda los resultados en un archivo de protocolo en formato Markdown, por ejemplo, `md_protocols/20261210T093000Z-prompt-order-eval.md`. Anota el nombre y la revisión del modelo, el método de cuantificación, la plantilla de mensaje y los parámetros para la generación. Compara los permisos falsos y las restricciones falsas por separado. La regla para elegir el orden puede ser formulada para los modelos probados y las condiciones de esta prueba.

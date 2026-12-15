@@ -1,0 +1,106 @@
+{
+  "coverage-report": {
+    "options": [
+      "75 %",
+      "80 %",
+      "94 %",
+      "25 %"
+    ],
+    "questions": [
+      {
+        "prompt": "La modificación añade 12 líneas ejecutables. Las pruebas ejecutan 9 de ellas. La cobertura general del proyecto es del 94 %, y la cobertura del archivo modificado es del 80 %. ¿Cuál es la cobertura de las líneas añadidas?",
+        "answers": [0],
+        "explanation": "Solo cuentan las líneas ejecutables recién añadidas. Las pruebas ejecutaron 9 de las 12, lo que supone una cobertura del 75 %."
+      },
+      {
+        "prompt": "La cobertura ha aumentado de 72 de cada 100 líneas a 72 de cada 90 líneas. ¿Qué tipo de comparación nos ayuda a entender el motivo de este aumento?",
+        "options": [
+          "La duración de la prueba más lento en ambas ejecuciones",
+          "Una lista de pruebas que se completaron antes de lo esperado",
+          "La composición de los archivos fuente, incluyendo las líneas que fueron eliminadas y las excepciones en la medición",
+          "El tamaño del registro de pruebas antes y después del cambio"
+        ],
+        "answers": [2],
+        "explanation": "El número no aumentó. Es posible que el denominador haya disminuido después de eliminar cierto código o debido a una composición diferente del informe. Estos motivos tienen significados distintos."
+      }
+    ]
+  },
+  "coverage-lab": {
+    "options": [
+      "50 %",
+      "75 %",
+      "100 %",
+      "83 %"
+    ],
+    "questions": [
+      {
+        "prompt": "Una ejecución de coverage.py con --branch cubre las 8 sentencias ejecutables y 2 de los 4 destinos de rama posibles. ¿Qué porcentaje total mostrará la columna Cover, redondeado al entero más cercano?",
+        "answers": [3],
+        "explanation": "El porcentaje total tiene en cuenta 8 + 2 posibilidades de ejecución, sobre un total de 8 + 4 posibilidades. La proporción de 10 / 12 es aproximadamente 83 %."
+      },
+      {
+        "prompt": "El programa debe avisar cuando la latencia sea de 500 ms o más. Las pruebas a 300 y 700 ms pasan tanto con «>» como con «>=». ¿Qué prueba detectaría que alguien sustituyó «>=» por «>»?",
+        "options": [
+          "A 499 ms no aparece ningún aviso",
+          "A 500 ms aparece un aviso",
+          "A 501 ms aparece un aviso",
+          "A 500 ms no aparece ningún aviso"
+        ],
+        "answers": [1],
+        "explanation": "Solo cuando la latencia coincide exactamente con el umbral dan resultados distintos las dos comparaciones. El requisito indica que a los 500 ms ya debe aparecer el aviso."
+      }
+    ]
+  },
+  "coverage-target": {
+    "options": [
+      "19",
+      "25",
+      "44",
+      "225"
+    ],
+    "questions": [
+      {
+        "prompt": "Las pruebas cubren 206 de las 250 líneas ejecutables de un módulo. El equipo quiere que haya al menos un 90 % de cobertura de las líneas. Si el código y el alcance de medición se mantienen sin cambios, ¿cuántas líneas más deben ser probadas con las pruebas?",
+        "answers": [0],
+        "explanation": "El objetivo es cubrir 250 × 0.9 = 225 líneas. Las pruebas ya cubren 206 líneas, por lo que quedan 19 líneas más que deben ser probadas. Una sola prueba puede cubrir varias de estas líneas."
+      },
+      {
+        "prompt": "¿Cuál es la mejor prueba para detectar la sustitución de la segunda página como copia de la primera, cuando el número total de páginas no cambia en caso de un error?",
+        "options": [
+          "Verificar que la importación de un archivo de dos páginas sea exitosa, sin errores",
+          "Comparar el número de páginas y asegurarse de que cada página tenga su propio contenido",
+          "Comparar el contenido de ambas páginas en orden, utilizando muestras diferentes del archivo original",
+          "Volver a importar los archivos y comparar los resultados con los obtenidos durante el primer intento"
+        ],
+        "answers": [2],
+        "explanation": "El mismo error puede ocurrir dos veces. Las diferentes páginas originales proporcionan expectativas independientes, lo que ayuda a detectar las sustituciones."
+      }
+    ]
+  },
+  "coverage": {
+    "options": [
+      "¿Cuánto tiempo tomó la API para completar la tarea?",
+      "Si el trabajador recopiló datos de cobertura, ¿están sus archivos incluidos en el informe?",
+      "¿Cuántas líneas de código tiene el método que llama a la API?",
+      "¿Con qué frecuencia el trabajador recibió mensajes el mes pasado?"
+    ],
+    "questions": [
+      {
+        "prompt": "Has medido la cobertura en el proceso de la API. El proceso que consume los mensajes de la cola se ejecuta por separado y no aparece en el informe. ¿Qué conviene comprobar primero?",
+        "answers": [1],
+        "explanation": "Un archivo omitido y un archivo con cero de cobertura significan cosas diferentes. Primero, verifique qué procesos y archivos incluye el informe."
+      },
+      {
+        "prompt": "Una prueba de límites falló. El siguiente comando generó un informe que indicaba una cobertura del 100 % y finalizó con éxito. ¿Cómo debería evaluar el proceso de integración esta revisión?",
+        "options": [
+          "Aceptar la versión basándose en el código de salida del último comando ejecutado",
+          "Aceptar la revisión si la prueba cubre ambas variantes de la condición",
+          "Calcular nuevamente el porcentaje, sin utilizar el escenario de umbral",
+          "Guardar el informe y marcar la prueba como fallida debido al valor reducido del umbral"
+        ],
+        "answers": [3],
+        "explanation": "El informe indica que el código fue ejecutado. Mientras el programa devuelva un resultado incorrecto, una evaluación exitosa del umbral no anula el fracaso de la prueba."
+      }
+    ]
+  }
+}

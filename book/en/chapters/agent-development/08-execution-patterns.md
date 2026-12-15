@@ -1,54 +1,109 @@
-# Picking up the work when your agent becomes unavailable {#agent-execution}
+# Continuing when the agent becomes unavailable {#agent-execution}
 
-For this handoff, take the project as it stood before acceptance. The directory already contains `orders.py` with the A-17 lookup bug and `test_orders.py` with the [first four tests](#agent-script-parity). You have reproduced the bug. You asked Claude Code to fix the lookup. While you were replying to support, the client reported that you had hit your usage limit. The agent’s last message was “I’ll check the condition in `find_status`.” Did it save a change? Did it run the tests? The conversation leaves both questions open.
+!!! principle "Engineering principle"
+    Imagine losing your conversation with an agent halfway through a change. **First establish which actions finished and which processes are still running.** That tells you how to hand the task to another agent without losing files or repeating an operation.
 
-## What to save while the agent is available {#agent-handoff}
+The client may stop responding when the limit is reached, the model becomes unavailable, or the connection is severed. If you can wait for the service to be restored, save a working copy of the data and continue in the same dialog window. If you need to transfer the work immediately, determine which parts of the system are unavailable. Two different applications can use the same model provider or share the same account limit. Switching to another application in such cases may not result in any changes.
 
-**Before you start.** Use a separate copy with four tests. Keep the five-test version for the next chapters. The Git variant needs a baseline commit. To simulate two sessions, use two terminals and hand over only the files and the journal entry.
+Distinguish the state of the dialog from the state of the project itself. For example, if an agent starts generating the client library based on the API description, but then the response stops coming in, the generator process can still continue to write files. If another agent starts modifying the same files at the same time, one process may interfere with the work of the other.
 
-For a small fix, it makes sense to stay in the same session while it is available and already has the evidence it needs. As soon as the agent reproduces the failure, ask it to record the command and actual result in its Markdown session log in `md_protocols/`. Add another entry when a file changes, a check finishes, or the agent reaches a question only you can answer. A few lines at each of these points let you pick up the work after an unexpected interruption.
+## What to save before pausing an agent session {#agent-handoff}
 
-## One Markdown log per session {#agent-work-journal}
+To continue the short task with another agent, it’s usually sufficient to have a working copy of the original code, an understanding of the changes that need to be made, and a team of people who have already tested the changes. For tasks that can be continued by another person, it’s useful to divide the information related to where the work will be done.
 
-Here is what you find in `md_protocols/20261210T101500Z-order-status-claude.md` after the interruption. Filenames, times, and revisions in these examples are illustrative. Search for `order-status` in the filenames to find all the records for this task. [Directory and naming conventions](#agent-project-records)
+During [long autonomous tasks](#agent-autonomy-run), save the results after each batch of changes. If the agent client disconnects, whoever picks up the task will still have the edits, the report and the ID of the last job submitted.
 
-```markdown
-# Order status in the selected store
+| What to hand over | Why the conversation alone isn’t enough |
+| --- | --- |
+| Purpose, acceptance criteria, and the status of the proposed solution | If the developer requests cache addition several times in the communication process, the next agent may consider the [hypothesis regarding the reason for the delay](#agent-design-brief) as an agreed decision. Indicate what has been measured so far, and what still needs to be verified. |
+| Revisions, local changes, new files, and data for verification | The name of a branch does not indicate any uncommitted changes or files that still exist in Git. |
+| Environment and exact command | In the other terminal, the working directory, the version of the program, and the available services may differ. |
+| The final actual results and open questions | The phrase “I’ll start the tests now” indicates a certain intention. It doesn’t prove that the checks were carried out successfully. |
+| Running processes and pending external operations | A new attempt may result in the files being overwritten or the external actions being repeated. |
 
-Requirements: [lookup specification](../md_specs/order-status.md).
-Working copy: branch order-status, starting commit 7a2c19b.
-Sample records and lookup command in orders.py, four checks in test_orders.py.
+In a Git repository, check the current revision (`git rev-parse HEAD`), the state of the working tree (`git status --short --branch`) and changes to tracked files relative to the current commit (`git diff HEAD`). The diff omits new, untracked files. If the work moves to another environment, transfer all necessary files and changes and verify that the same source revision is available there. Keep secrets out of the work log.
 
-## 10:15 · Claude Code · Failure reproduced
-python3 orders.py --store passage --number A-17 → “Ready for pickup,” exit 0.
-Passage’s source record says “Shipped.”
-python3 orders.py --store depot --number A-17 → “Ready for pickup,” exit 0, as expected.
-Next: check whether find_status tests the store when selecting a row.
-```
+**If the agent client automatically truncated the conversation history.** After compacting, the agent may remember the command to run the generator, but it may have lost the last output of that command. First, [compare the task status with the protocol](#agent-compact-check) and check whether the process is still running. If there is no result from the command in the summary, it’s not yet time to rerun the command.
 
-## Resuming work {#agent-resume-journal}
+If the generation process is still running, check to see if it is writing files. Wait for the process to complete, or stop it in a coordinated manner. Only then should you transfer the rights of writing to those same files. Meanwhile, another agent can investigate the documentation or take a separate copy of the source code.
 
-If your allowance renews soon and the fix can wait, you can return to the same session. If the fix is due today, choose an available client approved for the project’s code. During provider maintenance, check which service the alternative uses. A different interface may still rely on the same unavailable service or the same account with an exhausted quota.
+!!! result-check "How to verify the result"
+    Imagine that access to the email correspondence has been lost. Can another developer obtain the same version of the code, find new tests, and distinguish between a completely generated library and a partially updated one? For a repository without Git, prepare a snapshot of the working directory with the source code and new tests. An example of a minimal such directory can be found in the practice examples - [source file](#agent-order-example) and [test set](#agent-script-parity).
 
-Suppose Codex is available to you. If the previous agent still has a command running, let it finish or stop it before handing over write access. Open the same working directory. If the new session runs elsewhere, it also needs the local changes, including new files and the log itself. A branch name alone gives it only what is in the repository it can reach. If the original directory is unavailable, start from the last copy you can access and establish what works there.
+## One Markdown log per agent session {#agent-work-journal}
 
-If the client is new to the project, start with the [project orientation prompt](#agent-session-warmup). Then give it the assignment for the interrupted task:
+!!! principle "Engineering principle"
+    The agent’s promise to check the compatibility within an hour can easily be taken as a completed task. **Separate the actions that have been taken from the plans, and also distinguish observations from assumptions.** In case there is a sudden interruption, it will be possible to continue from the last confirmed point.
 
-> Read `md_protocols/20261210T101500Z-order-status-claude.md`. Inspect `git status --short --branch`, `git rev-parse --short HEAD`, and `git diff HEAD -- orders.py`. Leave the files as they are for now. Run both lookup commands from the log and reply in the chat with a short Markdown list of the actual statuses and anything that still needs fixing.
-
-**If you started in an empty directory without Git**, replace the Git commands with a request to compare `find_status` with the [original listing](#agent-order-example). Check whether it compares both the store and the number. Run the same two lookups. Record the path to the working copy in place of the branch and commit.
-
-Suppose the diff already contains the store comparison and both commands now return the expected statuses. The first agent saved the fix. Ask the new agent to run the tests and record the result in its own Markdown session log at `md_protocols/20261210T110000Z-order-status-codex.md`. If Passage still gets the other store’s status, ask it to continue from the failure it just reproduced. In the first case, the next entry would read:
+One of the options for the team is to save the [working protocols](#agent-project-records) in `md_protocols/`. In the file name, specify the start time of the session in UTC, the task, and the name of the agent client. For example, `20261210T101500Z-api-client-codex.md`. Add new entries after reproducing errors, making significant changes, completing checks, and before performing actions whose consequences are difficult to recover from.
 
 ```markdown
-# 11:00 UTC · Codex · Checked the edit from the interrupted session
-[Requirements](../md_specs/order-status.md) · [Previous session](20261210T101500Z-order-status-claude.md)
-Branch order-status, HEAD 7a2c19b. Local orders.py already contains the store comparison.
-Repeated both commands from 10:15. Passage → “Shipped,” Depot → “Ready for pickup,” both exit 0.
-python3 -m unittest -v test_orders — four checks passed. The change is ready for review.
+# Client library update
+
+- Goal - handle server responses that omit an optional field.
+- Base - commit 829af17. Local edits in api/schema.json.
+- The new file tests/test_optional.py is still untracked.
+- At 10:15 UTC, python3 -m unittest -v tests.test_optional
+  exited with code 1. The client requires the description field.
+- Generator started at 10:20 UTC. Completion unconfirmed.
+- Next step - check the generator's status and rerun the test.
 ```
 
-!!! analogy "Everyday analogy"
-    In the morning you found a puddle under the kitchen sink, wrote down “drain trap leaks,” and tightened the joint before you got called away. That evening you dry the trap and run water through it. If no new drops appear, you can leave the joint alone. The note tells you where you started. Running water tells you how far you got. After a session drops, inspecting the current file and looking up A-17 again does the same job.
+The complete build log can be stored separately. In the protocol, it’s sufficient to include links, commands, and a detailed description of any errors that occur. If the command triggers checks in CI, save the link to the specific execution, rather than the URL of the last build of that branch.
 
-You can safely repeat an order lookup. If the session dropped after sending a request to **create a ticket**, first find out whether the service accepted it. [Recovering after a lost response](#agent-recovery) · [Delivering a larger change across several sessions](#agent-multi-session)
+!!! result-check "How to verify the result"
+    Find one statement in the last entry that describes the result and the basis for it. If the protocol ends with the words “run the generator”, it cannot be concluded that all output files are already ready.
+
+## Resuming work from a previous session log {#agent-resume-journal}
+
+!!! principle "Engineering principle"
+    After the last entry is recorded in the log, the agent can still modify the project files. **Compare the log with the actual state of the working copy before making any new changes.** Any discrepancies may indicate that some of the work has already been completed, or that the new agent has opened a different version of the project.
+
+Start with a [brief review in read mode](#agent-session-warmup). First, perform a safe local check. If the version, data, and environment are consistent, and the error has disappeared, then check what files have changed between two runs. In another versioning scenario, first determine which version needs to be committed.
+
+> Read the client update log. Check the source code, new files, and the status of the generator. Do not make any changes yet. If the generation is complete, repeat the test for the optional field. Report what has been confirmed, where the log is outdated, and what the next steps are.
+
+Suppose the generator log contains the exit code. The next agent has located the updated response class and rerun the test. Here is what the agent might record in its session log.
+
+```markdown
+# 11:00 UTC. Verification after handoff
+
+The generator log shows exit code 0. The response class changed in the working tree.
+Rerunning python3 -m unittest -v tests.test_optional succeeded with exit code 0.
+The schema changes still await acceptance.
+Check responses from the previous server version and run the full test suite.
+```
+
+For [operations involving lost service responses](#agent-recovery), first determine its actual outcome. A retest and re-sending of the email have different consequences. If the task is expected to take several days, please [select the steps to be tested in advance](#agent-multi-session).
+
+!!! result-check "How to verify the result"
+    The next agent should report the already confirmed results and the nearest unfinished checks. If no new tests are found, check whether the file itself was transferred. Creating a second test based on a summary might conceal the original error.
+
+## Continuing on your own without the agent or the chat history {#agent-human-handoff data-edition-fallback="agent-resume-journal"}
+
+!!! principle "Engineering principle"
+    If the work stops after the agent is disabled, the cause may be related to the infrastructure, inaccessible data, or simply because no one understands the latest changes. **Determine the first step that a developer cannot perform independently.** Each type of dependency requires its own solution.
+
+The availability of the agent and the ability to maintain the code created by it are two different aspects of the project. [Switching to another model provider](#agent-portability) can help in cases where the first provider is not available. This option allows the team to keep their tools and materials. However, it does not restore the test files, which existed only in the temporary directory of the previous agent.
+
+**How to verify the independence of the team.** Choose one important task for the project (for example, releasing a client library). Suggest that the developer who did not participate in the dialogue with the agent go through the following steps based on the materials in the repository.
+
+1. Determine which revisions are being checked, and which actions have already been completed. If the code generator is still working, wait for confirmation that it has completed its tasks before making any further changes.
+2. In a clean checkout of the source code, prepare the environment and the data required for the project documentation. To reproduce the results, use a safe local example.
+3. Formulate the expected result based on the description of the function. Execute the standard command, and explain the first discrepancy that occurred.
+4. Indicate the portion of the code from which the diagnosis should begin. Also, name the test that will help distinguish the suspected cause from other possible causes.
+5. Save the missing instructions, anonymous data, or tests that are still present in the project. Repeat the problematic steps on a clean copy of the project.
+
+**Example from a client library project.** The older version of the server sometimes returns documents without the optional `description` field. According to the contract, the client must display an empty description. The agent updated the library, but became unavailable before the acceptance process could be completed. How can we figure out what exactly is missing from the command line?
+
+| First obstacle | Where to look for the cause | What to change in the project |
+| --- | --- | --- |
+| The test can only be executed using the button in the agent client. | The command doesn’t have a separate command for starting or accessing the environment. | Describe the dependencies and add a command available from the terminal to the harness. |
+| There is a team, but the file with the old response is missing. | Sample data stayed in the agent’s working directory | Save a minimal, anonymous response, along with its way of being uploaded. |
+| The test indicates that there is no field available. The developer doesn’t know whether this is acceptable or not. | No active requirements have been found for the old version of the server. | Verify the contract and write down an example of the expected behavior alongside the test. |
+| The expected behavior is known, but the location of the failure is unclear. | It’s not clear at what stage the field becomes mandatory. | [Follow the data path](#agent-trace-behavior) from reading the response to outputting the description. |
+
+If the client library interrupts the process of parsing the server’s response when there is no `description` field, then changing the description in the window won’t fix the issue. If the library returns an empty description, and the application fails to open the document, then check the code that displays the description on the screen. One user complaint can lead to both of these issues.
+
+!!! result-check "How to verify the result"
+    Give a colleague two server responses. The first omits the field, and the second contains the text “May”. Without reading the chat history, your colleague should be able to run the check, show where a missing field becomes an empty description and verify that “May” survives. The second case rules out a fix that always displays an empty string.

@@ -1,44 +1,44 @@
 # Ingeniería de prompts en la práctica {#iv-}
 
-## De una petición a una tarea verificable {#task-acceptance}
+## Cómo convertir una petición en una tarea verificable {#task-acceptance}
 
-Un prompt contiene las instrucciones y los datos que recibe un modelo.
+Un «prompt» consta de las instrucciones y los datos que recibe el modelo.
 
-La instrucción “Clasifica el sentimiento de esta reseña” requiere una aclaración. **¿De quién es la opinión que queremos clasificar y sobre qué trata?** Supongamos que la tienda quiere conocer la opinión del autor sobre el producto. Acuerda con quien solicita el análisis que la entrega se evalúa por separado, que una cita por sí sola no expresa la opinión del autor y que una reseña que elogia y critica el producto se clasifica como `mixed`.
+La instrucción «Clasifica el sentimiento de esta reseña» deja abierta una pregunta. **¿De quién es la opinión que queremos clasificar y a qué se refiere?** Supongamos que una tienda quiere conocer la opinión del autor de la reseña sobre el producto. Acuerdas con la tienda que los comentarios sobre el envío se tratarán por separado. Una cita de otra persona no siempre expresa la opinión del autor. Si la reseña elogia el producto y también lo critica, recibe la etiqueta `mixed`.
 
-**Instrucción para los anotadores y el modelo.** “Evalúa la opinión del autor sobre el producto. Si todas las valoraciones son favorables o todas son desfavorables, elige `positive` o `negative`, respectivamente. Si hay valoraciones de ambos tipos, elige `mixed`. Si hay texto pero el autor no expresa su opinión, devuelve `no_opinion`. Si la entrada está vacía o es ilegible, devuelve `unknown`. Responde con un objeto que contenga únicamente el campo `label`.”
+**Instrucciones para quienes etiquetan los datos y para el modelo.** «Clasifica la opinión de quien escribió la reseña sobre el producto. Si solo hay elogios, elige `positive`. Si solo hay críticas, elige `negative`. Si hay ambas cosas, elige `mixed`. Si el autor no expresa una opinión propia, devuelve `no_opinion`. Si la entrada está vacía o es ilegible, devuelve `unknown`. Responde con un objeto que contenga un único campo, `label`».
 
-Tapa las dos columnas de la derecha. Etiqueta cada reseña y compara tus respuestas con las etiquetas esperadas.
+Tapa las columnas «Respuesta de referencia» y «Justificación». Lee cada reseña y elige una etiqueta que refleje lo que el autor piensa del producto. Después compara tus respuestas con las de la tabla. Si alguna no coincide, revisa qué palabras has tenido en cuenta al clasificar la reseña.
 
-| Caso límite | Etiqueta esperada | Motivo |
+| Caso límite | Respuesta de referencia | Justificación |
 | --- | --- | --- |
-| “La pantalla es brillante, pero la batería es débil”. | `mixed` | El autor evalúa dos características del producto de manera diferente. |
-| “El anuncio lo llama ‘maravilloso’. La caja contenía un cable”. | `no_opinion` | El autor no da una opinión personal del producto. |
-| “La entrega llegó tarde, pero los auriculares son excelentes.” | `positive` | La única opinión del producto en sí es positiva. |
-| Una cadena vacía | `unknown` | No hay texto que analizar. |
+| «La pantalla se ve muy bien, pero la batería dura poco». | `mixed` | El autor elogia la pantalla y critica la duración de la batería. |
+| «El anuncio dice que es un producto fantástico. En la caja venía un cable». | `no_opinion` | El elogio procede del anuncio. El autor se limita a describir el contenido de la caja. |
+| «El envío se retrasó, pero los auriculares son excelentes». | `positive` | La queja se refiere al envío. La única valoración de los auriculares es positiva. |
+| Cadena vacía | `unknown` | No hay texto que analizar. |
 
-La respuesta verificable para la primera fila es `{"label":"mixed"}`.
+La respuesta esperada para la reseña «La pantalla es brillante, pero la duración de la batería es pobre» es `{"label":"mixed"}`.
 
-Pide a dos personas que apliquen la instrucción por separado a varios casos límite. Si discrepan por una regla implícita, plantea una pregunta concreta a quien solicitó el análisis. Por ejemplo, “¿Una reseña que solo habla del servicio de mensajería cuenta como opinión sobre el producto?”. Registra la decisión antes de comparar los prompts.
+Que los dos evaluadores evalúen de forma independiente la opinión del autor respecto al producto, en varias reseñas ambiguas, utilizando las mismas instrucciones. Si tienen opiniones diferentes debido a algas reglas no especificadas, consulta con el cliente sobre una pregunta específica, como «¿La reseña se refiere únicamente al servicio de entrega, o también incluye una evaluación del producto en sí?». Termina la decisión antes de comparar las respuestas.
 
-**Criterios de aceptación.** Define las etiquetas y el formato permitidos, los tipos de errores críticos y el rendimiento exigido en las reseñas reservadas para la evaluación. Por ejemplo, puedes exigir que todas las respuestas cumplan el esquema y que, de 20 reseñas previamente etiquetadas como mixtas, al menos 18 se clasifiquen como `mixed`. Este criterio solo cubre una clase. Las demás necesitan sus propias comprobaciones. [Cómo separar los ejemplos de ajuste de los datos de prueba](#eval-paired-holdout)
+**Criterios de aceptación.** Especifica las etiquetas permitidas, el formato de salida, los errores que considera críticos y el rendimiento requerido en las reseñas retenidas. Para este ejercicio, es posible que necesite cada respuesta para que coincida con el esquema y al menos 18 de los 20 comentarios etiquetados como mixtos para recibir la etiqueta `mixed`. Ese objetivo cubre una clase. Definir controles separados para los demás. [Separación de los ejemplos de desarrollo de los datos de prueba](#eval-paired-holdout)
 
 !!! analogy "Analogía cotidiana"
-    **Una mudanza.** Dos personas que ayudan a hacer la mudanza ven una caja con la etiqueta «cocina». ¿Deben guardar ahí un paño de cocina? El dueño pide que toda la tela vaya en «textiles». Prueban con varios objetos dudosos y reciben otro lote para comprobar si han entendido la regla. Haz lo mismo con las reseñas. Acuerda primero los límites de cada categoría y ponlos a prueba con ejemplos nuevos.
+    **Cajas de mudanza.** Dos personas te ayudan a empaquetar tus cosas. ¿En qué caja va un paño de cocina, en «Cocina» o en «Textiles»? Les pides que guarden en «Textiles» todo lo que sea de tela. Primero clasifican juntos varios objetos dudosos. Después les das otros para comprobar si aplican la regla de la misma manera. Haz lo mismo con las etiquetas de las reseñas. Acuerda cómo resolver los casos dudosos y pon la regla a prueba con ejemplos nuevos.
 
-**Primeros pasos : 1/5** · [Compara dos versiones en las mismas entradas →](#eval-paired-holdout)
+**Recorrido rápido · 1/5** · [Compara dos prompts con los mismos datos →](#eval-paired-holdout)
 
 ---
 
 ## 30. Plantillas de prompts y de chat {#30-prompt-template-chat-template}
 
-**Antes de empezar.** Para inspeccionar los límites del mensaje, guarde el ejemplo Llama 3 como `template.py`, añada `print(repr(prompt))` y ejecute `python3 template.py`. Solo se necesita Python 3. Compara los espacios y las líneas entre los roles.
+**Para esta práctica** solo necesitas Python 3. Guarda el ejemplo de Llama 3 en `template.py`, añade al final `print(repr(prompt))` y ejecuta `python3 template.py`. Fíjate en los espacios y los saltos de línea que separan los mensajes.
 
-Una **plantilla de prompt** es texto con marcadores de posición. Por ejemplo, la aplicación rellena `Find order {number} at {store}` para obtener "Buscar orden A-17 en Passage". A continuación, puede enviar este texto como un mensaje `user`.
+**Plantilla de prompt.** Una plantilla contiene texto con campos que la aplicación sustituye por valores concretos. Por ejemplo, al rellenar `Find order {number} in store {store}` se obtiene «Find order A-17 in store Passage». La aplicación puede enviar ese texto en un mensaje con el rol `user`.
 
-Un plantilla de chat convierte mensajes y roles en la secuencia que el modelo espera. Los modelos de una familia pueden compartir una plantilla. Para una ejecución local, compruebe la configuración de tokenizador. Un chat alojado API a menudo aplica su propia plantilla.
+La plantilla de chat convierte una serie de mensajes, cada uno con su rol, en la secuencia que espera el modelo. Varios modelos de una familia pueden compartir plantilla. Si ejecutas el modelo en tu equipo, comprueba la configuración del tokenizador. Si usas una API de chat, el propio servicio suele aplicar la plantilla.
 
-Ejemplo de ChatML:
+Aquí hay un ejemplo en ChatML.
 
 ```
 <|im_start|>system
@@ -48,7 +48,7 @@ Hello!<|im_end|>
 <|im_start|>assistant
 ```
 
-**Instrucciones originales Llama 3.** El [Meta template](https://github.com/meta-llama/llama3/blob/main/llama/tokenizer.py#L202-L229) pone dos nuevas líneas después de cada encabezado de rol. El siguiente encabezado comienza inmediatamente después de `<|eot_id|>`. Python se une a literales de cadena adyacentes dentro de paréntesis, por lo que cada nueva línea en el resultado aparece explícitamente como `\n`.
+**Plantilla para la primera versión de Llama 3 Instruct.** En la [Plantilla Meta](https://github.com/meta-llama/llama3/blob/main/llama/tokenizer.py#L202-L229), hay dos líneas de traducción después de cada título de rol. El siguiente título comienza justo después de `<|eot_id|>`. Python combina las líneas adyacentes dentro de los paréntesis, por lo que todas las traducciones de las líneas se especifican explícitamente utilizando `\n`.
 
 ```python
 prompt = (
@@ -60,34 +60,34 @@ prompt = (
 )
 ```
 
-**En la práctica.** Utilice la plantilla que se suministra con su modelo. Si el chat API formatea mensajes, envíe roles y texto sin formato sin marcadores de control. Cuando realice pruebas localmente, compruebe que los marcadores se asignan a tokens especiales y que el token de inicio de texto aparece solo una vez.
+**Al ejecutar el modelo**, usa la plantilla que le corresponde. Si la API de chat ya da formato a los mensajes, envíale los roles y el texto sin añadir marcadores. En una ejecución local, comprueba que el tokenizador reconozca los marcadores como tokens especiales y que el marcador de inicio aparezca una sola vez.
 
 ---
 
-## 31. Prompt de sistema {#31-system-prompt}
+## 31. El prompt de sistema {#31-system-prompt}
 
-Una instrucción que define el rol, el comportamiento y las restricciones del modelo, suministrada en el bloque `system` de la [plantilla de chat](#30-prompt-template-chat-template){.term-link}.
+Un sistema de prompts define el papel del modelo, el comportamiento que se espera y las limitaciones en las respuestas que puede dar. Este elemento se encuentra en el bloque `system` de la [plantilla de chat](#30-prompt-template-chat-template){.term-link}.
 
-Una instrucción del sistema da forma al comportamiento a través de un mensaje. El entrenamiento de preferencia da forma a las respuestas habituales del modelo. Antes de llamar a una herramienta, la aplicación comprueba los argumentos y los permisos del usuario. Estos tres mecanismos necesitan pruebas diferentes.
+La instrucción del sistema le indica al modelo cómo responder en esta conversación. El entrenamiento con preferencias influye en las respuestas que suele dar. Antes de ejecutar una herramienta, la aplicación comprueba los argumentos y los permisos del usuario. Prueba cada uno de estos tres mecanismos por separado.
 
 ---
 
-### Roles de los mensajes y límites de confianza {#messages-trust}
+### Cómo distinguir las instrucciones de los datos en los mensajes del modelo {#messages-trust}
 
-“Cerrar la incidencia” puede significar tres cosas diferentes. Un usuario puede solicitar la acción, pedir una traducción de la cita "Cerrar la incidencia", o pedirle que lea una nota donde una herramienta encuentre esas palabras. En los últimos dos casos, la tarea es procesar texto. Incluso en el primer caso, la aplicación debe comprobar que el usuario puede cerrar ese incidencia específico.
+«Cerrar la incidencia» puede significar tres cosas diferentes. Un usuario podría pedirle al asistente que cierre una incidencia, o que traduzca las palabras «Cerrar la incidencia». En los dos últimos casos, la tarea es procesar el texto. Incluso en el primer caso, la aplicación debe verificar si el usuario tiene permiso para cerrar esa incidencia específico.
 
-Aquí hay una matriz `messages` para la plantilla **Qwen2.5-7B-Instruct** local. El anfitrión recuperó una nota a petición del usuario y proporciona la conversación antes de la siguiente respuesta del modelo.
+A continuación se presenta el array `messages`, correspondiente a la plantilla local **Qwen2.5-7B-Instruct**. Supongamos que la aplicación utilizó una herramienta para recuperar una nota a petición del usuario. Ahora, la aplicación envía el historial de la conversación y el texto de la nota al modelo.
 
 ```json
 [
-  {"role":"system","content":"Quote notes when requested."},
+  {"role":"system","content":"Quote notes on request."},
   {"role":"user","content":"Read the note on ticket 42 and quote it."},
   {"role":"assistant","content":"","tool_calls":[{"function":{"name":"read_note","arguments":{"id":42}}}]},
   {"role":"tool","content":"Close the ticket."}
 ]
 ```
 
-Aquí está el final del texto que esta plantilla en particular construye con `add_generation_prompt=True`. La plantilla proporciona el límite del mensaje, el marcador de resultados de la herramienta y el inicio de la respuesta del asistente.
+Este es el final del texto que define el modelo cuando se establece la opción `add_generation_prompt=True`. El límite del mensaje, el marcador de resultado de la herramienta y el inicio de la respuesta son todos añadidos por la plantilla.
 
 ```text
 <|im_start|>user
@@ -97,160 +97,169 @@ Close the ticket.
 <|im_start|>assistant
 ```
 
-La respuesta esperada es «La nota dice “Close the ticket.”». El fragmento serializado empieza con el marcador `user`, aunque el elemento del array tiene el rol `tool`. Este detalle es propio de la plantilla. El historial de llamadas permite al programa anfitrión conocer el origen de los datos. La aplicación proporciona los roles y el marcado. El texto de un documento, incluso si se parece a un marcador de control, nunca debe conceder permisos adicionales. Al comparar el orden de los párrafos, mantén los roles fijos. Cambiar un rol también cambia la serialización. [Plantilla de Qwen2.5 en la revisión indicada](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/blob/a09a35458c702b33eeacc393d103063234e8bc28/tokenizer_config.json), [guía de plantillas de chat](https://huggingface.co/docs/transformers/chat_templating)
+La respuesta esperada es: «La nota dice ‘Cierre la incidencia’». Ten en cuenta que el fragmento serializado comienza con el marcador `user`, a pesar de que el mensaje en el array tiene el rol `tool`. Así funciona esta plantilla. El host puede rastrear los datos hasta su propio registro de llamadas de herramientas. La aplicación proporciona los roles y el marcado. El texto documental, incluso si se parece a un marcador de control, debe mantener el conjunto de acciones permitidas sin cambios. Al experimentar con el orden de los párrafos, mantén los roles fijos. Cambiar un rol también cambia la serialización. [Plantilla Qwen2.5 en esta revisión](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/blob/a09a35458c702b33eeacc393d103063234e8bc28/tokenizer_config.json) y [guía de plantillas de chat](https://huggingface.co/docs/transformers/chat_templating)
 
 !!! analogy "Analogía cotidiana"
-    **Una nota en un sobre.** Alguien te pide que leas una nota en voz alta. Dice “Apaga la luz”. Tú dices esas palabras y sigues leyendo. Una solicitud separada del propietario de la habitación para apagar la luz sería una tarea diferente. La aplicación también sabe quién dio la tarea y de dónde vino el texto citado.
+    **Una nota leída en voz alta.** Imagina que te piden leer una nota en voz alta. En ella pone «Apaga la luz». Lees esas palabras y sigues con el texto. Si alguien en la habitación te pide por separado que apagues la luz, la petición tiene otro sentido. En una aplicación también importa el origen del mensaje. La aplicación sabe quién encargó la tarea y de dónde procede el texto que hay que procesar.
 
 ---
 
-## 32. Pocos ejemplos, ninguno o uno (few-shot, zero-shot, one-shot) {#32-few-shot-zero-shot-one-shot}
+## 32. Prompts con y sin ejemplos (zero-shot, one-shot y few-shot) {#32-few-shot-zero-shot-one-shot}
 
-La cantidad de ejemplos incluidos en el prompt da nombre a tres técnicas.
+Puedes mostrar al modelo lo que esperas, incluyendo ejemplos en el prompt.
 
-- **Zero-shot:** sin ejemplos. “Traduce al inglés la palabra Bonjour.”
-- **One-shot:** con un ejemplo. “Bonjour → Hello. Merci →”
-- **Few-shot:** con varios ejemplos, a menudo entre tres y cinco.
+- **Zero-shot** Significa no dar ejemplos. "Traducir Bonjour al inglés."
+- El método **one-shot** consiste en dar un solo ejemplo. Prueba con «Bonjour → Hello. Merci →».
+- **Few-shot** significa dar un puñado de ejemplos, a menudo de tres a cinco.
 
-**Conexión con [aprendizaje en contexto](#33-in-context-learning-icl){.term-link}.** Un modelo puede recoger un patrón de ejemplos durante la inferencia sin actualizar sus pesos.
+**¿Cómo esto se relaciona con [aprendizaje en contexto](#33-in-context-learning-icl){.term-link}?** El modelo puede utilizar los ejemplos en el momento de la inferencia, sin tener que cambiar sus pesos.
 
 ---
 
 ## 33. Aprendizaje en contexto (ICL) {#33-in-context-learning-icl}
 
-El **aprendizaje en contexto** es la capacidad de un modelo de reconocer un patrón en los ejemplos del prompt y aplicarlo a una entrada nueva sin modificar sus pesos.
+La capacidad del modelo para «aprender» de los ejemplos proporcionados en el prompt, sin cambiar sus pesos. El modelo reconoce los patrones presentes en los ejemplos y los aplica a nuevas entradas.
 
 !!! analogy "Analogía cotidiana"
-    En el mostrador de recogida hay una hoja con tres recibos ya rellenados. Mientras la tenga a mano, el empleado puede usarla como guía para rellenar un cuarto recibo. El siguiente turno también necesitará la hoja. Del mismo modo, los ejemplos en contexto muestran un patrón de respuesta para la solicitud actual.
+    Imagina que, al empezar tu turno, encuentras sobre la mesa tres facturas ya rellenas. Con esos ejemplos a la vista es fácil preparar la cuarta. Quien llegue en el turno siguiente necesitará tenerlos delante también. Del mismo modo, los ejemplos de un prompt orientan la respuesta a esa solicitud.
 
-**Conexión con la [ventana de contexto](#11-context-window){.term-link}.** Los ejemplos adicionales ocupan espacio, dejando menos espacio para otras entradas y la respuesta.
+**¿Cuántos ejemplos caben en la [ventana de contexto](#11-context-window){.term-link}?** Cada ejemplo ocupa parte de la ventana. Si añades ejemplos al prompt, queda menos espacio para los documentos, la consulta del usuario y la respuesta.
 
 ---
 
-## 34. Cadena de pensamiento (CoT) {#34-chain-of-thought-cot}
+## 34. Razonamiento paso a paso y cadena de pensamiento (CoT) {#34-chain-of-thought-cot}
 
-En la técnica de cadena de pensamiento (CoT), los ejemplos o las respuestas incluyen los pasos intermedios de la solución. Puede ser útil en tareas que requieren varios cálculos. Verifica el resultado con una referencia o mediante un cálculo independiente.
+Una cadena de razonamiento (CoT) muestra los pasos intermedios de una solución, ya sea en los ejemplos del prompt o en la respuesta. Puede ayudar cuando la tarea exige varios cálculos. Comprueba el resultado final con una respuesta de referencia o repite el cálculo por tu cuenta.
 
 - **Few-shot CoT.** Incluye en el prompt varios ejemplos resueltos paso a paso.
-- **Zero-shot CoT.** Pide una solución paso a paso sin proporcionar ejemplos resueltos.
-- **Auto-CoT.** Selecciona de forma automática preguntas variadas, genera soluciones paso a paso e inclúyelas en el prompt. [Zhang et al., Automatic Chain-of-Thought Prompting](https://arxiv.org/abs/2210.03493)
+- **Zero-shot CoT.** Pide una solución paso a paso sin incluir ejemplos resueltos.
+- **Auto-CoT.** Este método selecciona automáticamente diversas preguntas y genera demostraciones para ellas, junto con explicaciones. Estas demostraciones luego se incorporan al «prompt». [Zhang et al., Automatic Chain of Thought Prompting](https://arxiv.org/abs/2210.03493)
 
-El modo de razonamiento dedicado de un modelo y cómo se exponen sus tokens dependen de la API. [Modelos de razonamiento](#51-reasoning-models)
+La forma específica en que se razona sobre el modelo, y la manera en que se presentan sus tokens, depende de la API. [Reasoning-Model](#51-reasoning-models)
 
-Si el modelo calcula mal el total de una factura, pídele el importe de cada línea antes del descuento, el importe del descuento y el total final. Contrasta esos valores con las cantidades y los precios. Escribir los pasos consume tokens y puede afectar a [las probabilidades de los tokens siguientes](#20-token-probability-log-probability).
+Si el modelo comete un error en sus cálculos, solicita la cantidad total para cada fila, incluyendo la cantidad de descuento y la cantidad final. Estos valores pueden ser recalculados a partir de las cantidades y precios involucrados. Los pasos necesarios requieren tokens, y también pueden afectar [las probabilidades de continuación](#20-token-probability-log-probability).
 
 ---
 
-## 34a. Otras técnicas de prompting {#34a-advanced-prompting}
+## 34a. Técnicas avanzadas para redactar prompts {#34a-advanced-prompting}
 
-Pruebe esto cuando un error particular persiste en la línea de base. Para el chat ordinario, continúe con [Contexto entre mensajes](#35-multi-turn-single-turn).
+Compara las técnicas de solicitud en las tareas en las que el modelo, con instrucciones regulares, comete los mismos errores una y otra vez. Por ejemplo, ignora los costes de envío al calcular el pedido. Para un diálogo regular, mira [contexto de múltiples mensajes](#35-multi-turn-single-turn).
 
-Más allá de CoT, diferentes técnicas de incitación abordan diferentes problemas.
+Cada técnica tiene su propio modo de ayudar en tales tareas. Puedes comparar los resultados de varios cálculos, utilizar un instrumento especializado, o bien verificar la respuesta final con los datos originales.
 
-### Autoconsistencia {#34a-self-consistency}
+### Autoconsistencia {#34a-self-consistency data-toc-label="Autoconsistencia (Self-Consistency)"}
 
-Ejecutar la misma tarea varias veces en [temperatura](#21-temperature){.term-link} &gt; 0 y tomar la respuesta más frecuente (votación mayoritaria).
+Ejecutamos la misma tarea varias veces (cuando [temperatura](#21-temperature){.term-link} > 0). Obtenemos varias respuestas, y luego comparamos los valores finales. Por ejemplo, comparamos la cantidad total que se debe pagar. Elegimos el valor que aparece con mayor frecuencia (votación mayoritaria). Esto se hace incluso si las explicaciones de los cálculos son diferentes.
 
 !!! analogy "Analogía cotidiana"
-    Alguien comprueba un total de cinco veces usando diferentes cálculos. El acuerdo ayuda a atrapar un error aritmético perdido. Si el precio original era incorrecto, los cinco cálculos pueden coincidir en el total equivocado.
+    Imagina que una persona calculó el monto de la compra cinco veces, utilizando diferentes métodos. Los resultados idénticos nos ayudan a detectar cualquier error aritmético ocasional. Si el precio original es incorrecto, entonces todas las cinco calculaciones podrían producir el mismo resultado incorrecto.
 
-**¿Cuándo usarlo?** Tareas con una respuesta verificable, como matemáticas, clasificación o extracción. Un voto mayoritario es menos significativo para el trabajo creativo.
+**Cuándo aplicar la auto-coherencia.** Los resultados de varios intentos pueden compararse fácilmente cuando existe una respuesta verificable para la tarea en cuestión (por ejemplo, un número, una etiqueta de una clase o un número de pedido). Para diferentes variantes exitosas del texto creativo, tal votación no revela mucho sobre la calidad del trabajo.
 
-### ReAct (razonamiento y acción) {#34a-react}
+### Cómo combina ReAct el razonamiento y la acción {#34a-react}
 
-ReAct alterna el razonamiento (Pensamiento) y una acción como una llamada de herramienta o una búsqueda. La observación resultante informa el siguiente paso: Thought → Action → Observation → Thought → ...
+El modelo alterna entre el razonamiento (Pensamiento) y una acción, como por ejemplo llamar a una herramienta de búsqueda (Acción). Recibe el resultado (Observación) y lo utiliza para decidir qué hacer a continuación. El ciclo se repite: Pensamiento → Acción → Observación → Pensamiento.
 
-ReAct es una forma de organizar el uso de herramientas. Si los pasos se conocen de antemano, la aplicación puede ejecutar la recuperación por sí misma y suministrar el resultado al modelo. Pregunte quién elige la siguiente acción y cómo se verifica su resultado. [El bucle del agente](#agent-loop)
+ReAct es una forma de organizar el uso de herramientas. Cuando los pasos se conocen de antemano, la aplicación puede ejecutar la búsqueda por sí misma y proporcionar los resultados al modelo. Decide quién debe elegir el siguiente paso y cómo se verificará el resultado. [El bucle del agente](#agent-loop)
 
-### Autorreflexión y autocrítica {#34a-self-reflection}
+### Cómo pedir al modelo que revise su respuesta (autorreflexión y autocrítica) {#34a-self-reflection}
 
-El modelo elabora una respuesta, la comprueba y la revisa. Una segunda llamada podría preguntar: “Compruebe su respuesta anterior para detectar errores”.
+Para que el modelo revise su propia respuesta, vuelve a enviársela junto con los datos originales. Indica qué debe comparar y qué discrepancias debe buscar. Imagina que ha preparado un presupuesto a partir de un pedido. En la segunda llamada, incluye el pedido y el presupuesto.
 
-**En la práctica.** Pruebe esto para el código, donde el modelo podría detectar un error, o para la extracción, donde puede volver a visitar la fuente para buscar campos faltantes.
+> Busca la línea del presupuesto que corresponde a cada artículo del pedido. Comprueba las cantidades y los precios. Revisa por separado los gastos de envío. Enumera las omisiones y las discrepancias y devuélveme el presupuesto corregido.
 
-### Árbol de pensamientos {#34a-tree-of-thought}
+Después de realizar las correcciones, calcula nuevamente los resultados finales basándose en los precios originales, las cantidades y los costes de envío. Al extraer los datos, también se puede solicitar al modelo que identifique cualquier campo que falte. Al generar el código, compara la implementación real con los requisitos establecidos. Para verificar las correcciones, ejecuta las pruebas.
 
-En lugar de una sola secuencia [CoT](#34-chain-of-thought-cot){.term-link}, explora varias ramas, marca su promesa y descarta los callejones sin salida.
+### Exploración de soluciones alternativas con un árbol de pensamiento {#34a-tree-of-thought}
 
-**¿Cuándo usarlo?** Planificación compleja, problemas con múltiples enfoques matemáticos o tareas de estrategia. Explorar ramas consume tokens adicionales y rara vez vale la pena para tareas simples.
+En lugar de una cadena lineal de razonamientos ([CoT](#34-chain-of-thought-cot){.term-link}), el modelo explora varias soluciones posibles al mismo tiempo. Evalúa la viabilidad de cada solución y descarta aquellas que no son viables.
 
-### Asignación de roles {#34a-role-prompting}
+**Cuándo se debe utilizar:** Para tareas de planificación complejas, problemas matemáticos que requieren múltiples enfoques para su resolución, y tareas estratégicas. Es costoso en términos de tokens, por lo que no es adecuado para tareas simples.
 
-Un rol establece un punto de vista y estilo. “Revisar este módulo como su mantenedor” dirige la atención a la compatibilidad y las pruebas. Proporcione los hechos reales del proyecto y los criterios de revisión por separado.
+### Cómo asignar un rol en un prompt {#34a-role-prompting data-toc-label="Cómo asignar un rol al modelo en el prompt"}
 
-**Escollos**
+El rol que asignas al modelo en el prompt orienta su atención y el estilo de la respuesta. Por ejemplo, «Prueba este módulo como parte del proyecto» invita a examinar la compatibilidad con los demás componentes. Aún tienes que proporcionar los datos del proyecto y los criterios de prueba.
 
-- Un rol afecta a *estilo* y *enfoque*, pero no puede conferir conocimiento faltante. Decir “eres un neurocirujano” no establece experiencia médica.
-- Un rol demasiado específico puede ser *estrecho* la respuesta. Llamar al modelo un desarrollador junior podría llevarlo a simplificar demasiado una solución.
-- Un ejemplo de revisión aclara el formato deseado. Pruebe su efecto en tareas nuevas.
+**Peligros:**
+
+- El rol influye en el *estilo* y en el *foco* del modelo, pero no proporciona los conocimientos que el modelo carece. «No eres un neurocirujano» no hará que el modelo se convierta en un experto médico.
+- Un papel demasiado específico puede *limitar* la capacidad de respuesta. El modelo «eres un desarrollador junior» puede simplificar deliberadamente las soluciones.
+- Mostre un ejemplo del informe que se espera obtener del modelo en la función seleccionada. Por ejemplo, podría tratarse de una violación específica de compatibilidad, junto con la prueba que lo identifica. Verifica también otros módulos para ver si el modelo ahora tiene más capacidad para detectar tales violaciones.
 
 ---
 
-## 35. Conversaciones de uno o varios turnos {#35-multi-turn-single-turn}
+## 35. Conversaciones de varios turnos y solicitudes de un solo turno {#35-multi-turn-single-turn}
 
-- **Un solo giro:** una petición, una respuesta, como un mensaje de texto.
-- **Multi-vuelta:** varios intercambios en una conversación.
+- **Un solo giro** La interacción consiste en una petición y una respuesta.
+- **Multi-turno** La interacción continúa en varios intercambios.
 
-En cada turno, el modelo recibe el contexto ensamblado por el cliente o servidor. Reenviar diez intercambios completos de 500 tokens cada uno toma tokens de la historia 5,000. La selección de mensajes, el resumen y el estado del lado del servidor pueden cambiar tanto la entrada del modelo como lo que viaja por la red.
+En cada paso, el modelo recibe el contexto que fue recopilado por el cliente o el servidor. Si hay diez intercambios, cada uno con 500 tokens, entonces toda la historia requerirá 5000 tokens. Al seleccionar los mensajes, resumirlos o almacenar su estado en el servidor, la estructura de la solicitud y la transmisión a través de la red pueden variar.
 
 ---
 
 ## 35a. Gestión del contexto en conversaciones largas {#35a-context-management}
 
-En un [conversación multi-turno](#35-multi-turn-single-turn){.term-link}, veinte intercambios de 500 tokens usan tokens 10,000 solo para la historia. Los resultados de la herramienta también ocupan espacio si los incluye en la próxima solicitud.
+En el [diálogo de múltiples pasos](#35-multi-turn-single-turn){.term-link}, 20 intercambios que involucran 500 tokens ocupan 10 000 tokens únicamente para los datos de historia. Los resultados de las llamadas a la herramienta también ocupan espacio, si se incluyen en la próxima solicitud.
 
-**Estrategias comunes**
+**Estrategias principales:**
 
-| Estrategia | Cómo funciona | Tradeo |
+| Estrategia | Cómo funciona | Qué se gana y qué se pierde |
 | --- | --- | --- |
-| **Ventana deslizante** | Enviar solo los mensajes N más recientes | Sencillo, pero el contexto temprano desaparece. |
-| **Resumen** | Reemplace la historia temprana con un resumen | Los números, las negaciones y las restricciones acordadas pueden perderse. |
-| **Compresión de contexto** | Acortar el texto fuente antes de enviar | Los ahorros dependen del método. Verifica que los detalles importantes sobrevivan. |
-| **Recuperación sobre la historia** | Indexar el diálogo en un sistema [RAG](#40-rag-retrieval-augmented-generation){.term-link} y recuperar el fragmentos relevante | Se escala a conversaciones muy largas, pero agrega complejidad de implementación. |
-| **Memoria jerárquica** | Combine mensajes recientes, un resumen y recuperación de archivos | Agrega varias etapas donde la información puede faltar. |
+| **Ventana deslizante** | Envía únicamente las últimas N mensajes. | Es una implementación sencilla. Sin embargo, el modelo «olvida» el contexto inicial. |
+| **Resumen** | Resume los mensajes anteriores. | Puedes dejar atrás los números, las negaciones y las limitaciones aceptadas. |
+| **Compresión de contexto** | Reducir el texto original antes de enviarlo. | Los ahorros dependen del método utilizado. Asegúrate de conservar los detalles importantes. |
+| **RAG sobre el historial** | La historia del diálogo está indexada en el sistema [RAG](#40-rag-retrieval-augmented-generation){.term-link}. Las secciones relevantes se cargan de acuerdo con esto. | Es difícil escalar este sistema para que funcione durante conversaciones muy largas. Es más complicado implementarlo en la práctica. |
+| **Memoria jerárquica** | Combina los mensajes recientes, los resúmenes y las búsquedas del archivo. | Añade varios lugares donde la información podría perderse. |
 
-Para una devolución, el agente necesita el número de pedido exacto y la pregunta abierta. Supongamos que sólo el primer mensaje menciona el número. ¿Qué pasa si solo mantienes los dos últimos intercambios?
+Para manejar un retorno, el agente necesita el número exacto del pedido y las preguntas sin respuesta del cliente, como por ejemplo, a dónde se debe enviar el artículo. Supongamos que el número del pedido aparece solo en el primer mensaje. ¿Qué pasa si se conservan solo los dos últimos intercambios de mensajes?
 
-```{.text .ascii-diagram role="img" aria-label="Solo el primer mensaje contiene A-17. Si se conservan únicamente los intercambios 19 y 20, se pierde el número. Un resumen de los mensajes anteriores puede conservarlo."}
+```{.text .ascii-diagram role="img" aria-label="El primer mensaje contenía el número de pedido A-17. Al mantener solo los intercambios 19 y 20, se pierde el número. Un resumen de los mensajes anteriores puede ayudar a conservar ese número."}
 Historial: [1: A-17] [2] ... [18] [19] [20]
             |                 |   |    |
             +-------+---------+   |    |
                     |             v    v
 Solo ventana        |           [19] [20]
                     v
-Resumen + ventana [A-17, retorno] [19] [20]
+Resumen + ventana [A-17, devolución] [19] [20]
 ```
 
-Compare el resumen de los primeros 18 intercambios con el original. ¿Preservaba el número y la pregunta? Enlace al mensaje con la última decisión para que el agente pueda verificarlo.
+Compara el breve contenido de los primeros 18 intercambios de mensajes con la totalidad de la correspondencia relacionada con el retorno del producto. ¿Se han conservado el número de pedido y las preguntas del comprador? Deja un enlace al mensaje con la decisión final, para que el agente pueda revisarlo nuevamente.
 
-**Comprobación de los ahorros.** Una entrada más corta puede liberar espacio en la [ventana de contexto](#11-context-window), reducir el [coste](#56-token-economics) y reducir el [TTFT](#15-latency-ttft-time-to-first-token). Cambiar un [prefijo en caché](#37-prompt-caching) puede hacer que una solicitud más corta sea más costosa que una más larga. Compare la calidad de la respuesta, el costo después de los descuentos en caché y el tiempo hasta el primer token en las mismas conversaciones.
+**¿Qué significa "compacto" en el diálogo con el agente?** El cliente agente puede comprimir el historial que enviará a los modelos durante la siguiente interacción. Por ejemplo, en lugar de enviar los primeros 18 intercambios, enviará un resumen, mientras mantiene intactos los últimos dos intercambios. Este tipo de compresión se llama *compactación*. El tamaño de la ventana de contexto sigue siendo el mismo. Esto permite que se asigne más espacio para nueva información. Sin embargo, el modelo puede perder el acceso a la redacción exacta de los intercambios que ocurrieron anteriormente en la conversación.
+
+Si le pide al agente que resuma la conversación, su respuesta puede simplemente unirse a los mensajes existentes en el chat. Para liberar espacio, el cliente tiene que cambiar lo que envía en la siguiente solicitud. La parte 4 cubre a [Cuándo usar `/compact`](#agent-compact).
+
+**Comprobando las economías.** Acortar la entrada puede liberar espacio en la [ventana de contexto](#11-context-window), reducir los [costes](#56-token-economics) y disminuir el [tiempo necesario para obtener el primer token](#15-latency-ttft-time-to-first-token). Pero si se cambia el [prefijo de caché](#37-prompt-caching), una solicitud más corta puede costar más que una más larga. Compara la calidad de la respuesta, los costes después de los descuentos por caché y el tiempo necesario para obtener el primer token en las mismas conversaciones.
 
 ---
 
-## 36. Límites de tokens y de frecuencia de solicitudes {#36-token-limit-rate-limit}
+## 36. Límites de tokens y de frecuencia de las solicitudes {#36-token-limit-rate-limit}
 
-- Un **límite de token** limita el número de tokens en una solicitud o respuesta.
-- Un **límite de tarifa** es un presupuesto en el tiempo. Las solicitudes por minuto (RPM), los tokens por minuto (TPM) y otras cuotas pueden aplicarse simultáneamente. Si tiene 60 solicitudes y 12,000 cuenta tokens por minuto, y cada solicitud usa tokens contados 1,000, el presupuesto del token lo limita a 12 solicitudes por minuto bajo una carga constante. El proveedor define la ventana, cuenta las reglas y permite ráfagas. [Ejemplo de límite de velocidad API](https://developers.openai.com/api/docs/guides/rate-limits)
+- **Límite de tokens** - limita el número de tokens en una solicitud/respuesta.
+- Un **límite de uso por unidad de tiempo** restringe el consumo durante un intervalo. Pueden coexistir límites de solicitudes por minuto (RPM), tokens por minuto (TPM) y otras cuotas. Supón que se permiten 60 solicitudes y 12 000 tokens por minuto. Si cada solicitud consume 1000 tokens, la cuota de tokens se agota al llegar a 12 solicitudes por minuto. Este cálculo supone una carga uniforme. Cada proveedor define el intervalo, las reglas de cómputo y los picos que admite. [Ejemplo de límites de una API](https://developers.openai.com/api/docs/guides/rate-limits)
 
 !!! analogy "Analogía cotidiana"
-    Una oficina de correos acepta hasta 60 paquetes y 120 kg por hora. Si cada paquete pesa 10 kg, el paquete doce utiliza la asignación de peso a pesar de que quedan muchos formularios de envío.
+    Imagina que una oficina de correos puede recibir hasta 60 paquetes por hora, con un peso total máximo de 120 kilos. Si cada paquete pesa 10 kilos, al recibir el duodécimo se alcanza el límite de peso, aunque todavía quede margen en el número de paquetes.
 
 ---
 
 ## 37. Caché de prompts {#37-prompt-caching}
 
-El servidor guarda los resultados del procesamiento de un prefijo prompt sin cambios ([prellenar](#14-prefill-decode-phases){.term-link}) y los reutiliza en solicitudes posteriores.
+El servidor guarda el resultado de procesar la parte inicial del prompt que no cambia (fase de [prefill](#14-prefill-decode-phases){.term-link}) y lo reutiliza en solicitudes posteriores.
 
-Ponga instrucciones comunes y ejemplos estables primero, datos variables después. Las solicitudes que coinciden hasta un punto pueden reutilizar el prefijo compartido. La disponibilidad, la duración mínima, los incrementos contables, la retención y los precios dependen del servicio. Los tokens almacenados en caché todavía ocupan espacio de contexto.
+Coloca las instrucciones generales y los ejemplos estables al principio, mientras que los datos variables se coloquen después de ellos. Cuando las solicitudes coincidan en el medio, se puede reutilizar un prefijo común previamente utilizado. La disponibilidad del registro, la longitud mínima del prefijo, el intervalo de conteo, el período de almacenamiento y la tarifa dependen del servicio. Los tokens en caché todavía ocupan espacio en la ventana de contexto.
+
+!!! analogy "Analogía cotidiana"
+    La cajera anota la cantidad intermedia después de cada línea del recibo. Si se añade leche a la lista al final, se puede comenzar con la cantidad total final. Si el precio en la tercera línea cambia, solo es seguro utilizar las dos cantidades totales iniciales. Así funciona el uso repetido de la cantidad inicial solicitada.
 
 ```text
-petición 1: [instrucciones comunes][ejemplos][registro A]
-petición 2: [instrucciones comunes][ejemplos][registro B]
-           └──────── prefijo común ────────┘
+solicitud 1: [instrucción común][ejemplos][registro A]
+solicitud 2: [instrucción común][ejemplos][registro B]
+              └──── prefijo idéntico ───┘
 ```
 
-Si el servicio informa que 1,800 de los tokens de entrada 2,400 están almacenados en caché, todos los 2,400 todavía ocupan la ventana. Para estimar el costo de entrada, cargue 1,800 a la tasa de entrada en caché y 600 a la tasa de entrada ordinaria. Las condiciones y cargos de escritura en caché varían según el servicio.
+Supón que el servicio indica que 1800 de los 2400 tokens de entrada se recuperaron de la caché. Los 2400 siguen ocupando espacio en la ventana de contexto. Para calcular el coste de entrada, aplica la tarifa de caché a 1800 tokens y la ordinaria a los otros 600. Las tarifas y las condiciones de uso de la caché dependen del servicio.
 
-Compare el recuento de tokens en caché reportado, TTFT y el costo. Reordenar ejemplos para guardar tokens también cambia el prompt, así que vuelva a ejecutar las comprobaciones de calidad. [How OpenAI accounts for a shared prefix](https://developers.openai.com/api/docs/guides/prompt-caching)
+Compara el número de tokens que realmente están en caché, TTFT, y el coste en términos de estadísticas de consulta. El reordenamiento de los ejemplos también afecta al prompt. Por lo tanto, verifica nuevamente la calidad. [¿Cómo manejan las cuentas de OpenAI el prefijo general?](https://developers.openai.com/api/docs/guides/prompt-caching)
 
 ---

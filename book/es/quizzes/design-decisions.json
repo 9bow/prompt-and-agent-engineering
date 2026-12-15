@@ -1,0 +1,107 @@
+{
+  "design-brief": {
+    "options": [
+      "Comparar las dimensiones de las respuestas de la API en los mapas rápidos y lentos, pero en la misma escala",
+      "Analizar cómo cambia la velocidad de transmisión del mapa con diferentes tamaños de respuesta",
+      "Medir las etapas de apertura del mapa en el panel, y comparar las formas de lograr un tiempo de apertura de tres segundos",
+      "Comparar los algoritmos de compresión de las respuestas, midiendo el tiempo total necesario para abrir el mapa en la fase de preparación"
+    ],
+    "questions": [
+      {
+        "prompt": "El mapa en el panel de control se abre en ocho segundos, en lugar de tres segundos. El desarrollador sospecha que se envían demasiados datos desde el servidor. El tiempo de transmisión aún no ha sido medido. ¿Qué tipo de solicitud podría ayudar a determinar en qué etapa ocurre el retraso?",
+        "answers": [2],
+        "explanation": "Los datos pueden ser enviados rápidamente, pero la aplicación tarda mucho en mostrar el mapa. Comparar diferentes métodos de compresión ayuda a limitar la búsqueda, incluso antes de determinar dónde se pierde tiempo."
+      },
+      {
+        "prompt": "Todas las aplicaciones de la empresa deben redondear los montos utilizando una biblioteca común. Este requisito está especificado en las especificaciones del proyecto. La biblioteca está disponible y admite la moneda deseada. ¿Cómo configurar la tarea para la nueva pantalla?",
+        "options": [
+          "Utilizar la biblioteca común y verificar los montos límite en la nueva pantalla",
+          "Comparar la fórmula local con la de la biblioteca y elegir la más rápida",
+          "Transfiera la fórmula de la biblioteca a la pantalla, y compare los montos con los de la pantalla anterior",
+          "Determinar la forma adecuada de redondear los montos, basándose en los ejemplos proporcionados en las especificaciones del proyecto"
+        ],
+        "answers": [0],
+        "explanation": "El proyecto cuenta tanto con los resultados como con los métodos para obtenerlos. La fórmula copiada puede proporcionar resultados correctos hoy en día, pero puede desviarse de las reglas generales después de actualizar la biblioteca."
+      }
+    ]
+  },
+  "design-pressure": {
+    "options": [
+      "Dos intentos, teniendo en cuenta el número de intentos realizados por el planificador",
+      "Tres intentos, teniendo en cuenta el límite de intentos en un solo intento",
+      "Cinco intentos, teniendo en cuenta los límites combinados de ambos componentes",
+      "Seis intentos, teniendo en cuenta tres intentos por intento"
+    ],
+    "questions": [
+      {
+        "prompt": "El planificador ejecuta el proceso de carga del archivo hasta dos veces, incluyendo el primer intento. Durante cada intento, el controlador puede realizar hasta tres intentos para acceder al almacenamiento, incluyendo el primer intento. El contador del controlador se restablece después de cada intento. Ambos componentes han agotado sus límites. ¿Cuántos intentos realizó el controlador en total durante ambos intentos?",
+        "answers": [3],
+        "explanation": "Dos intentos con tres intentos cada uno resultan en 2 × 3 = 6 intentos. No es posible determinar cuántas solicitudes realmente llegaron al almacenamiento, basándose en estos contadores. Por ejemplo, la conexión podría interrumpirse antes de que se pudiera enviar la solicitud.",
+        "draftRevision": 2
+      },
+      {
+        "prompt": "El agente advirtió que el nuevo manejador duplicaría la entrada en el registro de eventos. El ingeniero solicitó nuevamente que se agregara un manejador. El agente respondió «de acuerdo» y envió el plan. ¿Cómo podemos determinar si se han planteado algas objeciones?",
+        "options": [
+          "Comparar la lista de manejadores en el nuevo plan con la configuración de la aplicación",
+          "Se debe rastrear a ambos manejadores y contar las entradas para un mismo evento",
+          "Verificar individualmente si cada manejador registra el mismo evento exactamente una vez",
+          "Comparar el formato de las entradas de los primeros y segundos manejadores durante el evento de prueba"
+        ],
+        "answers": [1],
+        "explanation": "Ambos manejadores pueden registrar el mismo evento una vez. El nuevo plan no indica si ambos manejadores realmente registran este evento. Para verificar esto, necesitamos un resultado general."
+      }
+    ]
+  },
+  "design-evidence": {
+    "options": [
+      "Es necesario restaurar toda la construcción del editor y verificar que el diccionario anterior se restaure",
+      "Se debe actualizar el diccionario al instalar una nueva versión del editor",
+      "Es necesario verificar que la actualización y el restablecimiento del diccionario se realizan mientras el editor permanece sin cambios",
+      "Es necesario reinstalar el editor con el diccionario, y verificar que el reconocimiento de palabras funcione correctamente"
+    ],
+    "questions": [
+      {
+        "prompt": "El agente recomienda que se incluya el diccionario en la construcción del editor. El cliente exige que el diccionario se actualice y se restaure de forma independiente del editor. ¿Qué tipo de pruebas serían necesarias para evaluar la propuesta del agente en relación con este requisito?",
+        "answers": [2],
+        "explanation": "Ambas operaciones son necesarias cuando se utiliza un editor en su versión anterior. La instalación exitosa de un nuevo editor con el diccionario no indica si es posible reemplazar el diccionario por separado."
+      },
+      {
+        "prompt": "El ingeniero insiste en un nuevo servicio de conversión, de modo que el convertidor pueda ser lanzado por separado del sitio web. El agente sugiere que el controlador existente se recoja por separado. No hay otros motivos para utilizar el nuevo servicio. ¿Cuáles son las dos ventajas de utilizar el enfoque propuesto por el agente?",
+        "options": [
+          "El controlador ha sido actualizado, y el proceso de rollback se llevó a cabo sin que se lanzara una nueva versión del sitio web",
+          "Tanto el sitio web como el controlador han sido probados después de ser actualizados simultáneamente",
+          "El tiempo total necesario para construir tanto el sitio web como el controlador es inferior a un minuto",
+          "Ambas versiones del controlador han completado las tareas desde el sitio web sin cambios"
+        ],
+        "answers": [0, 3],
+        "explanation": "Un lanzamiento separado requiere que el controlador pueda ser reemplazado de forma independiente, y también debe poder manejar las tareas provenientes del antiguo sitio web. La actualización conjunta puede ocultar la dependencia entre las versiones."
+      }
+    ]
+  },
+  "design-decision": {
+    "options": [
+      "Transferir esta regla a ambos formularios y agregar verificaciones idénticas para la interfaz",
+      "Verificar qué rutas de almacenamiento pasan por el proceso de verificación común en el servidor",
+      "Comparar los mensajes de error en los dos formularios cuando se guardan documentos sin indicar la fecha",
+      "Comparar los nombres de los campos de fecha en los formularios y en el archivo de importación"
+    ],
+    "questions": [
+      {
+        "prompt": "Los documentos se envían a través de dos formularios, además de a través de la función de importación. Está prohibido guardar documentos sin indicar la fecha en la que fueron generados. El ingeniero solicita que la verificación de la fecha se realice de forma duplicada en ambos formularios. El agente asume que esta regla ya existe en el servidor. ¿Qué es lo que necesita determinarse antes de elegir el lugar donde se realizará la prueba?",
+        "answers": [1],
+        "explanation": "La verificación en los formularios no cubre la función de importación. Primero, es necesario rastrear todas las rutas de almacenamiento. Si el servidor ya verifica la fecha en cada caso, entonces en los formularios solo será necesario proporcionar una indicación clara al usuario."
+      },
+      {
+        "prompt": "El agente recomendó abandonar el soporte para un formato de configuración antiguo. El ingeniero se opuso, y el agente cambió su recomendación. ¿Qué nuevas evidencias justificarían el mantenimiento del formato antiguo?",
+        "options": [
+          "El desarrollador encontró un ejemplo del formato de configuración antiguo en la documentación de la versión que ya no es compatible",
+          "Durante la discusión, el desarrollador solicitó tres veces que se mantuviera el formato antiguo en uso",
+          "El agente indicó que era suficiente utilizar solo una biblioteca para soportar ambos formatos",
+          "La versión del cliente que aún es compatible con este formato sigue escribiendo configuraciones en este formato"
+        ],
+        "answers": [3],
+        "explanation": "El formato antiguo tiene una fuente de datos válida. Si dejamos de utilizar este formato, el cliente perderá la capacidad de transmitir configuraciones. El plan de trabajo y la persistencia de los miembros del equipo no crean tal dependencia."
+      }
+    ]
+  }
+}

@@ -1,0 +1,505 @@
+{
+  "compact": {
+    "options": [
+      "Ask the agent to summarize the investigation at the end of the same dialog",
+      "Transfer all the logs to the agent in a separate dialog",
+      "Reduce the history through /compact and check the remaining space",
+      "Free up space for code by using the entire reserve for responses"
+    ],
+    "questions": [
+      {
+        "prompt": "The client supports the /compact command. The agent has completed the investigation, and the results have been verified and saved. To proceed, we need to transfer another 3,000 tokens of source code. With the reserve for responses, only 1,000 tokens are available. Most of the window is occupied by old logs. How should we proceed in this dialog?",
+        "answers": [2],
+        "explanation": "Old logs can be replaced with a summary, and the exact lines can be read from the files if necessary. A normal summary can be added to the history, while keeping the same size of the logs.",
+        "draftRevision": 2
+      },
+      {
+        "prompt": "In the window with 12,000 tokens, after compacting, there are still 2,000 tokens for instructions, 3,000 tokens for code, and 1,000 tokens for summaries. To get a response, we need to keep 2,000 tokens. How many tokens can be added, assuming there are no other costs involved?",
+        "options": [
+          "6 000",
+          "4 000",
+          "5 000",
+          "7 000"
+        ],
+        "answers": [1],
+        "explanation": "After deducting the tokens for instructions, code, and summaries, we have 6,000 tokens left. Of these, we keep 2,000 tokens for responses. So, we have 4,000 tokens left for new data."
+      },
+      {
+        "prompt": "An agent has completed a change. You want another agent to review it against the requirements before seeing the author’s conclusions. How should you prepare the reviewer’s context?",
+        "options": [
+          "Compact the author’s conversation and continue in it as the reviewer",
+          "Start a new session with a summary of the author’s reasoning",
+          "Share the debugging history and ask the reviewer to check the conclusions",
+          "Start a new session with the specification, code revision and verification commands"
+        ],
+        "answers": [3],
+        "explanation": "A summary of the previous conversation can carry over the author’s assumptions. The requirements, revision and commands let the reviewer obtain independent results first."
+      }
+    ]
+  },
+  "compact-check": {
+    "options": [
+      "Measure how much time it takes for a task to start being processed",
+      "Apply the proposed correction and submit it for review",
+      "Rerun the compacting process, asking for a more detailed description of the reason for the delay",
+      "Add an output from the summary to the report, and move on to the next step"
+    ],
+    "questions": [
+      {
+        "prompt": "Before compacting, the agent wrote “possible delays in the queue; waiting time has not been measured yet”. After compacting, it assumes that the queue has been established as a reason for the delay, and suggests increasing the number of processors. What should be done?",
+        "answers": [0],
+        "explanation": "In the summary, the assumptions have been turned into conclusions. First, measure the time between when a task is added to the queue and when it starts being processed. If there are no timestamps yet, collect them."
+      },
+      {
+        "prompt": "What are the two pieces of information that will help the agent continue to modify the export format after compacting, while still maintaining compatibility and knowing which tests are still needed?",
+        "options": [
+          "How many lines of code have changed in the export module?",
+          "Which version of the client should still be able to read the file, and why?",
+          "Which versions of the client are most commonly used right now?",
+          "Which versions of the client have been tested with which files and what were the results?"
+        ],
+        "answers": [1, 3],
+        "explanation": "By comparing the required version of the client with the actually tested versions, the agent can determine which compatibility tests are still needed. The file and the results will help in repeating those tests."
+      },
+      {
+        "prompt": "After compacting, 8,000 tokens were freed up in the window. Then, the agent read some of the files again. How can we determine whether it’s cheaper to solve such tasks this way?",
+        "options": [
+          "Multiply the 8,000 freed tokens by the usual input rate",
+          "Compare the sizes of the two requests before and after compacting",
+          "Compare the costs of all calls until a similar result is achieved, taking into account cache usage",
+          "Compare the number of files that need to be opened again, as well as the length of the final response"
+        ],
+        "answers": [2],
+        "explanation": "The position in the window and the cost of solving a task are measured by different factors. When comparing comparable tasks, consider the costs of summarization, re-reading, and various input/output rates."
+      }
+    ]
+  },
+  "test-audit": {
+    "options": [
+      "We need to check that when there are 4 units remaining, the request is pending replenishment",
+      "We need to check that when there are 5 units remaining, the request is accepted",
+      "We need to check that when there are 6 units remaining, the request is accepted",
+      "We need to check that when there is no remaining quantity, the request is pending replenishment"
+    ],
+    "questions": [
+      {
+        "prompt": "A request for 5 parts is accepted if there are at least 5 parts available in stock. Otherwise, the request will be pending replenishment. The agent mistakenly wrote the condition “remaining quantity greater than 5”. What test can detect this error?",
+        "answers": [1],
+        "explanation": "Only when there are exactly 5 units remaining do the conditions “not less than 5” and “greater than 5” yield different results. For all other cases, the erroneous version behaves just like the correct version."
+      },
+      {
+        "prompt": "In the interface test, the service returns the message “Saved”. The test verifies that this message appears after clicking the button. Does this confirm a successful execution?",
+        "options": [
+          "The service accepted the data in the format that the form sent",
+          "The service recorded the data before sending the confirmation message",
+          "When the form is opened again, the saved data will be loaded",
+          "The interface displayed the message when the expected response was received"
+        ],
+        "answers": [3],
+        "explanation": "The actual service did not participate in the test. To verify the saving of data, send the data to a test instance of the service and read it back."
+      },
+      {
+        "prompt": "According to the specification, when submitting the same application again to the database, only one entry should remain. However, the agent changed the condition in the test from “exactly one entry” to “there is at least one entry”. What result will now be considered incorrect?",
+        "options": [
+          "Instead of one entry, there are now two entries",
+          "After submitting the entries again, there is no entry left",
+          "After submitting the entries again, only the original entry remains",
+          "The request for the number of entries resulted in an unprocessed exception"
+        ],
+        "answers": [0],
+        "explanation": "Two entries meet the new requirements, although there is a duplicate entry. Restore the correct comparison and determine why a second entry was created after submitting the entries again."
+      }
+    ]
+  },
+  "spec-challenge": {
+    "options": [
+      "We need to determine how many copies of the application are required for the copying process",
+      "We also need to figure out where the sessions are counted and how often the results are updated",
+      "We need to agree on the format for copying the table for different versions of the application",
+      "We need to decide on a way to restart the copying process in case of a connection failure"
+    ],
+    "questions": [
+      {
+        "prompt": "The manager asks that every minute, the entire table be copied to the application, so that the number of active sessions can be seen within a delay of no more than one minute. Where should we start evaluating this task?",
+        "answers": [1],
+        "explanation": "The goal determines the indicator and its acceptable delay. If the current counter is still up-to-date and includes all the necessary sessions, then copying the table may be unnecessary."
+      },
+      {
+        "prompt": "The history screen requires up to 50 events. The export should load all the events for that period and fit within the memory limit. What two checks will detect any accidental exceeding of the memory limit when exporting a large file?",
+        "options": [
+          "Compare the first 50 lines of the file with the lines on the screen",
+          "Measure the memory usage before the first line is exported",
+          "Measure the peak memory usage during the entire export of the large file",
+          "Compare the number of events exported for the period with 51 events"
+        ],
+        "answers": [2, 3],
+        "explanation": "For the period with 51 events, compare all identifiers and the number of occurrences for each one. The limit of 50 lines will become noticeable in the last event. For a longer period, measure the memory usage until the file is closed, as the library may accumulate data during the export process.",
+        "draftRevision": 2
+      }
+    ]
+  },
+  "delegation-scope": {
+    "options": [
+      "Delete files that haven’t been accessed for the past three months",
+      "Inventory the files and test recovery using copies",
+      "Clear the directory after committing the current code to Git",
+      "Delete files whose names match those in the project documentation"
+    ],
+    "questions": [
+      {
+        "prompt": "An agent finds old files in the autosave directory. The documentation doesn’t say whether other copies exist. Which step can you safely delegate first?",
+        "answers": [1],
+        "explanation": "Neither file age nor matching filenames tell you whether the latest edits are safe. Committing source code doesn’t back up user data in the autosave directory."
+      },
+      {
+        "prompt": "You expected changes to be made only in the editor window. The agent offers to change the format of all documents to provide new suggestions. How can we determine whether such an extension is necessary?",
+        "options": [
+          "We can request an example where the suggestion cannot be obtained from the available data",
+          "We can compare the number of files that have been changed compared to the previous update of the editor",
+          "We can clarify how quickly the agent can rewrite old documents",
+          "We can order an independent assessment of the complexity of the proposed migration"
+        ],
+        "answers": [0],
+        "explanation": "This example will help identify any missing information and allow us to determine whether it’s necessary after closing the window. The time and scope of the changes indicate the costs associated with the chosen solution."
+      }
+    ]
+  },
+  "trace-behavior": {
+    "options": [
+      "Choosing the rows in the database query",
+      "Binding values to the fields in the form before sending it",
+      "Conditioning the response to be displayed in a pop-up window",
+      "Calculating the indicators in the server’s handler"
+    ],
+    "questions": [
+      {
+        "prompt": "After changing the filter on the screen, the old diagram remains visible. In the log, the responses for both filters contain correct data. However, the earlier request was completed last. What should be investigated first?",
+        "answers": [2],
+        "explanation": "Correct responses with different completion times indicate where the first discrepancy may lie. Check what response the program used to update the screen and why."
+      },
+      {
+        "prompt": "The history of Git shows that the handler was introduced to support older devices. How can we determine whether this branch is still needed today?",
+        "options": [
+          "We need to examine the author and the date of the last change made to the handler",
+          "We need to reproduce the original error on the old device",
+          "We need to compare the number of lines in the special and regular branches",
+          "We need to reconcile the agreements regarding support and the versions of clients that are still used"
+        ],
+        "answers": [3],
+        "explanation": "The initial reason is known. The current obligations are determined by the current requirements and by those who still rely on the old behavior."
+      }
+    ]
+  },
+  "prediction-lab": {
+    "options": [
+      "B never appears on screen",
+      "A appears briefly while B is selected",
+      "A replaces B after B is already visible",
+      "Both results remain on screen after the search finishes"
+    ],
+    "questions": [
+      {
+        "prompt": "An application should display only the latest search result. The user starts searches A and B in that order. The results area is blank. Response A arrives first, then B. The code displays each response as it arrives. What will a check of only the final screen miss?",
+        "answers": [1],
+        "explanation": "B arrives last, so the final screen looks correct. Before B arrives, the application briefly shows A even though the user has already selected B."
+      },
+      {
+        "prompt": "In two open documents, there’s a revision number of 12. The handler applies a response if its revision number matches the current one. What scenario will detect this condition as an issue?",
+        "options": [
+          "The response for revision 11 came when revision 12 was also open in the same document",
+          "The same response came twice for the current revision 12",
+          "The response for revision 12 of document A came when revision 12 was also open in document B",
+          "The response for revision 12 came after transitioning to revision 13 of document A"
+        ],
+        "answers": [2],
+        "explanation": "Revision numbers can match across two different documents. The handler also needs to check which document the response belongs to."
+      }
+    ]
+  },
+  "engineering-control": {
+    "options": [
+      "Ask a third agent to evaluate the conclusions drawn by the first two agents",
+      "Check the time taken for one complete transfer to the copies",
+      "Save the previous version of the program for rollback purposes",
+      "Interrupt the transfer to the copies and verify the data after restarting the process"
+    ],
+    "questions": [
+      {
+        "prompt": "The two agents agree that the new method for transferring data is correct. You cannot predict what will happen when the process is interrupted and restarted later. What should be done before transferring the working data?",
+        "answers": [3],
+        "explanation": "There is an open question regarding the partially processed data. Controlling the interruption and verifying the results based on the expected outcome provide a basis for decision-making. Rolling back the program does not automatically restore the data."
+      },
+      {
+        "prompt": "What actions can a developer take to demonstrate that they understand the mechanism for updating the screen after editing with the agent?",
+        "options": [
+          "They can predict the effect of the new order of responses and show the conditions for selection",
+          "They can list the names of all handlers that have been changed in the last commit",
+          "They can replicate the demonstration from the agent’s report on the original data version",
+          "They can determine from the logs the duration of each operation involved in creating the image"
+        ],
+        "answers": [0],
+        "explanation": "The new order of events tests the ability to represent the behavior from the code. Knowing the names, measurements, and a ready-made example doesn’t require such a representation."
+      }
+    ]
+  },
+  "learning-roles": {
+    "options": [
+      "Show me the first incorrect data and ask me to fix the code",
+      "Provide me with the input and the log of the steps taken. Wait for me to report the location of the error",
+      "Identify the erroneous step and ask me to write a test for it",
+      "Show me the minimum amount of modification needed, and ask me to explain its effect"
+    ],
+    "questions": [
+      {
+        "prompt": "The developer wants to identify the first error in the transformation process. What task does the developer assign to me for this purpose?",
+        "answers": [1],
+        "explanation": "Finding the first discrepancy remains the responsibility of the developer, when the original data and observations are known, but the problematic step still needs to be determined."
+      },
+      {
+        "prompt": "A developer proposes speeding up an import by reading the file twice. They want to test their assumptions before writing code. Which instruction asks the agent to challenge the design?",
+        "options": [
+          "Implement a re-reading process with time measurement",
+          "Prepare an explanation of the principles behind sequential reading",
+          "Find a supported input source that can’t be read twice",
+          "Create a task to count the number of lines that have been read"
+        ],
+        "answers": [2],
+        "explanation": "A design critic tests the assumption against actual input sources the project supports. Implementing the idea or preparing a lesson serves a different purpose."
+      }
+    ]
+  },
+  "reverse-review": {
+    "options": [
+      "In both versions of the file, the number of records is the same",
+      "Only one user performs both viewing and import operations",
+      "The time between viewing and import is usually less than a second",
+      "Both handlers read the same unchanged snapshot of the file, based on its identifier"
+    ],
+    "questions": [
+      {
+        "prompt": "The agent is concerned about the possibility of replacing the file during the viewing and import processes. What observation would help to avoid this issue?",
+        "answers": [3],
+        "explanation": "The snapshot connects the pre-viewing process with the specific content of the file. However, matching the number of records, the number of users, or the timing of such connections does not guarantee success."
+      },
+      {
+        "prompt": "After reviewing the data, the program opens the file path again. What test will detect any substitutions that might be overlooked by the comparison of the number of lines?",
+        "options": [
+          "Replace one line with another, and compare the imported content with the original content from the preview",
+          "Add a new line and compare the new number of lines with the original number of lines",
+          "Reimport the original file and compare the duration of both runs",
+          "Save the original lines in a new path and check the file name"
+        ],
+        "answers": [0],
+        "explanation": "When replacing values, the number of lines remains unchanged. Comparing with the original content shows which version was actually imported."
+      }
+    ]
+  },
+  "learning-lab": {
+    "options": [
+      "['B', 'C']",
+      "['A', 'B', 'C']",
+      "['C']",
+      "[]"
+    ],
+    "questions": [
+      {
+        "prompt": "The iterator events return A, B, C in order. The agent performs copy = iter(events), then next(events) and next(copy). What will be the result of list(events) after these calls?",
+        "answers": [2],
+        "explanation": "When iter is called on the iterator, both names refer to the same object. The two reads sequentially retrieve A and B. For list, there’s only C left."
+      },
+      {
+        "prompt": "A handler has read the first event to identify the format of a stream it cannot rewind. How can it process every event exactly once while holding just one event in memory at a time?",
+        "options": [
+          "Call iter on the source again and process the resulting iterator",
+          "Process the event already read, then continue from the current position",
+          "Collect the first event and the rest of the stream in a list, then iterate over it",
+          "Call next again to check the format and pass the rest to the handler"
+        ],
+        "answers": [1],
+        "explanation": "The first event is available but hasn’t been processed. Handle it, then read the others one at a time. Building a list would preserve the data but violate the memory constraint."
+      }
+    ]
+  },
+  "learning": {
+    "options": [
+      "Explain why the first message was omitted when determining the stream format",
+      "Rerun the corrected import process on the file from the analysis step",
+      "Restore the text of the corrected import function in memory",
+      "Compare the responses of the two agents regarding the reasons for skipping the lines"
+    ],
+    "questions": [
+      {
+        "prompt": "A developer figured out why an importer skipped the first row. Which task would best show whether they can recognize the same underlying bug in a different setting?",
+        "answers": [0],
+        "explanation": "In the new scenario, you need to independently detect the already processed readings. The remaining actions can be carried out based on the solution that was previously implemented."
+      },
+      {
+        "prompt": "A developer predicted the program’s final output correctly but got an intermediate result wrong. As a mentor, how can you help them identify the faulty assumption?",
+        "options": [
+          "Ask them to repeat the final result for the same input",
+          "Offer a shorter implementation approach right away",
+          "Give them a complete explanation and ask them to restate it",
+          "Examine the first discrepancy together, then give them a similar case without hints"
+        ],
+        "answers": [3],
+        "explanation": "The final prediction could have been a lucky guess. The first discrepancy pinpoints where the developer’s understanding broke down. An independent prediction on a new example tests whether the explanation helped."
+      }
+    ]
+  },
+  "team-effort": {
+    "options": [
+      "It fell by 4 person-hours",
+      "It fell by 1 person-hour",
+      "It rose by 1 person-hour",
+      "It rose by 5 person-hours"
+    ],
+    "questions": [
+      {
+        "prompt": "Implementation time dropped from 6 to 2 hours for one developer. Review effort rose from 1 to 3 person-hours and rework from 1 to 4 person-hours. All other costs stayed the same. How did total team effort change?",
+        "answers": [2],
+        "explanation": "The total rose from 6 + 1 + 1 = 8 person-hours to 2 + 3 + 4 = 9 person-hours. Review and rework more than offset the time saved on implementation."
+      },
+      {
+        "prompt": "Two engineers spent 30 minutes troubleshooting together. An automated check then ran for an hour unattended. How much human effort and elapsed time should the team record from the start of troubleshooting to the end of the check?",
+        "options": [
+          "0.5 person-hours and 1.5 hours",
+          "1 person-hour and 1.5 hours",
+          "1.5 person-hours and 1.5 hours",
+          "2 person-hours and 2 hours"
+        ],
+        "answers": [1],
+        "explanation": "Two people working for half an hour each contribute one person-hour. The half-hour discussion and the hour of waiting add up to 1.5 hours of elapsed time. Track machine time separately."
+      }
+    ]
+  },
+  "human-handoff": {
+    "options": [
+      "Save an anonymous example in the project and specify how to prepare it",
+      "Connect another model provider to the same agent client",
+      "Add a description of the expected behavior for the optional field",
+      "Apply the results of the previous successful execution to the current task"
+    ],
+    "questions": [
+      {
+        "prompt": "Without access to the agent, the colleague runs a local check from the documentation. The test is stopped until the client is accessed again, because the response file remains in the agent’s temporary directory. What can be done to eliminate this dependency for the next developer?",
+        "answers": [0],
+        "explanation": "The team is already available, but there are no input data in a clean copy. There needs to be a reproducible way to obtain the appropriate example without manual editing."
+      },
+      {
+        "prompt": "The old server sends a response without any description. The debugger showed that the client had understood this and passed a null string into the window. After that, the window closed with an error message. What should be checked next?",
+        "options": [
+          "Parameters for connecting the client to the old server",
+          "How to deliver the response before starting the data analysis",
+          "How to handle the missing key when reading the response",
+          "The code of the window’s behavior in response to receiving a null string"
+        ],
+        "answers": [3],
+        "explanation": "The analysis has already given the expected result. The next unverified part of the path starts where the interface receives a null string."
+      }
+    ]
+  },
+  "complexity": {
+    "options": [
+      "Registering external format modules during startup",
+      "Storing different delimiter options for each user",
+      "Publishing the file only after the writing process is completed",
+      "Transferring the choice of format to the application’s core"
+    ],
+    "questions": [
+      {
+        "prompt": "The service only generates CSV files. The neighboring process reads the new file immediately upon its appearance in the common folder. What part of this proposed complexity is considered a specific risk?",
+        "answers": [2],
+        "explanation": "The reader may see an incomplete CSV file. Publishing the completed file separately prevents such errors, even when there’s only one format available."
+      },
+      {
+        "prompt": "The team decides whether a mechanism for connecting various formats is necessary for local export. Which fact strongly supports the introduction of such a mechanism at this time?",
+        "options": [
+          "There are more methods in the export class compared to the printing class",
+          "Partners should provide formats separately from the application’s output",
+          "Two screens can open the same save dialog",
+          "In the plans, a second format without a defined timeline was discussed"
+        ],
+        "answers": [1],
+        "explanation": "Separate delivery of formats requires a separate way of extension. Two screens with the same behavior might lead to a common module. The possible future format still doesn’t have a defined delivery method yet."
+      }
+    ]
+  },
+  "pause": {
+    "options": [
+      "First, add the repetitions. Then check the number of documents",
+      "Postpone both tasks until the application is fully reviewed",
+      "Keep the automatic repetitions and postpone the changes to the signature",
+      "Postpone the repetitions until the save is checked. Continue working on the signature"
+    ],
+    "questions": [
+      {
+        "prompt": "After requesting the download, the connection may be interrupted. It’s unclear whether a repetition is created to create a second copy. There are two tasks in the queue: automatic repetitions and independent changes to the signature in the window. How can we limit the pause time?",
+        "answers": [3],
+        "explanation": "The strange behavior of the service is important especially for automatic repetitions. This condition isn’t required for independent editing of the signature."
+      },
+      {
+        "prompt": "According to the agreement, one request should result in one document. Two intentional uploads of the same content should result in two documents. What are the two checks that need to be performed before enabling automatic repetitions?",
+        "options": [
+          "Stop the response and verify the number of documents after repeating the same request",
+          "Repetition of the click should be checked by verifying only the text of the upload notification",
+          "Send the file as two separate uploads and verify both documents",
+          "Compare the size of the file before and after a successful upload"
+        ],
+        "answers": [0, 2],
+        "explanation": "Checking after a connection is lost helps to detect duplicates during repetitions. Two intentional uploads reveal an error when the program combines different operations due to identical content."
+      }
+    ]
+  },
+  "review-prediction": {
+    "options": [
+      "[7, 6]",
+      "[9, 8]",
+      "[8, 7]",
+      "Only [6]"
+    ],
+    "questions": [
+      {
+        "prompt": "History is immutable. The records numbered 9, 8, and 7 have the same time stamp. The record numbered 6 has an earlier time stamp. The sorting is done in descending order of time, followed by the numbers themselves. After the pages [9, 8], the agent selects records whose time stamp is not later than that of the record numbered 8. What will be on the second page?",
+        "answers": [1],
+        "explanation": "The condition includes all three records with the same time stamp. After sorting and limiting the page size, the server returns 9 and 8 again."
+      },
+      {
+        "prompt": "First, the more recent entries are displayed. When the time is the same, the smaller number comes first. The last entry on the page has a time of T and a number of 12. Which entries should be selected to continue the iteration over the unchanged list?",
+        "options": [
+          "Before T or in T with a number less than 12",
+          "After T or in T with a number greater than 12",
+          "Before T or in T with a number greater than 12",
+          "Before T or in T with a number not less than 12"
+        ],
+        "answers": [2],
+        "explanation": "Among records with the same timestamp, larger IDs follow 12. Earlier timestamps come after that entire group. Including record 12 itself would repeat it."
+      }
+    ]
+  },
+  "growth-legacy": {
+    "options": [
+      "Convert version 1 during reading and check the results",
+      "Each new document should be saved in both versions simultaneously",
+      "Abandon reading version 1 after one month without any requests",
+      "Add the option to choose the file version for all editing operations"
+    ],
+    "questions": [
+      {
+        "prompt": "New documents are only saved in version 3. The contract with the client requires that archives of version 1 continue to be opened for another year. How can we limit support for the old format, if the conversion during reading does not result in data loss?",
+        "answers": [0],
+        "explanation": "This requirement applies to the opening of old data. It’s sufficient to check the conversion during reading, if there is no separate requirement to create old files."
+      },
+      {
+        "prompt": "In the original source code of the application, there are no calls to the old import command. The logs cover a week’s worth of data, and the external tasks could be executed once a month. What should be done before removing the command?",
+        "options": [
+          "Check the build without using the command, and remove it if it works successfully",
+          "Check the file changes over the past month",
+          "Replace the command with a new one, while keeping the original file name",
+          "Compare the external schedules and support requirements"
+        ],
+        "answers": [3],
+        "explanation": "Searching in the repository doesn’t cover external tasks, and a week of monitoring is shorter than the possible execution period. First, you need to determine who and how the command is called."
+      }
+    ]
+  }
+}

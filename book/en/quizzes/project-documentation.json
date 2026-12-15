@@ -1,0 +1,106 @@
+{
+  "docs-timing": {
+    "options": [
+      "Add a button to the current instructions, and refer to it as the specification document",
+      "Record both scenarios in the specification document. Show the new scenario as available after the required version is verified",
+      "Specify only scheduled delivery and replace manual export with it in the help text",
+      "After implementation, describe in the specification document which scenario was used by the agent"
+    ],
+    "questions": [
+      {
+        "prompt": "Users currently export a file manually. The next release will add a button for scheduling file delivery. Manual export must remain available. How should the team handle documentation before the first code change?",
+        "answers": [1],
+        "explanation": "You can describe both outcomes in advance in the specification document. If the plan is presented as the actual instruction, readers of the current version won’t be able to find the unavailable button."
+      },
+      {
+        "prompt": "The approved specification and version 2.0 instructions say that a report with no parameters covers one day. Build 2.0 returns a week of data. The requirements have stayed the same. What needs fixing?",
+        "options": [
+          "The time frame in the instructions should match the result returned by the build",
+          "There’s also a need to align the time frame between the TFS and the expected test results",
+          "An example of how to include a specified period as a parameter in the code",
+          "Choosing the correct period in the code and verifying that the report is generated without any parameters"
+        ],
+        "answers": [3],
+        "explanation": "The error affects the call without parameters. Clearly specified periods will help to fix this issue, while the old scenarios will continue to receive data for one week."
+      }
+    ]
+  },
+  "docs-rules": {
+    "options": [
+      "In AGENTS.md, specify the conditions for comparison. In SKILL.md, describe the steps involved in the comparison process",
+      "In the protocol for the last task, keep the order of actions for all new sessions",
+      "In the API reference guide, list the responsibilities of the agent with each change",
+      "In each guide, keep a complete copy of the procedures for verification"
+    ],
+    "questions": [
+      {
+        "prompt": "With every change to the API, it’s necessary for the agent to compare several versions of the reference guide and select the appropriate examples. Where should we specify the requirements and describe the repeated procedures, so that they aren’t copied between the guides?",
+        "answers": [0],
+        "explanation": "According to the project rules, the agent will know when verification is necessary. In the skill description, you can describe the selection of the version, the verification of examples, and the presentation of results once."
+      },
+      {
+        "prompt": "In the README file, an existing parameter was specified. The CI process runs the correct command from a separate script, and it works fine. What kind of corrections would help detect such errors in the README file?",
+        "options": [
+          "Compare the script’s exit code across the two versions of the utility",
+          "When modifying the README file, it’s also necessary to check the links to the reference materials",
+          "The example marked in the README file should be tested in an isolated environment",
+          "The script should be run every time the documentation is modified, and the logs should be saved"
+        ],
+        "answers": [2],
+        "explanation": "The verification should depend on the text that the user copies. Running the correct command separately won’t detect any errors in the manual."
+      }
+    ]
+  },
+  "docs-audit": {
+    "options": [
+      "In the protocol, replace the error with a successful result from the new version",
+      "Remove the description of the failure after a successful recheck",
+      "Save the old result and associate it with the check of the fixed version",
+      "Move the old result to the list of known errors in the current version"
+    ],
+    "questions": [
+      {
+        "prompt": "In the startup protocol for version 1.2, a loss of a line during import was noted. In version 1.3, the same file was loaded completely. How can we preserve the ability to restore the process of fixing the issue?",
+        "answers": [2],
+        "explanation": "Each result corresponds to its own version. The connection between two runs allows us to determine which input caused the error and on which version it was no longer monitored."
+      },
+      {
+        "prompt": "The internal instructions have been replaced with a new manual. The old URL is still referenced in the skill description and the external document that the team cannot edit. What two actions will help both readers find the correct procedure?",
+        "options": [
+          "One action is to replace the link to the old URL with a link to the new manual",
+          "The other action is to specify the date of the last update in the new manual",
+          "In the release log, list the files that have been renamed",
+          "Keep the link to the new manual at the old URL"
+        ],
+        "answers": [0, 3],
+        "explanation": "The agent will directly go from the skill description to the new instructions. The reader of the external document will find it through the link to the old URL."
+      }
+    ]
+  },
+  "docs-review": {
+    "options": [
+      "We need to fix the published page and save a snapshot of it",
+      "We need to correct the schema, recompile the reference guide, and verify the example again",
+      "We need to make corrections to the copy of the reference guide, along with the README file",
+      "We need to update the example in the protocol from the last API check"
+    ],
+    "questions": [
+      {
+        "prompt": "The reference guide is compiled from the API schema. The properly named field is “title”. However, in the schema, it’s still “name”. How can we correct this in the documentation so that the error doesn’t occur during the next build?",
+        "answers": [1],
+        "explanation": "During each build, the name is taken from the schema. After correcting this issue, we need to recompile the reference guide and ensure that the reader can still see and use “title”."
+      },
+      {
+        "prompt": "The two supported versions of the application use different names for their settings. Each version has its own instructions with a corresponding version number. Both examples have been tested on their respective builds. The agent offers to eliminate this discrepancy. What should be done?",
+        "options": [
+          "Leave the name from the last version in both instructions",
+          "Leave the name from the most commonly used version in both instructions",
+          "Move the old name only to the protocol for testing the previous version",
+          "Keep both examples with a clear indication of the applicable version"
+        ],
+        "answers": [3],
+        "explanation": "The difference reflects the behavior of the two supported versions. Combining the examples will make it difficult to configure either of them."
+      }
+    ]
+  }
+}

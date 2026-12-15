@@ -1,24 +1,31 @@
 # Part 4. Agentic software development {#agent-development}
 
-**Workspace for Part 4.** Create an empty directory. You need an editor, a terminal and Python 3 with its standard library. Check `python3 --version`. You should be able to read a Python function and run a command from the directory containing a file. Save [orders.py](#agent-order-example) first, then add [the tests](#agent-script-parity). You can check the lookup manually.
+!!! principle "Engineering principle"
+    Suppose an agent describes how it plans to fix a bug. How can you tell what it has done so far? **Ask the agent to show the command it ran and the result** (for example, an order status query and the program’s response). Use the output to check whether the agent reproduced the user’s problem.
 
-You maintain order lookup for two stores in the same retail chain, Depot and Passage. An operator at Passage files a ticket: “I looked up A-17. The screen says ‘Ready for pickup,’ but the customer has a shipping notification.” Support has checked the records. Passage’s A-17 has shipped. Depot has **a different order with the same number**, and that one is ready for pickup. You have the complaint and two known results. What would you check first?
+**How to read this part.** You can read the chapters on choosing an approach, preparing a repository, reviewing changes and handing off work independently. Each addresses a practical engineering problem. Example instructions for hypothetical projects illustrate the workflow. The hands-on exercises include files and expected results so you can run them on your computer.
 
-For your own project, start with the [agent harness](#agent-harness) and [directory layout](#agent-project-records). After the first change, decide [whether to move on](#agent-entropy-routine). Use the [checklist](#agent-practice-checklist) to assess your current practices.
+**Workspace for the order lookup exercise.** Create an empty directory. You need an editor, a terminal and Python 3 with the standard library. Check `python3 --version`. You should be able to read Python functions and run a command from the directory containing a file. Save [orders.py](#agent-order-example) first, then add [the tests](#agent-script-parity). Keep both files for the acceptance and review exercises. You can also check the lookup manually.
+
+Suppose you maintain order lookup for two stores in the same chain, Depot and Passage. An operator at Passage reports “I’m looking up A-17. The screen says ‘Ready for pickup’, but the customer has already received a shipping notification.” Support checks the records. The order at Passage has indeed shipped. Depot has **a different order with the same number**, and that one is ready for pickup. You have a complaint and two known results. Where should you start?
+
+If you already delegate development tasks, [choose which skills to keep sharp](#agent-core-skills) and [test your understanding of changes to the project](#agent-engineering-control). To learn a new technology, [try using the agent as a mentor](#agent-learning).
+
+For your own project, start with [the agent’s working environment](#agent-harness) and [the project directory structure](#agent-project-records). After the first changes, decide [whether to start the next increment](#agent-entropy-routine). Use the [checklist](#agent-practice-checklist) to assess your current practices.
 
 ## How an agent works in a repository {#agent-loop}
 
-To delegate the fix, open the exercise folder in [Claude Code](https://code.claude.com/docs/en/overview), [OpenCode](https://opencode.ai/docs/) or another agent client. Allow it to work in that folder and run Python locally. The lookup on three fictional orders runs offline and needs no store credentials or production database. The listings were tested with Python 3.12.
+To have an agent fix the lookup, open the directory containing the exercise file `orders.py` in [Claude Code](https://code.claude.com/docs/en/overview), [OpenCode](https://opencode.ai/docs/) or another agent client. We’ll call the conversation and the actions the agent takes during it an **agent session**. Allow local access to this directory and permission to run Python. The three fictional orders require no network connection, store credentials or access to a production database. The listings were tested with Python 3.12.
 
-You set the goal and decide what result you will accept. The model proposes a step, such as locating the lookup function. The client checks permissions, runs the approved command and returns its output to the model. Based on that output, the model can propose another check, ask you a question or report the result. [How a model calls a tool](#43-tool-use-function-calling)
+You define the goal and decide what result you want to achieve. The model suggests a step, such as finding a search function. The agent client checks the permissions, runs the allowed command, and returns its output to the model. Based on this output, the model can choose the next check, ask you a question, or show you the result. [How the model calls the tool](#43-tool-use-function-calling)
 
-```{.text .ascii-diagram role="img" aria-label="The model chooses a step. The client runs a permitted command and returns its output to the model. Questions and results go to you."}
+```{.text .ascii-diagram role="img" aria-label="The model proposes the next step. The client executes a permitted command and returns its output to the model. The model uses that evidence to decide what to do next."}
 Goal and acceptance criteria
   |
   v
 Model chooses the next step <----------------+
   |                                          |
-  +--> Question for you or a report          |
+  +--> Question for you or a results report  |
   |                                          |
   v                                          |
 Client checks permissions                    |
@@ -26,21 +33,27 @@ Client checks permissions                    |
   +--> Permitted command --> output ---------+
 ```
 
-## Try the first check yourself {#agent-first-observation}
+!!! result-check "How to verify the result"
+    Take the first command, `python3 --version`. From its output and the code it produces, you can determine whether Python is running and which version is available. To get information about the search process, you need to run the command with a specific order number.
 
-### The orders and a working orders.py {#agent-order-example}
+## Testing order lookup across two stores {#agent-first-observation}
+
+!!! principle "Engineering principle"
+    An algorithm with errors may still produce correct answers randomly. **Choose two requests where one of the significant parameters differs (for example, a store with the same order number, but different responses).** This way, it can be seen whether the program takes into account this feature.
+
+### The orders.py lookup program and its test data {#agent-order-example}
 
 <span id="agent-index-example"></span>
 
-Start with a **working version** so you know what the right result looks like. You will change one line in a copy to reproduce the operator’s complaint. `depot` and `passage` identify two stores the operator can access. Notice the third order: the register stored its number with spaces on both sides.
+Start with the **correct version of the order search program**. Order A-17 is present in two stores, and each order has its own status. Then, you need to change one line in the copy of `orders.py`, which will cause the search to return the status of an order from another store. `depot` and `passage` are the codes for the two stores that are accessible to the operator. Pay attention to the third order as well. The cashier has saved its number, with spaces at the ends.
 
-| Store | Number as stored | Status |
+| Store | Order number as stored | Status |
 | --- | --- | --- |
 | `depot` (Depot) | `A-17` | Ready for pickup |
 | `passage` (Passage) | `A-17` | Shipped |
 | `depot` (Depot) | `" B-04 "` | Being packed |
 
-Save the working example as `orders.py`. The command passes a store and an order number to `find_status`. The function scans the rows and returns the status of the first matching record. On a match, the command prints the status and exits with code 0. Otherwise it prints “Order not found” and exits with code 1.
+Save the working example as `orders.py`. The `main` function passes the order list, store code and order number to `find_status`. The lookup returns the status of the first record matching both the store and the normalized order number. The `number_key` function applies the same two operations to the input and the stored number. It strips leading and trailing whitespace and folds case for comparison. On success, the command prints the status and exits with code 0. If the order is missing from the selected store, it prints “Order not found” and exits with code 1.
 
 ```python
 import argparse
@@ -81,27 +94,47 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
-### Find the bug and verify the fix {#agent-first-run}
+!!! result-check "How to verify the result"
+    Based on the order table, predict what status A-17 should have for each store’s operator. In the working version of `orders.py`, run `python3 orders.py --store depot --number A-17`. Then, replace `depot` with `passage` and run it again. Compare each result with the data for order A-17 from the corresponding store.
 
-In your working copy of `orders.py`, remove just `order_store == store and` from the lookup condition. Give the agent the operator’s request:
+### Reproducing the lookup bug and verifying the fix {#agent-first-run}
 
-> Order A-17 at Passage has shipped, but the lookup says “Ready for pickup.” Reproduce the problem and fix the lookup. Save the commands and actual results for both stores before and after the edit in the Markdown log `md_protocols/20261210T101500Z-order-status-claude.md`. Preserve the original order records.
+!!! principle "Engineering principle"
+    If the error doesn’t occur again, it’s difficult to determine whether the changes have actually helped. **Before making any changes to the code, keep at least one example of the error (the command, test data, expected and actual responses).** The same example will show what has changed after the correction.
 
-Run these commands before and after the change. You can also run them independently of the agent.
+Save the correct `orders.py` file in the adjacent folder for later verification. In the training folder, open the `orders.py` file and remove only the condition `order_store == store and` from the search criteria. The remaining line should be `if number_key(order_number) == key:`.
+
+In the training folder, execute `python3 orders.py --store depot --number A-17` and `python3 orders.py --store passage --number A-17`. Due to the missing verification of the store, both requests will return “Ready for pickup”. However, in Passage, the order has already been sent. Open this folder in the agent client and assign the task to the agent.
+
+> The order A-17 has been sent to the store. However, the search result shows “Ready for pickup”. Reproduce the complaint and correct the search result. Save the commands and actual responses for both stores before and after editing in the Markdown protocol `md_protocols/20261210T101500Z-order-status-claude.md`. The original order records should be preserved.
+
+Here are two commands for checking the text before and after editing. These commands can be executed independently.
 
 ```bash
 python3 orders.py --store depot --number A-17
 python3 orders.py --store passage --number A-17
 ```
 
-Before the fix, the number matches the first row for both queries. Both commands print “Ready for pickup” and exit with code 0. The fix must match the store and number in the same record. Compare the change with the working version above. Depot should still show “Ready for pickup,” and Passage should now show “Shipped.” Repeat both commands and check the agent’s results against the table. In Bash, `echo $?` displays the last command’s exit code.
+Before the correction, both requests target the first entry with the number A-17. Both commands print “Ready for pickup” and end with the code 0. Compare the corrected version with the original sample. The store name and number must match in the same entry. Repeat both commands. In Bash, execute `echo $?` immediately after each command, so you can see its exit code.
 
-## When the agent keeps editing and the bug persists {#agent-debug-hypotheses}
+!!! result-check "How to verify the result"
+    Compare the search results for A-17 in both stores before and after correcting `orders.py`. After the correction, `depot` should still return “Ready for pickup”, and `passage` should return “Shipped”. Both commands should end with a code of 0.
 
-Imagine the service now has a web form. The command line says “Shipped” for A-17 at Passage, but the operator still sees “Ready for pickup” on screen. The agent proposes rewriting `find_status` again. You have two plausible explanations already. The form might send the wrong store code, or it might display a stale result. Another lookup edit won’t tell you which happened.
+## What to do when an agent keeps making changes but the bug remains {#agent-debug-hypotheses}
 
-> Pause the edits. Select Passage in the test form and enter A-17. For that same request, record the store code the form sent, the status the API returned, and the status on screen in your Markdown session log in `md_protocols/`.
+!!! principle "Engineering principle"
+    Suppose the agent changed one of the modules several times, and the bug remained. **Stop making changes and investigate which data is transmitted between the modules when processing a single request. For example, determine which code from the store was passed to the form, and which code was received by the search function.** The first discrepancy with the expected data will help us determine which hypothesis to test next.
 
-Suppose the request contains `passage` and the response says “Shipped.” If the form displays “Ready for pickup,” ask the agent to trace what the form does with that response. If the request already contains `depot`, first check how the selected store gets into the request. If the agent only has terminal access, you can capture the request and response in your test browser. Until then the cause is open. After the fix, repeat the operator’s steps through the form.
+Imagine that the service already has a web form available. In the command line for A-17 in Passage, you get “Shipped”, but on the operator’s screen, it still shows “Ready for pickup”. The agent suggests rewriting `find_status` again. Perhaps the form is sending code from another store. Or maybe it’s receiving the correct response, but it’s displaying the old one. Another correction of the search won’t help to distinguish between these two situations.
 
-Here, support already knows what the operator should see. Where do you start if an order is missing from the selected store and nobody has decided what the screen should say? [Choosing an approach](#agent-methods)
+!!! analogy "Everyday analogy"
+    Imagine that you ordered tea, but instead, they served coffee to you. The receipt says “tea”, and the waiter placed a cup of tea on the counter. Now it’s clear where the mistake lies. Which cup did the waiter take away from the counter and bring to which table?
+
+> Pause the edits. Select Passage in the test form and enter A-17. For that same request, record three things in the agent’s Markdown log in `md_protocols/`. Capture the store code the form sent, the status in the API response and the text on screen.
+
+Suppose the request contains the parameter `passage`, and the response is “Shipped”. If the form shows “Ready for pickup”, ask the agent to check how the received response is processed. On the other hand, if the request already contains the parameter `depot`, first check how the selection of the store is incorporated into the request. When the agent has access only to the console, you can simulate the process of sending requests and receiving responses in a test browser. The reason for this remains unknown until it’s resolved. After fixing the issue, repeat the same process with the operator’s eyes.
+
+!!! result-check "How to verify the result"
+    Trace one lookup for A-17 and find the first point where the wrong status appears. If all you have is a screenshot, check the server response too. That will help you distinguish a lookup bug from a display bug.
+
+In this practice exercise, the desired answer is already known. In the next chapter, we will discuss other situations where you need to first determine the cause of the failure or to coordinate the behavior of the program. [How to choose the appropriate approach for solving the problem](#agent-methods)

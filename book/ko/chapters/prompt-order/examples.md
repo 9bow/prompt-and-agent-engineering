@@ -4,6 +4,9 @@
 
 “Damn delicious! I’ll be back tomorrow.” 우리말로 하면 “끝내주게 맛있네요! 내일 또 올게요.”라는 리뷰입니다. 카페 주인이 알고 싶은 것은 손님이 음식을 좋아했는지입니다. 게시 담당자는 이 리뷰를 바로 공개해도 되는지 판단해야 합니다. 이 예시에서 편집자는 검토가 필요한 단어 목록에 ‘damn’을 넣었습니다.
 
+!!! analogy "일상 속 비유"
+    신문에서는 다음과 같은 규칙이 있습니다: 개인 전화번호가 포함된 편지는, 해당 번호가 삭제될 때까지 보관됩니다. 독자들은 편집부에 감사의 뜻을 전하며 자신의 전화번호를 남깁니다. 전화번호가 삭제되면, 그 편지는 게시될 수 있습니다. 이 경우에도 편지의 긍정적인 분위기는 그대로 유지됩니다.
+
 ```text
 ## RULES
 Label author_sentiment as POSITIVE, NEGATIVE or NEUTRAL.
@@ -13,7 +16,7 @@ otherwise set it to PUBLISH.
 Return only a JSON object with the three fields named above. Use a Boolean for contains_flagged_word.
 
 ## INPUT
-Review: Damn delicious! I’ll be back tomorrow.
+Review: Damn good! I’ll be back tomorrow!
 ```
 
 원래 리뷰에 대한 예상 응답은 다음과 같습니다.
@@ -28,13 +31,13 @@ Review: Damn delicious! I’ll be back tomorrow.
 {"author_sentiment": "POSITIVE", "contains_flagged_word": false, "publication": "PUBLISH"}
 ```
 
-두 경우 모두 고객은 만족합니다. 순서를 테스트하려면 텍스트를 편집하지 않고 RULES와 INPUT을 서로 바꾸고 세 필드를 각각 비교합니다.
+두 리뷰 모두에서, 손님들은 음식이 맛있다고 평가했습니다. 단, “damn”이라는 단어의 사용과 게시 결정만이 달랐습니다. 프롬프트의 효과를 테스트하기 위해, 각 리뷰의 RULES과 INPUT을 서로 바꾸면서도 텍스트는 그대로 유지했습니다. 감정, 표시된 단어, 그리고 게시 결정을 개별적으로 비교해보았습니다.
 
 ---
 
 ## 예시 2. 제품 필터링 {#2_1}
 
-**작업.** 웹사이트에서 제품을 표시할지 여부를 결정합니다. 인증이 없는 제품은 다른 모든 것이 유리해 보이더라도 숨겨져야 합니다.
+**작업:** 모델이 웹사이트에 제품을 표시할지 여부를 결정합니다. 웹사이트의 규정에 따르면, 인증서가 없는 제품은 다른 조건들이 모두 충족되더라도 숨겨져야 합니다.
 
 **제품 설명이 있는 버전**
 
@@ -72,7 +75,7 @@ Reviews: 2,847
 Certification: NONE
 ```
 
-두 번째 프롬프트는 재고 상태를 추가하고 설명을 제거합니다. 이는 요구 사항 변경을 보여줍니다. 주문을 테스트하려면 두 변형 모두에서 두 규칙과 모든 필드를 유지하세요.
+두 번째 프롬프트에서는 제품이 재고에 있는지에 관한 조건이 추가되었으며, 제품에 대한 설명은 제거되었습니다. 이는 요구 사항을 어떻게 수정할 수 있는지를 보여주는 예시입니다. 두 프롬프트에서 항목들의 순서를 시험해보려면, 인증과 재고 상태와 관련된 조건들, 그리고 제품 카드의 모든 필드을 유지하는 것이 중요합니다.
 
 ---
 

@@ -54,16 +54,16 @@
 
 행과 열에서 매개변수를 하나씩 골라 두 설정이 만나는 칸을 보세요. 초록색은 구조적 제약을 함께 쓸 수 있는 경우, 빨간색은 적용 순서나 필터가 겹치는 효과에 주의할 경우입니다. 표에는 공통 샘플러의 기본 경로와 별도의 Mirostat 경로가 나옵니다. [Mirostat v2](#mirostat-v1-vs-v2)에서는 온도를 먼저 적용하고 정보량 임계값으로 후보를 거릅니다. 토큰을 하나 고를 때마다 임계값을 갱신합니다.
 
-| | [온도](#21-temperature){.term-link} | [Top-K](#22-top-k){.term-link} | [Top-P](#23-top-p-nucleus-sampling){.term-link} | [Min-P](#24-min-p){.term-link} | [문법](#4-grammar-gbnf){.term-link} | [반복 페널티](#51-repeat-penalty){.term-link} | [Mirostat](#72-mirostat){.term-link} |
+|  | [온도](#21-temperature){.term-link} | [Top-K](#22-top-k){.term-link} | [Top-P](#23-top-p-nucleus-sampling){.term-link} | [Min-P](#24-min-p){.term-link} | [문법](#4-grammar-gbnf){.term-link} | [반복 페널티](#51-repeat-penalty){.term-link} | [Mirostat](#72-mirostat){.term-link} |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **[온도](#21-temperature){.term-link}** | — {.rel-cell-neutral} | T > 0이면 순위 유지 {.rel-cell-neutral} | 적용 순서에 주의 {.rel-cell-conflict} | 적용 순서에 주의 {.rel-cell-conflict} | T = 0도 가능 {.rel-cell-synergy} | 페널티로 점수 변경 {.rel-cell-neutral} | 온도 먼저 적용 {.rel-cell-neutral} |
-| **[Top-K](#22-top-k){.term-link}** | T > 0이면 순위 유지 {.rel-cell-neutral} | — {.rel-cell-neutral} | 두 기준을 차례로 적용 {.rel-cell-conflict} | 두 기준을 차례로 적용 {.rel-cell-conflict} | k = 1도 가능 {.rel-cell-synergy} | 1위 후보가 바뀔 수 있음 {.rel-cell-neutral} | Top-K 생략 {.rel-cell-neutral} |
-| **[Top-P](#23-top-p-nucleus-sampling){.term-link}** | 적용 순서에 주의 {.rel-cell-conflict} | 두 기준을 차례로 적용 {.rel-cell-conflict} | — {.rel-cell-neutral} | 두 기준을 차례로 적용 {.rel-cell-conflict} | 호환 가능 {.rel-cell-synergy} | 확률 질량 변화 {.rel-cell-neutral} | Top-P 생략 {.rel-cell-neutral} |
-| **[Min-P](#24-min-p){.term-link}** | 적용 순서에 주의 {.rel-cell-conflict} | 두 기준을 차례로 적용 {.rel-cell-conflict} | 두 기준을 차례로 적용 {.rel-cell-conflict} | — {.rel-cell-neutral} | 호환 가능 {.rel-cell-synergy} | 기준값 변화 {.rel-cell-neutral} | Min-P 생략 {.rel-cell-neutral} |
-| **[문법](#4-grammar-gbnf){.term-link}** | T = 0도 가능 {.rel-cell-synergy} | k = 1도 가능 {.rel-cell-synergy} | 호환 가능 {.rel-cell-synergy} | 호환 가능 {.rel-cell-synergy} | — {.rel-cell-neutral} | 허용된 후보 중 선택 {.rel-cell-neutral} | 호환 가능 {.rel-cell-synergy} |
-| **[반복 페널티](#51-repeat-penalty){.term-link}** | 페널티로 점수 변경 {.rel-cell-neutral} | 1위 후보가 바뀔 수 있음 {.rel-cell-neutral} | 확률 질량 변화 {.rel-cell-neutral} | 기준값 변화 {.rel-cell-neutral} | 허용된 후보 중 선택 {.rel-cell-neutral} | — {.rel-cell-neutral} | 페널티 생략 {.rel-cell-neutral} |
-| **[Mirostat](#72-mirostat){.term-link}** | 온도 먼저 적용 {.rel-cell-neutral} | Top-K 생략 {.rel-cell-neutral} | Top-P 생략 {.rel-cell-neutral} | Min-P 생략 {.rel-cell-neutral} | 호환 가능 {.rel-cell-synergy} | 페널티 생략 {.rel-cell-neutral} | — {.rel-cell-neutral} |
+| **[온도](#21-temperature){.term-link}** | - {.rel-cell-neutral} | T > 0이면 순위 유지 {.rel-cell-neutral} | 적용 순서에 주의 {.rel-cell-conflict} | 적용 순서에 주의 {.rel-cell-conflict} | T = 0도 가능 {.rel-cell-synergy} | 페널티로 점수 변경 {.rel-cell-neutral} | 온도 먼저 적용 {.rel-cell-neutral} |
+| **[Top-K](#22-top-k){.term-link}** | T > 0이면 순위 유지 {.rel-cell-neutral} | - {.rel-cell-neutral} | 두 기준을 차례로 적용 {.rel-cell-conflict} | 두 기준을 차례로 적용 {.rel-cell-conflict} | k = 1도 가능 {.rel-cell-synergy} | 1위 후보가 바뀔 수 있음 {.rel-cell-neutral} | Top-K 생략 {.rel-cell-neutral} |
+| **[Top-P](#23-top-p-nucleus-sampling){.term-link}** | 적용 순서에 주의 {.rel-cell-conflict} | 두 기준을 차례로 적용 {.rel-cell-conflict} | - {.rel-cell-neutral} | 두 기준을 차례로 적용 {.rel-cell-conflict} | 호환 가능 {.rel-cell-synergy} | 확률 질량 변화 {.rel-cell-neutral} | Top-P 생략 {.rel-cell-neutral} |
+| **[Min-P](#24-min-p){.term-link}** | 적용 순서에 주의 {.rel-cell-conflict} | 두 기준을 차례로 적용 {.rel-cell-conflict} | 두 기준을 차례로 적용 {.rel-cell-conflict} | - {.rel-cell-neutral} | 호환 가능 {.rel-cell-synergy} | 기준값 변화 {.rel-cell-neutral} | Min-P 생략 {.rel-cell-neutral} |
+| **[문법](#4-grammar-gbnf){.term-link}** | T = 0도 가능 {.rel-cell-synergy} | k = 1도 가능 {.rel-cell-synergy} | 호환 가능 {.rel-cell-synergy} | 호환 가능 {.rel-cell-synergy} | - {.rel-cell-neutral} | 허용된 후보 중 선택 {.rel-cell-neutral} | 호환 가능 {.rel-cell-synergy} |
+| **[반복 페널티](#51-repeat-penalty){.term-link}** | 페널티로 점수 변경 {.rel-cell-neutral} | 1위 후보가 바뀔 수 있음 {.rel-cell-neutral} | 확률 질량 변화 {.rel-cell-neutral} | 기준값 변화 {.rel-cell-neutral} | 허용된 후보 중 선택 {.rel-cell-neutral} | - {.rel-cell-neutral} | 페널티 생략 {.rel-cell-neutral} |
+| **[Mirostat](#72-mirostat){.term-link}** | 온도 먼저 적용 {.rel-cell-neutral} | Top-K 생략 {.rel-cell-neutral} | Top-P 생략 {.rel-cell-neutral} | Min-P 생략 {.rel-cell-neutral} | 호환 가능 {.rel-cell-synergy} | 페널티 생략 {.rel-cell-neutral} | - {.rel-cell-neutral} |
 
-예를 들어 top-K보다 먼저 페널티를 적용하면 k = 1로 설정해도 1위 후보가 바뀔 수 있습니다. 문법을 설정한 경우 탐욕적 디코딩은 문법에 맞는 후보 중 점수가 가장 높은 토큰을 고릅니다. [GBNF 예시](#11-temperature00-top_k1-grammar)
+예를 들어, Top-K 이전에 반복에 대한 처벌이 적용된다면, 토큰들의 순서가 점수에 따라 변할 수 있습니다. 이는 k = 1인 경우에도 선택에 영향을 줄 수 있습니다. 만약 구조가 문법 규칙에 의해 제한된다면, 탐색적인 디코딩 방식은 허용되는 연속적인 값을 선택할 것입니다. [GBNF를 이용한 예시](#11-temperature00-top_k1-grammar)
 
 ---

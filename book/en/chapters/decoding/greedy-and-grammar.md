@@ -1,26 +1,28 @@
 # 11. How greedy decoding works with GBNF {#11-temperature00-top_k1-grammar}
 
-A GBNF grammar specifies the permitted form of a response. At each step it allows only continuations consistent with its rules. Work through the diagram on paper. To run it, use the [sample request and local server](#104-json-gbnf).
+A GBNF grammar constrains the form of a response. At each step, the decoder considers only tokens that can extend the existing prefix without violating the grammar. You can trace the diagram on paper. To run the experiment, you’ll need a [sample request and a local server](#104-json-gbnf).
 
-Suppose the grammar allows `code` to be `red` or `blue`. A token’s numerical score before conversion to a probability is called a logit. Suppose the token starting `green` has the highest logit. The grammar rules it out. Greedy decoding takes the highest-scoring valid token.
+Suppose, according to the grammar, `code` can be either `red` or `blue`. The numerical score of a token before it is converted into a probability is called a logit. Suppose the highest logit value is for the token `green`. The grammar will exclude this token. A greedy algorithm will choose the token with the highest logit value among the allowed tokens.
 
 ```text
 root ::= "{\"code\":\"" ("red" | "blue") "\"}"
 ```
 
-Inside a string, each new token is checked against the characters already emitted, taking tokenization into account. A whole word’s probability may depend on several steps. Neither greedy nor ordinary random sampling examines the whole tree of future answers.
+Read the `root` rule from left to right. First, you need to type `{"code":"`, then choose `red` or `blue`, and finally add `"}`. The `|` symbol separates the options. The `\"` inside the rule indicates that the closing quote should be included in the output. So, the result would be `{"code":"blue"}`.
+
+Within a line, eligibility is checked at each time a token is added, taking into account the already assigned symbols and tokenization processes. The probability of selecting a whole word may depend on several steps. Neither greedy selection nor ordinary random sampling examines the entire tree of possible responses.
 
 ```text
-already generated: {"code":"
-  ├─ g…  score 8 → grammar excludes it
-  ├─ b…  score 6 → best valid candidate → continue toward blue
-  └─ r…  score 4 → valid but lower-scoring
+output so far: {"code":"
+  ├─ g…  score 8 → ruled out by the grammar
+  ├─ b…  score 6 → best allowed choice → continue with blue
+  └─ r…  score 4 → allowed but scores lower
 ```
 
-This is an illustrative step in which each candidate starts a word with the indicated letter. Completing the JSON still requires the rest of the value, a closing quote, and a brace.
+This is a conditional step, where each of the three candidates starts the word with the corresponding letter. For a completed JSON object, it’s still necessary to include the remainder of the value, the quotation marks, and the curly brackets.
 
-In the [complete request](#104-json-gbnf), the grammar works with `temperature = 0` and `top_k = 1`. Try reducing `n_predict` to 1. A token limit can cut off a valid prefix before the object closes, even though every emitted token was allowed.
+In the [final request](#104-json-gbnf), this grammar works with `temperature = 0` and `top_k = 1`. To test this, reduce `n_predict` to 1. The limit may truncate the allowed prefix before closing the object, although every token that is issued is allowed.
 
-In the recorded CPU run (`llama-server`, commit `8642541`, `Qwen3.5-4B-Q6_K.gguf`), a limit of 32 produced `{"code":"blue"}` with `stop_type = eos`. At a limit of 1, the same request produced the two characters `{"` with `stop_type = limit`. One token can contain several characters.
+In a reference run on the CPU (`llama-server`, commit `8642541`, `Qwen3.5-4B-Q6_K.gguf`), a limit of 32 tokens produced `{"code":"blue"}` with `stop_type = eos`. With a limit of 1 token, the same request produced just two characters, `{"`, with `stop_type = limit`. A single token can contain several characters.
 
-**First steps · 5/5** · [Start the core course](#i) · [Return to reading paths](#-)
+**Quick tour · 5/5** · [Start the core course](#i) · [Return to the reading paths](#-)

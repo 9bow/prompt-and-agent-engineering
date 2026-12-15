@@ -1,0 +1,107 @@
+{
+  "design-brief": {
+    "options": [
+      "Compare the sizes of the API responses on both fast and slow maps of the same scale",
+      "Check how the transmission speed of the map changes with different response sizes",
+      "Measure the stages of opening the map on the panel, and compare ways to achieve a three-second opening time",
+      "Compare response compression algorithms by measuring the total time to open the map in staging"
+    ],
+    "questions": [
+      {
+        "prompt": "The map on the control panel opens in eight seconds instead of three seconds. The developer suspects that too much data is being sent from the server. The transmission time has not been measured yet. What kind of request can help determine at which stage the delay occurs?",
+        "answers": [2],
+        "explanation": "Data can be sent quickly, but the application takes a long time to draw the map. Comparing different compression methods limits the search even before determining where the time is being lost."
+      },
+      {
+        "prompt": "All applications of the company must round up the amounts using a common library. This requirement is specified in the specifications. The library is available and supports the desired currency. How to set up the task for the new screen?",
+        "options": [
+          "Use the common library and check the boundary amounts on the new screen",
+          "Compare the local formula with the library’s formula. Choose the faster option",
+          "Transfer the formula from the library to the screen, and compare the amounts with those on the previous screen",
+          "Determine the appropriate way of rounding based on the examples in the specifications"
+        ],
+        "answers": [0],
+        "explanation": "The project has both the results and the methods for obtaining them. The copied formula can provide correct results today, but it may deviate from the general rules after updating the library."
+      }
+    ]
+  },
+  "design-pressure": {
+    "options": [
+      "Two attempts, considering the number of attempts made by the scheduler",
+      "Three attempts, considering the limit on the number of attempts within a single attempt",
+      "Five attempts, considering the combined limits of both components",
+      "Six attempts, considering three attempts per attempt"
+    ],
+    "questions": [
+      {
+        "prompt": "The scheduler executes the file loading process up to two times, including the first attempt. During each attempt, the handler can make up to three attempts to access the storage, including the first attempt. The counter of the handler is reset after each attempt. Both components have exhausted their limits. How many attempts did the handler make in total during both attempts?",
+        "answers": [3],
+        "explanation": "Two attempts with three attempts each result in 2 × 3 = 6 attempts. It’s not possible to determine how many requests actually reached the storage, based on these counters. For example, the connection might be interrupted before the request could be sent.",
+        "draftRevision": 2
+      },
+      {
+        "prompt": "The agent warned that the new handler would duplicate the entry in the log. The engineer repeated the request to add a handler. The agent responded “okay” and sent the plan. How can we determine whether any objections have been raised?",
+        "options": [
+          "Compare the list of handlers in the new plan with the application configuration",
+          "Track both handlers and count the entries for one event",
+          "Check individually whether each handler writes the same event exactly once",
+          "Compare the format of the entries from the first and second handlers during the test event"
+        ],
+        "answers": [1],
+        "explanation": "Both handlers may record the same event once. The new plan doesn’t indicate whether both handlers actually record this event. To verify this, we need an overall result."
+      }
+    ]
+  },
+  "design-evidence": {
+    "options": [
+      "Rolling back the entire build and verifying that the previous dictionary is restored",
+      "Updating the dictionary when installing a new version of the editor",
+      "Verifying that the update and rollback of the dictionary occur when the editor remains unchanged",
+      "Reinstalling the editor with the dictionary and verifying word recognition"
+    ],
+    "questions": [
+      {
+        "prompt": "The agent recommends including the dictionary in the editor’s build. The client requires that the dictionary be updated and rolled back independently of the editor. What kind of testing would be necessary to evaluate the agent’s proposal regarding this requirement?",
+        "answers": [2],
+        "explanation": "Both operations are necessary when using an editor in its previous version. Successfully installing a new editor with the dictionary does not indicate whether you can replace the dictionary separately."
+      },
+      {
+        "prompt": "The engineer insists on a new conversion service, so that the converter can be released separately from the website. The agent suggests that the existing handler be collected separately. There are no other reasons for using the new service. What are the two benefits of using the agent’s approach?",
+        "options": [
+          "The handler has been updated, and the rollback process was carried out without releasing a new version of the website",
+          "Both the website and the handler have been tested after being updated simultaneously",
+          "The total time required to build both the website and the handler is less than one minute",
+          "Both versions of the handler have completed tasks from the unchanged website"
+        ],
+        "answers": [0, 3],
+        "explanation": "Separate release requires that the handler can be replaced independently, and it must also be able to handle tasks from the old website. Co-updating may hide the dependency between the versions."
+      }
+    ]
+  },
+  "design-decision": {
+    "options": [
+      "Transfer the rule to both forms and add identical verifications for the interface",
+      "Check which storage paths go through the common verification process on the server",
+      "Compare the error messages in the two forms when saving documents without a date",
+      "Compare the names of the date fields in the requests of both forms and in the import file"
+    ],
+    "questions": [
+      {
+        "prompt": "Documents are submitted through two forms and also through import. It’s forbidden to save documents without a date. The engineer requests that the date verification be duplicated in both forms. The agent assumes that this rule already exists on the server. What needs to be determined before choosing the testing location?",
+        "answers": [1],
+        "explanation": "The verification in the forms doesn’t cover import. First, you need to trace all storage paths. If the server already verifies the date in each case, then in the forms, it may only be necessary to provide a clear hint to the user."
+      },
+      {
+        "prompt": "The agent recommended dropping support for an old configuration format. The engineer objected, and the agent changed its recommendation. What new evidence would justify keeping the old reader?",
+        "options": [
+          "The developer found an example of the old configuration format in the documentation for the version that is no longer supported",
+          "During the discussion, the developer requested three times to keep the old format in use",
+          "The agent indicated that it’s sufficient to use just one library to support both formats",
+          "The supported version of the client still writes configurations in this format"
+        ],
+        "answers": [3],
+        "explanation": "The old format has a valid data source. If we stop using this format, the client will lose the ability to transmit configurations. The work plan and the persistence of the team members themselves don’t create such a dependency."
+      }
+    ]
+  }
+}
